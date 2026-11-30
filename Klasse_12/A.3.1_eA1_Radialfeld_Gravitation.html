@@ -1107,6 +1107,11 @@ function zeichneBerg() {
 	const kern = KERNE[be.kern];
 	// Kernradius als graue Zone
 	x.fillStyle = "rgba(128,128,128,0.15)"; x.fillRect(L, a.py(30), a.px(kern.R) - L, a.py(0) - a.py(30));
+	// Kernrand als Linie und Legende oben rechts (Kast 2026-11-30: „Wieso sind bei Ag und Al die Graphen nicht ganz bis nach links an Asymptote heran?“): innen gilt 1/r nicht, die Kurve endet am Kernrand
+	x.strokeStyle = "rgba(128,128,128,0.6)"; x.lineWidth = 1; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(a.px(kern.R), a.py(30)); x.lineTo(a.px(kern.R), a.py(0)); x.stroke(); x.setLineDash([]);
+	{ const t = "Kern: Radius " + komma(kern.R, 1) + " fm", xr = R - 6; x.font = (f - 1) + "px " + SCHRIFT(); const bt = x.measureText(t).width, yl = a.py(28);
+		x.fillStyle = "rgba(128,128,128,0.15)"; x.fillRect(xr - bt - 22, yl - 9, 14, 12); x.strokeStyle = "rgba(128,128,128,0.6)"; x.strokeRect(xr - bt - 22, yl - 9, 14, 12);
+		text(x, t, xr, yl + 1, f - 1, "#555", "right"); }
 	// Potentialberg
 	x.save(); x.beginPath(); x.rect(L, a.py(30), R - L, a.py(0) - a.py(30)); x.clip();
 	x.strokeStyle = "#E03030"; x.lineWidth = 2.6; x.beginPath();
