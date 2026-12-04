@@ -1157,12 +1157,12 @@ const zustand = {
 	modus: "einschalten",
 	quelle: "gleich", zu: false, B: 0, U: 0, acT: 0,
 	verlauf: [], zeit: 0, nachlauf: 0, pause: false,
-	NP: 300, NS: 600, UP: 6, IP: 5, R: 4, real: false,
+	NP: 500, NS: 1000, UP: 6, IP: 5, R: 4, real: false,
 	feldPhase: 0,
 	tabelle: { spannung: [], strom: [] },
 	aufgabe: null
 };
-const WINDUNGEN = [300, 600, 1200];
+const WINDUNGEN = [250, 500, 1000];
 const F_AC = 0.4, K_U = 0.35, TAU_AN = 0.5, TAU_AUS = 0.3;
 const BLAU = "#1F3FBF", ROT = "#C62828", FELD = "#00838F", KUPFER = "#B8622A", ORANGE = "#E07000";
 
@@ -1346,14 +1346,14 @@ function trafoBild(c, art, anzeige) {
 			pfeilspitze(c, cx, ya, amp > 0 ? 0 : Math.PI, ps, f); pfeilspitze(c, cx, yb, amp > 0 ? Math.PI : 0, ps, f);
 		}
 	}
-	/* Spulen: sichtbare Windungen wie die Windungszahl (300: 5, 600: 10, 1200: 20) */
+	/* Spulen: sichtbare Windungen wie die Windungszahl (250: 5, 500: 10, 1000: 20) */
 	const yA = y0 + t * 0.65, yB = y1 - t * 0.65;
 	function wicklung(xl, xr, N, farbe) {
-		const n = Math.round(N / 60), dy = (yB - yA) / n, d = Math.max(1.6, Math.min(4.5, dy * 0.55));
+		const n = Math.round(N / 50), dy = (yB - yA) / n, d = Math.max(1.6, Math.min(4.5, dy * 0.55));
 		for (let i = 0; i < n; i++) { const y = yA + (i + 0.5) * dy; linie(c, [[xl, y + 5], [xr, y - 5]], farbe, d); }
 	}
 	const nP = anzeige.NP || z.NP, nS = anzeige.NS || z.NS;
-	const bild = N => Math.min(1200, Math.max(300, N));
+	const bild = N => Math.min(1000, Math.max(250, N));
 	wicklung(x0 - 9, x0 + t + 9, bild(nP), BLAU); wicklung(x1 - t - 9, x1 + 9, bild(nS), ROT);
 	groesse(c, "N", "P", anzeige.NPtext || " = " + nP, x0 + t / 2, y1 + g * 1.1, g, BLAU);
 	groesse(c, "N", "S", anzeige.NStext || " = " + nS, x1 - t / 2, y1 + g * 1.1, g, ROT);
@@ -1408,9 +1408,9 @@ function zeichne() {
 		const zeig = (k, e, st) => w[k] === undefined ? undefined : w[k] === null ? " = ?" : " = " + rund(w[k]) + " " + e;
 		an.UP = zeig("UP", "V"); an.US = zeig("US", "V"); an.IP = zeig("IP", "A"); an.IS = zeig("IS", "A"); an.feld = true;
 		/* Spulenbild: Windungsverhältnis der Aufgabe (unbekannte Windungszahl aus der Lösung), Beschriftung mit ? */
-		const NP = w.NP === undefined ? 600 : w.NP === null ? a.loesung : w.NP, NS = w.NS === undefined ? 600 : w.NS === null ? a.loesung : w.NS;
+		const NP = w.NP === undefined ? 500 : w.NP === null ? a.loesung : w.NP, NS = w.NS === undefined ? 500 : w.NS === null ? a.loesung : w.NS;
 		const q = NS / NP;
-		an.NP = q >= 1 ? 300 : Math.min(1200, 300 / q); an.NS = q >= 1 ? Math.min(1200, 300 * q) : 300;
+		an.NP = q >= 1 ? 250 : Math.min(1000, 250 / q); an.NS = q >= 1 ? Math.min(1000, 250 * q) : 250;
 		an.NPtext = w.NP === undefined ? " " : w.NP === null ? " = ?" : " = " + w.NP;
 		an.NStext = w.NS === undefined ? " " : w.NS === null ? " = ?" : " = " + w.NS;
 		trafoBild(ctx, a.bild, an);
@@ -1669,7 +1669,7 @@ function fussnote() {
 function windungsKnoepfe(id, farbe, schluessel) {
 	const box = document.getElementById(id);
 	for (const N of WINDUNGEN) {
-		const k = { 300: 3, 600: 5, 1200: 9 }[N], b = document.createElement("button");
+		const k = { 250: 3, 500: 5, 1000: 9 }[N], b = document.createElement("button");
 		let s = ""; for (let i = 0; i < k; i++) s += '<path d="M' + (2 + i * (18 / (k - 1))).toFixed(1) + ' 18l3-12" stroke="' + farbe + '" stroke-width="' + (k > 5 ? 1.2 : 1.8) + '"/>';
 		b.innerHTML = '<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><rect x="0" y="9" width="26" height="4" fill="#AAA"/>' + s + "</svg>" + N;
 		b.dataset.wert = N; b.title = N + " Windungen"; b.setAttribute("aria-label", N + " Windungen");
@@ -1710,9 +1710,9 @@ function modusSetzen(m) {
 	z.modus = m;
 	if (neu) {
 		z.zu = false; z.B = 0; z.U = 0; z.verlauf = []; z.zeit = 0; z.pause = false;
-		if (m === "spannung") { z.NP = 300; z.NS = 600; z.UP = 6; }
-		if (m === "strom") { z.NP = 300; z.NS = 600; z.IP = 5; }
-		if (m === "leistung") { z.NP = 300; z.NS = 600; z.UP = 6; z.R = 4; z.real = false; }
+		if (m === "spannung") { z.NP = 500; z.NS = 1000; z.UP = 6; }
+		if (m === "strom") { z.NP = 500; z.NS = 1000; z.IP = 5; }
+		if (m === "leistung") { z.NP = 500; z.NS = 1000; z.UP = 6; z.R = 4; z.real = false; }
 		document.getElementById("regler-up").value = z.UP; document.getElementById("regler-ip").value = z.IP; document.getElementById("regler-r").value = z.R;
 	}
 	if (m === "rechnen" && !z.aufgabe) neueAufgabe();

@@ -3272,16 +3272,16 @@ function filmBild(zu, feld, zeiger) {
 	s += '<line x1="194" y1="152" x2="' + (194 + 33 * Math.cos(w)).toFixed(1) + '" y2="' + (152 + 33 * Math.sin(w)).toFixed(1) + '" stroke="' + ROT + '" stroke-width="2.6"/><circle cx="194" cy="152" r="3" fill="#111"/>';
 	return S.rahmen(244, 166, s, 200);
 }
-/* Transformator: Windungen sichtbar wie die Windungszahl (300: 3, 600: 5, 1200: 9), Zahlen darunter */
+/* Transformator: Windungen sichtbar wie die Windungszahl (250: 3, 500: 5, 1000: 9), Zahlen darunter */
 function trafo(np, ns) {
-	const n = N => ({ 300: 3, 600: 5, 1200: 9 }[N]);
+	const n = N => ({ 250: 3, 500: 5, 1000: 9 }[N]);
 	let s = '<rect x="38" y="14" width="84" height="66" fill="#A9A9A9" stroke="#666"/><rect x="58" y="34" width="44" height="26" fill="#fff" stroke="#666"/>';
 	const wickel = (x, N, f) => { const k = n(N), dy = 40 / k; let t = ""; for (let i = 0; i < k; i++) { const y = 26 + (i + 0.5) * dy; t += '<line x1="' + (x - 4) + '" y1="' + (y + 3).toFixed(1) + '" x2="' + (x + 24) + '" y2="' + (y - 3).toFixed(1) + '" stroke="' + f + '" stroke-width="' + (k > 5 ? 2 : 3) + '"/>'; } return t; };
 	s += wickel(36, np, BLAU) + wickel(100, ns, ROT);
 	s += '<text x="48" y="96" font-size="14" text-anchor="middle" fill="' + BLAU + '">' + np + '</text><text x="112" y="96" font-size="14" text-anchor="middle" fill="' + ROT + '">' + ns + "</text>";
 	return { svg: S.rahmen(160, 104, s, 150), alt: "Transformator mit " + np + " und " + ns + " Windungen" };
 }
-const T = { a: trafo(300, 600), b: trafo(600, 300), c: trafo(300, 1200), d: trafo(1200, 300), e: trafo(600, 600) };
+const T = { a: trafo(250, 500), b: trafo(500, 250), c: trafo(250, 1000), d: trafo(1000, 250), e: trafo(500, 500) };
 const gi = (g, i) => "<i>" + g + '</i><span style="font-size:0.72em;position:relative;top:0.3em;margin-right:0.1em">' + i + "</span>";   /* Formelzeichen mit Index */
 const UP_HTML = gi("U", "P"), US_HTML = gi("U", "S"), IP_HTML = gi("I", "P"), IS_HTML = gi("I", "S");
 
