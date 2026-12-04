@@ -1249,8 +1249,38 @@ function lampe(c, x, y, r, hell) {
 /* ---------- Versuch 1 ---------- */
 function layoutEin() {
 	return schmal
-		? { VW: 480, VH: 570, rod: [25, 285, 110, 156], c1: [45, 262, 12], c2: [325, 440, 6], yK: 265, sx: 70, qx: 165, dial: [240, 490, 115], g: 22 }
-		: { VW: 800, VH: 340, rod: [60, 380, 112, 158], c1: [82, 356, 14], c2: [440, 555, 6], yK: 275, sx: 115, qx: 215, dial: [690, 205, 92], g: 17 };
+		? { VW: 480, VH: 570, rod: [90, 290, 110, 156], c1: [108, 268, 9], c2: [325, 426, 6], yK: 265, sx: 140, qx: 228, qb: 96, dial: [240, 490, 115], g: 22,
+			feld: { H: [75, 58, 44], rechts: [220, 123, 53], links: [110, 80, 45] } }
+		: { VW: 800, VH: 340, rod: [150, 400, 112, 158], c1: [172, 362, 10], c2: [455, 546, 6], yK: 275, sx: 210, qx: 300, qb: 110, dial: [690, 205, 92], g: 17,
+			feld: { H: [75, 58, 44], rechts: [233, 147, 53], links: [180, 120, 50] } };
+}
+/* Feldlinien von Spule 1 mit Eisenkern (wie beim Stabmagneten): geschlossene Linien, innen durch den Kern,
+   außen um die Spule herum zurück; die inneren reichen weit nach rechts und gehen durch Spule 2.
+   Je Linie: Abstand d von der Mitte im Kern, Höhe H außen, Ausladung rechts/links (Bézierkappen). */
+function feldlinienEin(c, A, B) {
+	const st = Math.min(1, Math.abs(B));
+	if (st < 0.02) return;
+	const [x0, x1, ry0, ry1] = A.rod, ym = (ry0 + ry1) / 2, h2 = (ry1 - ry0) / 2, F = A.feld;
+	const f = "rgba(51,85,221," + (0.15 + 0.8 * st).toFixed(2) + ")", dir = B > 0 ? 1 : -1, ps = schmal ? 8 : 7;
+	const dAnt = [0.22, 0.55, 0.85];
+	const bez = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
+	c.strokeStyle = f; c.lineWidth = schmal ? 2 : 1.7; c.lineJoin = "round";
+	for (let i = 0; i < 3; i++) {
+		const d = dAnt[i] * h2, H = F.H[i], er = F.rechts[i], el = F.links[i];
+		for (const s of [-1, 1]) {
+			const yi = ym + s * d, ya = ym + s * H;
+			const kr = [[x1, yi], [x1 + er, yi], [x1 + er, ya], [x1, ya]], kl = [[x0, ya], [x0 - el, ya], [x0 - el, yi], [x0, yi]];
+			c.beginPath(); c.moveTo(x0, yi); c.lineTo(x1, yi);
+			c.bezierCurveTo(kr[1][0], kr[1][1], kr[2][0], kr[2][1], kr[3][0], kr[3][1]);
+			c.lineTo(x0, ya);
+			c.bezierCurveTo(kl[1][0], kl[1][1], kl[2][0], kl[2][1], kl[3][0], kl[3][1]);
+			c.stroke();
+			/* Pfeile: außen zurück (oben und unten in Kernmitte), rechts kurz nach dem Austritt */
+			pfeilspitze(c, (x0 + x1) / 2 + (i - 1) * 26, ya, dir > 0 ? Math.PI : 0, ps, f);
+			const p = bez(kr, 0.2), q = bez(kr, 0.21);
+			pfeilspitze(c, p[0], p[1], Math.atan2(q[1] - p[1], q[0] - p[0]) + (dir > 0 ? 0 : Math.PI), ps, f);
+		}
+	}
 }
 function spule(c, xs, xe, n, y0, y1, farbe, d) {
 	const dx = (xe - xs) / Math.max(1, n - 1), s = Math.min(14, dx * 0.9);
@@ -1259,29 +1289,13 @@ function spule(c, xs, xe, n, y0, y1, farbe, d) {
 }
 function zeichneEinschalten(c) {
 	const z = zustand, A = L, [r0, r1, ry0, ry1] = A.rod, g = A.g, ym = (ry0 + ry1) / 2;
-	/* Feldlinien: Deckkraft wie die Stärke des Magnetfelds, Pfeil zeigt die Richtung */
-	const st = Math.min(1, Math.abs(z.B));
-	if (st > 0.02) {
-		const f = "rgba(51,85,221," + (0.15 + 0.75 * st).toFixed(2) + ")", xe = A.c2[1] + 25;
-		c.lineWidth = 1.8;
-		for (const dy of [-12, 0, 12]) {
-			linie(c, [[r0 - 25, ym + dy], [xe, ym + dy]], f, 1.8);
-			pfeilspitze(c, (r0 + r1) / 2 + 40, ym + dy, z.B > 0 ? 0 : Math.PI, 7, f);
-			pfeilspitze(c, (A.c2[0] + A.c2[1]) / 2 + 8, ym + dy, z.B > 0 ? 0 : Math.PI, 7, f);
-		}
-		for (const s of [-1, 1]) {   /* Rückweg der Feldlinien außen herum */
-			c.strokeStyle = f; c.lineWidth = 1.6; c.beginPath();
-			c.ellipse((r0 - 25 + xe) / 2, ym, (xe - r0 + 25) / 2, (ry1 - ry0) * 1.15, 0, s < 0 ? Math.PI : 0, s < 0 ? 2 * Math.PI : Math.PI);
-			c.stroke();
-			pfeilspitze(c, (r0 - 25 + xe) / 2, ym + s * (ry1 - ry0) * 1.15, z.B > 0 ? Math.PI : 0, 7, f);
-		}
-	}
-	/* Eisenkern und Spulen */
+	/* Eisenkern, darüber die Feldlinien (Deckkraft wie die Stärke des Magnetfelds, Pfeile zeigen die Richtung), darüber die Spulen */
 	c.fillStyle = "#A9A9A9"; c.fillRect(r0, ry0, r1 - r0, ry1 - ry0); c.strokeStyle = "#666"; c.lineWidth = 1.5; c.strokeRect(r0, ry0, r1 - r0, ry1 - ry0);
+	feldlinienEin(c, A, z.B);
 	const s1 = spule(c, A.c1[0], A.c1[1], A.c1[2], ry0 - 10, ry1 + 10, KUPFER, 4);
 	const s2 = spule(c, A.c2[0], A.c2[1], A.c2[2], ry0 - 10, ry1 + 10, KUPFER, 4);
-	text(c, "Spule 1 mit Eisenkern", (r0 + r1) / 2, ry0 - 64, g, "#333");
-	text(c, "Spule 2", (A.c2[0] + A.c2[1]) / 2 + 6, ry0 - 64, g, "#333");
+	text(c, "Spule 1 mit Eisenkern", (r0 + r1) / 2, ry0 - 86, g, "#333");
+	text(c, "Spule 2", (A.c2[0] + A.c2[1]) / 2 + 6, ry0 - 86, g, "#333");
 	/* Stromkreis 1 mit Schalter und Quelle */
 	const yK = A.yK, xr = s1.rechts[0];
 	linie(c, [s1.links, [s1.links[0], yK], [A.sx - 22, yK]]);
@@ -1289,7 +1303,7 @@ function zeichneEinschalten(c) {
 	if (z.zu) linie(c, [[A.sx - 22, yK], [A.sx + 22, yK]], "#111", 3); else linie(c, [[A.sx - 22, yK], [A.sx + 16, yK - 24]], "#111", 3);
 	L.schalter = [A.sx, yK];
 	text(c, "Schalter", A.sx, yK + g * 1.3, g * 0.85, "#555");
-	const qb = schmal ? 120 : 110, qh = schmal ? 56 : 46;
+	const qb = A.qb, qh = schmal ? 56 : 46;
 	linie(c, [[A.sx + 22, yK], [A.qx - qb / 2, yK]]);
 	linie(c, [[A.qx + qb / 2, yK], [xr, yK], s1.rechts]);
 	c.fillStyle = "#fff"; c.strokeStyle = "#111"; c.lineWidth = 2; c.fillRect(A.qx - qb / 2, yK - qh / 2, qb, qh); c.strokeRect(A.qx - qb / 2, yK - qh / 2, qb, qh);
@@ -1322,11 +1336,15 @@ function trafoBild(c, art, anzeige) {
 	/* Magnetfeld im Kern: ändert ständig Stärke und Richtung */
 	const amp = anzeige.feld ? Math.sin(z.feldPhase) : 0, st = Math.abs(amp);
 	if (st > 0.03) {
-		const f = "rgba(51,85,221," + (0.2 + 0.7 * st).toFixed(2) + ")";
-		const m = [x0 + t / 2, y0 + t / 2, x1 - t / 2, y1 - t / 2];
-		c.setLineDash([10, 8]); c.lineDashOffset = -z.feldPhase * 12 * Math.sign(amp);
-		c.strokeStyle = f; c.lineWidth = 2.4; c.strokeRect(m[0], m[1], m[2] - m[0], m[3] - m[1]); c.setLineDash([]);
-		pfeilspitze(c, cx, m[1], amp > 0 ? 0 : Math.PI, 9, f); pfeilspitze(c, cx, m[3], amp > 0 ? Math.PI : 0, 9, f);
+		/* drei geschlossene Feldlinien im Kern, abgerundet an den Ecken; Pfeile auf den freien Jochen oben und unten */
+		const f = "rgba(51,85,221," + (0.2 + 0.75 * st).toFixed(2) + ")", ps = schmal ? 9 : 8;
+		c.strokeStyle = f; c.lineWidth = schmal ? 2.2 : 2;
+		for (const k of [0.22, 0.5, 0.78]) {
+			const e = t * k, r = Math.max(4, t * (1 - k) * 0.9);
+			const xa = x0 + e, ya = y0 + e, xb = x1 - e, yb = y1 - e;
+			c.beginPath(); c.moveTo(xa + r, ya); c.arcTo(xb, ya, xb, yb, r); c.arcTo(xb, yb, xa, yb, r); c.arcTo(xa, yb, xa, ya, r); c.arcTo(xa, ya, xb, ya, r); c.closePath(); c.stroke();
+			pfeilspitze(c, cx, ya, amp > 0 ? 0 : Math.PI, ps, f); pfeilspitze(c, cx, yb, amp > 0 ? Math.PI : 0, ps, f);
+		}
 	}
 	/* Spulen: sichtbare Windungen wie die Windungszahl (300: 5, 600: 10, 1200: 20) */
 	const yA = y0 + t * 0.65, yB = y1 - t * 0.65;

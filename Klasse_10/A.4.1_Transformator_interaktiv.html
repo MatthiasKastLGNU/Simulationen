@@ -297,6 +297,39 @@ button.tippknopf[hidden] { display: none; }
 	.paarfeld { grid-template-columns: repeat(2, 1fr); gap: 0.45rem; }
 	.paarfeld .karte { min-height: 96px; font-size: 0.92rem; }
 }
+/* Pinnwand (2026-11-25): Kork mit Holzrahmen, Karten frei verschiebbar, teils übereinander */
+.paarfeld.pinnwand {
+	display: block; position: relative; overflow: hidden; border-radius: 3mm; min-height: 260px;
+	background-color: #E2C799;
+	background-image: radial-gradient(rgba(120,80,30,0.16) 1px, transparent 1.4px), radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1.5px);
+	background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+	box-shadow: inset 0 0 0 7px #A9784A, inset 0 0 0 8px #7E5530, inset 0 3px 14px rgba(0,0,0,0.25);
+}
+.paarfeld.pinnwand .karte {
+	position: absolute; min-height: 0; display: block; padding: 1.05rem 0.55rem 0.5rem; border: 1px solid #D8D2C4; border-radius: 1.5mm;
+	font-size: 0.93rem; line-height: 1.28; text-align: center; background: #FFFEFA;
+	rotate: var(--dreh, 0deg); box-shadow: 0 2px 5px rgba(60,40,10,0.28); cursor: grab;
+	transition: box-shadow 0.15s, border-color 0.15s, rotate 0.15s, opacity 0.35s;
+}
+.paarfeld.pinnwand .karte.text { font-size: 0.93rem; }
+.paarfeld.pinnwand .karte svg { width: 100%; }
+.paarfeld.pinnwand .karte.waehlbar:hover { border-color: #D8D2C4; }
+.paarfeld.pinnwand .karte.pinzieht { cursor: grabbing; rotate: 0deg; box-shadow: 0 12px 26px rgba(40,25,5,0.42); }
+.paarfeld.pinnwand .karte.pinziel, .paarfeld.pinnwand .karte.gewaehlt { border-color: var(--blue-frame); box-shadow: 0 0 0 3px rgba(0,0,191,0.3), 0 2px 5px rgba(60,40,10,0.28); transform: none; }
+.paarfeld.pinnwand .karte.falsch { border-color: var(--falsch); background: var(--falsch-hg); }
+.paarfeld.pinnwand .karte.pinzurueck { transition: left 0.38s ease-out, top 0.38s ease-out; }
+.paarfeld.pinnwand .karte.weg { pointer-events: none; }
+.paarfeld.pinnwand.leer { display: none; }
+.pin {
+	position: absolute; left: 50%; top: -7px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; pointer-events: none;
+	box-shadow: 0 2px 3px rgba(0,0,0,0.35), inset -3px -3px 5px rgba(0,0,0,0.22), inset 3px 3px 4px rgba(255,255,255,0.45);
+}
+.pin0 { background: #F08A2E; }
+.pin1 { background: #2F86D6; }
+.pin2 { background: #4CAF50; }
+@media (max-width: 560px) {
+	.paarfeld.pinnwand .karte, .paarfeld.pinnwand .karte.text { font-size: 0.84rem; padding: 0.95rem 0.4rem 0.4rem; }
+}
 
 /* Kausalkette */
 .kettenfeld { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
@@ -495,6 +528,11 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .wahlkarte:hover { border-color: #7A7AD0; }
 .status span { white-space: nowrap; }
 @media (max-width: 560px) { .wahlreihe { grid-template-columns: 1fr; } .fstext { font-size: 1rem; padding: 0.5rem 0.6rem; } }
+
+/* Brüche in Texten und Rückmeldungen (KI.bruch; Kast 2026-11-12: „Brüche und so weiter statt geteilt“) */
+.bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 0.12em; }
+.bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.08em; }
+.bruch > span:last-child { padding: 0.08em 0.3em 0; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -1673,11 +1711,17 @@ window.KI = (function () {
 		const aus = [];
 		(function lauf(knoten, stil) {
 			for (const k of knoten.childNodes) {
-				if (k.nodeType === 3) { if (k.nodeValue) aus.push(Object.assign({}, stil, { t: k.nodeValue.replace(/\s+/g, " ") })); continue; }
+				if (k.nodeType === 3) { if (k.nodeValue) aus.push(Object.assign({}, stil, { t: k.nodeValue.replace(/[ \t\r\n]+/g, " ") })); continue; }
 				if (k.nodeType !== 1) continue;
 				const n = k.nodeName.toLowerCase(), s = Object.assign({}, stil);
 				if (n === "br") { aus.push(Object.assign({}, stil, { t: "\n" })); continue; }
 				if (n === "svg" || n === "script" || n === "style") continue;
+				if (k.classList && k.classList.contains("bruch") && k.children.length === 2) {
+					/* Bruch: <span class="bruch"><span>Zähler</span><span>Nenner</span></span> (Kast 2026-11-12: „Brüche statt geteilt“) */
+					const teilVon = e => { const alt = aus.length; lauf(e, Object.assign({}, stil, { hoch: false, tief: false })); return aus.splice(alt); };
+					aus.push(Object.assign({}, stil, { t: "", bruch: { z: teilVon(k.children[0]), n: teilVon(k.children[1]) } }));
+					continue;
+				}
 				if (n === "i" || n === "em") s.kursiv = true;
 				if (n === "b" || n === "strong") s.fett = true;
 				if (n === "sub") s.tief = true;
@@ -1691,6 +1735,8 @@ window.KI = (function () {
 	};
 	/* reiner Text ohne Tags (für Überschriften, die ohne Formatierung gezeichnet werden) */
 	KI.reinText = function (t) { return KI.htmlTeile({ t: t }).map(x => x.t).join("").replace(/\n/g, " "); };
+	/* HTML-Bruch für Texte und Rückmeldungen (Kast 2026-11-12: „Brüche und so weiter statt geteilt“) */
+	KI.bruch = (z, n) => '<span class="bruch"><span class="z">' + z + '</span><span class="n">' + n + "</span></span>";
 	KI.blattBild = async function (bloecke) {
 		await (document.fonts ? document.fonts.ready : Promise.resolve());
 		const B = 1000, R = 36;
@@ -1710,10 +1756,40 @@ window.KI = (function () {
 		function font(g, fett, kursiv) { return (kursiv ? "italic " : "") + (fett ? "bold " : "") + g + "px " + SCHRIFT; }
 		function teilFont(t, g) { return font(t.tief || t.hoch ? Math.round(g * 0.7) : g, t.fett, t.kursiv); }
 		function teilY(t, g) { return t.tief ? g * 0.22 : t.hoch ? -g * 0.38 : 0; }
+		/* Brüche: Zähler und Nenner in 0,85-facher Größe übereinander, Bruchstrich auf Höhe der Rechenzeichen */
+		const BG = 0.85;
+		function reiheBreite(teile, g) { let b = 0; for (const s of teile) { ctx.font = teilFont(s, g); b += ctx.measureText(String(s.t)).width; } return b; }
+		function bruchBreite(t, g) { const gb = g * BG; return Math.max(reiheBreite(t.bruch.z, gb), reiheBreite(t.bruch.n, gb)) + g * 0.4; }
+		function zeichneReihe(teile, x, yb, g, standardFarbe) { for (const s of teile) { ctx.font = teilFont(s, g); ctx.fillStyle = s.farbe || standardFarbe || "#111"; ctx.fillText(String(s.t), x, yb + teilY(s, g)); x += ctx.measureText(String(s.t)).width; } }
+		function zeichneBruch(t, x, yb, g, wb, standardFarbe) {
+			const gb = g * BG, ya = yb - g * 0.3, bz = reiheBreite(t.bruch.z, gb), bn = reiheBreite(t.bruch.n, gb);
+			zeichneReihe(t.bruch.z, x + (wb - bz) / 2, ya - g * (t.bruch.z.some(s => s.tief) ? 0.36 : 0.2), gb, t.farbe || standardFarbe);
+			zeichneReihe(t.bruch.n, x + (wb - bn) / 2, ya + g * 0.2 + gb * 0.72, gb, t.farbe || standardFarbe);
+			ctx.fillStyle = t.farbe || standardFarbe || "#111"; ctx.fillRect(x + g * 0.12, ya - Math.max(0.8, g * 0.03), wb - g * 0.24, Math.max(1.6, g * 0.06));
+		}
+		/* Zeilenhöhen: Zeilen mit Bruch bekommen oben und unten Luft */
+		const BU = 0.4;
+		function mitBruch(z) { return !!z && z.some(s => s.t.bruch); }
+		function bruchOben(z) { return !mitBruch(z) ? 0 : z.some(s => s.t.bruch && s.t.bruch.z.some(u => u.tief)) ? 0.56 : 0.42; }
+		function zeilenHoehe(zeilen, g, zh) { return zeilen.reduce((a, z) => a + zh + (mitBruch(z) ? (bruchOben(z) + BU) * g : 0), 0); }
 		/* Text mit farbigen Teilen umbrechen: liefert Zeilen aus Wortstücken */
 		function umbrechen(teile, breite, g) {
 			const zeilen = [[]]; let x = 0;
 			for (const t of [].concat(...teile.map(KI.htmlTeile))) {
+				if (t.bruch) {
+					const wb = bruchBreite(t, g), z = zeilen[zeilen.length - 1];
+					if (x + wb > breite && x > 0) {
+						const kurz = s => !s.t.bruch && (s.w.length <= 2 || /^[0-9,.\u00b2\u00b3\u00b9\u2070-\u209f·−-]+$/.test(s.w));
+						let a = z.length, frei = false;
+						while (a > 0) { const s = z[a - 1]; if (s.w === " ") { frei = true; a--; continue; } if (!frei || kurz(s)) { frei = false; a--; continue; } break; }
+						if (a === 0) a = z.length;
+						while (a < z.length && z[a].w === " ") a++;
+						const mit = z.splice(a); while (z.length && z[z.length - 1].w === " ") z.pop();
+						const x0 = mit.length ? mit[0].x : 0; mit.forEach(m => m.x -= x0);
+						zeilen.push(mit); x = mit.length ? mit[mit.length - 1].x + mit[mit.length - 1].wb : 0;
+					}
+					zeilen[zeilen.length - 1].push({ w: "", t, x, wb }); x += wb; continue;
+				}
 				const woerter = String(t.t).split(/( |\n)/);
 				for (const w of woerter) {
 					if (w === "") continue;
@@ -1740,8 +1816,9 @@ window.KI = (function () {
 		function hoehe(b) {
 			const g = b.groesse || 26;
 			if (b.art === "titel") return 58;
-			if (b.art === "text") return umbrechen(b.teile, B - 2 * R, g).length * g * 1.45 + 8;
-			if (b.art === "kasten") return umbrechen(b.teile, B - 2 * R - 36, g).length * g * 1.4 + 26;
+			if (b.art === "text") return zeilenHoehe(umbrechen(b.teile, B - 2 * R, g), g, g * 1.45) + 8;
+			if (b.art === "kasten") return zeilenHoehe(umbrechen(b.teile, B - 2 * R - 36, g), g, g * 1.4) + 26;
+			if (b.art === "liste") return listeMasse(b).h + 14;
 			if (b.art === "pfeil") return 34;
 			if (b.art === "reihe") return 184;
 			if (b.art === "bild") { const q = b.quelle.ohneKast || b.quelle; return q.height * (B - 2 * R) / q.width + 10; }
@@ -1750,21 +1827,35 @@ window.KI = (function () {
 			if (b.art === "film") return filmMasse(b).h + 12;
 			return 0;
 		}
+		/* nummerierte Liste im Kasten (Schritte einer Erklärung), Text mit Brüchen: {art:"liste", titel, punkte:[html], groesse} */
+		function listeMasse(b) {
+			const g = b.groesse || 22, zh = g * 1.36, tb = B - 2 * R - 74;
+			const punkte = b.punkte.map(p => umbrechen([{ t: p }], tb, g));
+			const kopf = b.titel ? g * 1.75 : 0;
+			const h = 16 + kopf + punkte.reduce((a, z) => a + zeilenHoehe(z, g, zh) + g * 0.3, 0) + 8;
+			return { g, zh, punkte, kopf, h };
+		}
 		let H = R;
 		for (const b of bloecke) H += hoehe(b);
 		H += 50;
-		c.width = B; c.height = H;
+		/* hohe Auflösung (Kast 2026-11-12: Bilder „verwaschen“), Fläche unter 15 Mio. Pixel (Grenze von Safari auf dem iPad) */
+		const F = Math.max(1, Math.min(2.5, Math.sqrt(15e6 / (B * H))));
+		c.width = Math.round(B * F); c.height = Math.round(H * F); ctx.setTransform(F, 0, 0, F, 0, 0); c.massstab = F;
 		ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, B, H);
 		ctx.textBaseline = "alphabetic";
 		let y = R;
 		function zeichneZeilen(zeilen, x0, y0, g, zh, standardFarbe) {
-			zeilen.forEach((z, i) => {
+			let yz = y0;
+			zeilen.forEach(z => {
+				const br = mitBruch(z), yb = yz + g + bruchOben(z) * g;
 				for (const s of z) {
+					if (s.t.bruch) { zeichneBruch(s.t, x0 + s.x, yb, g, s.wb, standardFarbe); continue; }
 					ctx.font = teilFont(s.t, g);
 					ctx.fillStyle = s.t.farbe || standardFarbe || "#111";
-					ctx.fillText(s.w, x0 + s.x, y0 + i * zh + g + teilY(s.t, g));
-					if (s.t.unterstrich && s.w !== " ") { ctx.fillRect(x0 + s.x, y0 + i * zh + g + 4, s.wb, 2); }
+					ctx.fillText(s.w, x0 + s.x, yb + teilY(s.t, g));
+					if (s.t.unterstrich && s.w !== " ") { ctx.fillRect(x0 + s.x, yb + 4, s.wb, 2); }
 				}
+				yz += zh + (br ? (bruchOben(z) + BU) * g : 0);
 			});
 		}
 		for (const b of bloecke) {
@@ -1778,6 +1869,19 @@ window.KI = (function () {
 				ctx.fillStyle = b.hg || "#F6F6FB"; ctx.strokeStyle = b.rand || "#0000BF"; ctx.lineWidth = 2.5;
 				ctx.beginPath(); ctx.roundRect(R, y + 2, B - 2 * R, h - 6, 8); ctx.fill(); ctx.stroke();
 				zeichneZeilen(umbrechen(b.teile, B - 2 * R - 36, g), R + 18, y + 10, g, g * 1.4);
+			} else if (b.art === "liste") {
+				const m = listeMasse(b), x0 = R, bb = B - 2 * R;
+				ctx.fillStyle = b.hg || "#F6F6FB"; ctx.strokeStyle = b.rand || "#0000BF"; ctx.lineWidth = 2.5;
+				ctx.beginPath(); ctx.roundRect(x0, y + 2, bb, m.h, 8); ctx.fill(); ctx.stroke();
+				let yy = y + 12;
+				if (b.titel) { ctx.font = font(m.g, true); ctx.fillStyle = b.rand || "#0000BF"; ctx.fillText(KI.reinText(b.titel), x0 + 20, yy + m.g); yy += m.kopf; }
+				m.punkte.forEach((z, i) => {
+					const ym = yy + bruchOben(z[0]) * m.g + m.g * 0.68;
+					ctx.fillStyle = b.rand || "#0000BF"; ctx.beginPath(); ctx.arc(x0 + 32, ym, m.g * 0.52, 0, 7); ctx.fill();
+					ctx.fillStyle = "#fff"; ctx.font = font(Math.round(m.g * 0.7), true); ctx.textAlign = "center"; ctx.fillText(String(i + 1), x0 + 32, ym + m.g * 0.25); ctx.textAlign = "left";
+					zeichneZeilen(z, x0 + 56, yy, m.g, m.zh);
+					yy += zeilenHoehe(z, m.g, m.zh) + m.g * 0.3;
+				});
 			} else if (b.art === "pfeil") {
 				ctx.strokeStyle = "#0000BF"; ctx.fillStyle = "#0000BF"; ctx.lineWidth = 3;
 				ctx.beginPath(); ctx.moveTo(B / 2, y + 2); ctx.lineTo(B / 2, y + 22); ctx.stroke();
@@ -1950,16 +2054,145 @@ window.KI = (function () {
 			feld.innerHTML = ""; gef.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck";
 			gewaehlt = []; fehler = alt ? alt.fehler : 0; start = alt && alt.zeit ? Date.now() - alt.zeit * 1000 : 0; gefunden = []; gefundenNr = []; offen = auswahl.length; heft.hidden = true;
 			clearInterval(uhr); uhr = setInterval(zeigeStatus, 500); zeigeStatus();
+			pin = !!(st.pinnwand !== undefined ? st.pinnwand : cfg.pinnwand);
+			feld.className = "paarfeld" + (pin ? " pinnwand" : "");
+			feld.style.height = "";
 			const karten = reihe.map(([gi, ki]) => {
 				const k = auswahl[gi][ki];
 				const d = el("div", "karte waehlbar" + (k.svg ? "" : " text"), k.svg || k.text);
 				d._g = gi; d._k = k; d._gruppe = auswahl[gi];
 				if (k.alt) d.title = k.alt;
-				d.addEventListener("click", () => tippe(d));
+				if (pin) {
+					/* Pinnwand (Kast 2026-11-25, Idee aus LearningApps): Pinfarbe nach Platz in der Gruppe (erste Karte orange, zweite blau, dritte grün) */
+					if ((st.pins !== undefined ? st.pins : cfg.pins) !== false) d.appendChild(el("span", "pin pin" + ki));
+					ziehbar(d);
+				} else d.addEventListener("click", () => tippe(d));
 				feld.appendChild(d);
 				return d;
 			});
+			pinKarten = pin ? karten : [];
+			if (pin) verteile();
 			if (alt) alt.gefundenNr.forEach(gi => gefundenZeigen(karten.filter(d => d._g === gi), false));
+		}
+		/* ---------- Pinnwand: Karten kreuz und quer, teils übereinander ---------- */
+		let pin = false, pinKarten = [], oben = 10, pinBreite = 0;
+		function kartenBreite(W) { return Math.round(W < 560 ? Math.max(128, W * 0.44) : Math.min(215, Math.max(170, W * 0.22))); }
+		/* Fläche etwas größer als alle Karten zusammen: Es liegt kreuz und quer, man kann aber alles aufräumen */
+		function verteile() {
+			const W = feld.clientWidth; if (!W) return;
+			pinBreite = W;
+			const schmal = W < 560, cw = kartenBreite(W), rand = 10;
+			pinKarten.forEach(d => { d.style.width = cw + "px"; });
+			const hs = pinKarten.map(d => d.offsetHeight);
+			const flaeche = hs.reduce((a, h) => a + h * cw, 0), hmax = Math.max(...hs, 60);
+			const H = Math.round(Math.max(380, hmax * 3, flaeche * (schmal ? 1.6 : 1.9) / W));
+			feld.style.height = H + "px";
+			const spalten = Math.max(2, Math.round(W / (cw * 0.85)));
+			const zeilen = Math.max(2, Math.ceil(pinKarten.length * 1.3 / spalten));
+			const dx = (W - cw - 2 * rand) / (spalten - 1), dy = (H - hmax - 2 * rand) / (zeilen - 1);
+			/* zufällige Zellen eines größeren Rasters: unordentlich, aber über die ganze Fläche */
+			const zellen = mischen(Array.from({ length: spalten * zeilen }, (_, z) => z)).slice(0, pinKarten.length);
+			pinKarten.forEach((d, i) => {
+				const sp = zellen[i] % spalten, ze = Math.floor(zellen[i] / spalten);
+				const x = Math.min(W - cw - rand, Math.max(rand, rand + sp * dx + (Math.random() - 0.5) * 0.6 * dx));
+				const y = Math.min(H - hs[i] - rand, Math.max(rand, rand + ze * dy + (Math.random() - 0.5) * 0.7 * dy));
+				d._fx = W > cw ? x / (W - cw) : 0;
+				setze(d, x, y);
+				d.style.setProperty("--dreh", ((Math.random() - 0.5) * 8).toFixed(1) + "deg");
+				d.style.zIndex = 1 + Math.floor(Math.random() * pinKarten.length);
+			});
+			oben = pinKarten.length + 2;
+		}
+		function setze(d, x, y) { d._x = x; d._y = y; d.style.left = x + "px"; d.style.top = y + "px"; }
+		/* Breite ändert sich (Drehen des Tablets): waagrechte Lage anteilig mitnehmen, nicht neu mischen */
+		if (window.ResizeObserver) new ResizeObserver(() => {
+			if (!pin || !pinKarten.length || feld.clientWidth === pinBreite) return;
+			if (!pinBreite) { verteile(); return; }
+			const W = feld.clientWidth, cw = kartenBreite(W); pinBreite = W;
+			pinKarten.forEach(d => { d.style.width = cw + "px"; setze(d, (d._fx || 0) * Math.max(0, W - cw), d._y); });
+		}).observe(feld);
+		function ziehbar(d) {
+			/* Lage in Seitenkoordinaten, damit die Karte beim automatischen Scrollen am Finger bleibt */
+			let p0 = null, x0 = 0, y0 = 0, zieht = false, ziel = null, letzt = null, lauf = 0;
+			function folge() {
+				if (!p0 || !letzt) return;
+				const ddx = letzt.x + scrollX - p0.x, ddy = letzt.y + scrollY - p0.y;
+				if (!zieht && Math.hypot(ddx, ddy) < 7) return;
+				if (!zieht) { zieht = true; d.classList.add("pinzieht"); if (!start) start = Date.now(); rolle(); }
+				const W = feld.clientWidth, H = feld.clientHeight;
+				setze(d, Math.min(W - d.offsetWidth, Math.max(0, x0 + ddx)), Math.min(H - d.offsetHeight, Math.max(8, y0 + ddy)));
+				d._fx = W > d.offsetWidth ? d._x / (W - d.offsetWidth) : 0;
+				const neu = zielUnter(letzt.x, letzt.y, d);
+				if (neu !== ziel) { if (ziel) ziel.classList.remove("pinziel"); ziel = neu; if (ziel) ziel.classList.add("pinziel"); }
+			}
+			/* Pinnwand höher als der Bildschirm (Handy): am Rand scrollt die Seite mit */
+			function rolle() {
+				cancelAnimationFrame(lauf);
+				const schritt = () => {
+					if (!p0 || !zieht || !letzt) return;
+					const r = feld.getBoundingClientRect(), rand = 56, hv = innerHeight;
+					let v = 0;
+					if (letzt.y > hv - rand && r.bottom > hv) v = Math.min(14, (letzt.y - (hv - rand)) / 3 + 2);
+					else if (letzt.y < rand && r.top < 0) v = -Math.min(14, (rand - letzt.y) / 3 + 2);
+					if (v) { scrollBy(0, v); folge(); }
+					lauf = requestAnimationFrame(schritt);
+				};
+				lauf = requestAnimationFrame(schritt);
+			}
+			d.addEventListener("pointerdown", e => {
+				if (d.classList.contains("weg") || offen === 0 || e.button > 0) return;
+				p0 = { x: e.clientX + scrollX, y: e.clientY + scrollY }; letzt = { x: e.clientX, y: e.clientY };
+				x0 = d._x; y0 = d._y; zieht = false; ziel = null;
+				d.style.zIndex = ++oben;
+				try { d.setPointerCapture(e.pointerId); } catch (_) { }
+			});
+			d.addEventListener("pointermove", e => {
+				if (!p0) return;
+				letzt = { x: e.clientX, y: e.clientY };
+				folge();
+			});
+			const ende = (abbruch) => {
+				if (!p0) return;
+				cancelAnimationFrame(lauf);
+				p0 = null; d.classList.remove("pinzieht");
+				if (ziel) ziel.classList.remove("pinziel");
+				const z = ziel; ziel = null;
+				if (abbruch) return;
+				if (!zieht) { tippe(d); return; }
+				if (z) ablegen(d, z, x0, y0);   /* nur auf eine Karte gezogen zählt; auf freie Fläche = aufräumen */
+			};
+			d.addEventListener("pointerup", () => ende(false));
+			d.addEventListener("pointercancel", () => ende(true));
+		}
+		function zielUnter(x, y, ohne) {
+			const alle = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+			for (const e of alle) {
+				const k = e.closest && e.closest(".karte");
+				if (k && k !== ohne && k.parentNode === feld && !k.classList.contains("weg")) return k;
+			}
+			return null;
+		}
+		function ablegen(a, b, x0, y0) {
+			if (!start) start = Date.now();
+			const menge = gewaehlt.filter(x => x !== a && x !== b).concat([a, b]);
+			if (menge.some(x => x._g !== a._g)) {
+				fehler++; zeigeStatus(); merke();
+				menge.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("falsch", "wackeln"); });
+				setTimeout(() => menge.forEach(x => x.classList.remove("falsch", "wackeln")), 550);
+				gewaehlt = [];
+				a.classList.add("pinzurueck"); setze(a, x0, y0);   /* falsch: zurück an den alten Platz */
+				setTimeout(() => a.classList.remove("pinzurueck"), 420);
+				return;
+			}
+			if (menge.length === groesse) {
+				gewaehlt = [];
+				gefundenZeigen(menge, true);
+				if (offen === 0) fertig(); else merke();
+				return;
+			}
+			/* Trio, erst zwei von drei: zusammenheften und markiert lassen */
+			gewaehlt = menge; menge.forEach(x => x.classList.add("gewaehlt"));
+			setze(a, Math.min(feld.clientWidth - a.offsetWidth, b._x + 14), Math.min(feld.clientHeight - a.offsetHeight, b._y + 22));
 		}
 		function gefundenZeigen(paar, feiern) {
 			paar.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("weg"); });
@@ -1995,6 +2228,7 @@ window.KI = (function () {
 		}
 		function fertig() {
 			clearInterval(uhr); zeigeStatus();
+			if (pin) feld.classList.add("leer");   /* leere Pinnwand weg, Ergebnisliste rückt hoch */
 			const t = Math.round((Date.now() - start) / 1000);
 			const s = runde.sterne(fehler <= 1 ? 3 : fehler <= 4 ? 2 : fehler <= 8 ? 1 : 0);   /* wahlloses Antippen kostet */
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
@@ -3005,28 +3239,38 @@ const BLAU = "#1F3FBF", ROT = "#C62828", FELD = "#00838F", KUPFER = "#B8622A";
 /* Versuch 1 als Einzelbild: zu = Schalter geschlossen, feld = Stärke des Magnetfelds (0 ... 1), zeiger = Ausschlag (-1 ... 1) */
 function filmBild(zu, feld, zeiger) {
 	let s = "";
+	const x0 = 40, x1 = 148, ym = 62, f2 = v => v.toFixed(1);
+	s += '<rect x="' + x0 + '" y="' + (ym - 9) + '" width="' + (x1 - x0) + '" height="18" fill="#A9A9A9" stroke="#666"/>';
+	/* Feldlinien wie beim Stabmagneten: geschlossen, im Kern nach rechts, außen zurück; die inneren gehen durch Spule 2 */
 	if (feld > 0.02) {
-		const f = "rgba(51,85,221," + (0.15 + 0.75 * feld).toFixed(2) + ")";
-		for (const y of [43, 49, 55]) s += S.pfeil(4, y, 196, y, f, 1.6);
+		const f = "rgba(51,85,221," + (0.15 + 0.8 * feld).toFixed(2) + ")";
+		const spitze = (x, y, w) => { const c = Math.cos(w), sn = Math.sin(w), p = (u, v) => f2(x + u * c - v * sn) + "," + f2(y + u * sn + v * c); return '<polygon points="' + p(4.5, 0) + " " + p(-3.5, 3) + " " + p(-3.5, -3) + '" fill="' + f + '"/>'; };
+		[[0.22, 36, 93, 45], [0.55, 28, 56, 36], [0.85, 21, 28, 26]].forEach(([k, H, er, el], i) => {
+			for (const sg of [-1, 1]) {
+				const yi = ym + sg * k * 9, ya = ym + sg * H;
+				s += '<path d="M' + x0 + " " + f2(yi) + " L" + x1 + " " + f2(yi) + " C" + (x1 + er) + " " + f2(yi) + " " + (x1 + er) + " " + ya + " " + x1 + " " + ya +
+					" L" + x0 + " " + ya + " C" + (x0 - el) + " " + ya + " " + (x0 - el) + " " + f2(yi) + " " + x0 + " " + f2(yi) + '" fill="none" stroke="' + f + '" stroke-width="1.4"/>';
+				s += spitze((x0 + x1) / 2 + (i - 1) * 16, ya, Math.PI);
+			}
+		});
 	}
-	s += '<rect x="12" y="40" width="108" height="18" fill="#A9A9A9" stroke="#666"/>';
-	for (let i = 0; i < 9; i++) s += '<line x1="' + (18 + i * 11.5) + '" y1="64" x2="' + (23 + i * 11.5) + '" y2="34" stroke="' + KUPFER + '" stroke-width="2.6"/>';
-	for (let i = 0; i < 4; i++) s += '<line x1="' + (140 + i * 12) + '" y1="64" x2="' + (145 + i * 12) + '" y2="34" stroke="' + KUPFER + '" stroke-width="2.6"/>';
+	for (let i = 0; i < 9; i++) s += '<line x1="' + (46 + i * 11.5) + '" y1="' + (ym + 15) + '" x2="' + (51 + i * 11.5) + '" y2="' + (ym - 15) + '" stroke="' + KUPFER + '" stroke-width="2.6"/>';
+	for (let i = 0; i < 4; i++) s += '<line x1="' + (168 + i * 12) + '" y1="' + (ym + 15) + '" x2="' + (173 + i * 12) + '" y2="' + (ym - 15) + '" stroke="' + KUPFER + '" stroke-width="2.6"/>';
 	/* Stromkreis 1 */
-	s += '<polyline points="18,64 18,104 34,104" fill="none" stroke="#222" stroke-width="1.6"/><circle cx="34" cy="104" r="2.2"/><circle cx="58" cy="104" r="2.2"/>';
-	s += zu ? '<line x1="34" y1="104" x2="58" y2="104" stroke="#111" stroke-width="2.4"/>' : '<line x1="34" y1="104" x2="54" y2="91" stroke="#111" stroke-width="2.4"/>';
-	s += '<polyline points="58,104 68,104" fill="none" stroke="#222" stroke-width="1.6"/><rect x="68" y="94" width="34" height="20" fill="#fff" stroke="#222" stroke-width="1.4"/>' +
-		'<line x1="75" y1="101" x2="95" y2="101" stroke="#111" stroke-width="2"/><line x1="75" y1="107" x2="95" y2="107" stroke="#111" stroke-width="1.6" stroke-dasharray="3 2"/>' +
-		'<polyline points="102,104 115,104 115,64" fill="none" stroke="#222" stroke-width="1.6"/>';
+	s += '<polyline points="46,77 46,140 62,140" fill="none" stroke="#222" stroke-width="1.6"/><circle cx="62" cy="140" r="2.2"/><circle cx="86" cy="140" r="2.2"/>';
+	s += zu ? '<line x1="62" y1="140" x2="86" y2="140" stroke="#111" stroke-width="2.4"/>' : '<line x1="62" y1="140" x2="82" y2="127" stroke="#111" stroke-width="2.4"/>';
+	s += '<polyline points="86,140 96,140" fill="none" stroke="#222" stroke-width="1.6"/><rect x="96" y="130" width="34" height="20" fill="#fff" stroke="#222" stroke-width="1.4"/>' +
+		'<line x1="103" y1="137" x2="123" y2="137" stroke="#111" stroke-width="2"/><line x1="103" y1="143" x2="123" y2="143" stroke="#111" stroke-width="1.6" stroke-dasharray="3 2"/>' +
+		'<polyline points="130,140 138,140 138,77" fill="none" stroke="#222" stroke-width="1.6"/>';
 	/* Spule 2 mit Messgerät */
-	s += '<polyline points="140,64 140,80" fill="none" stroke="#222" stroke-width="1.6"/><polyline points="181,64 181,80" fill="none" stroke="#222" stroke-width="1.6"/>';
-	s += '<rect x="126" y="80" width="88" height="56" rx="4" fill="#F4F4F4" stroke="#333" stroke-width="1.4"/>';
-	s += '<path d="M139 122 A36 36 0 0 1 201 122" fill="none" stroke="#111" stroke-width="1.2"/>';
-	for (let k = -4; k <= 4; k++) { const w = (-90 + k * 15) * Math.PI / 180; s += '<line x1="' + (170 + 36 * Math.cos(w)).toFixed(1) + '" y1="' + (128 + 36 * Math.sin(w)).toFixed(1) + '" x2="' + (170 + (k ? 31 : 28) * Math.cos(w)).toFixed(1) + '" y2="' + (128 + (k ? 31 : 28) * Math.sin(w)).toFixed(1) + '" stroke="#111" stroke-width="' + (k ? 1 : 1.8) + '"/>'; }
-	s += '<text x="170" y="89" font-size="9" text-anchor="middle">0</text>';
+	s += '<polyline points="168,77 168,104" fill="none" stroke="#222" stroke-width="1.6"/><polyline points="204,77 204,104" fill="none" stroke="#222" stroke-width="1.6"/>';
+	s += '<rect x="150" y="104" width="88" height="56" rx="4" fill="#F4F4F4" stroke="#333" stroke-width="1.4"/>';
+	s += '<path d="M163 146 A36 36 0 0 1 225 146" fill="none" stroke="#111" stroke-width="1.2"/>';
+	for (let k = -4; k <= 4; k++) { const w = (-90 + k * 15) * Math.PI / 180; s += '<line x1="' + (194 + 36 * Math.cos(w)).toFixed(1) + '" y1="' + (152 + 36 * Math.sin(w)).toFixed(1) + '" x2="' + (194 + (k ? 31 : 28) * Math.cos(w)).toFixed(1) + '" y2="' + (152 + (k ? 31 : 28) * Math.sin(w)).toFixed(1) + '" stroke="#111" stroke-width="' + (k ? 1 : 1.8) + '"/>'; }
+	s += '<text x="194" y="113" font-size="9" text-anchor="middle">0</text>';
 	const w = (-90 + zeiger * 45) * Math.PI / 180;
-	s += '<line x1="170" y1="128" x2="' + (170 + 33 * Math.cos(w)).toFixed(1) + '" y2="' + (128 + 33 * Math.sin(w)).toFixed(1) + '" stroke="' + ROT + '" stroke-width="2.6"/><circle cx="170" cy="128" r="3" fill="#111"/>';
-	return S.rahmen(220, 140, s, 200);
+	s += '<line x1="194" y1="152" x2="' + (194 + 33 * Math.cos(w)).toFixed(1) + '" y2="' + (152 + 33 * Math.sin(w)).toFixed(1) + '" stroke="' + ROT + '" stroke-width="2.6"/><circle cx="194" cy="152" r="3" fill="#111"/>';
+	return S.rahmen(244, 166, s, 200);
 }
 /* Transformator: Windungen sichtbar wie die Windungszahl (300: 3, 600: 5, 1200: 9), Zahlen darunter */
 function trafo(np, ns) {
