@@ -250,6 +250,18 @@ details.loesungsweg p { margin: 0.35rem 0; }
 .bruch > .n { padding: 0.1em 0.35em 0; }
 p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
 .formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
+/* Brüche im Fließtext mittig zur Zeile (Kast 2026-12-05: km/h im Text verrutscht) */
+p .bruch, .status .bruch, details .bruch { vertical-align: middle; }
+.uk-zeile .bruch, #uk-auftrag .bruch { font-size: 0.75em; line-height: 1.05; vertical-align: middle; }
+#uk-auftrag .formelzeile .bruch { font-size: 1em; }
+.nowrap { white-space: nowrap; }
+.uk-schritt { border: 2px solid #0000BF; border-radius: 1.5mm; background: #F5F5FF; padding: 0.5rem 0.75rem; margin: 0.55rem 0 0.4rem; }
+#uk-auftrag { line-height: 1.45; }
+.uk-zeile { margin: 0.35rem 0; padding: 0.3rem 0.65rem; border-radius: 1.5mm; border: 1.5px solid; line-height: 1.45; }
+.uk-zeile.gut { border-color: #2E8B3A; background: #EEF8EF; color: #1E6B29; }
+.uk-zeile.schlecht { border-color: #BF0000; background: #FFF2F2; color: #9A0000; }
+.uk-zeile .weg { color: #333; font-size: 0.95rem; margin-top: 0.1rem; }
+#uk-text { margin: 0.4rem 0; }
 .wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: -0.4em; }
 .wertkarte .wk-wert { white-space: nowrap; }
 .gv { color: #2E8B3A; } .gp { color: #8D5524; } .gE { color: #D46A00; }
@@ -1006,7 +1018,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 
 	<div class="modusleiste" id="modi">
 		<button type="button" data-modus="entdecken" class="aktiv">Entdecken</button>
-		<button type="button" data-modus="impuls">Impuls</button>
+		<button type="button" data-modus="impuls">Pfeile retten</button>
 		<button type="button" data-modus="energie">Impuls und Energie</button>
 		<button type="button" data-modus="unfall">Unfallgutachten</button>
 	</div>
@@ -1042,25 +1054,27 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<details class="loesungsweg" id="ik-weg" hidden><summary>Erklärung</summary><div id="ik-weg-text"></div></details>
 			</div>
 
-			<!-- Unfallgutachten -->
+			<!-- Unfallgutachten: vier Schritte (Kast 2026-12-05) -->
 			<div class="ergebniskarte" id="unfallkarte" hidden data-nicht-merken>
 				<div class="ek-titel"><span id="uk-nr">Fall 1 von 5</span><span class="rechts"><span class="punkte" id="uk-punkte"></span><span class="sterne" id="uk-sterne"></span></span></div>
+				<div class="werte" id="uk-daten"></div>
 				<p id="uk-text"></p>
-				<div class="eingabezeile">
-					<span class="feld"><span><i class="gr gv">v</i><sub class="gv">B</sub></span> = <input class="zahlfeld" id="uk-v" inputmode="decimal" autocomplete="off"> <span class="einheit"><span class="bruch"><span class="z">km</span><span class="n">h</span></span></span></span>
-				</div>
-				<div class="eingabezeile" id="uk-wahl">
-					<span>Urteil über Auto B:</span>
-					<button type="button" class="wahlbtn" data-urteil="ok">höchstens 50 <span class="bruch" style="font-size:0.8em;vertical-align:middle"><span class="z">km</span><span class="n">h</span></span></button>
-					<button type="button" class="wahlbtn" data-urteil="zu">zu schnell</button>
+				<div id="uk-fertig"></div>
+				<div class="uk-schritt" id="uk-schritt">
+					<div id="uk-auftrag"></div>
+					<div class="eingabezeile" id="uk-eingaben"></div>
+					<div class="eingabezeile" id="uk-wahl" hidden>
+						<span>Urteil:</span>
+						<button type="button" class="wahlbtn" data-urteil="ok">höchstens 50 <span class="bruch" style="font-size:0.8em;vertical-align:middle"><span class="z">km</span><span class="n">h</span></span></button>
+						<button type="button" class="wahlbtn" data-urteil="zu">zu schnell</button>
+					</div>
 				</div>
 				<div class="knopfzeile">
-					<button type="button" class="haupt" id="uk-pruefen">Gutachten prüfen</button>
-					<button type="button" class="haupt" id="uk-weiter" hidden>Nächster Fall</button>
+					<button type="button" class="haupt" id="uk-pruefen">Prüfen</button>
+					<button type="button" class="haupt" id="uk-weiter" hidden>Weiter</button>
 					<button type="button" class="haupt" id="uk-neu" hidden>Neue Fälle</button>
 				</div>
 				<div class="status" id="uk-status" hidden></div>
-				<details class="loesungsweg" id="uk-weg" hidden><summary>Lösungsweg</summary><div id="uk-weg-text"></div></details>
 			</div>
 
 			<div class="gruppen" id="bedienung">
@@ -1386,9 +1400,9 @@ function pfeileAnlegen() {
 	const Lv = lage(s, TC - 0.55), Lu = lage(s, TC + 0.3);
 	const a1 = px(Lv.p1), a2 = px(Lu.p1), a3 = px(Lu.p2);
 	z.pfeile = [
-		{ name: "v", idx: "1", a: [a1[0], a1[1] + 34], d: [s.v1[0] * k, -s.v1[1] * k], m: s.m1 },
-		{ name: "u", idx: "1", a: [a2[0], a2[1] + (s.u1[1] >= 0 ? 34 : -34)], d: [s.u1[0] * k, -s.u1[1] * k], m: s.m1 },
-		{ name: "u", idx: "2", a: [a3[0], a3[1] + (s.u2[1] >= 0 ? 34 : -34)], d: [s.u2[0] * k, -s.u2[1] * k], m: s.m2 }
+		{ name: "v", idx: "1,A", a: [a1[0], a1[1] + 34], d: [s.v1[0] * k, -s.v1[1] * k], m: s.m1 },
+		{ name: "v", idx: "1,E", a: [a2[0], a2[1] + (s.u1[1] >= 0 ? 34 : -34)], d: [s.u1[0] * k, -s.u1[1] * k], m: s.m1 },
+		{ name: "v", idx: "2,E", a: [a3[0], a3[1] + (s.u2[1] >= 0 ? 34 : -34)], d: [s.u2[0] * k, -s.u2[1] * k], m: s.m2 }
 	];
 	/* in den Tisch klemmen */
 	for (const p of z.pfeile) klemmen(p);
@@ -1536,8 +1550,8 @@ function zeichne() {
 		if (z.modus === "impuls") {
 			const f = z.impulsFaktoren || [1, 1];
 			const gestreckt = !!z.impulsFaktoren;
-			z.lueckeImpuls = dreieckZeichnen(F, f, gestreckt ? "Gestreckte Pfeile" : "Geschwindigkeitspfeile", gestreckt && z.impulsZu ? BRAUN : GRUEN,
-				gestreckt && z.impulsZu ? ["p", "1,A", "p", "1,E", "p", "2,E"] : ["v", "1", "u", "1", "u", "2"]);
+			z.lueckeImpuls = dreieckZeichnen(F, f, gestreckt ? "Gestreckte Pfeile" : "Geschwindigkeitspfeile", GRUEN,
+				["v", "1,A", "v", "1,E", "v", "2,E"]);   /* hier noch nicht von Impuls reden (Kast 2026-12-05) */
 		} else {
 			const h1 = schmal ? 230 : F.h * 0.52;
 			const s2 = z.s;
@@ -1622,9 +1636,9 @@ function werteZeigen() {
 	const vk = (b, i) => '<span class="gv"><span class="vek">' + b + "</span><sub>" + i + "</sub></span>";
 	if (z.modus === "entdecken" || z.modus === "impuls") {
 		KastWerte.karten(el, [
-			{ titel: "Puck 1 vorher: |" + vk("v", "1") + "|", wert: de(betrag(s.v1), 2) + " " + MS },
-			{ titel: "Puck 1 nachher: |" + vk("u", "1") + "|", wert: de(betrag(s.u1), 2) + " " + MS },
-			{ titel: "Puck 2 nachher: |" + vk("u", "2") + "|", wert: de(betrag(s.u2), 2) + " " + MS }
+			{ titel: "Puck 1 vorher: |" + vk("v", "1,A") + "|", wert: de(betrag(s.v1), 2) + " " + MS },
+			{ titel: "Puck 1 nachher: |" + vk("v", "1,E") + "|", wert: de(betrag(s.u1), 2) + " " + MS },
+			{ titel: "Puck 2 nachher: |" + vk("v", "2,E") + "|", wert: de(betrag(s.u2), 2) + " " + MS }
 		]);
 	} else {
 		const pv = s.m1 * V1, pn = Math.hypot(s.m1 * s.u1[0] + s.m2 * s.u2[0], s.m1 * s.u1[1] + s.m2 * s.u2[1]);
@@ -1699,7 +1713,7 @@ function impulsPruefen() {
 	z.impulsFaktoren = [1, ist]; z.impulsZu = ok;
 	["k1", "k2"].forEach(id => { const f = document.getElementById(id); f.className = "zahlfeld " + (ok ? "richtig" : "falsch"); f.disabled = true; });
 	st.hidden = false; st.className = "status " + (ok ? "gut" : "schlecht");
-	st.innerHTML = ok ? "Das Dreieck schließt sich! Die gestreckten Pfeile heißen Impulspfeile." : "Das Dreieck schließt sich noch nicht.";
+	st.innerHTML = ok ? "Das Dreieck schließt sich!" : "Das Dreieck schließt sich noch nicht.";
 	const g = Math.round(r.m1 * 1000), h = Math.round(r.m2 * 1000);
 	document.getElementById("ik-weg-text").innerHTML =
 		"<p>Der schwerere Puck muss stärker zählen. Es klappt, wenn sich die Faktoren wie die Massen verhalten:</p>" +
@@ -1718,96 +1732,193 @@ function impulsWeiter() {
 }
 
 /* ==========================================================================
-   Modus Unfallgutachten
+   Modus Unfallgutachten: vier geprüfte Schritte je Fall (Kast 2026-12-05)
+   Auto 1 (blau) kommt von Westen, Auto 2 (rot) von Süden; Index A: vor, E: nach dem Stoß.
+   Jeder Schritt hat genau einen Versuch; bei einem Fehler steht der richtige Wert da, und es geht damit weiter.
+   Ein Fall zählt (grüner Kreis) nur, wenn alle vier Schritte stimmen; Sterne für 2, 3, 4 solche Fälle.
    ========================================================================== */
-const UNF_RUNDEN = 5, STERNGRENZEN = [3, 4, 5];
-const TRIPEL = [[4, 3], [3, 4], [8, 6], [6, 8], [12, 5], [5, 12], [12, 9], [9, 12], [8, 15], [15, 8], [6, 4.5], [4.5, 6]];
-const MASSEN = [1100, 1250, 1400, 1550, 1700, 1900];
-let unf = lies("unf", null);
+const UNF_RUNDEN = 5, STERNGRENZEN = [2, 3, 4], SCHRITTE = 4;
+const TRIPEL = [[4, 3], [3, 4], [8, 6], [6, 8], [12, 5], [5, 12], [12, 9], [9, 12], [8, 15], [15, 8], [7, 4], [4, 7], [9, 6], [6, 9], [10, 7], [7, 10]];
+const MASSEN = [1000, 1100, 1250, 1400, 1550, 1700, 1900];
+let unf = lies("unf2", null);
 function zufallsFall() {
-	for (let n = 0; n < 500; n++) {
+	for (let n = 0; n < 800; n++) {
 		const [dx, dy] = TRIPEL[Math.floor(Math.random() * TRIPEL.length)];
 		const L = Math.hypot(dx, dy);
-		const mA = MASSEN[Math.floor(Math.random() * MASSEN.length)], mB = MASSEN[Math.floor(Math.random() * MASSEN.length)];
+		const m1 = MASSEN[Math.floor(Math.random() * MASSEN.length)], m2 = MASSEN[Math.floor(Math.random() * MASSEN.length)];
 		const uKmh = Math.round(Math.sqrt(2 * 0.7 * 9.81 * L) * 3.6);   /* aus der Rutschspur (Haftreibung 0,7) */
-		const u = uKmh / 3.6, M = mA + mB;
-		const vB = M * u * dx / L / mB * 3.6, vA = M * u * dy / L / mA * 3.6;
-		if (vB < 32 || vB > 95 || vA < 25 || vA > 80) continue;
-		if (Math.abs(vB - 50) < 4) continue;   /* klare Urteile */
-		return { dx, dy, mA, mB, uKmh, vB, vA };
+		const u = uKmh / 3.6, M = m1 + m2;
+		const v1 = M * u * dx / L / m1 * 3.6, v2 = M * u * dy / L / m2 * 3.6;
+		if (v1 < 32 || v1 > 95 || v2 < 25 || v2 > 80) continue;
+		if (Math.abs(v1 - 50) < 4) continue;   /* klare Urteile */
+		return { dx, dy, m1, m2, uKmh, v1, v2 };
 	}
-	return { dx: 8, dy: 6, mA: 1400, mB: 1250, uKmh: 45, vB: 0, vA: 0 };
+	return { dx: 8, dy: 6, m1: 1000, m2: 1500, uKmh: 36, v1: 72, v2: 36 };
 }
-function unfallNeu() { unf = { nr: 0, faelle: Array.from({ length: UNF_RUNDEN }, zufallsFall), erg: [], sterne: 0, antw: [] }; merke("unf", unf); }
+function unfallNeu() {
+	unf = { nr: 0, faelle: Array.from({ length: UNF_RUNDEN }, zufallsFall), erg: [], sterne: 0, schritt: [], ok: [], antw: [], entwurf: {} };
+	merke("unf2", unf);
+}
+/* Sollwerte eines Falls */
+function sollwerte(f) {
+	const s = Math.hypot(f.dx, f.dy), vE = f.uKmh / 3.6, M = f.m1 + f.m2, pE = M * vE, p1 = pE * f.dx / s, v1ms = p1 / f.m1;
+	return { s, vE, M, pE, p1, v1ms, v1: v1ms * 3.6, zu: v1ms * 3.6 > 50 };
+}
+/* Zahlen deutsch mit schmalem Leerzeichen als Tausendertrenner */
+function dz(x, st = 0) {
+	const t = de(x, st), [g, k] = t.split(",");
+	return g.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (k !== undefined ? "," + k : "");
+}
+const ganz = x => dz(x, Math.abs(x - Math.round(x)) < 1e-9 ? 0 : 1);
+function eingabe(id) { const el = document.getElementById(id); if (!el) return null; const r = el.value.replace(/[\s ]/g, "").replace(",", "."); return r === "" ? null : Number(r); }
+const VS = (i, farbe) => '<span class="nowrap"><i class="gr ' + farbe + '">' + i[0] + "</i><sub class=\"" + farbe + "\">" + i[1] + "</sub></span>";
+const V1A = () => VS(["v", "1,A"], "gv"), VE = () => VS(["v", "E"], "gv"), P1A = () => VS(["p", "1,A"], "gp"), PE = () => VS(["p", "E"], "gp");
+const M1 = '<i class="gr">m</i><sub>1</sub>', M2 = '<i class="gr">m</i><sub>2</sub>';
+const DX = '<i class="gr">Δx</i>', DY = '<i class="gr">Δy</i>', SL = '<i class="gr">s</i>';
+const FELD = (id, sym, einheit) => '<span class="feld">' + sym + ' = <input class="zahlfeld" id="' + id + '" inputmode="decimal" autocomplete="off"> <span class="einheit">' + einheit + "</span></span>";
+const BRU = (z, n) => '<span class="bruch"><span class="z">' + z + '</span><span class="n">' + n + "</span></span>";
+
+/* Was in Schritt i zu tun ist und woher die Angaben kommen */
+function schrittAuftrag(i) {
+	return [
+		"<b>Schritt 1 von 4: Rutschspur ablesen.</b> Zähle im Bild die Kästchen vom <b>Stoßpunkt</b> (roter Punkt) bis zur <b>Endlage</b> (Kreuz): wie viele nach Osten (rechts), wie viele nach Norden (oben)? Ein Kästchen ist 1 m (unten links blau markiert). Berechne dann die Länge " + SL + " der Spur mit dem Satz des Pythagoras.",
+		"<b>Schritt 2 von 4: Impuls nach dem Stoß.</b> Direkt nach dem Stoß rutschen beide Autos gemeinsam mit " + VE() + " (Angaben oben). Rechne " + VE() + " in " + MS + " um und berechne den Impuls beider Autos zusammen:<div class=\"formelzeile\">" + PE() + " = (" + M1 + " + " + M2 + ") · " + VE() + "</div>",
+		"<b>Schritt 3 von 4: Impuls von Auto 1 vor dem Stoß.</b> Vorher fuhr Auto 1 nur nach Osten, Auto 2 nur nach Norden. Der Ostanteil von " + PE() + " stammt also von Auto 1. Das Impulsdreieck hat dieselbe Form wie das Dreieck der Spur aus Schritt 1, also gilt:<div class=\"formelzeile\">" + BRU(P1A(), PE()) + " = " + BRU(DX, SL) + "</div>",
+		"<b>Schritt 4 von 4: Geschwindigkeit und Urteil.</b> Berechne aus " + P1A() + " (Schritt 3) und " + M1 + " (Angaben oben) die Geschwindigkeit von Auto 1 vor dem Stoß in " + KMH + ". Urteile dann: Stimmt die Aussage der Fahrerin?"
+	][i];
+}
+function schrittFelder(i) {
+	return [
+		FELD("uk-dx", "nach Osten: " + DX, "m") + FELD("uk-dy", "nach Norden: " + DY, "m") + FELD("uk-s", "Länge: " + SL, "m"),
+		FELD("uk-pe", PE(), "kg·" + MS),
+		FELD("uk-p1", P1A(), "kg·" + MS),
+		FELD("uk-v1", V1A(), KMH)
+	][i];
+}
+const FELDIDS = [["uk-dx", "uk-dy", "uk-s"], ["uk-pe"], ["uk-p1"], ["uk-v1"]];
+/* feste Zeile eines geprüften Schritts: Ergebnis und bei Fehlern der Rechenweg */
+function schrittZeile(f, i, ok, a) {
+	const w = sollwerte(f);
+	const zahlen = a ? a.filter(x => x !== null && x !== undefined && x !== "").join("; ") : "";
+	const kopf = (ok ? "✓ " : "✗ ") + "Schritt " + (i + 1) + ": ";
+	let erg = "", weg = "";
+	if (i === 0) {
+		erg = DX + " = " + f.dx + " m, " + DY + " = " + f.dy + " m, " + SL + " = " + ganz(w.s) + " m";
+		weg = SL + " = √(" + f.dx + "² + " + f.dy + "²) m = " + ganz(w.s) + " m";
+	} else if (i === 1) {
+		erg = PE() + " = " + dz(w.pE, 0) + " kg·" + MS;
+		weg = VE() + " = " + BRU(f.uKmh, "3,6") + " " + MS + " = " + de(w.vE, 2) + " " + MS + "; " + PE() + " = (" + f.m1 + " kg + " + f.m2 + " kg) · " + de(w.vE, 2) + " " + MS + " = " + dz(w.pE, 0) + " kg·" + MS;
+	} else if (i === 2) {
+		erg = P1A() + " = " + dz(w.p1, 0) + " kg·" + MS;
+		weg = P1A() + " = " + PE() + " · " + BRU(DX, SL) + " = " + dz(w.pE, 0) + " kg·" + MS + " · " + BRU(f.dx + " m", ganz(w.s) + " m") + " = " + dz(w.p1, 0) + " kg·" + MS;
+	} else {
+		erg = V1A() + " = " + de(w.v1, 0) + " " + KMH + ": " + (w.zu ? "zu schnell, die Aussage ist falsch" : "nicht zu schnell, die Aussage stimmt");
+		weg = V1A() + " = " + BRU(P1A(), M1) + " = " + BRU(dz(w.p1, 0) + " kg·" + MS, f.m1 + " kg") + " = " + de(w.v1ms, 1) + " " + MS + " = " + de(w.v1, 0) + " " + KMH;
+	}
+	return '<div class="uk-zeile ' + (ok ? "gut" : "schlecht") + '">' + kopf + erg +
+		(ok ? "" : '<div class="weg">Deine Eingabe: ' + zahlen.replace(/zu$/, "zu schnell").replace(/ok$/, "höchstens 50 km/h") + "</div>") +
+		'<div class="weg">' + weg + "</div></div>";
+}
 function unfallZeigen() {
-	if (!unf) unfallNeu();
+	if (!unf || !unf.schritt) unfallNeu();
 	const ende = unf.nr >= UNF_RUNDEN;
-	const f = unf.faelle[Math.min(unf.nr, UNF_RUNDEN - 1)];
-	document.getElementById("uk-nr").textContent = ende ? "Auswertung" : "Fall " + (unf.nr + 1) + " von " + UNF_RUNDEN;
+	const nr = Math.min(unf.nr, UNF_RUNDEN - 1), f = unf.faelle[nr];
+	const sch = ende ? SCHRITTE : (unf.schritt[nr] || 0);           /* Zahl der geprüften Schritte */
+	const offen = !ende && (unf.offen === nr);                       /* Rückmeldung des letzten Schritts steht noch */
+	document.getElementById("uk-nr").textContent = ende ? "Auswertung" : "Fall " + (nr + 1) + " von " + UNF_RUNDEN;
 	const p = document.getElementById("uk-punkte"); p.innerHTML = "";
 	for (let i = 0; i < UNF_RUNDEN; i++) { const e = document.createElement("i"); const g = unf.erg[i]; e.className = g === undefined ? (i === unf.nr ? "jetzt" : "") : (g ? "gut" : "schlecht"); p.appendChild(e); }
 	document.getElementById("uk-sterne").innerHTML = sterneHtml(unf.sterne);
-	const geprueft = !ende && unf.erg[unf.nr] !== undefined;
-	const t = document.getElementById("uk-text");
+	const daten = document.getElementById("uk-daten"), t = document.getElementById("uk-text");
 	if (ende) {
-		const tr = unf.erg.filter(Boolean).length;
-		t.innerHTML = "<b>" + tr + " von " + UNF_RUNDEN + " Gutachten richtig.</b>";
+		const tr = unf.erg.filter(Boolean).length, sr = unf.ok.flat().filter(Boolean).length;
+		daten.innerHTML = "";
+		t.innerHTML = "<b>" + tr + " von " + UNF_RUNDEN + " Gutachten ganz richtig</b> (" + sr + " von " + UNF_RUNDEN * SCHRITTE + " Schritten).";
 	} else {
-		t.innerHTML = "Auto A (" + f.mA + " kg) kam von Süden, Auto B (" + f.mB + " kg) von Westen. Nach dem Zusammenstoß rutschten beide verkeilt weiter. " +
-			"Aus der Länge der Rutschspur ergibt sich: Direkt nach dem Stoß waren sie gemeinsam <b>" + f.uKmh + " " + KMH + "</b> schnell. " +
-			"Die Fahrerin von Auto B sagt: „Ich bin höchstens 50 " + KMH + " gefahren.“ Lies die Rutschspur im Raster ab (1 Kästchen = 1 m) und berechne <i class=\"gr gv\">v</i><sub class=\"gv\">B</sub>.";
+		KastWerte.karten(daten, [
+			{ titel: "Auto 1 (blau, von Westen)", wert: M1 + " = " + f.m1 + " kg" },
+			{ titel: "Auto 2 (rot, von Süden)", wert: M2 + " = " + f.m2 + " kg" },
+			{ titel: "gemeinsam direkt nach dem Stoß", wert: VE() + ' = <span class="nowrap">' + f.uKmh + " " + KMH + "</span>", betont: true },
+			{ titel: "erlaubt", wert: '<span class="nowrap">50 ' + KMH + "</span>", klein: true }
+		]);
+		t.innerHTML = "Die Fahrerin von Auto 1 sagt: „Ich bin höchstens 50 " + KMH + " gefahren.“ Prüfe das als Gutachter in vier Schritten.";
 	}
-	document.getElementById("uk-v").value = geprueft ? unf.antw[unf.nr].v : (unf.entwurf && unf.entwurf.nr === unf.nr ? unf.entwurf.v : "");
-	document.getElementById("uk-v").disabled = geprueft || ende;
-	document.getElementById("uk-v").className = "zahlfeld" + (geprueft ? (unf.antw[unf.nr].okV ? " richtig" : " falsch") : "");
-	document.querySelectorAll("#uk-wahl .wahlbtn").forEach(b => {
-		b.disabled = geprueft || ende;
-		b.classList.toggle("aktiv", !geprueft && z.urteil === b.dataset.urteil);
-		b.classList.remove("richtig", "falsch");
-		if (geprueft) { const a = unf.antw[unf.nr]; if (b.dataset.urteil === a.urteil) b.classList.add(a.okU ? "richtig" : "falsch"); }
-	});
-	document.getElementById("uk-wahl").hidden = ende; document.getElementById("uk-v").parentElement.parentElement.hidden = ende;
-	document.getElementById("uk-pruefen").hidden = geprueft || ende;
-	document.getElementById("uk-weiter").hidden = !geprueft;
-	document.getElementById("uk-weiter").textContent = unf.nr + 1 >= UNF_RUNDEN ? "Zur Auswertung" : "Nächster Fall";
+	/* feste Zeilen der geprüften Schritte */
+	let zeilen = "";
+	if (!ende) for (let i = 0; i < sch; i++) zeilen += schrittZeile(f, i, unf.ok[nr][i], unf.antw[nr][i]);
+	document.getElementById("uk-fertig").innerHTML = zeilen;
+	/* aktueller Schritt */
+	const box = document.getElementById("uk-schritt");
+	box.hidden = ende || sch >= SCHRITTE || offen;
+	if (!box.hidden) {
+		document.getElementById("uk-auftrag").innerHTML = schrittAuftrag(sch);
+		const ein = document.getElementById("uk-eingaben");
+		if (ein.dataset.schritt !== nr + ":" + sch) {
+			ein.innerHTML = schrittFelder(sch); ein.dataset.schritt = nr + ":" + sch;
+			const ent = unf.entwurf[nr + ":" + sch] || {};
+			FELDIDS[sch].forEach(id => {
+				const el = document.getElementById(id); el.value = ent[id] || "";
+				el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); unfallPruefen(); } });
+				el.addEventListener("input", () => { (unf.entwurf[nr + ":" + sch] = unf.entwurf[nr + ":" + sch] || {})[id] = el.value; merke("unf2", unf); });
+			});
+		}
+		document.getElementById("uk-wahl").hidden = sch !== 3;
+		document.querySelectorAll("#uk-wahl .wahlbtn").forEach(b => b.classList.toggle("aktiv", z.urteil === b.dataset.urteil));
+	} else document.getElementById("uk-eingaben").dataset.schritt = "";
+	document.getElementById("uk-status").hidden = true;
+	document.getElementById("uk-pruefen").hidden = box.hidden;
+	const weiter = document.getElementById("uk-weiter");
+	weiter.hidden = !offen;
+	weiter.textContent = sch < SCHRITTE ? "Weiter zu Schritt " + (sch + 1) : (unf.nr + 1 >= UNF_RUNDEN ? "Zur Auswertung" : "Nächster Fall");
 	document.getElementById("uk-neu").hidden = !ende;
-	if (!geprueft) { document.getElementById("uk-status").hidden = true; document.getElementById("uk-weg").hidden = true; }
-	else unfallRueckmeldung(false);
-	z.unfallAnim = geprueft ? 1 : 0;
+	z.unfallAnim = sch >= SCHRITTE && !ende ? (z.unfallAnim || 1) : 0;
 	zeichne();
 }
 function unfallPruefen() {
-	const v = zahl("uk-v"), st = document.getElementById("uk-status");
-	if (leer(v) || !isFinite(v) || !z.urteil) { st.hidden = false; st.className = "status"; st.textContent = "Trage die Geschwindigkeit ein und wähle ein Urteil."; return; }
-	const f = unf.faelle[unf.nr];
-	const okV = Math.abs(v / f.vB - 1) < 0.05;
-	const okU = (z.urteil === "zu") === (f.vB > 50);
-	unf.antw[unf.nr] = { v: document.getElementById("uk-v").value, urteil: z.urteil, okV, okU };
-	unf.erg[unf.nr] = okV && okU; z.urteil = null;
-	const neu = STERNGRENZEN.filter(g => unf.erg.filter(Boolean).length >= g).length;
-	const feiern = neu > unf.sterne; unf.sterne = neu;
-	merke("unf", unf);
-	unfallZeigen(); unfallRueckmeldung(true);
+	if (!unf || unf.nr >= UNF_RUNDEN) return;
+	const nr = unf.nr, f = unf.faelle[nr], sch = unf.schritt[nr] || 0, w = sollwerte(f);
+	if (sch >= SCHRITTE || unf.offen === nr) return;
+	const st = document.getElementById("uk-status");
+	const werte = FELDIDS[sch].map(eingabe);
+	if (werte.some(x => leer(x) || !isFinite(x)) || (sch === 3 && !z.urteil)) {
+		st.hidden = false; st.className = "status"; st.textContent = sch === 3 ? "Trage die Geschwindigkeit ein und wähle ein Urteil." : "Trage alle Werte ein."; return;
+	}
+	const nah = (x, soll, rel) => Math.abs(x - soll) <= Math.abs(soll) * rel;
+	let ok;
+	if (sch === 0) ok = Math.abs(werte[0] - f.dx) < 0.26 && Math.abs(werte[1] - f.dy) < 0.26 && nah(werte[2], w.s, 0.02);
+	else if (sch === 1) ok = nah(werte[0], w.pE, 0.025);
+	else if (sch === 2) ok = nah(werte[0], w.p1, 0.03);
+	else ok = nah(werte[0], w.v1, 0.04) && (z.urteil === "zu") === w.zu;
+	unf.ok[nr] = unf.ok[nr] || []; unf.antw[nr] = unf.antw[nr] || [];
+	unf.ok[nr][sch] = ok;
+	unf.antw[nr][sch] = FELDIDS[sch].map(id => document.getElementById(id).value.trim()).concat(sch === 3 ? [z.urteil] : []);
+	unf.schritt[nr] = sch + 1; unf.offen = nr;
+	let feiern = false;
+	if (sch + 1 === SCHRITTE) {
+		unf.erg[nr] = unf.ok[nr].every(Boolean); z.urteil = null;
+		const neu = STERNGRENZEN.filter(g => unf.erg.filter(Boolean).length >= g).length;
+		feiern = neu > unf.sterne; unf.sterne = neu;
+	}
+	merke("unf2", unf);
+	z.unfallAnim = 0;
+	unfallZeigen();
 	if (feiern) sterneFeiern();
 	z.geprueftUm = performance.now(); document.getElementById("uk-weiter").focus({ preventScroll: true });
-	/* Rekonstruktion abspielen */
-	z.unfallAnim = 0; const t0 = performance.now();
-	const lauf = t => { z.unfallAnim = Math.min(1, (t - t0) / 3200); zeichne(); if (z.unfallAnim < 1 && z.modus === "unfall") requestAnimationFrame(lauf); };
-	requestAnimationFrame(lauf);
+	if (sch + 1 === SCHRITTE) {
+		/* Rekonstruktion abspielen */
+		const t0 = performance.now();
+		const lauf = t => { z.unfallAnim = Math.min(1, (t - t0) / 3200); zeichne(); if (z.unfallAnim < 1 && z.modus === "unfall") requestAnimationFrame(lauf); };
+		requestAnimationFrame(lauf);
+	}
 }
-function unfallRueckmeldung(neu) {
-	const f = unf.faelle[unf.nr], a = unf.antw[unf.nr], st = document.getElementById("uk-status");
-	const ok = a.okV && a.okU;
-	st.hidden = false; st.className = "status " + (ok ? "gut" : "schlecht");
-	st.innerHTML = (ok ? "Gutachten stimmt: " : "Leider nicht: ") + "Auto B fuhr etwa " + de(f.vB, 0) + " " + KMH + " und war damit " + (f.vB > 50 ? "zu schnell." : "nicht zu schnell.");
-	const L = Math.hypot(f.dx, f.dy), M = f.mA + f.mB, u = f.uKmh / 3.6, p = M * u, pB = p * f.dx / L;
-	document.getElementById("uk-weg-text").innerHTML =
-		"<p>Rutschspur: " + de(f.dx, 1).replace(",0", "") + " m nach Osten und " + de(f.dy, 1).replace(",0", "") + " m nach Norden, Länge " + de(L, 1).replace(",0", "") + " m (Pythagoras).</p>" +
-		"<p>Impuls nach dem Stoß: <i class=\"gr gp\">p</i> = (<i class=\"gr\">m</i><sub>A</sub> + <i class=\"gr\">m</i><sub>B</sub>) · <i class=\"gr gv\">u</i> = " + M + " kg · " + de(u, 2) + " " + MS + " = " + de(p, 0) + " " + KGMS + ".</p>" +
-		"<p>Vorher hatte nur Auto B einen Impuls nach Osten. Er ist der Ost-Anteil des Impulspfeils, also derselbe Anteil wie bei der Rutschspur:</p>" +
-		'<div class="formelzeile"><i class="gr gp">p</i><sub class="gp">B</sub> = <i class="gr gp">p</i> · <span class="bruch"><span class="z">' + de(f.dx, 1).replace(",0", "") + ' m</span><span class="n">' + de(L, 1).replace(",0", "") + " m</span></span> = " + de(pB, 0) + " " + KGMS + "</div>" +
-		'<div class="formelzeile"><i class="gr gv">v</i><sub class="gv">B</sub> = <span class="bruch"><span class="z"><i class="gr gp">p</i><sub class="gp">B</sub></span><span class="n"><i class="gr">m</i><sub>B</sub></span></span> = <span class="bruch"><span class="z">' + de(pB, 0) + " " + KGMS + '</span><span class="n">' + f.mB + " kg</span></span> = " + de(pB / f.mB, 2) + " " + MS + " = " + de(f.vB, 0) + " " + KMH + "</div>";
-	const weg = document.getElementById("uk-weg"); weg.hidden = false; if (neu) weg.open = !ok;
+function unfallWeiter() {
+	if (performance.now() - (z.geprueftUm || 0) < 250) return;
+	const nr = unf.nr;
+	unf.offen = null;
+	if ((unf.schritt[nr] || 0) >= SCHRITTE) { unf.nr++; z.unfallAnim = 0; }
+	merke("unf2", unf);
+	unfallZeigen();
+	const erstes = document.querySelector("#uk-eingaben input"); if (erstes) erstes.focus({ preventScroll: true });
 }
 function sterneHtml(n, neuAb = 99) { let s = ""; for (let i = 0; i < 3; i++) s += i < n ? '<span class="voll' + (i >= neuAb ? " neu" : "") + '">★</span>' : '<span class="leer">★</span>'; return s; }
 function sterneFeiern() {
@@ -1829,49 +1940,88 @@ function funken(ziel, anzahl) {
 }
 
 /* ---------- Kreuzung zeichnen ---------- */
-function autoZeichnen(x, y, winkel, farbe, text, k, beschaedigt) {
-	const l = 4.4 * k, b = 1.8 * k;
-	ctx.save(); ctx.translate(x, y); ctx.rotate(winkel);
-	ctx.fillStyle = "rgba(0,0,0,0.25)"; rrect(-l / 2 + 2, -b / 2 + 3, l, b, b * 0.3); ctx.fill();
-	const g = ctx.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, farbe[0]); g.addColorStop(0.5, farbe[1]); g.addColorStop(1, farbe[0]);
-	ctx.fillStyle = g; rrect(-l / 2, -b / 2, l, b, b * 0.3); ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.stroke();
+/* Auto in Draufsicht; lokal x nach vorn, y nach rechts (Bildschirm). delle: "ecke" = linke vordere Ecke nach innen gestaucht,
+   "flanke" = rechte Flanke vorn eingedrückt. Nie breiter als das Auto (Kast 2026-12-05). */
+function autoZeichnen(x, y, winkel, farbe, text, k, delle) {
+	const l = 4.4 * k, b = 1.8 * k, r = b * 0.28, x0 = -l / 2, x1 = l / 2, y0 = -b / 2, y1 = b / 2;
+	const umriss = () => {
+		ctx.beginPath(); ctx.moveTo(x0 + r, y0);
+		if (delle === "ecke") {
+			ctx.lineTo(x1 - 0.27 * l, y0); ctx.lineTo(x1 - 0.21 * l, y0 + 0.1 * b); ctx.lineTo(x1 - 0.15 * l, y0 + 0.05 * b);
+			ctx.lineTo(x1 - 0.1 * l, y0 + 0.2 * b); ctx.lineTo(x1 - 0.05 * l, y0 + 0.16 * b); ctx.lineTo(x1 - 0.015 * l, y0 + 0.36 * b);
+			ctx.arcTo(x1, y1, x0, y1, r);
+		} else { ctx.arcTo(x1, y0, x1, y1, r); ctx.arcTo(x1, y1, x0, y1, r); }
+		if (delle === "flanke") {
+			ctx.lineTo(x1 - 0.1 * l, y1); ctx.lineTo(x1 - 0.17 * l, y1 - 0.17 * b); ctx.lineTo(x1 - 0.25 * l, y1 - 0.08 * b);
+			ctx.lineTo(x1 - 0.33 * l, y1 - 0.22 * b); ctx.lineTo(x1 - 0.41 * l, y1 - 0.1 * b); ctx.lineTo(x1 - 0.49 * l, y1 - 0.15 * b); ctx.lineTo(x1 - 0.56 * l, y1);
+		}
+		ctx.arcTo(x0, y1, x0, y0, r); ctx.arcTo(x0, y0, x1, y0, r); ctx.closePath();
+	};
+	ctx.save(); ctx.translate(x, y); ctx.rotate(winkel); ctx.lineJoin = "round";
+	ctx.save(); ctx.translate(2, 3); umriss(); ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fill(); ctx.restore();
+	const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, farbe[0]); g.addColorStop(0.5, farbe[1]); g.addColorStop(1, farbe[0]);
+	umriss(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.stroke();
 	ctx.fillStyle = "rgba(40,60,80,0.75)";
-	rrect(l * 0.08, -b * 0.38, l * 0.2, b * 0.76, 3); ctx.fill();      /* Frontscheibe */
-	rrect(-l * 0.38, -b * 0.36, l * 0.13, b * 0.72, 3); ctx.fill();    /* Heckscheibe */
-	ctx.fillStyle = "#FFF3B0"; ctx.fillRect(l / 2 - 3, -b * 0.42, 3, b * 0.2); ctx.fillRect(l / 2 - 3, b * 0.22, 3, b * 0.2);
-	if (beschaedigt) { ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(l / 2 - 2, -b / 2); ctx.lineTo(l / 2 - 8, -b * 0.1); ctx.lineTo(l / 2 - 3, b * 0.1); ctx.stroke(); }
+	rrect(l * 0.06, -b * 0.3, l * 0.16, b * 0.6, 3); ctx.fill();        /* Frontscheibe */
+	rrect(-l * 0.38, -b * 0.34, l * 0.13, b * 0.68, 3); ctx.fill();     /* Heckscheibe */
+	ctx.fillStyle = "#FFF3B0"; if (delle !== "ecke") ctx.fillRect(x1 - 3, -b * 0.42, 3, b * 0.2); ctx.fillRect(x1 - 3, b * 0.22, 3, b * 0.2);
+	if (delle) {   /* Knautschfalten */
+		ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 1; ctx.beginPath();
+		if (delle === "ecke") { ctx.moveTo(x1 - 0.2 * l, y0 + 0.28 * b); ctx.lineTo(x1 - 0.13 * l, y0 + 0.4 * b); ctx.lineTo(x1 - 0.08 * l, y0 + 0.3 * b); }
+		else { ctx.moveTo(x1 - 0.18 * l, y1 - 0.32 * b); ctx.lineTo(x1 - 0.3 * l, y1 - 0.38 * b); ctx.lineTo(x1 - 0.42 * l, y1 - 0.28 * b); }
+		ctx.stroke();
+	}
 	ctx.rotate(-winkel);
 	font(Math.max(11, k * 0.9), "bold"); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 	ctx.strokeText(text, 0, 0); ctx.fillText(text, 0, 0);
 	ctx.restore();
 }
+/* Lage der verkeilten Autos in der Endlage (Weltkoordinaten in m, Winkel gegen Osten, gegen den Uhrzeigersinn):
+   nebeneinander in Rutschrichtung, vorne anliegend, hinten auseinander (Kast 2026-12-05) */
+function endlage(f) {
+	const L = Math.hypot(f.dx, f.dy), e = [f.dx / L, f.dy / L], n = [-e[1], e[0]], w = Math.atan2(f.dy, f.dx);
+	const c1 = [f.dx + n[0] * 0.92, f.dy + n[1] * 0.92];
+	/* Auto 2 rechts daneben, etwas zurück, um seine linke vordere Ecke 12° gedreht: Heck geht nach außen */
+	const c2b = [f.dx - n[0] * 0.84 - e[0] * 0.85, f.dy - n[1] * 0.84 - e[1] * 0.85];
+	const piv = [c2b[0] + e[0] * 2.0 + n[0] * 0.85, c2b[1] + e[1] * 2.0 + n[1] * 0.85], a = 0.21, ca = Math.cos(a), sa = Math.sin(a);
+	const d = [c2b[0] - piv[0], c2b[1] - piv[1]];
+	const c2 = [piv[0] + ca * d[0] - sa * d[1], piv[1] + sa * d[0] + ca * d[1]];
+	return { c1, w1: w, c2, w2: w + a };
+}
 function unfallZeichnen() {
-	if (!unf) unfallNeu();
-	const f = unf.faelle[Math.min(unf.nr, UNF_RUNDEN - 1)];
-	/* Ausschnitt: x von -14 m bis +18 m, y entsprechend; Kollisionspunkt im Ursprung */
+	if (!unf || !unf.schritt) unfallNeu();
+	const nr = Math.min(unf.nr, UNF_RUNDEN - 1), f = unf.faelle[nr];
+	const sch = unf.nr >= UNF_RUNDEN ? 0 : (unf.schritt[nr] || 0);
+	/* Ausschnitt; Stoßpunkt im Ursprung des 1-m-Rasters */
 	const rand = 5.5, xMin = -11, yMin = -8;
 	const k = Math.min(W / (f.dx + rand - xMin), H / (f.dy + rand - yMin));
 	const xMax = xMin + W / k, yMax = yMin + H / k;
 	const P = (x, y) => [(x - xMin) * k, (yMax - y) * k];
-	/* Wiese */
+	/* Straßen 7 m breit; Auto 1 fährt auf der Ostspur (Mitte y = 0,9 m), Auto 2 auf der Nordspur (Mitte x = 0,9 m) */
+	const ym = 2.65, xm = -0.85;
 	ctx.fillStyle = "#DCE9CF"; ctx.fillRect(0, 0, W, H);
-	/* Straßen 7 m breit */
 	ctx.fillStyle = "#8E959B";
-	const [sx0, sy0] = P(-3.5, yMax), [sx1] = P(3.5, 0); ctx.fillRect(sx0, 0, sx1 - sx0, H);
-	const [, wy0] = P(0, 3.5), [, wy1] = P(0, -3.5); ctx.fillRect(0, wy0, W, wy1 - wy0);
-	/* Mittellinien */
+	const [sx0] = P(xm - 3.5, 0), [sx1] = P(xm + 3.5, 0); ctx.fillRect(sx0, 0, sx1 - sx0, H);
+	const [, wy0] = P(0, ym + 3.5), [, wy1] = P(0, ym - 3.5); ctx.fillRect(0, wy0, W, wy1 - wy0);
 	ctx.strokeStyle = "#F2F2F2"; ctx.lineWidth = Math.max(1.5, k * 0.15); ctx.setLineDash([k * 3, k * 3]);
-	ctx.beginPath(); let a = P(xMin, 0), b = P(-3.5, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-	a = P(3.5, 0); b = P(xMax, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-	a = P(0, yMin); b = P(0, -3.5); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-	a = P(0, 3.5); b = P(0, yMax); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
-	/* Vermessungsraster 1 m */
+	ctx.beginPath(); let a = P(xMin, ym), b = P(xm - 3.5, ym); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+	a = P(xm + 3.5, ym); b = P(xMax, ym); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+	a = P(xm, yMin); b = P(xm, ym - 3.5); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+	a = P(xm, ym + 3.5); b = P(xm, yMax); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
+	/* Vermessungsraster 1 m, jede fünfte Linie kräftiger */
 	ctx.strokeStyle = "rgba(0,0,191,0.22)"; ctx.lineWidth = 1;
 	for (let x = Math.ceil(xMin); x <= xMax; x++) { const q = P(x, 0); ctx.beginPath(); ctx.moveTo(q[0], 0); ctx.lineTo(q[0], H); ctx.stroke(); }
 	for (let y = Math.ceil(yMin); y <= yMax; y++) { const q = P(0, y); ctx.beginPath(); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); ctx.stroke(); }
 	ctx.strokeStyle = "rgba(0,0,191,0.5)";
 	for (let x = Math.ceil(xMin / 5) * 5; x <= xMax; x += 5) { const q = P(x, 0); ctx.beginPath(); ctx.moveTo(q[0], 0); ctx.lineTo(q[0], H); ctx.stroke(); }
 	for (let y = Math.ceil(yMin / 5) * 5; y <= yMax; y += 5) { const q = P(0, y); ctx.beginPath(); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); ctx.stroke(); }
+	/* ein Kästchen hervorheben: 1 m (Kast 2026-12-05: „Es ist nicht klar, welches Kästchen die 1m sind“) */
+	const kx = Math.ceil(xMin) + 1, ky = Math.ceil(yMin) + 1, q0 = P(kx, ky + 1);
+	ctx.fillStyle = "rgba(0,0,191,0.28)"; ctx.fillRect(q0[0], q0[1], k, k);
+	ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 2; ctx.strokeRect(q0[0], q0[1], k, k);
+	font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.fillStyle = "#00007A";
+	ctx.strokeText("1 Kästchen = 1 m", q0[0] + k + 6, q0[1] + k / 2); ctx.fillText("1 Kästchen = 1 m", q0[0] + k + 6, q0[1] + k / 2);
+	ctx.textBaseline = "alphabetic";
 	/* Rutschspur: vier Reifenspuren */
 	const L = Math.hypot(f.dx, f.dy), ex = f.dx / L, ey = f.dy / L, nx = -ey, ny = ex;
 	ctx.strokeStyle = "rgba(20,20,20,0.75)"; ctx.lineWidth = Math.max(2, k * 0.22); ctx.lineCap = "round";
@@ -1879,70 +2029,81 @@ function unfallZeichnen() {
 		const s0 = P(o * nx + o2 * ex, o * ny + o2 * ey), s1 = P(f.dx + o * nx + o2 * ex, f.dy + o * ny + o2 * ey);
 		ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
 	}
+	ctx.lineCap = "butt";
 	/* Splitter am Stoßpunkt */
 	const c0 = P(0, 0); ctx.fillStyle = "#555";
 	for (let i = 0; i < 14; i++) { const w = i * 2.4, r = (0.6 + (i % 4) * 0.35) * k; ctx.fillRect(c0[0] + Math.cos(w) * r, c0[1] + Math.sin(w) * r, 2, 2); }
-	/* Stoßpunkt und Endlage markieren (über den Autos) */
 	const e = P(f.dx, f.dy);
+	/* nach Schritt 1: Ost- und Nordstrecke der Spur eintragen */
+	const strecken = () => {
+		if (sch < 1) return;
+		const o = P(f.dx, 0);
+		ctx.save(); ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 2.2; ctx.setLineDash([7, 5]);
+		ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(o[0], o[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.restore();
+		font(schmal ? 12 : 13, "bold"); ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.fillStyle = "#00007A";
+		ctx.textAlign = "center"; const t1 = "Δx = " + f.dx + " m"; ctx.strokeText(t1, (c0[0] + o[0]) / 2, o[1] + 18); ctx.fillText(t1, (c0[0] + o[0]) / 2, o[1] + 18);
+		ctx.textAlign = "left"; const t2 = "Δy = " + f.dy + " m"; ctx.strokeText(t2, o[0] + 7, (o[1] + e[1]) / 2 + 4); ctx.fillText(t2, o[0] + 7, (o[1] + e[1]) / 2 + 4);
+	};
+	/* Stoßpunkt und Endlage markieren (über den Autos) */
 	const marken = () => {
 		ctx.fillStyle = ROT; ctx.beginPath(); ctx.arc(c0[0], c0[1], 4.5, 0, 7); ctx.fill();
 		ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(e[0] - 6, e[1] - 6); ctx.lineTo(e[0] + 6, e[1] + 6); ctx.moveTo(e[0] + 6, e[1] - 6); ctx.lineTo(e[0] - 6, e[1] + 6); ctx.stroke();
 		ctx.strokeStyle = ROT; ctx.lineWidth = 2.5; ctx.stroke();
 		font(schmal ? 11 : 12, "bold"); ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.fillStyle = ROT;
 		ctx.strokeText("Stoßpunkt", c0[0] - (schmal ? 64 : 72), c0[1] + 18); ctx.fillText("Stoßpunkt", c0[0] - (schmal ? 64 : 72), c0[1] + 18);
-		const ex = e[0] + 2.6 * k, ey = e[1] + 4;
-		ctx.strokeText("Endlage", ex, ey); ctx.fillText("Endlage", ex, ey);
+		let lx = e[0] + 3.2 * k, ly = e[1] + 4;
+		const bw = ctx.canvas.clientWidth, tw = ctx.measureText("Endlage").width;
+		if (lx + tw > bw - 4) { lx = bw - 4 - tw; ly = e[1] - 2.4 * k; }   /* schmal: über die Autos statt aus dem Bild */
+		ctx.strokeText("Endlage", lx, ly); ctx.fillText("Endlage", lx, ly);
 	};
-	/* Autos: vor dem Prüfen nur in Endlage, nach dem Prüfen Rekonstruktion */
-	const A = ["#C62828", "#EF5350"], B = ["#1565C0", "#42A5F5"];
+	const FA = ["#1565C0", "#42A5F5"], FB = ["#C62828", "#EF5350"];   /* Auto 1 blau, Auto 2 rot */
+	const EL = endlage(f);
 	const an = z.unfallAnim || 0;
-	if (an <= 0) {
-		const wink = -Math.atan2(f.dy, f.dx);
-		ctx.save(); ctx.globalAlpha = 0.55;
-		autoZeichnen(...P(f.dx - 0.9 * nx * 1.2, f.dy - 0.9 * ny * 1.2), wink - 0.5, A, "A", k, true);
-		autoZeichnen(...P(f.dx + 0.9 * nx * 1.2, f.dy + 0.9 * ny * 1.2), wink + 0.3, B, "B", k, true);
-		ctx.restore(); marken();
-		/* Fahrtrichtung vorher als gestrichelte Pfeile */
+	const zeigeAuto = (c, wWelt, farbe, text, delle) => autoZeichnen(...P(c[0], c[1]), -wWelt, farbe, text, k, delle);
+	if (sch < SCHRITTE || an <= 0) {
+		ctx.save(); ctx.globalAlpha = 0.6;
+		zeigeAuto(EL.c1, EL.w1, FA, "1", "flanke");
+		zeigeAuto(EL.c2, EL.w2, FB, "2", "ecke");
+		ctx.restore(); strecken(); marken();
+		/* Fahrtrichtungen vorher als gestrichelte Pfeile */
 		ctx.save(); ctx.setLineDash([6, 5]);
-		pfeil(P(0.9, yMin + 1.5), P(0.9, -5), "rgba(198,40,40,0.8)", 2.5); pfeil(P(xMin + 1, -0.9), P(-5.5, -0.9), "rgba(21,101,192,0.8)", 2.5);
+		pfeil(P(xMin + 1, 0.9), P(-5.5, 0.9), "rgba(21,101,192,0.85)", 2.5); pfeil(P(0.9, yMin + 1.5), P(0.9, -5), "rgba(198,40,40,0.85)", 2.5);
 		ctx.restore();
-		font(schmal ? 12 : 13, "bold"); ctx.fillStyle = "#B71C1C"; ctx.textAlign = "left"; const qa = P(1.6, yMin + 3); ctx.fillText("A von Süden", qa[0] + 4, qa[1]);
-		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 1, -3.4); ctx.fillText("B von Westen", qb[0], qb[1]);
+		font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = "#fff";
+		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 1, 2.2); ctx.strokeText("1 von Westen", qb[0], qb[1]); ctx.fillText("1 von Westen", qb[0], qb[1]);
+		ctx.fillStyle = "#B71C1C"; const qa = P(1.7, yMin + 3); ctx.strokeText("2 von Süden", qa[0] + 4, qa[1]); ctx.fillText("2 von Süden", qa[0] + 4, qa[1]);
 	} else {
-		/* Zeitachse: bis 0,5 Anfahrt, danach Rutschen (gleichmäßig gebremst) */
-		const vA = f.vA / 3.6, vB = f.vB / 3.6, u = f.uKmh / 3.6;
+		/* Zeitachse: bis 0,45 Anfahrt, danach gemeinsames Rutschen (gleichmäßig gebremst) */
+		const v1 = f.v1 / 3.6, v2 = f.v2 / 3.6, u = f.uKmh / 3.6;
 		const tAn = 1.4, tR = 2 * L / u;
 		const t = an < 0.45 ? -tAn * (1 - an / 0.45) : tR * Math.min(1, (an - 0.45) / 0.55);
-		let pa, pb, wa = -Math.PI / 2, wb = 0;
-		if (t < 0) { pa = [0.9, vA * t - 1.4]; pb = [vB * t - 2.0, -0.9]; wa = -Math.PI / 2; wb = 0; }
+		const S1 = [-0.6, 0.9], S2 = [0.9, -2.2];   /* Lage beim Zusammenstoß: Front von 2 trifft die rechte Flanke von 1 */
+		let p1, p2, w1 = 0, w2 = Math.PI / 2;
+		if (t < 0) { p1 = [S1[0] + v1 * t, S1[1]]; p2 = [S2[0], S2[1] + v2 * t]; }
 		else {
-			const s = Math.min(L, u * t - (u / tR) * t * t / 2);
-			const q = s / L, w = -Math.atan2(f.dy, f.dx);
-			pa = [f.dx * q - 0.9 * nx * 1.2 * q + 0.9 * (1 - q), f.dy * q - 0.9 * ny * 1.2 * q - 1.4 * (1 - q)];
-			pb = [f.dx * q + 0.9 * nx * 1.2 * q - 2.0 * (1 - q), f.dy * q + 0.9 * ny * 1.2 * q - 0.9 * (1 - q)];
-			wa = -Math.PI / 2 * (1 - q) + (w - 0.5) * q; wb = (w + 0.3) * q;
+			const s = Math.min(L, u * t - (u / tR) * t * t / 2), q = s / L, lerp = (A, B) => [A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q];
+			p1 = lerp(S1, EL.c1); p2 = lerp(S2, EL.c2);
+			w1 = EL.w1 * q; w2 = Math.PI / 2 + (EL.w2 - Math.PI / 2) * q;
 		}
-		ctx.save(); if (an >= 1) ctx.globalAlpha = 0.55;
-		autoZeichnen(...P(pa[0], pa[1]), -wa, A, "A", k, t >= 0);
-		autoZeichnen(...P(pb[0], pb[1]), wb, B, "B", k, t >= 0);
-		ctx.restore(); if (an >= 1) marken();
-		/* Impulsdreieck der Lösung */
+		ctx.save(); if (an >= 1) ctx.globalAlpha = 0.6;
+		zeigeAuto(p1, w1, FA, "1", t >= 0 ? "flanke" : null);
+		zeigeAuto(p2, w2, FB, "2", t >= 0 ? "ecke" : null);
+		ctx.restore();
 		if (an >= 1) {
-			const sk = (L * 0.92) / (f.mA + f.mB) / (f.uKmh / 3.6) * 1;   /* Pfeil p genau auf der Spur */
-			const pB = (f.mB * vB) * sk, pA = (f.mA * vA) * sk;
-			const O = P(0, 0), E1 = P(pB, 0), E2 = P(pB, pA);
+			marken();
+			/* Impulsdreieck der Lösung, Pfeil p_E auf der Spur (kürzer, damit es frei von den Autos bleibt) */
+			const w = sollwerte(f), sk = (L * 0.68) / w.pE;
+			const O = P(0, 0), E1 = P(w.p1 * sk, 0), E2 = P(w.p1 * sk, w.pE * sk * f.dy / L);
 			pfeil(O, E1, BRAUN, 3.4); pfeil(E1, E2, BRAUN, 3.4);
 			pfeil(O, E2, "#5C3A17", 2.4);
 			const G = [(O[0] + E1[0] + E2[0]) / 3, (O[1] + E1[1] + E2[1]) / 3];
-			textWeg(O, E1, G, "p", "B", BRAUN, 20); textWeg(E1, E2, G, "p", "A", BRAUN, 18); textWeg(O, E2, G, "p", "", "#5C3A17", 20);
+			textWeg(O, E1, G, "p", "1,A", BRAUN, 30); textWeg(E1, E2, G, "p", "2,A", BRAUN, 18); textWeg(O, E2, G, "p", "E", "#5C3A17", 20);
 			/* Tacho */
 			const tx = schmal ? 70 : 92, ty = schmal ? 40 : 50;
-			KastMessgeraet.digital(ctx, tx, ty, { text: de(f.vB, 0), einheit: "km/h", titel: "Auto B", groesse: schmal ? 16 : 20, stellen: 3, farbe: GRUEN, anker: "mitte" });
+			KastMessgeraet.digital(ctx, tx, ty, { text: de(f.v1, 0), einheit: "km/h", titel: "Auto 1", groesse: schmal ? 16 : 20, stellen: 3, farbe: GRUEN, anker: "mitte" });
 		}
 	}
-	/* Legende */
-	font(schmal ? 11 : 12); ctx.fillStyle = "#00007A"; ctx.textAlign = "left"; ctx.fillText("1 Kästchen = 1 m", 8, H - 8);
-	ctx.textAlign = "right"; ctx.fillText("N ↑", W - 8, H - 8);
+	font(schmal ? 11 : 12); ctx.fillStyle = "#00007A"; ctx.textAlign = "right"; ctx.fillText("N ↑", W - 8, H - 8);
 }
 
 /* ==========================================================================
@@ -1956,7 +2117,7 @@ const AUFTRAG = {
 	energie: { titel: "Dein Auftrag: Impuls und Energie vergleichen",
 		html: "<ol><li>Stoße einmal mit <b>Federring</b> und einmal mit <b>Knete</b>, gleiche Einstellungen.</li><li>Vergleiche jeweils die Impulspfeile und die Energiesäulen vor und nach dem Stoß.</li><li>Notiere: Was bleibt immer erhalten, was nicht?</li></ol>" },
 	unfall: { titel: "Dein Auftrag: Unfallgutachter",
-		html: "<ol><li>Lies die Rutschspur vom Stoßpunkt bis zur Endlage im Raster ab.</li><li>Berechne mit dem Impulserhaltungssatz, wie schnell Auto B vor dem Zusammenstoß war.</li><li>Urteile: Stimmt die Aussage der Fahrerin?</li></ol>" }
+		html: "<ol><li>Lies die Rutschspur vom Stoßpunkt bis zur Endlage im Raster ab.</li><li>Berechne den Impuls beider Autos direkt nach dem Stoß.</li><li>Bestimme daraus den Impuls von Auto 1 vor dem Stoß.</li><li>Berechne seine Geschwindigkeit und urteile über die Aussage der Fahrerin.</li></ol>" }
 };
 const HINWEIS = {
 	entdecken: "Pfeile antippen und ziehen; Anfänge und Spitzen rasten ein.",
@@ -2010,12 +2171,7 @@ document.getElementById("ik-pruefen").addEventListener("click", impulsPruefen);
 document.getElementById("ik-weiter").addEventListener("click", impulsWeiter);
 ["k1", "k2"].forEach(id => document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); impulsPruefen(); } }));
 document.getElementById("uk-pruefen").addEventListener("click", unfallPruefen);
-document.getElementById("uk-v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); unfallPruefen(); } });
-document.getElementById("uk-v").addEventListener("input", e => { unf.entwurf = { nr: unf.nr, v: e.target.value }; merke("unf", unf); });
-document.getElementById("uk-weiter").addEventListener("click", () => {
-	if (performance.now() - (z.geprueftUm || 0) < 250) return;
-	unf.nr++; merke("unf", unf); z.unfallAnim = 0; unfallZeigen();
-});
+document.getElementById("uk-weiter").addEventListener("click", unfallWeiter);
 document.getElementById("uk-neu").addEventListener("click", () => { unfallNeu(); unfallZeigen(); });
 document.querySelectorAll("#uk-wahl .wahlbtn").forEach(b => b.addEventListener("click", () => {
 	z.urteil = b.dataset.urteil;
@@ -2026,13 +2182,17 @@ document.querySelectorAll("#uk-wahl .wahlbtn").forEach(b => b.addEventListener("
 function heftBild() {
 	const sk = cv.width / cv.clientWidth;
 	const zeilen = [];
-	if (z.modus === "unfall" && unf) {
-		unf.faelle.forEach((f, i) => { if (unf.erg[i] !== undefined) zeilen.push({ t: "Fall " + (i + 1) + ": v_B = " + de(f.vB, 0) + " km/h, meine Antwort " + unf.antw[i].v + " km/h, " + (unf.antw[i].urteil === "zu" ? "zu schnell" : "höchstens 50 km/h"), ok: unf.erg[i] }); });
+	if (z.modus === "unfall" && unf && unf.schritt) {
+		unf.faelle.forEach((f, i) => {
+			const n = unf.schritt[i] || 0; if (!n) return;
+			const r = (unf.ok[i] || []).filter(Boolean).length, a4 = n >= SCHRITTE ? unf.antw[i][3] : null;
+			zeilen.push({ t: "Fall " + (i + 1) + ": " + r + " von " + n + " Schritten richtig" + (a4 ? "; v₁,A = " + de(f.v1, 0) + " km/h, meine Antwort " + a4[0] + " km/h, " + (a4[1] === "zu" ? "zu schnell" : "höchstens 50 km/h") : ""), ok: n >= SCHRITTE ? unf.erg[i] : null });
+		});
 		zeilen.push({ t: "Sterne: " + "★".repeat(unf.sterne) + "☆".repeat(3 - unf.sterne), ok: null });
 	} else if (z.s && z.fertig) {
 		const s = z.s;
 		zeilen.push({ t: "m₁ = " + Math.round(s.m1 * 1000) + " g, m₂ = " + Math.round(s.m2 * 1000) + " g, Zielversatz " + de(s.b * 100, 1) + " cm" + (z.modus === "energie" ? ", " + (s.puffer === "feder" ? "Federring" : "Knete") : ""), ok: null });
-		zeilen.push({ t: "v₁ = " + de(V1, 2) + " m/s,  u₁ = " + de(betrag(s.u1), 2) + " m/s,  u₂ = " + de(betrag(s.u2), 2) + " m/s", ok: null });
+		zeilen.push({ t: "v₁,A = " + de(V1, 2) + " m/s,  v₁,E = " + de(betrag(s.u1), 2) + " m/s,  v₂,E = " + de(betrag(s.u2), 2) + " m/s", ok: null });
 		if (z.modus === "energie") zeilen.push({ t: "Bewegungsenergie: vorher " + de(s.Evor * 1000, 1) + " mJ, nachher " + de(s.Enach * 1000, 1) + " mJ", ok: null });
 		const st = document.getElementById(z.modus === "impuls" ? "ik-status" : "status");
 		if (st && !st.hidden && st.textContent) zeilen.push({ t: st.textContent, ok: st.classList.contains("gut") ? true : st.classList.contains("schlecht") ? false : null });
