@@ -245,15 +245,18 @@ details.loesungsweg { margin-top: 0.5rem; border: 1.5px solid #d6d6d6; border-ra
 details.loesungsweg summary { cursor: pointer; font-weight: bold; color: #444; }
 details.loesungsweg p { margin: 0.35rem 0; }
 .formelzeile { display: flex; align-items: center; justify-content: center; gap: 0.35em; flex-wrap: wrap; font-size: 1.05rem; line-height: 1.3; margin: 0.5rem 0 0.35rem; }
-.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; }
-.bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.35em 0.1em; }
-.bruch > .n { padding: 0.1em 0.35em 0; }
-p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
-.formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
-/* Brüche im Fließtext mittig zur Zeile (Kast 2026-12-05: km/h im Text verrutscht) */
-p .bruch, .status .bruch, details .bruch { vertical-align: middle; }
-.uk-zeile .bruch, #uk-auftrag .bruch { font-size: 0.75em; line-height: 1.05; vertical-align: middle; }
-#uk-auftrag .formelzeile .bruch { font-size: 1em; }
+.bruch { display: inline-block; vertical-align: middle; text-align: center; line-height: 1.15; font-size: 0.85em; margin: 0 0.08em; }
+.bruch > .z, .bruch > .n { display: block; padding: 0 0.3em; white-space: nowrap; }
+.bruch > .z { border-bottom: 1px solid currentColor; padding-bottom: 0.06em; }
+.bruch > .n { padding-top: 0.06em; }
+/* Ein Bruch in Zähler oder Nenner und Brüche in der Formelzeile: volle Größe */
+.bruch .bruch, .formelzeile .bruch { font-size: 1em; }
+/* Index: feste Lage, ändert die Zeilenhöhe nicht (Kast 2026-12-05: „m_1 mit der 1 ganz wild“) */
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.28em; }
+/* Wurzel mit Strich über dem ganzen Radikanden (Kast 2026-12-05: „Die Wurzel bei der Lösung zum 1. Schritt“) */
+.wurzel { white-space: nowrap; display: inline-block; position: relative; padding-left: 0.62em; margin: 0 0.05em; }
+.wurzel > .wz { position: absolute; left: 0; top: 0; width: 0.66em; height: calc(100% + 0.1em); overflow: visible; }
+.wurzel > .rad { display: inline-block; border-top: 1.3px solid currentColor; padding: 0.14em 0.15em 0 0.1em; line-height: 1.15; }
 .nowrap { white-space: nowrap; }
 .uk-schritt { border: 2px solid #0000BF; border-radius: 1.5mm; background: #F5F5FF; padding: 0.5rem 0.75rem; margin: 0.55rem 0 0.4rem; }
 #uk-auftrag { line-height: 1.45; }
@@ -262,7 +265,7 @@ p .bruch, .status .bruch, details .bruch { vertical-align: middle; }
 .uk-zeile.schlecht { border-color: #BF0000; background: #FFF2F2; color: #9A0000; }
 .uk-zeile .weg { color: #333; font-size: 0.95rem; margin-top: 0.1rem; }
 #uk-text { margin: 0.4rem 0; }
-.wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: -0.4em; }
+.wertkarte .wk-wert .bruch { font-size: 0.6em; }
 .wertkarte .wk-wert { white-space: nowrap; }
 .gv { color: #2E8B3A; } .gp { color: #8D5524; } .gE { color: #D46A00; }
 .vek { position: relative; display: inline-block; font-style: italic; }
@@ -1097,7 +1100,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 			<p class="fussnote" id="hinweis"></p>
 			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt" id="modell">
-				Luftkissentisch von oben (Draufsicht), Reibung vernachlässigt. Stroboskopbild: Alle 0,1 s wird die Lage der Pucks festgehalten. Puck 1 startet mit 0,40 <span class="bruch"><span class="z">m</span><span class="n">s</span></span>. Pfeillänge: Weg, den der Puck in 0,6 s zurücklegt. Federring: vollkommen elastischer Stoß zweier glatter Scheiben. Knete: Die Pucks bleiben aneinander und drehen sich dabei; die Bewegungsenergie nachher enthält auch die Drehung.
+				Luftkissentisch von oben (Draufsicht), Reibung vernachlässigt. Stroboskopbild: Alle 0,1 s wird die Lage der Pucks festgehalten. Puck 1 startet mit <span class="nowrap">0,40 <span class="bruch"><span class="z">m</span><span class="n">s</span></span></span>. Pfeillänge: Weg, den der Puck in 0,6 s zurücklegt. Federring: vollkommen elastischer Stoß zweier glatter Scheiben. Knete: Die Pucks bleiben aneinander und drehen sich dabei; die Bewegungsenergie nachher enthält auch die Drehung.
 			</div></details>
 		</div>
 	</div>
@@ -1776,12 +1779,16 @@ const V1A = () => VS(["v", "1,A"], "gv"), VE = () => VS(["v", "E"], "gv"), P1A =
 const M1 = '<i class="gr">m</i><sub>1</sub>', M2 = '<i class="gr">m</i><sub>2</sub>';
 const DX = '<i class="gr">Δx</i>', DY = '<i class="gr">Δy</i>', SL = '<i class="gr">s</i>';
 const FELD = (id, sym, einheit) => '<span class="feld">' + sym + ' = <input class="zahlfeld" id="' + id + '" inputmode="decimal" autocomplete="off"> <span class="einheit">' + einheit + "</span></span>";
+const WURZEL = r => '<span class="wurzel"><svg class="wz" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 62 L18 55 L40 97 L78 0.8 L100 0.8" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="rad">' + r + "</span></span>";
+/* Zahl und Einheit nie über das Zeilenende trennen (Kast: Größenangaben nie umbrechen) */
+const EINH = '(?:kg·<span class="bruch"><span class="z">[^<]*</span><span class="n">[^<]*</span></span>|<span class="bruch"><span class="z">[^<]*</span><span class="n">[^<]*</span></span>|kg|m(?![a-zäöüß]))';
+const NB = html => html.replace(new RegExp("(\\d[\\d\u202F,]*) (" + EINH + ")", "g"), '<span class="nowrap">$1 $2</span>');
 const BRU = (z, n) => '<span class="bruch"><span class="z">' + z + '</span><span class="n">' + n + "</span></span>";
 
 /* Was in Schritt i zu tun ist und woher die Angaben kommen */
 function schrittAuftrag(i) {
 	return [
-		"<b>Schritt 1 von 4: Rutschspur ablesen.</b> Zähle im Bild die Kästchen vom <b>Stoßpunkt</b> (roter Punkt) bis zur <b>Endlage</b> (Kreuz): wie viele nach Osten (rechts), wie viele nach Norden (oben)? Ein Kästchen ist 1 m (unten links blau markiert). Berechne dann die Länge " + SL + " der Spur mit dem Satz des Pythagoras.",
+		"<b>Schritt 1 von 4: Rutschspur ablesen.</b> Zähle im Bild die Kästchen vom <b>Stoßpunkt</b> (roter Punkt) bis zur <b>Endlage</b> (Kreuz): wie viele nach Osten (rechts), wie viele nach Norden (oben)? Eine Kästchenbreite ist 1 m (unten links blau markiert). Berechne dann die Länge " + SL + " der Spur mit dem Satz des Pythagoras.",
 		"<b>Schritt 2 von 4: Impuls nach dem Stoß.</b> Direkt nach dem Stoß rutschen beide Autos gemeinsam mit " + VE() + " (Angaben oben). Rechne " + VE() + " in " + MS + " um und berechne den Impuls beider Autos zusammen:<div class=\"formelzeile\">" + PE() + " = (" + M1 + " + " + M2 + ") · " + VE() + "</div>",
 		"<b>Schritt 3 von 4: Impuls von Auto 1 vor dem Stoß.</b> Vorher fuhr Auto 1 nur nach Osten, Auto 2 nur nach Norden. Der Ostanteil von " + PE() + " stammt also von Auto 1. Das Impulsdreieck hat dieselbe Form wie das Dreieck der Spur aus Schritt 1, also gilt:<div class=\"formelzeile\">" + BRU(P1A(), PE()) + " = " + BRU(DX, SL) + "</div>",
 		"<b>Schritt 4 von 4: Geschwindigkeit und Urteil.</b> Berechne aus " + P1A() + " (Schritt 3) und " + M1 + " (Angaben oben) die Geschwindigkeit von Auto 1 vor dem Stoß in " + KMH + ". Urteile dann: Stimmt die Aussage der Fahrerin?"
@@ -1804,10 +1811,10 @@ function schrittZeile(f, i, ok, a) {
 	let erg = "", weg = "";
 	if (i === 0) {
 		erg = DX + " = " + f.dx + " m, " + DY + " = " + f.dy + " m, " + SL + " = " + ganz(w.s) + " m";
-		weg = SL + " = √(" + f.dx + "² + " + f.dy + "²) m = " + ganz(w.s) + " m";
+		weg = SL + " = " + WURZEL(DX + "² + " + DY + "²") + " = " + WURZEL("(" + f.dx + " m)² + (" + f.dy + " m)²") + " = " + ganz(w.s) + " m";
 	} else if (i === 1) {
 		erg = PE() + " = " + dz(w.pE, 0) + " kg·" + MS;
-		weg = VE() + " = " + BRU(f.uKmh, "3,6") + " " + MS + " = " + de(w.vE, 2) + " " + MS + "; " + PE() + " = (" + f.m1 + " kg + " + f.m2 + " kg) · " + de(w.vE, 2) + " " + MS + " = " + dz(w.pE, 0) + " kg·" + MS;
+		weg = VE() + " = " + BRU(f.uKmh, "3,6") + " " + MS + " = " + de(w.vE, 2) + " " + MS + '</div><div class="weg">' + PE() + " = (" + f.m1 + " kg + " + f.m2 + " kg) · " + de(w.vE, 2) + " " + MS + " = " + dz(w.pE, 0) + " kg·" + MS;
 	} else if (i === 2) {
 		erg = P1A() + " = " + dz(w.p1, 0) + " kg·" + MS;
 		weg = P1A() + " = " + PE() + " · " + BRU(DX, SL) + " = " + dz(w.pE, 0) + " kg·" + MS + " · " + BRU(f.dx + " m", ganz(w.s) + " m") + " = " + dz(w.p1, 0) + " kg·" + MS;
@@ -1815,6 +1822,7 @@ function schrittZeile(f, i, ok, a) {
 		erg = V1A() + " = " + de(w.v1, 0) + " " + KMH + ": " + (w.zu ? "zu schnell, die Aussage ist falsch" : "nicht zu schnell, die Aussage stimmt");
 		weg = V1A() + " = " + BRU(P1A(), M1) + " = " + BRU(dz(w.p1, 0) + " kg·" + MS, f.m1 + " kg") + " = " + de(w.v1ms, 1) + " " + MS + " = " + de(w.v1, 0) + " " + KMH;
 	}
+	erg = NB(erg); weg = NB(weg);
 	return '<div class="uk-zeile ' + (ok ? "gut" : "schlecht") + '">' + kopf + erg +
 		(ok ? "" : '<div class="weg">Deine Eingabe: ' + zahlen.replace(/zu$/, "zu schnell").replace(/ok$/, "höchstens 50 km/h") + "</div>") +
 		'<div class="weg">' + weg + "</div></div>";
@@ -1841,7 +1849,7 @@ function unfallZeigen() {
 			{ titel: "gemeinsam direkt nach dem Stoß", wert: VE() + ' = <span class="nowrap">' + f.uKmh + " " + KMH + "</span>", betont: true },
 			{ titel: "erlaubt", wert: '<span class="nowrap">50 ' + KMH + "</span>", klein: true }
 		]);
-		t.innerHTML = "Die Fahrerin von Auto 1 sagt: „Ich bin höchstens 50 " + KMH + " gefahren.“ Prüfe das als Gutachter in vier Schritten.";
+		t.innerHTML = NB("Die Fahrerin von Auto 1 sagt: „Ich bin höchstens 50 " + KMH + " gefahren.“ Prüfe das als Gutachter in vier Schritten.");
 	}
 	/* feste Zeilen der geprüften Schritte */
 	let zeilen = "";
@@ -1851,7 +1859,7 @@ function unfallZeigen() {
 	const box = document.getElementById("uk-schritt");
 	box.hidden = ende || sch >= SCHRITTE || offen;
 	if (!box.hidden) {
-		document.getElementById("uk-auftrag").innerHTML = schrittAuftrag(sch);
+		document.getElementById("uk-auftrag").innerHTML = NB(schrittAuftrag(sch));
 		const ein = document.getElementById("uk-eingaben");
 		if (ein.dataset.schritt !== nr + ":" + sch) {
 			ein.innerHTML = schrittFelder(sch); ein.dataset.schritt = nr + ":" + sch;
@@ -2015,12 +2023,13 @@ function unfallZeichnen() {
 	ctx.strokeStyle = "rgba(0,0,191,0.5)";
 	for (let x = Math.ceil(xMin / 5) * 5; x <= xMax; x += 5) { const q = P(x, 0); ctx.beginPath(); ctx.moveTo(q[0], 0); ctx.lineTo(q[0], H); ctx.stroke(); }
 	for (let y = Math.ceil(yMin / 5) * 5; y <= yMax; y += 5) { const q = P(0, y); ctx.beginPath(); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); ctx.stroke(); }
-	/* ein Kästchen hervorheben: 1 m (Kast 2026-12-05: „Es ist nicht klar, welches Kästchen die 1m sind“) */
-	const kx = Math.ceil(xMin) + 1, ky = Math.ceil(yMin) + 1, q0 = P(kx, ky + 1);
-	ctx.fillStyle = "rgba(0,0,191,0.28)"; ctx.fillRect(q0[0], q0[1], k, k);
-	ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 2; ctx.strokeRect(q0[0], q0[1], k, k);
+	/* Maßstab: eine Kästchenbreite = 1 m, als Strecke auf einer Gitterlinie (Kast 2026-12-05: „1 Kästchen 1 m ist falsch. Das wäre ein qm“) */
+	const kx = Math.ceil(xMin) + 1, ky = Math.ceil(yMin) + 1, q0 = P(kx, ky), q1 = P(kx + 1, ky);
+	ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
+	ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]);
+	ctx.moveTo(q0[0], q0[1] - 6); ctx.lineTo(q0[0], q0[1] + 6); ctx.moveTo(q1[0], q1[1] - 6); ctx.lineTo(q1[0], q1[1] + 6); ctx.stroke();
 	font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.fillStyle = "#00007A";
-	ctx.strokeText("1 Kästchen = 1 m", q0[0] + k + 6, q0[1] + k / 2); ctx.fillText("1 Kästchen = 1 m", q0[0] + k + 6, q0[1] + k / 2);
+	ctx.strokeText("Kästchenbreite: 1 m", q1[0] + 8, q1[1]); ctx.fillText("Kästchenbreite: 1 m", q1[0] + 8, q1[1]);
 	ctx.textBaseline = "alphabetic";
 	/* Rutschspur: vier Reifenspuren */
 	const L = Math.hypot(f.dx, f.dy), ex = f.dx / L, ey = f.dy / L, nx = -ey, ny = ex;
@@ -2065,13 +2074,12 @@ function unfallZeichnen() {
 		zeigeAuto(EL.c1, EL.w1, FA, "1", "flanke");
 		zeigeAuto(EL.c2, EL.w2, FB, "2", "ecke");
 		ctx.restore(); strecken(); marken();
-		/* Fahrtrichtungen vorher als gestrichelte Pfeile */
-		ctx.save(); ctx.setLineDash([6, 5]);
-		pfeil(P(xMin + 1, 0.9), P(-5.5, 0.9), "rgba(21,101,192,0.85)", 2.5); pfeil(P(0.9, yMin + 1.5), P(0.9, -5), "rgba(198,40,40,0.85)", 2.5);
-		ctx.restore();
+		/* Herkunft der Autos nur als Beschriftung, ohne Pfeil (Kast 2026-12-05: „Was soll die Pfeillänge gestrichelt?“) */
 		font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = "#fff";
-		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 1, 2.2); ctx.strokeText("1 von Westen", qb[0], qb[1]); ctx.fillText("1 von Westen", qb[0], qb[1]);
-		ctx.fillStyle = "#B71C1C"; const qa = P(1.7, yMin + 3); ctx.strokeText("2 von Süden", qa[0] + 4, qa[1]); ctx.fillText("2 von Süden", qa[0] + 4, qa[1]);
+		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 0.6, 1.3);
+		ctx.strokeText("Auto 1", qb[0], qb[1] - 15); ctx.fillText("Auto 1", qb[0], qb[1] - 15);
+		ctx.strokeText("kam von Westen", qb[0], qb[1]); ctx.fillText("kam von Westen", qb[0], qb[1]);
+		ctx.fillStyle = "#B71C1C"; const qa = P(1.7, yMin + 1.6); ctx.strokeText("Auto 2 kam von Süden", qa[0] + 4, qa[1]); ctx.fillText("Auto 2 kam von Süden", qa[0] + 4, qa[1]);
 	} else {
 		/* Zeitachse: bis 0,45 Anfahrt, danach gemeinsames Rutschen (gleichmäßig gebremst) */
 		const v1 = f.v1 / 3.6, v2 = f.v2 / 3.6, u = f.uKmh / 3.6;
