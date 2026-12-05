@@ -1318,10 +1318,21 @@ function bahnZeichnen() {
 	}
 	ctx.textAlign = "right"; ctx.fillText("m", W - 4, YB + 31);
 }
-function lichtschrankeHinten(l) {
-	/* hinterer Gabelschenkel: liegt hinter Fahne und Gleiter */
-	const x = X(LS[l]), m = gabelMasse();
-	ctx.fillStyle = "#5A6168"; rrect(x - 4 + 4, m.oben - 3, 8, m.unten - m.oben, 2); ctx.fill();
+function lichtschrankeHinten(l, an) {
+	/* Gabellichtschranke, nach oben offen (Kast 2026-12-05: „Unterer Teil natürlich UNTER Bahn"):
+	   Fuß auf dem Tisch, Gabelboden unter der Bahn, Schenkel seitlich neben der Bahn bis über die Fahne.
+	   Von der Seite sieht man den hinteren Schenkel; er verschwindet hinter der Schiene, der Gleiter fährt davor durch. */
+	const x = X(LS[l]), m = gabelMasse(), tisch = YB + 34;
+	ctx.fillStyle = "#8C949B"; ctx.fillRect(x - 1.5, YB + 27, 3, tisch - YB - 29);
+	ctx.fillStyle = "#4A5056"; rrect(x - 12, tisch - 4, 24, 5, 2); ctx.fill();
+	ctx.fillStyle = "#2F3439"; rrect(x - 5, YB + 20, 10, 8, 1.5); ctx.fill();
+	ctx.fillStyle = "#3A4046"; ctx.fillRect(x - 3, m.unten, 6, YB - m.unten);
+	const kopf = m.fahneOben - (schmal ? 9 : 12);   /* Kopf ragt über die Fahne hinaus und bleibt sichtbar */
+	ctx.fillStyle = "#2F3439"; rrect(x - 5, kopf, 10, m.unten - kopf + 2, 2); ctx.fill();
+	ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x - 3.5, kopf + 1.5, 1.5, m.unten - kopf - 2);
+	/* Leuchtdiode in Strahlhöhe: rot, wenn der Strahl frei ist; die Fahne verdeckt sie beim Durchfahren */
+	ctx.fillStyle = an ? "#5A1010" : "#FF3B3B"; ctx.beginPath(); ctx.arc(x, m.strahl, 2.2, 0, 7); ctx.fill();
+	if (!an) { ctx.fillStyle = "rgba(255,60,60,0.25)"; ctx.beginPath(); ctx.arc(x, m.strahl, 4.5, 0, 7); ctx.fill(); }
 }
 function gabelMasse() {
 	/* Fahne und Gabel passen zusammen: die Gabel umgreift genau die Fahnenhöhe (Kast 2026-12-05) */
@@ -1330,17 +1341,8 @@ function gabelMasse() {
 	return { h, stiel, fh, koerperOben, fahneUnten, fahneOben, oben: fahneOben - 4, unten: koerperOben - 1, strahl: fahneUnten - fh * 0.5 };
 }
 function lichtschrankeZeichnen(l, an, anzeige) {
-	/* Gabellichtschranke auf Stativ, von unten nach oben offen; Zähler steht vorne auf dem Tisch */
+	/* Zähler der Lichtschranke steht vorne auf dem Tisch */
 	const x = X(LS[l]), m = gabelMasse(), tisch = YB + 34;
-	/* Stativstange vor der Bahn bis zum Tisch, Fuß */
-	ctx.fillStyle = "#8C949B"; ctx.fillRect(x - 1.5, m.unten, 3, tisch - m.unten);
-	ctx.fillStyle = "#4A5056"; rrect(x - 12, tisch - 4, 24, 5, 2); ctx.fill();
-	/* Gabel: Boden und vorderer Schenkel */
-	ctx.fillStyle = "#2F3439"; rrect(x - 4, m.unten - 4, 12, 5, 1.5); ctx.fill();
-	rrect(x - 4, m.oben, 8, m.unten - m.oben, 2); ctx.fill();
-	/* Leuchtdiode: rot, wenn der Strahl frei ist */
-	ctx.fillStyle = an ? "#5A1010" : "#FF3B3B"; ctx.beginPath(); ctx.arc(x, m.strahl, 2.2, 0, 7); ctx.fill();
-	if (!an) { ctx.fillStyle = "rgba(255,60,60,0.25)"; ctx.beginPath(); ctx.arc(x, m.strahl, 4.5, 0, 7); ctx.fill(); }
 	/* Zähler auf dem Tisch */
 	KastMessgeraet.digital(ctx, x, tisch + 5, { text: anzeige, einheit: "ms", titel: "Lichtschranke " + (l + 1), groesse: schmal ? 13 : 16, stellen: 5, farbe: BLAU, anker: "mitte", oben: true });
 }
@@ -1368,7 +1370,7 @@ function gleiterZeichnen(x, m, f, puffer, c, istEins) {
 	font(schmal ? 10 : 12, "bold"); ctx.fillStyle = "#222"; ctx.textAlign = "center";
 	ctx.fillText(f.name, xm, yo + h * 0.68);
 	font(schmal ? 9 : 11); ctx.fillStyle = "#222";
-	ctx.fillText(Math.round(m * 1000) + " g", xm, Math.min(M.fahneOben, yo - n * (dh + 1) - 3) - 4);
+	ctx.fillText(Math.round(m * 1000) + " g", xm, Math.min(M.fahneOben - (schmal ? 9 : 12) - 3, yo - n * (dh + 1) - 7));   /* über dem Gabelkopf */
 	/* Anbauteile: Halteblock fest am Gleiter, Federbügel oder Knete vorne an Gleiter 1, Prallplatte hinten an Gleiter 2 */
 	const ym = yo + h * 0.5, hb = h * 0.62;
 	if (istEins) {
@@ -1474,14 +1476,14 @@ function zeichne() {
 	const a = aufbau();
 	const s = z.r ? zustandBei(z.r, z.t) : { x1: 0.30, x2: a.v2 < 0 ? 1.78 : 1.02, v1: 0, v2: 0, c: 0, Ef: 0, Ei: 0 };
 	const zw = zaehler(z.r, z.t);
-	lichtschrankeHinten(0); lichtschrankeHinten(1);
+	lichtschrankeHinten(0, dunkelJetzt(z.r, z.t, 0)); lichtschrankeHinten(1, dunkelJetzt(z.r, z.t, 1));
 	gleiterZeichnen(s.x2, a.m2, G2, a.puffer, 0, false);
 	gleiterZeichnen(s.x1, a.m1, G1, a.puffer, s.c, true);
 	lichtschrankeZeichnen(0, dunkelJetzt(z.r, z.t, 0), zw[0]);
 	lichtschrankeZeichnen(1, dunkelJetzt(z.r, z.t, 1), zw[1]);
 	/* Startpfeile vor dem Stoß */
 	if (!z.r) {
-		const y = gabelMasse().fahneOben - (schmal ? 26 : 30);
+		const y = gabelMasse().fahneOben - (schmal ? 32 : 40);
 		pfeil([X(0.30), y], [X(0.30) + a.v1 * K * 0.5, y], GRUEN, 3);
 		if (a.v2) pfeil([X(1.78), y], [X(1.78) + a.v2 * K * 0.5, y], GRUEN, 3);
 	}
