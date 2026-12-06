@@ -1085,10 +1085,10 @@ function pfeil(ctx, x1, y1, x2, y2, farbe, kontur, breite = 3, gestrichelt = fal
 	ctx.fillStyle = farbe; ctx.fill(); if (kontur) { ctx.strokeStyle = kontur; ctx.lineWidth = 0.8; ctx.stroke(); }
 	ctx.restore();
 }
-function feldlinie(ctx, x1, y1, x2, y2) {
+function feldlinie(ctx, x1, y1, x2, y2, lage = 0.5) {   // lage: Ort der Pfeilspitze (Anteil der Länge)
 	ctx.save(); ctx.strokeStyle = FARBE_E; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.2;
 	ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-	const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l;
+	const mx = x1 + (x2 - x1) * lage, my = y1 + (y2 - y1) * lage, l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l;
 	ctx.fillStyle = FARBE_E; ctx.beginPath(); ctx.moveTo(mx + ux * 5, my + uy * 5); ctx.lineTo(mx - ux * 4 - uy * 4, my - uy * 4 + ux * 4); ctx.lineTo(mx - ux * 4 + uy * 4, my - uy * 4 - ux * 4); ctx.closePath(); ctx.fill();
 	ctx.restore();
 }
@@ -1176,7 +1176,7 @@ function knopfgruppe(id, aktion) {
    Längsfeld: Platten senkrecht im Abstand d = 5 cm, Löcher in der Mitte.
    Rechnung in SI-Einheiten; x in m ab der linken Platte, positiv nach rechts.
    ========================================================================== */
-const L = { d: 0.05, links: 0.024, rechts: 0.024, teilchen: "e", start: "ruhe", linksPlus: true, U: 1200, E0: 840, tempo: 1,
+const L = { d: 0.05, links: 0.018, rechts: 0.018, teilchen: "e", start: "ruhe", linksPlus: true, U: 1200, E0: 840, tempo: 1,
 	lauf: null, spur: [], fertig: false };
 function lTeilchen() { return L.teilchen === "e" ? { q: -E, m: ME, z: -1, name: "Elektron" } : { q: E, m: MP, z: 1, name: "Proton" }; }
 /* Beschleunigung im Feld (in x-Richtung): Feld zeigt von Plus nach Minus */
@@ -1215,15 +1215,16 @@ function lSchritt(dtReal) {
 const cL = document.getElementById("l-canvas");
 let LG = null;   // Geometrie fürs Zeichnen
 function lZeichne() {
-	const { ctx, W, H } = leinwand(cL, w => w < 560 ? 0.62 : 0.42);
-	const schmal = W < 560, rand = schmal ? 14 : 24;
+	const { ctx, W, H } = leinwand(cL, w => w < 560 ? 0.88 : 0.42);
+	const schmal = W < 560, rand = schmal ? 8 : 24;
 	const s = (W - 2 * rand) / ((L.links + L.d + L.rechts) * 100);      // px pro cm
-	const X = xm => rand + (xm + L.links) * 100 * s, ym = H * 0.44, hp = Math.min(H * 0.62, 3.4 * s) / 2;
+	const X = xm => rand + (xm + L.links) * 100 * s, ym = H * (schmal ? 0.42 : 0.44), hp = schmal ? H * 0.34 : Math.min(H * 0.62, 3.4 * s) / 2;
 	LG = { X, ym, s };
 	ctx.clearRect(0, 0, W, H);
 	const xl = X(0), xr = X(L.d), pd = Math.max(6, 0.12 * s), loch = Math.max(9, 0.16 * s);
 	// Feldlinien (nicht auf der Bahn)
-	if (L.U > 0) [-0.8, -0.4, 0.4, 0.8].forEach(f => { const y = ym + f * hp * 1.05; if (L.linksPlus) feldlinie(ctx, xl + pd + 4, y, xr - 4, y); else feldlinie(ctx, xr - 4, y, xl + pd + 4, y); });
+	if (L.U > 0) [-0.9, -0.62, 0.62, 0.9].forEach(f => { const y = ym + f * hp;   // freier Gang in der Mitte für Teilchen und Pfeile
+		 if (L.linksPlus) feldlinie(ctx, xl + pd + 4, y, xr - 4, y); else feldlinie(ctx, xr - 4, y, xl + pd + 4, y); });
 	// Platten mit Loch
 	[[xl, L.linksPlus], [xr - pd, !L.linksPlus]].forEach(([x, plus]) => {
 		const p = L.U > 0 ? plus : null;
@@ -1236,32 +1237,32 @@ function lZeichne() {
 	ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.beginPath();
 	ctx.moveTo(xbl, ym + hp); ctx.lineTo(xbl, yb - 4); ctx.moveTo(xbr, ym + hp); ctx.lineTo(xbr, yb - 4); ctx.stroke();
 	[[xbl, L.linksPlus], [xbr, !L.linksPlus]].forEach(([x, plus]) => { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, yb, 4, 0, 7); ctx.fill(); ctx.stroke(); zeichen(ctx, x + (x < xb ? -12 : 12), yb, plus, 4); });
-	{ const g = schmal ? 13 : 15, txt = " = " + tausend(L.U) + " V"; ctx.font = g + "px " + SCHRIFT; const bw = ctx.measureText("U" + txt).width + 4; groesse(ctx, "U", "", txt, xb - bw / 2, yb + 1, g); }
+	{ const g = schmal ? 14 : 15, txt = " = " + tausend(L.U) + " V"; ctx.font = g + "px " + SCHRIFT; const bw = ctx.measureText("U" + txt).width + 4; groesse(ctx, "U", "", txt, xb - bw / 2, yb + 1, g); }
 	// Feldpfeil-Beschriftung
-	if (L.U > 0) { ctx.fillStyle = FARBE_E; ctx.font = "italic bold " + (schmal ? 13 : 15) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.fillText("E", xb, ym - hp * 0.8 - 12); }
+	if (L.U > 0) { ctx.fillStyle = FARBE_E; ctx.font = "italic bold 15px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("E", xb, ym - hp * 0.76); ctx.textBaseline = "alphabetic"; }
 	// Stroboskoppunkte und Teilchen
-	const t = lTeilchen(), rK = schmal ? 6 : 8;
+	const t = lTeilchen(), rK = schmal ? 7 : 8;
 	L.spur.forEach((p, i) => { if (i === 0) return; teilchenKugel(ctx, X(p.x), ym, rK * 0.7, t.z, 0.3); });
 	if (L.lauf && L.lauf.umkehr !== null) {
-		const xu = X(L.lauf.umkehr); ctx.save(); ctx.strokeStyle = GRAU; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xu, ym - hp * 0.55); ctx.lineTo(xu, ym + hp * 0.55); ctx.stroke(); ctx.restore();
-		ctx.fillStyle = GRAU; ctx.font = (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.fillText("Umkehrpunkt", xu, ym - hp * 0.55 - 9);
+		const xu = X(L.lauf.umkehr); ctx.save(); ctx.strokeStyle = GRAU; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xu, ym - hp * 0.34); ctx.lineTo(xu, ym + hp * 0.5); ctx.stroke(); ctx.restore();
+		ctx.font = (schmal ? 13 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const bu = ctx.measureText("Umkehrpunkt").width + 8; ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.fillRect(xu - bu / 2, ym - hp * 0.47 - 8, bu, 16); ctx.fillStyle = GRAU; ctx.fillText("Umkehrpunkt", xu, ym - hp * 0.47); ctx.textBaseline = "alphabetic";
 	}
 	const r = L.lauf || { x: lStartwerte().x, v: lStartwerte().v };
 	const px = X(r.x);
 	teilchenKugel(ctx, px, ym, rK, t.z);
 	// Pfeile: Kraft (nur im Feld) und Geschwindigkeit
 	const imFeld = r.x > 0 && r.x < L.d, a = lBeschl();
-	if (imFeld && a !== 0) { const lf = (schmal ? 26 : 38) * Math.sign(a); pfeil(ctx, px, ym + rK + 9, px + lf, ym + rK + 9, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("F", px + lf / 2, ym + rK + 26); ctx.fillText("F", px + lf / 2, ym + rK + 26); }
+	if (imFeld && a !== 0) { const lf = (schmal ? 30 : 38) * Math.sign(a); pfeil(ctx, px, ym + rK + 9, px + lf, ym + rK + 9, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold 14px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("F", px + lf / 2, ym + rK + 26); ctx.fillText("F", px + lf / 2, ym + rK + 26); }
 	if (Math.abs(r.v) > 1) {
 		const vmax = Math.sqrt(2 * 2000 * E / ME), lv = Math.sign(r.v) * Math.max(10, (schmal ? 40 : 75) * Math.sqrt(Math.abs(r.v) / vmax));
-		pfeil(ctx, px, ym - rK - 9, px + lv, ym - rK - 9, FARBE_V, "#14461D", 3);
-		ctx.fillStyle = FARBE_V; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("v", px + lv / 2, ym - rK - 20); ctx.fillText("v", px + lv / 2, ym - rK - 20);
+		pfeil(ctx, px, ym - rK - 8, px + lv, ym - rK - 8, FARBE_V, "#14461D", 3);
+		ctx.fillStyle = FARBE_V; ctx.font = "italic bold 14px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("v", px + lv / 2, ym - rK - 20); ctx.fillText("v", px + lv / 2, ym - rK - 20);
 	}
 	// Uhr und Stroboskop-Hinweis
-	ctx.fillStyle = "#444"; ctx.font = (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+	ctx.fillStyle = "#444"; ctx.font = "14px " + SCHRIFT; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
 	const tns = L.lauf ? L.lauf.t * 1e9 : 0;
 	ctx.fillText("t = " + de(tns, tns < 100 ? 1 : 0) + " ns", W - 8, H - (schmal ? 20 : 24));
-	if (L.lauf) { ctx.fillStyle = GRAU; ctx.font = (schmal ? 11 : 12) + "px " + SCHRIFT; ctx.fillText("Punkte im Abstand Δt = " + zpText(L.lauf.dt * 1e9, 1) + " ns", W - 8, H - 5); }
+	if (L.lauf) { ctx.fillStyle = GRAU; ctx.font = (schmal ? 13 : 12) + "px " + SCHRIFT; ctx.fillText("Punkte im Abstand Δt = " + zpText(L.lauf.dt * 1e9, 1) + " ns", W - 8, H - 5); }
 	lKarten();
 }
 function lKarten() {
@@ -1292,7 +1293,7 @@ function lBilder() {
    Querfeld: Platten waagrecht, Länge l = 5,0 cm, Abstand d = 2,6 cm (wie auf dem Blatt).
    x ab Plattenanfang nach rechts, y ab Mittellinie nach oben (in m).
    ========================================================================== */
-const Q = { l: 0.05, d: 0.026, vor: 0.014, nach: 0.026, anlauf: 0.006, achse: 0.011, teilchen: "e", U: 165, v0: 1.2e7, obenPlus: true, zerlegen: true, spuren: [], lauf: null };
+const Q = { l: 0.05, d: 0.026, vor: 0.010, nach: 0.026, anlauf: 0.004, achse: 0.0075, teilchen: "e", U: 165, v0: 1.2e7, obenPlus: true, zerlegen: true, spuren: [], lauf: null };
 const QT = {
 	e: { q: -1, m: 1, name: "Elektron", strich: [] },
 	"2q": { q: -2, m: 1, name: "doppelte Ladung", strich: [9, 5] },
@@ -1319,15 +1320,17 @@ function qSchritt(dtReal) {
 		if (r.x < 0) r.naechster = r.t + (-r.x) / r.vx;
 		if (imFeld && Math.abs(r.y) >= Q.d / 2) { r.y = Math.sign(r.y) * Q.d / 2; r.trifft = r.x; r.fertig = true; break; }
 		if (r.x > Q.l && r.yEnde === null) { r.yEnde = r.y; r.tEnde = Q.l / Q.v0; }
-		if (r.x > Q.l + Q.nach || Math.abs(r.y) > 0.06) { r.fertig = true; break; }
+		if (r.x > Q.l + (Q.nachSicht || Q.nach) || Math.abs(r.y) > 0.06) { r.fertig = true; break; }
 	}
 }
 const cQ = document.getElementById("q-canvas");
 function qZeichne() {
-	const { ctx, W, H } = leinwand(cQ, w => w < 560 ? 0.78 : 0.62);
-	const schmal = W < 560, rand = schmal ? 12 : 22;
-	const links = Q.vor + Q.achse + 0.002, s = (W - 2 * rand) / ((links + Q.l + Q.nach) * 100);
-	const X = xm => rand + (xm + links) * 100 * s, ym = H * 0.5, Y = y => ym - y * 100 * s;
+	const { ctx, W, H } = leinwand(cQ, w => w < 560 ? 0.86 : 0.62);
+	const schmal = W < 560, rand = schmal ? 6 : 22, nachAnz = schmal ? 0.017 : Q.nach;   // Handy: hinter den Platten kürzer zeigen, dafür größer
+	Q.nachSicht = nachAnz;
+	const links = Q.vor + Q.achse + 0.002, s = (W - 2 * rand) / ((links + Q.l + nachAnz) * 100);
+	const oben = 14 + Q.spuren.length * (schmal ? 17 : 16) + 22, ym = Math.max(H * 0.5, oben + Q.d / 2 * 100 * s);   // Legende hat oben Platz
+	const X = xm => rand + (xm + links) * 100 * s, Y = y => ym - y * 100 * s;
 	ctx.clearRect(0, 0, W, H);
 	const x0 = X(0), x1 = X(Q.l), yo = Y(Q.d / 2), yu = Y(-Q.d / 2), pd = Math.max(5, 0.1 * s);
 	// Raster 0,5 cm im Feld (wie auf dem Blatt)
@@ -1336,16 +1339,16 @@ function qZeichne() {
 	for (let k = -2; k <= 2; k++) { const y = Y(k * 0.005); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
 	ctx.restore();
 	// Feldlinien
-	if (Q.U > 0) for (let k = 0; k < 6; k++) { const x = X((k + 0.5) * Q.l / 6); if (Q.obenPlus) feldlinie(ctx, x, yo + 3, x, yu - 3); else feldlinie(ctx, x, yu - 3, x, yo + 3); }
+	if (Q.U > 0) for (let k = 0; k < 6; k++) { const x = X((k + 0.5) * Q.l / 6); if (Q.obenPlus) feldlinie(ctx, x, yo + 3, x, yu - 3, 0.8); else feldlinie(ctx, x, yu - 3, x, yo + 3, 0.8); }
 	// Platten
 	if (Q.U > 0) { platte(ctx, x0, yo - pd, x1 - x0, pd, Q.obenPlus); platte(ctx, x0, yu, x1 - x0, pd, !Q.obenPlus); }
 	else { ctx.fillStyle = "#ccd"; ctx.fillRect(x0, yo - pd, x1 - x0, pd); ctx.fillRect(x0, yu, x1 - x0, pd); }
-	if (Q.U > 0) for (let k = 0; k < 6; k++) { const x = X((k + 0.5) * Q.l / 6); zeichen(ctx, x, yo - pd - 9, Q.obenPlus, schmal ? 4 : 5); zeichen(ctx, x, yu + pd + 9, !Q.obenPlus, schmal ? 4 : 5); }
-	{ ctx.save(); ctx.font = (schmal ? 12 : 14) + "px " + SCHRIFT; const bU = ctx.measureText("UA = " + Q.U + " V").width; ctx.restore(); groesse(ctx, "U", "A", " = " + Q.U + " V", W - rand - bU - 6, 14, schmal ? 12 : 14); }
+	if (Q.U > 0) for (let k = 0; k < 6; k++) { const x = X((k + 0.5) * Q.l / 6); zeichen(ctx, x, yo - pd - 9, Q.obenPlus, 5); zeichen(ctx, x, yu + pd + 9, !Q.obenPlus, 5); }
+	{ ctx.save(); ctx.font = "14px " + SCHRIFT; const bU = ctx.measureText("UA = " + Q.U + " V").width; ctx.restore(); groesse(ctx, "U", "A", " = " + Q.U + " V", W - rand - bU - 6, 14, 14); }
 	// Lochblende der Kanone links
 	ctx.fillStyle = "#555"; ctx.fillRect(X(-Q.vor) - 3, ym - 18, 4, 13); ctx.fillRect(X(-Q.vor) - 3, ym + 5, 4, 13);
 	// Spuren
-	const rK = schmal ? 5 : 7;
+	const rK = schmal ? 6 : 7;
 	Q.spuren.forEach(sp => {
 		const t = QT[sp.k], aktuell = sp === Q.lauf;
 		ctx.save(); ctx.strokeStyle = t.q < 0 ? MINUS : PLUS; ctx.lineWidth = 2; ctx.setLineDash(t.strich); ctx.globalAlpha = aktuell ? 1 : 0.75;
@@ -1364,40 +1367,41 @@ function qZeichne() {
 		if (aktuell && Q.zerlegen) sp.punkte.forEach(p => { if (p.x <= Q.l) teilchenKugel(ctx, X(p.x), Y(p.y), rK * 0.6, t.q, 0.35); });
 		if (!aktuell || sp.fertig) {
 			ctx.fillStyle = t.q < 0 ? "#2238A8" : "#A82222"; ctx.font = (schmal ? 10 : 12) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-			const xe2 = X(Math.min(sp.x, Q.l + Q.nach)), ye = Y(Math.max(-Q.d / 2, Math.min(Q.d / 2, sp.y)));
+			const xe2 = X(Math.min(sp.x, Q.l + nachAnz)), ye = Y(Math.max(-Q.d / 2, Math.min(Q.d / 2, sp.y)));
 		}
 	});
 	// Zerlegung: Projektionen der Stroboskoppunkte auf die Achsen
 	const r = Q.lauf;
 	if (r && Q.zerlegen && r.punkte.length) {
-		const ya = yu + pd + (schmal ? 26 : 32), xa = X(-Q.vor - Q.achse);
+		const ya = yu + pd + (schmal ? 28 : 32), xa = X(-Q.vor - Q.achse);
 		ctx.save(); ctx.strokeStyle = GRAU; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ya); ctx.lineTo(x1 + 10, ya); ctx.moveTo(xa, yo); ctx.lineTo(xa, yu); ctx.stroke();
-		ctx.fillStyle = GRAU; ctx.font = "italic " + (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("x", x1 + 14, ya);
+		ctx.fillStyle = GRAU; ctx.font = "italic 14px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("x", x1 + 14, ya);
 		ctx.textAlign = "center"; ctx.fillText("y", xa, yo - 9);
 		r.punkte.forEach(p => { if (p.x > Q.l) return; ctx.fillStyle = "rgba(128,128,128,0.85)"; ctx.beginPath(); ctx.arc(X(p.x), ya, 3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(xa, Y(p.y), 3, 0, 7); ctx.fill(); });
 		ctx.restore();
 	}
 	// Teilchen mit Pfeilen
 	if (r) {
-		const t = QT[r.k], px = X(Math.min(r.x, Q.l + Q.nach)), py = Y(r.x <= Q.l ? Math.max(-Q.d / 2, Math.min(Q.d / 2, r.y)) : r.y);
+		const t = QT[r.k], px = X(Math.min(r.x, Q.l + nachAnz)), py = Y(r.x <= Q.l ? Math.max(-Q.d / 2, Math.min(Q.d / 2, r.y)) : r.y);
 		const imFeld = r.x >= 0 && r.x <= Q.l && !r.fertig;
-		const lx = schmal ? 30 : 46, vx = lx, vy = -lx * r.vy / r.vx;
+		const lx = schmal ? 34 : 46; let vx = lx, vy = -lx * r.vy / r.vx;
+		{ const frei = vy < 0 ? py - yo - 3 : yu - py - 3; if (r.x <= Q.l && Math.abs(vy) > frei && frei > 4) { const k = frei / Math.abs(vy); vx *= Math.max(0.5, k); vy *= k; } }   // Pfeil bleibt zwischen den Platten
 		if (!r.trifft && !r.fertig) {
 			if (Q.zerlegen && Math.abs(vy) > 3) { pfeil(ctx, px, py, px + vx, py, FARBE_V, null, 2, true); pfeil(ctx, px + vx, py, px + vx, py + vy, FARBE_V, null, 2, true); }
 			pfeil(ctx, px, py, px + vx, py + vy, FARBE_V, "#14461D", 3);
-			ctx.fillStyle = FARBE_V; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("v", px + vx + 5, py + vy * 0.5 - (Math.abs(vy) < 6 ? 10 : 0));
+			ctx.fillStyle = FARBE_V; ctx.font = "italic bold 14px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; { const tx = px + vx + 5, ty = py + vy * 0.5 - (Math.abs(vy) < 6 ? 10 : 0); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("v", tx, ty); ctx.fillText("v", tx, ty); }
 		}
-		if (imFeld && r.ay !== 0) { const lf = (schmal ? 22 : 30) * Math.sign(r.ay); pfeil(ctx, px, py, px, py - lf, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "right"; ctx.fillText("F", px - 5, py - lf * 0.6); }
-		teilchenKugel(ctx, px, py, rK * (t.m >= 2 && t.m < 3 ? 1.35 : t.m > 3 ? 1.5 : 1), t.q);
-		if (r.trifft !== null) { ctx.fillStyle = "#444"; ctx.font = (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const ty = r.y > 0 ? yo - pd - 30 : yu + pd + (schmal ? 46 : 54), tb = ctx.measureText("trifft die Platte").width + 10; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillRect(px - tb / 2, ty - 9, tb, 18); ctx.fillStyle = "#444"; ctx.fillText("trifft die Platte", px, ty); }
+		if (imFeld && r.ay !== 0) { const fr = r.ay > 0 ? py - yo - 3 : yu - py - 3, lf = Math.min(schmal ? 24 : 30, Math.max(8, fr)) * Math.sign(r.ay); pfeil(ctx, px, py, px, py - lf, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold 14px " + SCHRIFT; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("F", px - 6, py - lf * 0.6); ctx.fillText("F", px - 6, py - lf * 0.6); }
+		if (!(r.fertig && r.trifft === null)) teilchenKugel(ctx, px, py, rK * (t.m >= 2 && t.m < 3 ? 1.35 : t.m > 3 ? 1.5 : 1), t.q);
+		if (r.trifft !== null) { ctx.fillStyle = "#444"; ctx.font = (schmal ? 14 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const ty = yu + pd + (schmal ? 50 : 56), tb = ctx.measureText("trifft die Platte").width + 10; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillRect(px - tb / 2, ty - 9, tb, 18); ctx.fillStyle = "#444"; ctx.fillText("trifft die Platte", px, ty); }
 	} else { teilchenKugel(ctx, X(-Q.vor - Q.anlauf), Y(0), rK * (QT[Q.teilchen].m >= 2 && QT[Q.teilchen].m < 3 ? 1.35 : QT[Q.teilchen].m > 3 ? 1.5 : 1), QT[Q.teilchen].q); }
 	// Legende der Spuren
-	ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = (schmal ? 11 : 12) + "px " + SCHRIFT;
-	let ly = 10;
+	ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = (schmal ? 13 : 12) + "px " + SCHRIFT;
+	let ly = 12;
 	Q.spuren.forEach(sp => {
 		const t = QT[sp.k]; ctx.save(); ctx.strokeStyle = t.q < 0 ? MINUS : PLUS; ctx.lineWidth = 2; ctx.setLineDash(t.strich);
 		ctx.beginPath(); ctx.moveTo(8, ly); ctx.lineTo(34, ly); ctx.stroke(); ctx.restore();
-		ctx.fillStyle = "#333"; ctx.fillText(t.name, 40, ly); ly += schmal ? 14 : 16;
+		ctx.fillStyle = "#333"; ctx.fillText(t.name, 40, ly); ly += schmal ? 17 : 16;
 	});
 	qKarten();
 }
@@ -1410,7 +1414,7 @@ function qKarten() {
 	const w = qWerte();
 	karten(document.getElementById("q-karten"), [
 		{ k: "zeit", t: "Flugzeit im Feld", w: w && w.fertig && w.trifft === null ? de(w.tf * 1e9, 2) + " ns" : "?" },
-		{ k: "y", t: "Ablenkung am Plattenende", w: w && w.fertig ? (w.trifft !== null ? "trifft bei x = " + de(w.trifft * 100, 1) + " cm" : (w.y * 1000 < 0.1 ? zp(w.y * 1000, 2) : de(w.y * 1000, 1)) + " mm") : "?" },
+		{ k: "y", t: "Ablenkung am Plattenende", w: w && w.fertig ? (w.trifft !== null ? "trifft die Platte" : (w.y * 1000 < 0.1 ? zp(w.y * 1000, 2) : de(w.y * 1000, 1)) + " mm") : "?", u: w && w.fertig && w.trifft !== null ? "bei x = " + de(w.trifft * 100, 1) + " cm" : "" },
 		{ k: "a", t: "Beschleunigung in y-Richtung", w: w ? zp(w.a, 2) + " m/s²" : "?" }
 	]);
 }
@@ -1418,7 +1422,7 @@ function qBilder() {
 	const w = qWerte();
 	return kartenBild([
 		{ t: "Flugzeit im Feld", w: w && w.fertig && w.trifft === null ? de(w.tf * 1e9, 2) + " ns" : "?", r: "#888", f: "#444" },
-		{ t: "Ablenkung am Plattenende", w: w && w.fertig ? (w.trifft !== null ? "trifft bei x = " + de(w.trifft * 100, 1) + " cm" : (w.y * 1000 < 0.1 ? zpText(w.y * 1000, 2) : de(w.y * 1000, 1)) + " mm") : "?", r: "#3050E0", f: "#2238A8" },
+		{ t: "Ablenkung am Plattenende", w: w && w.fertig ? (w.trifft !== null ? "trifft (x = " + de(w.trifft * 100, 1) + " cm)" : (w.y * 1000 < 0.1 ? zpText(w.y * 1000, 2) : de(w.y * 1000, 1)) + " mm") : "?", r: "#3050E0", f: "#2238A8" },
 		{ t: "Beschleunigung in y-Richtung", w: w ? zpText(w.a, 2) + " m/s²" : "?", r: FARBE_A, f: "#8E1243" }
 	]);
 }
