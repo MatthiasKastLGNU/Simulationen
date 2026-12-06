@@ -424,7 +424,7 @@ html.kd button.haupt.k-rund svg { width: 1.45rem; height: 1.45rem; }
 
 /* Gerät ein/aus (Strom, Quelle): bernstein wie eine Kontrollleuchte */
 html.kd .schalter-an { background: #FFF4D6 !important; border-color: #E0A100 !important; color: #8A5A00 !important; box-shadow: 0 0 0 1px #E0A100 inset !important; }
-/* Bewegung (Tempo, Schritt): dunkel wie ein Gerät */
+/* Bewegung (Zeitlupe, Schritt): dunkel wie ein Gerät */
 html.kd button.beweg, html.kd button.ik.pfeil {
 	min-height: 2.15rem; border-radius: var(--r-knopf); background: #2E3238 !important; border: 1px solid #2E3238 !important;
 	color: #fff !important; box-shadow: none !important;
@@ -1001,10 +1001,10 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="gr" id="l-e0-gruppe"><div class="gt">Anfangsenergie <i class="gr">E</i><sub>0</sub></div><div class="kn">
 					<input type="range" id="l-e0" min="50" max="2000" step="10" value="840" aria-label="Anfangsenergie"><span class="wertanz" id="l-e0-wert">840 eV</span>
 				</div></div>
-				<div class="gr"><div class="gt">Tempo</div><div class="kn" id="l-tempo">
-					<button data-wert="1" class="aktiv" title="Zeitlupe langsam" aria-label="langsam"><span class="tempo">›</span></button>
-					<button data-wert="10" title="10-mal schneller" aria-label="schneller"><span class="tempo">››</span></button>
-					<button data-wert="100" title="100-mal schneller" aria-label="am schnellsten"><span class="tempo">›››</span></button>
+				<div class="gr"><div class="gt">Zeitlupe</div><div class="kn" id="l-tempo">
+					<button data-wert="1" class="aktiv" title="Starke Zeitlupe: 1 ns dauert 0,4 s" aria-label="starke Zeitlupe"><span class="tempo">›</span></button>
+					<button data-wert="10" title="Mittlere Zeitlupe: 1 ns dauert 0,04 s" aria-label="mittlere Zeitlupe"><span class="tempo">››</span></button>
+					<button data-wert="100" title="Schwache Zeitlupe: 1 ns dauert 0,004 s" aria-label="schwache Zeitlupe"><span class="tempo">›››</span></button>
 				</div></div>
 				<div class="gr"><div class="gt">&nbsp;</div><div class="kn">
 					<button id="l-los" class="haupt" title="Start" aria-label="Start">${PLAY}</button>
@@ -1232,12 +1232,11 @@ function lZeichne() {
 		if (p !== null) for (let k = -2; k <= 2; k++) if (k !== 0) zeichen(ctx, x + (x < W / 2 ? -9 : pd + 9), ym + k * hp * 0.38, p, schmal ? 4 : 5);
 	});
 	// Zuleitungen und Buchsen
-	const yb = ym + hp + (schmal ? 26 : 34), xb = (xl + xr) / 2;
+	const yb = ym + hp + (schmal ? 22 : 30), xb = (xl + xr) / 2, xbl = xl + pd / 2, xbr = xr - pd / 2;
 	ctx.strokeStyle = "#333"; ctx.lineWidth = 1.2; ctx.beginPath();
-	ctx.moveTo(xl + pd / 2, ym + hp); ctx.lineTo(xl + pd / 2, yb); ctx.lineTo(xb - 12, yb);
-	ctx.moveTo(xr - pd / 2, ym + hp); ctx.lineTo(xr - pd / 2, yb); ctx.lineTo(xb + 12, yb); ctx.stroke();
-	[[xb - 12, L.linksPlus], [xb + 12, !L.linksPlus]].forEach(([x, plus]) => { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, yb, 4, 0, 7); ctx.fill(); ctx.stroke(); zeichen(ctx, x, yb + 12, plus, 4); });
-	groesse(ctx, "U", "", " = " + tausend(L.U) + " V", xb + 24, yb + 1, schmal ? 13 : 15);
+	ctx.moveTo(xbl, ym + hp); ctx.lineTo(xbl, yb - 4); ctx.moveTo(xbr, ym + hp); ctx.lineTo(xbr, yb - 4); ctx.stroke();
+	[[xbl, L.linksPlus], [xbr, !L.linksPlus]].forEach(([x, plus]) => { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, yb, 4, 0, 7); ctx.fill(); ctx.stroke(); zeichen(ctx, x + (x < xb ? -12 : 12), yb, plus, 4); });
+	{ const g = schmal ? 13 : 15, txt = " = " + tausend(L.U) + " V"; ctx.font = g + "px " + SCHRIFT; const bw = ctx.measureText("U" + txt).width + 4; groesse(ctx, "U", "", txt, xb - bw / 2, yb + 1, g); }
 	// Feldpfeil-Beschriftung
 	if (L.U > 0) { ctx.fillStyle = FARBE_E; ctx.font = "italic bold " + (schmal ? 13 : 15) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.fillText("E", xb, ym - hp * 0.8 - 12); }
 	// Stroboskoppunkte und Teilchen
@@ -1252,11 +1251,11 @@ function lZeichne() {
 	teilchenKugel(ctx, px, ym, rK, t.z);
 	// Pfeile: Kraft (nur im Feld) und Geschwindigkeit
 	const imFeld = r.x > 0 && r.x < L.d, a = lBeschl();
-	if (imFeld && a !== 0) { const lf = (schmal ? 26 : 38) * Math.sign(a); pfeil(ctx, px, ym + rK + 9, px + lf, ym + rK + 9, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.fillText("F", px + lf / 2, ym + rK + 22); }
+	if (imFeld && a !== 0) { const lf = (schmal ? 26 : 38) * Math.sign(a); pfeil(ctx, px, ym + rK + 9, px + lf, ym + rK + 9, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("F", px + lf / 2, ym + rK + 26); ctx.fillText("F", px + lf / 2, ym + rK + 26); }
 	if (Math.abs(r.v) > 1) {
 		const vmax = Math.sqrt(2 * 2000 * E / ME), lv = Math.sign(r.v) * Math.max(10, (schmal ? 40 : 75) * Math.sqrt(Math.abs(r.v) / vmax));
 		pfeil(ctx, px, ym - rK - 9, px + lv, ym - rK - 9, FARBE_V, "#14461D", 3);
-		ctx.fillStyle = FARBE_V; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.fillText("v", px + lv / 2, ym - rK - 20);
+		ctx.fillStyle = FARBE_V; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeText("v", px + lv / 2, ym - rK - 20); ctx.fillText("v", px + lv / 2, ym - rK - 20);
 	}
 	// Uhr und Stroboskop-Hinweis
 	ctx.fillStyle = "#444"; ctx.font = (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
@@ -1293,7 +1292,7 @@ function lBilder() {
    Querfeld: Platten waagrecht, Länge l = 5,0 cm, Abstand d = 2,6 cm (wie auf dem Blatt).
    x ab Plattenanfang nach rechts, y ab Mittellinie nach oben (in m).
    ========================================================================== */
-const Q = { l: 0.05, d: 0.026, vor: 0.014, nach: 0.026, teilchen: "e", U: 165, v0: 1.2e7, obenPlus: true, zerlegen: true, spuren: [], lauf: null };
+const Q = { l: 0.05, d: 0.026, vor: 0.014, nach: 0.026, anlauf: 0.006, achse: 0.011, teilchen: "e", U: 165, v0: 1.2e7, obenPlus: true, zerlegen: true, spuren: [], lauf: null };
 const QT = {
 	e: { q: -1, m: 1, name: "Elektron", strich: [] },
 	"2q": { q: -2, m: 1, name: "doppelte Ladung", strich: [9, 5] },
@@ -1305,7 +1304,7 @@ function qDaten(k) { const t = QT[k]; return { ...t, q: t.q * E, m: t.m * ME }; 
 function qBeschl(k) { const t = qDaten(k), Ey = -(Q.obenPlus ? 1 : -1) * Q.U / Q.d; return t.q * Ey / t.m; }   // Feld zeigt von oben (plus) nach unten
 function qNeu() {
 	const ay = qBeschl(Q.teilchen);
-	Q.lauf = { k: Q.teilchen, x: -Q.vor, y: 0, vx: Q.v0, vy: 0, ay, t: 0, tFeld: 0, punkte: [], naechster: 0, dt: 0.5e-9, fertig: false, trifft: null, yEnde: null, tEnde: null };
+	Q.lauf = { k: Q.teilchen, x: -Q.vor - Q.anlauf, y: 0, vx: Q.v0, vy: 0, ay, t: 0, tFeld: 0, punkte: [], naechster: 0, dt: 0.5e-9, fertig: false, trifft: null, yEnde: null, tEnde: null };
 	Q.spuren = Q.spuren.filter(s => s.k !== Q.teilchen);
 	Q.spuren.push(Q.lauf);
 	if (Q.spuren.length > 5) Q.spuren.shift();
@@ -1320,15 +1319,15 @@ function qSchritt(dtReal) {
 		if (r.x < 0) r.naechster = r.t + (-r.x) / r.vx;
 		if (imFeld && Math.abs(r.y) >= Q.d / 2) { r.y = Math.sign(r.y) * Q.d / 2; r.trifft = r.x; r.fertig = true; break; }
 		if (r.x > Q.l && r.yEnde === null) { r.yEnde = r.y; r.tEnde = Q.l / Q.v0; }
-		if (r.x > Q.l + Q.nach) { r.fertig = true; break; }
+		if (r.x > Q.l + Q.nach || Math.abs(r.y) > 0.06) { r.fertig = true; break; }
 	}
 }
 const cQ = document.getElementById("q-canvas");
 function qZeichne() {
-	const { ctx, W, H } = leinwand(cQ, w => w < 560 ? 0.72 : 0.5);
+	const { ctx, W, H } = leinwand(cQ, w => w < 560 ? 0.78 : 0.62);
 	const schmal = W < 560, rand = schmal ? 12 : 22;
-	const s = (W - 2 * rand) / ((Q.vor + Q.l + Q.nach) * 100);
-	const X = xm => rand + (xm + Q.vor) * 100 * s, ym = H * 0.52, Y = y => ym - y * 100 * s;
+	const links = Q.vor + Q.achse + 0.002, s = (W - 2 * rand) / ((links + Q.l + Q.nach) * 100);
+	const X = xm => rand + (xm + links) * 100 * s, ym = H * 0.5, Y = y => ym - y * 100 * s;
 	ctx.clearRect(0, 0, W, H);
 	const x0 = X(0), x1 = X(Q.l), yo = Y(Q.d / 2), yu = Y(-Q.d / 2), pd = Math.max(5, 0.1 * s);
 	// Raster 0,5 cm im Feld (wie auf dem Blatt)
@@ -1342,7 +1341,7 @@ function qZeichne() {
 	if (Q.U > 0) { platte(ctx, x0, yo - pd, x1 - x0, pd, Q.obenPlus); platte(ctx, x0, yu, x1 - x0, pd, !Q.obenPlus); }
 	else { ctx.fillStyle = "#ccd"; ctx.fillRect(x0, yo - pd, x1 - x0, pd); ctx.fillRect(x0, yu, x1 - x0, pd); }
 	if (Q.U > 0) for (let k = 0; k < 6; k++) { const x = X((k + 0.5) * Q.l / 6); zeichen(ctx, x, yo - pd - 9, Q.obenPlus, schmal ? 4 : 5); zeichen(ctx, x, yu + pd + 9, !Q.obenPlus, schmal ? 4 : 5); }
-	groesse(ctx, "U", "A", " = " + Q.U + " V", x1 + 8, yo - pd - 9, schmal ? 12 : 14);
+	{ ctx.save(); ctx.font = (schmal ? 12 : 14) + "px " + SCHRIFT; const bU = ctx.measureText("UA = " + Q.U + " V").width; ctx.restore(); groesse(ctx, "U", "A", " = " + Q.U + " V", W - rand - bU - 6, 14, schmal ? 12 : 14); }
 	// Lochblende der Kanone links
 	ctx.fillStyle = "#555"; ctx.fillRect(X(-Q.vor) - 3, ym - 18, 4, 13); ctx.fillRect(X(-Q.vor) - 3, ym + 5, 4, 13);
 	// Spuren
@@ -1354,11 +1353,12 @@ function qZeichne() {
 		// Bahn analytisch bis zur aktuellen Stelle
 		const xe = sp.x, n = 120;
 		for (let i = 0; i <= n; i++) {
+			if (xe <= -Q.vor) break;
 			const xx = -Q.vor + (xe + Q.vor) * i / n;
 			let yy;
 			if (xx <= 0) yy = 0; else if (xx <= Q.l) yy = 0.5 * sp.ay * (xx / Q.v0) ** 2; else { const yl = 0.5 * sp.ay * (Q.l / Q.v0) ** 2, vy = sp.ay * Q.l / Q.v0; yy = yl + vy * (xx - Q.l) / Q.v0; }
 			if (sp.trifft !== null && xx > sp.trifft) break;
-			ctx.lineTo(X(xx), Y(Math.max(-Q.d / 2, Math.min(Q.d / 2, yy))));
+			ctx.lineTo(X(xx), Y(xx <= Q.l ? Math.max(-Q.d / 2, Math.min(Q.d / 2, yy)) : yy));
 		}
 		ctx.stroke(); ctx.restore();
 		if (aktuell && Q.zerlegen) sp.punkte.forEach(p => { if (p.x <= Q.l) teilchenKugel(ctx, X(p.x), Y(p.y), rK * 0.6, t.q, 0.35); });
@@ -1370,7 +1370,7 @@ function qZeichne() {
 	// Zerlegung: Projektionen der Stroboskoppunkte auf die Achsen
 	const r = Q.lauf;
 	if (r && Q.zerlegen && r.punkte.length) {
-		const ya = yu + pd + (schmal ? 26 : 32), xa = x0 - (schmal ? 16 : 22);
+		const ya = yu + pd + (schmal ? 26 : 32), xa = X(-Q.vor - Q.achse);
 		ctx.save(); ctx.strokeStyle = GRAU; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ya); ctx.lineTo(x1 + 10, ya); ctx.moveTo(xa, yo); ctx.lineTo(xa, yu); ctx.stroke();
 		ctx.fillStyle = GRAU; ctx.font = "italic " + (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("x", x1 + 14, ya);
 		ctx.textAlign = "center"; ctx.fillText("y", xa, yo - 9);
@@ -1379,18 +1379,18 @@ function qZeichne() {
 	}
 	// Teilchen mit Pfeilen
 	if (r) {
-		const t = QT[r.k], px = X(Math.min(r.x, Q.l + Q.nach)), py = Y(Math.max(-Q.d / 2, Math.min(Q.d / 2, r.y)));
+		const t = QT[r.k], px = X(Math.min(r.x, Q.l + Q.nach)), py = Y(r.x <= Q.l ? Math.max(-Q.d / 2, Math.min(Q.d / 2, r.y)) : r.y);
 		const imFeld = r.x >= 0 && r.x <= Q.l && !r.fertig;
 		const lx = schmal ? 30 : 46, vx = lx, vy = -lx * r.vy / r.vx;
-		if (!r.trifft) {
+		if (!r.trifft && !r.fertig) {
 			if (Q.zerlegen && Math.abs(vy) > 3) { pfeil(ctx, px, py, px + vx, py, FARBE_V, null, 2, true); pfeil(ctx, px + vx, py, px + vx, py + vy, FARBE_V, null, 2, true); }
 			pfeil(ctx, px, py, px + vx, py + vy, FARBE_V, "#14461D", 3);
 			ctx.fillStyle = FARBE_V; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("v", px + vx + 5, py + vy * 0.5 - (Math.abs(vy) < 6 ? 10 : 0));
 		}
 		if (imFeld && r.ay !== 0) { const lf = (schmal ? 22 : 30) * Math.sign(r.ay); pfeil(ctx, px, py, px, py - lf, FARBE_F, "#5C0000", 3); ctx.fillStyle = FARBE_F; ctx.font = "italic bold " + (schmal ? 12 : 14) + "px " + SCHRIFT; ctx.textAlign = "right"; ctx.fillText("F", px - 5, py - lf * 0.6); }
 		teilchenKugel(ctx, px, py, rK * (t.m >= 2 && t.m < 3 ? 1.35 : t.m > 3 ? 1.5 : 1), t.q);
-		if (r.trifft !== null) { ctx.fillStyle = "#444"; ctx.font = (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("trifft die Platte", px, r.y > 0 ? yo - pd - 24 : yu + pd + 24); }
-	} else { teilchenKugel(ctx, X(-Q.vor), Y(0), rK * (QT[Q.teilchen].m >= 2 && QT[Q.teilchen].m < 3 ? 1.35 : QT[Q.teilchen].m > 3 ? 1.5 : 1), QT[Q.teilchen].q); }
+		if (r.trifft !== null) { ctx.fillStyle = "#444"; ctx.font = (schmal ? 11 : 13) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const ty = r.y > 0 ? yo - pd - 30 : yu + pd + (schmal ? 46 : 54), tb = ctx.measureText("trifft die Platte").width + 10; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fillRect(px - tb / 2, ty - 9, tb, 18); ctx.fillStyle = "#444"; ctx.fillText("trifft die Platte", px, ty); }
+	} else { teilchenKugel(ctx, X(-Q.vor - Q.anlauf), Y(0), rK * (QT[Q.teilchen].m >= 2 && QT[Q.teilchen].m < 3 ? 1.35 : QT[Q.teilchen].m > 3 ? 1.5 : 1), QT[Q.teilchen].q); }
 	// Legende der Spuren
 	ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = (schmal ? 11 : 12) + "px " + SCHRIFT;
 	let ly = 10;
@@ -1424,7 +1424,7 @@ function qBilder() {
 }
 
 /* ==========================================================================
-   Ablauf: Zeitlupe 1 ns ≙ 0,4 s (Tempo ›), ›› 10-mal, ››› 100-mal schneller
+   Ablauf: Zeitlupe 1 ns ≙ 0,4 s (›), ›› 10-mal, ››› 100-mal schneller abgespielt
    ========================================================================== */
 let modus = "laengs", laeuft = false, letzte = 0;
 function schleife(jetzt) {
@@ -1489,7 +1489,7 @@ bildLeiste(document.getElementById("q-leinwand"), () => mitKast(cQ, qBilder()), 
 
 /* Modi */
 const HINWEISE = {
-	laengs: ["Längsfeld", "Sagen Sie zuerst voraus, wie sich das Teilchen bewegt, dann starten Sie. Die Punkte zeigen die Lage nach gleichen Zeitabständen. Ein Proton ist viel träger: Wählen Sie dafür ein höheres Tempo."],
+	laengs: ["Längsfeld", "Sagen Sie zuerst voraus, wie sich das Teilchen bewegt, dann starten Sie. Die Punkte zeigen die Lage nach gleichen Zeitabständen. Ein Proton ist viel träger: Wählen Sie dafür eine schwächere Zeitlupe."],
 	quer: ["Querfeld", "Starten Sie nacheinander verschiedene Teilchen; die Bahnen bleiben zum Vergleich stehen. Die grauen Punkte an den Achsen zeigen die Bewegung in <i class=\"gr\">x</i>- und in <i class=\"gr\">y</i>-Richtung getrennt."]
 };
 function setzeModus(m) {
