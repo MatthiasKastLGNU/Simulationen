@@ -1637,7 +1637,7 @@ html.kd canvas.sim { border-radius: 4px; }
 /* ---------- Handy: größere Tippflächen ---------- */
 @media (max-width: 560px) {
 	html.kd .modusleiste { width: 100%; }
-	html.kd .zeile:has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
 	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
 	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
 	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
@@ -2100,7 +2100,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="zeile knopfleiste" id="zeile-opt">
 					<label class="chip" title="Randfeld der Platten berücksichtigen"><input type="checkbox" id="chk-rand">Randfeld</label>
 					<label class="chip" title="relativistisch rechnen"><input type="checkbox" id="chk-rel">relativistisch</label>
-					<label class="chip" title="Parabel k_theo · x² einzeichnen"><input type="checkbox" id="chk-theo">Parabel <i class="gr">k</i><sub>theo</sub>&thinsp;<i class="gr">x</i><sup>2</sup></label>
+					<label class="chip" title="Parabel k_theo · x² einzeichnen"><input type="checkbox" id="chk-theo"><span>Parabel&nbsp;<i class="gr">y</i>&nbsp;=&nbsp;<i class="gr">k</i><sub>theo</sub>&thinsp;&middot;&thinsp;<i class="gr">x</i><sup>2</sup></span></label>
 				</div>
 			</div>
 			<div class="auswertung" id="auswertung-roehre"></div>
@@ -2128,6 +2128,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 <script>
 "use strict";
 const K = window.SimKit, P = window.SimPlus;
+const deM = (z, s) => P.de(z, s).replace("-", "\u2212");   /* echtes Minuszeichen */
 const E_LAD = 1.602e-19, M_E = 9.109e-31, C_L = 2.998e8, L_PLATTE = 0.10;
 
 /* Einheiten: UB, UA in kV; d in cm; B in mT */
@@ -2164,7 +2165,7 @@ function bahn(z) {
 	}
 	return pts;
 }
-function kTheo(z) { return z.UA / (4 * (z.d / 100) * z.UB); } /* 1/m */
+function kTheo(z) { return z.UA / (4 * (z.d / 100) * z.UB); } /* 1/m; angezeigt in 1/cm wie auf dem Blatt */
 
 const cS = document.getElementById("schirm-canvas"), gS = cS.getContext("2d");
 const cD = document.getElementById("diagramm-canvas"), gD = cD.getContext("2d");
@@ -2174,7 +2175,7 @@ const tabelle = new P.Messtabelle("messtabelle-koerper");
 function zeichneSchirm(g, W, H, mitPunkten) {
 	g.clearRect(0, 0, W, H);
 	const z = param();
-	const s = Math.min((W - 40) / 11.5, (H - 30) / 11);
+	const s = Math.min((W - 44) / 11.5, (H - 44) / 11);   /* oben und unten Platz für die Achsenbeschriftung außerhalb des Rasters */
 	const ox = Math.max(30 + 0.5 * s, (W - 10 * s) / 2), oy = H / 2;   /* Schirm mittig */
 	const px = x => ox + x * s, py = y => oy - y * s;
 	geo = { s, px, py, xw: X => (X - ox) / s, yw: Y => (oy - Y) / s };
@@ -2187,10 +2188,20 @@ function zeichneSchirm(g, W, H, mitPunkten) {
 	for (let y = -5; y <= 5; y++) { g.beginPath(); g.moveTo(px(0), py(y)); g.lineTo(px(10), py(y)); g.stroke(); }
 	g.strokeStyle = "#4FB060"; g.lineWidth = 1.5;
 	g.beginPath(); g.moveTo(px(0), py(0)); g.lineTo(px(10), py(0)); g.moveTo(px(0), py(-5)); g.lineTo(px(0), py(5)); g.stroke();
-	for (let x = 0; x <= 10; x += 2) P.text(g, String(x), px(x), py(0) + 14, { ausrichtung: "center", groesse: 11, farbe: "#BFE8C5" });
-	for (let y = -4; y <= 4; y += 2) if (y) P.text(g, String(y), px(0) - 5, py(y) + 4, { ausrichtung: "right", groesse: 11, farbe: "#BFE8C5" });
-	P.text(g, "x in cm", px(10), py(0) - 6, { ausrichtung: "right", groesse: 11, farbe: "#BFE8C5" });
-	P.text(g, "y in cm", px(0) + 6, py(5) + 12, { groesse: 11, farbe: "#BFE8C5" });
+	/* Beschriftung 13 px (Handy lesbar, Kast 2026-12-06); Achsennamen außerhalb des Rasters, damit keine Spur sie kreuzt */
+	const SF = { groesse: 13, farbe: "#BFE8C5" };
+	for (let x = 2; x <= 10; x += 2) P.text(g, String(x), px(x), py(0) + 16, Object.assign({ ausrichtung: "center" }, SF));
+	P.text(g, "0", px(0) - 5, py(0) + 16, Object.assign({ ausrichtung: "right" }, SF));
+	for (let y = -4; y <= 4; y += 2) if (y) P.text(g, String(y).replace("-", "−"), px(0) - 5, py(y) + 5, Object.assign({ ausrichtung: "right" }, SF));
+	const achsName = (sym, x, y, rechts) => {
+		g.save(); g.font = "13px 'Libertinus Sans', sans-serif"; const wR = g.measureText(" in cm").width;
+		g.font = "italic 13px 'Libertinus Sans', sans-serif"; const wS = g.measureText(sym).width; g.restore();
+		const x0 = rechts ? x - wS - wR : x;
+		P.text(g, sym, x0, y, Object.assign({ kursiv: true }, SF));
+		P.text(g, " in cm", x0 + wS, y, SF);
+	};
+	achsName("x", px(10), py(-5) + 18, true);
+	achsName("y", px(0) + 4, py(5) - 7, false);
 	/* Plattenlage */
 	const dh = z.d / 2;
 	if (zustand.modus !== "spiel") {
@@ -2234,24 +2245,24 @@ function zeichneDiagramm() {
 	if (pts.length < 2) { aw.innerHTML = "Setzen Sie Punkte auf der Leuchtspur."; return; }
 	const r = P.ursprungReg(pts.map(p => p.x), pts.map(p => p.y));
 	P.kurve(gD, u, x => r.m * x, 0, 100, P.FARBEN.rot, { breite: 1.6 });
-	const karten = [{ titel: "gemessen <i class='gr'>k</i><sub>mess</sub> (Steigung <i class='gr'>y</i> über <i class='gr'>x</i><sup>2</sup>)", wert: P.sig(r.m * 100, 3) + "&nbsp;1/m", betont: true },
+	const karten = [{ titel: "gemessen <i class='gr'>k</i><sub>mess</sub> (Steigung <i class='gr'>y</i> über <i class='gr'>x</i><sup>2</sup>)", wert: P.sig(r.m, 3) + "&nbsp;1/cm", betont: true },
 		{ titel: "<i class='gr'>R</i><sup>2</sup>", wert: P.de(r.R2, 4), klein: true }];
 	if (zustand.modus === "erkunden") {
 		const kt = kTheo(z);
 		P.kurve(gD, u, x => kt / 100 * x, 0, 100, P.FARBEN.orange, { breite: 1.4, gestrichelt: true });
-		karten.splice(1, 0, { titel: "berechnet <i class='gr'>k</i><sub>theo</sub> (orange)", wert: P.sig(kt, 3) + "&nbsp;1/m" }, { titel: "Abweichung", wert: P.de((r.m * 100 / kt - 1) * 100, 1) + "&nbsp;%", klein: true });
+		karten.splice(1, 0, { titel: "berechnet <i class='gr'>k</i><sub>theo</sub> (orange)", wert: P.sig(kt / 100, 3) + "&nbsp;1/cm" }, { titel: "Abweichung", wert: P.de((r.m * 100 / kt - 1) * 100, 1) + "&nbsp;%", klein: true });
 	}
 	KastWerte.karten(aw, karten);
 }
 
 function aktualisiere() {
 	document.getElementById("wert-ub").innerHTML = P.de(zustand.UB, 2) + "&nbsp;kV";
-	document.getElementById("wert-ua").innerHTML = P.de(zustand.UA, 2) + "&nbsp;kV";
+	document.getElementById("wert-ua").innerHTML = deM(zustand.UA, 2) + "&nbsp;kV";
 	document.getElementById("wert-d").innerHTML = P.de(zustand.d, 1) + "&nbsp;cm";
-	document.getElementById("wert-b").innerHTML = P.de(zustand.B, 2) + "&nbsp;mT";
+	document.getElementById("wert-b").innerHTML = deM(zustand.B, 2) + "&nbsp;mT";
 	const z = param(), kk = kinematik(z.UB, false), kr = kinematik(z.UB, true);
 	let t = "<i class='gr'>v</i><sub>0</sub> klassisch " + P.sig(kk.v, 4) + "&nbsp;m/s, relativistisch " + P.sig(kr.v, 4) + "&nbsp;m/s (&gamma; = " + P.de(kr.gamma, 4) + ")";
-	t += "<br><i class='gr'>k</i><sub>theo</sub> = <i class='gr'>U</i><sub>A</sub>/(4<i class='gr'>d</i><i class='gr'>U</i><sub>B</sub>) = " + P.sig(kTheo(z), 3) + "&nbsp;1/m; relativistisch w&auml;re die Ablenkung um den Faktor " + P.de(2 * kr.gamma / (kr.gamma + 1), 4) + " gr&ouml;&szlig;er.";
+	t += "<br><i class='gr'>k</i><sub>theo</sub> = <i class='gr'>U</i><sub>A</sub>/(4<i class='gr'>d</i><i class='gr'>U</i><sub>B</sub>) = " + P.sig(kTheo(z) / 100, 3) + "&nbsp;1/cm; relativistisch w&auml;re die Ablenkung um den Faktor " + P.de(2 * kr.gamma / (kr.gamma + 1), 4) + " gr&ouml;&szlig;er.";
 	if (Math.abs(zustand.B) > 0.001) {
 		const vWien = (zustand.UA * 1e3 / (zustand.d / 100)) / (zustand.B * 1e-3);
 		t += "<br>Gekreuzte Felder: geradeaus l&auml;uft ein Elektron mit <i class='gr'>v</i> = <i class='gr'>E</i>/<i class='gr'>B</i> = " + P.sig(Math.abs(vWien), 3) + "&nbsp;m/s.";
@@ -2325,7 +2336,10 @@ function zeichneZiele(g, px, py, spur) {
 		g.strokeStyle = farbe; g.lineWidth = aktiv ? 2 : 1.4;
 		for (const r of [TOL * geo.s, TOL * geo.s * 2.2]) { g.beginPath(); g.arc(X, Y, r, 0, 2 * Math.PI); g.stroke(); }
 		g.beginPath(); g.moveTo(X - 14, Y); g.lineTo(X - 6, Y); g.moveTo(X + 6, Y); g.lineTo(X + 14, Y); g.moveTo(X, Y - 14); g.lineTo(X, Y - 6); g.moveTo(X, Y + 6); g.lineTo(X, Y + 14); g.stroke();
-		P.text(g, String(i + 1), X + 10, Y - 9, { groesse: 12, fett: true, farbe });
+		/* Nummer mit dunklem Rand, damit sie auf der Spur lesbar bleibt */
+		g.save(); g.font = "bold 14px 'Libertinus Sans', sans-serif"; g.lineJoin = "round";
+		g.lineWidth = 4; g.strokeStyle = "#101512"; g.strokeText(String(i + 1), X + 11, Y - 10);
+		g.fillStyle = farbe; g.fillText(String(i + 1), X + 11, Y - 10); g.restore();
 	});
 }
 const $ = id => document.getElementById(id);
@@ -2337,7 +2351,7 @@ function spielZeigen() {
 	$("sp-sterne").innerHTML = '<span class="sterne">' + [0, 1, 2].map(i => i < n ? '<span class="voll">★</span>' : '<span class="leer">★</span>').join("") + "</span>";
 	const z = sp.ziele[Math.min(sp.nr, 2)], geschossen = !ende && z.schuss;
 	$("sp-ziel").hidden = ende || !!geschossen;
-	if (!ende) $("sp-zielchips").innerHTML = '<span class="sp-chip ziel"><b>Marke ' + (sp.nr + 1) + '</b>: <i class="gr">x</i> = ' + P.de(z.x, 1) + "&nbsp;cm, <i class='gr'>y</i> = " + P.de(z.y, 1) + "&nbsp;cm</span>"
+	if (!ende) $("sp-zielchips").innerHTML = '<span class="sp-chip ziel"><b>Marke ' + (sp.nr + 1) + '</b>: <i class="gr">x</i> = ' + P.de(z.x, 1) + "&nbsp;cm, <i class='gr'>y</i> = " + deM(z.y, 1) + "&nbsp;cm</span>"
 		+ '<span class="sp-chip"><i class="gr">U</i><sub>B</sub> = ' + P.de(z.ub, 2) + "&nbsp;kV</span>";
 	$("sp-weiter").hidden = !geschossen || sp.nr >= 2;
 	$("sp-neu").hidden = !ende && !(geschossen && sp.nr === 2);
@@ -2355,8 +2369,8 @@ function rechenweg() {
 		+ "Für eine Marke gilt dann <i class='gr'>U</i><sub>A</sub> = 4&thinsp;<i class='gr'>d</i>&thinsp;<i class='gr'>U</i><sub>B</sub>&thinsp;<i class='gr'>y</i>&thinsp;/&thinsp;<i class='gr'>x</i><sup>2</sup>:";
 	sp.ziele.forEach((z, i) => {
 		const ua = 4 * sp.d * z.ub * z.y / (z.x * z.x);
-		t += "<br>Marke " + (i + 1) + ": <i class='gr'>U</i><sub>A</sub> = 4&thinsp;·&thinsp;" + P.de(sp.d, 1) + "&nbsp;cm&thinsp;·&thinsp;" + P.de(z.ub, 2) + "&nbsp;kV&thinsp;·&thinsp;(" + P.de(z.y, 1) + "&nbsp;cm)&thinsp;/&thinsp;(" + P.de(z.x, 1) + "&nbsp;cm)<sup>2</sup> = <b>" + P.de(ua, 2) + "&nbsp;kV</b>"
-			+ " (Ihr Wert: " + P.de(z.schuss.ua, 2) + "&nbsp;kV " + (z.schuss.treffer ? "✓" : "✗") + ")";
+		t += "<br>Marke " + (i + 1) + ": <i class='gr'>U</i><sub>A</sub> = 4&thinsp;·&thinsp;" + P.de(sp.d, 1) + "&nbsp;cm&thinsp;·&thinsp;" + P.de(z.ub, 2) + "&nbsp;kV&thinsp;·&thinsp;(" + deM(z.y, 1) + "&nbsp;cm)&thinsp;/&thinsp;(" + P.de(z.x, 1) + "&nbsp;cm)<sup>2</sup> = <b>" + deM(ua, 2) + "&nbsp;kV</b>"
+			+ " (Ihr Wert: " + deM(z.schuss.ua, 2) + "&nbsp;kV " + (z.schuss.treffer ? "✓" : "✗") + ")";
 	});
 	return t;
 }
@@ -2378,7 +2392,7 @@ $("sp-schuss").addEventListener("click", () => {
 		const n = treffer(); spielZeigen(); aktualisiere(); setTimeout(() => feiere(n), 250);
 	} else {
 		P.zeigeRueckmeldung(el, "falsch", anPlatte ? "Vorbei: Der Strahl trifft schon bei <i class='gr'>x</i> ≈ " + P.de(xPlatte, 1) + "&nbsp;cm eine Platte."
-			: "Vorbei: Ihre Spur läuft bei <i class='gr'>x</i> = " + P.de(z.x, 1) + "&nbsp;cm durch <i class='gr'>y</i> = " + P.de(yx, 1) + "&nbsp;cm.");
+			: "Vorbei: Ihre Spur läuft bei <i class='gr'>x</i> = " + P.de(z.x, 1) + "&nbsp;cm durch <i class='gr'>y</i> = " + deM(yx, 1) + "&nbsp;cm.");
 		spielZeigen(); aktualisiere();
 	}
 });
