@@ -2104,7 +2104,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				</div>
 			</div>
 			<div class="auswertung" id="auswertung-roehre"></div>
-			<p class="fussnote">Klicken Sie auf den Schirm, um einen Punkt (auf 0,1&nbsp;mm gerundet) zu setzen. Einen gesetzten Punkt können Sie mit gedrückter Taste (oder dem Finger) stufenlos verschieben.</p>
+			<p class="fussnote">Drücken Sie auf den Schirm: Die Lupe zeigt die genaue Stelle, beim Loslassen wird der Punkt gesetzt (auf 0,1&nbsp;mm gerundet). Einen gesetzten Punkt können Sie halten und stufenlos verschieben.</p>
 <details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten reichen von <i class="gr">x</i> = 0 bis <i class="gr">x</i> = 10&nbsp;cm; dort endet auch der Schirm. Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p><p><b>Reales Feld:</b> Das Feld auf der Strahlachse wurde für Platten von 3&nbsp;cm Breite (sie halten den um 15° gedrehten Schirm) und eine geerdete Anode 1,5&nbsp;cm vor der Eintrittskante numerisch berechnet (Laplace-Gleichung, Platten auf &plusmn;<i class="gr">U</i><sub>A</sub>/2 wie in der Herstelleranleitung). Zwei Effekte wirken gegeneinander: Das Randfeld reicht etwa 2&nbsp;cm vor die Platten und lenkt den Strahl schon vor <i class="gr">x</i> = 0 ab. Weil die Platten kaum breiter sind als ihr Abstand, wölben sich die Feldlinien zur Seite heraus, und zwischen den Platten ist das Feld nur 85 bis 93&nbsp;% von <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i>. Der zweite Effekt überwiegt: Die Ablenkung wird kleiner, als hätte die Röhre einen größeren Plattenabstand (so auch die Herstellerangabe).</p></div></details>
 		</div>
 	</div>
@@ -2299,8 +2299,10 @@ document.getElementById("btn-standard").addEventListener("click", () => {
 	["rand", "rel", "theo"].forEach(n => document.getElementById("chk-" + n).checked = false);
 	tabelle.leeren(); aktualisiere();
 });
-/* gesetzte Punkte verschieben (Kast 2026-12-09): Punkt antippen, halten, ziehen */
-let zieh = null, klickWeg = false;
+/* Punkte setzen und verschieben mit Lupe (Kast 2026-12-09): drücken zeigt die Lupe, loslassen setzt den Punkt;
+   einen gesetzten Punkt halten und ziehen verschiebt ihn stufenlos */
+let zieh = null;
+const lupeKopie = document.createElement("canvas");
 function punktBei(ev) {
 	if (!geo) return null;
 	const r = cS.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
@@ -2313,42 +2315,70 @@ function punktBei(ev) {
 	}
 	return best;
 }
+function lupe(fx, fy) {
+	const R = WS < 560 ? 48 : 62, Z = 3, dpr = cS.width / WS;
+	lupeKopie.width = cS.width; lupeKopie.height = cS.height;
+	lupeKopie.getContext("2d").drawImage(cS, 0, 0);
+	let lx = fx - R - 22, ly = fy - R - 22;
+	if (lx - R < 0) lx = fx + R + 22;
+	if (ly - R < 0) ly = fy + R + 22;
+	lx = Math.min(Math.max(lx, R + 2), WS - R - 2); ly = Math.min(Math.max(ly, R + 2), HS - R - 2);
+	const s = R / Z, g = gS;
+	g.save();
+	g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.closePath(); g.fillStyle = "#000"; g.fill(); g.clip();
+	g.drawImage(lupeKopie, (fx - s) * dpr, (fy - s) * dpr, 2 * s * dpr, 2 * s * dpr, lx - R, ly - R, 2 * R, 2 * R);
+	g.restore();
+	g.save();
+	g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.stroke();
+	g.strokeStyle = "#0000BF"; g.lineWidth = 1.5; g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.stroke();
+	g.strokeStyle = "#fff"; g.lineWidth = 1.2;
+	g.beginPath(); g.moveTo(lx - R * 0.55, ly); g.lineTo(lx - 5, ly); g.moveTo(lx + 5, ly); g.lineTo(lx + R * 0.55, ly);
+	g.moveTo(lx, ly - R * 0.55); g.lineTo(lx, ly - 5); g.moveTo(lx, ly + 5); g.lineTo(lx, ly + R * 0.55); g.stroke();
+	g.restore();
+}
+function zeigeLupe() {
+	if (!zieh) return;
+	if (zieh.a) lupe(geo.px(zieh.a.eintrag.x), geo.py(zieh.a.eintrag.y)); else lupe(zieh.fx, zieh.fy);
+}
 cS.addEventListener("touchstart", ev => {
 	const t = ev.touches[0];
 	if (t && punktBei({ clientX: t.clientX, clientY: t.clientY, pointerType: "touch" })) ev.preventDefault();
 }, { passive: false });
 cS.addEventListener("pointerdown", ev => {
+	if (!geo) return;
+	const r = cS.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
 	const a = punktBei(ev);
-	if (!a) return;
-	const r = cS.getBoundingClientRect();
-	zieh = { a, bewegt: false, dx: geo.px(a.eintrag.x) - (ev.clientX - r.left), dy: geo.py(a.eintrag.y) - (ev.clientY - r.top) };
+	zieh = a ? { a, dx: geo.px(a.eintrag.x) - mx, dy: geo.py(a.eintrag.y) - my } : { fx: mx, fy: my };
 	try { cS.setPointerCapture(ev.pointerId); } catch (e) { }
-	cS.style.cursor = "grabbing";
+	if (a) cS.style.cursor = "grabbing";
+	aktualisiere(); zeigeLupe();
 });
 cS.addEventListener("pointermove", ev => {
-	if (!zieh) { cS.style.cursor = punktBei(ev) ? "grab" : ""; return; }
-	const r = cS.getBoundingClientRect();
-	const x = Math.min(10, Math.max(0.01, Math.round(geo.xw(ev.clientX - r.left + zieh.dx) * 100) / 100));
-	const y = Math.min(5, Math.max(-5, Math.round(geo.yw(ev.clientY - r.top + zieh.dy) * 100) / 100));
-	const e = zieh.a.eintrag;
-	if (e.x === x && e.y === y) return;
-	e.x = x; e.y = y; zieh.bewegt = true;
-	const td = zieh.a.tr.children;
-	td[1].innerHTML = P.de(x, 2); td[2].innerHTML = P.de(y, 2); td[3].innerHTML = P.de(x * x, 2);
-	tabelle.neu(); aktualisiere();
+	if (!zieh) { cS.style.cursor = punktBei(ev) ? "grab" : "crosshair"; return; }
+	const r = cS.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+	if (zieh.a) {
+		const x = Math.min(10, Math.max(0.01, Math.round(geo.xw(mx + zieh.dx) * 100) / 100));
+		const y = Math.min(5, Math.max(-5, Math.round(geo.yw(my + zieh.dy) * 100) / 100));
+		const e = zieh.a.eintrag;
+		if (e.x !== x || e.y !== y) {
+			e.x = x; e.y = y;
+			const td = zieh.a.tr.children;
+			td[1].innerHTML = P.de(x, 2); td[2].innerHTML = P.de(y, 2); td[3].innerHTML = P.de(x * x, 2);
+			tabelle.neu();
+		}
+	} else { zieh.fx = mx; zieh.fy = my; }
+	aktualisiere(); zeigeLupe();
 });
-const ziehEnde = () => { if (!zieh) return; klickWeg = true; zieh = null; cS.style.cursor = ""; aktualisiere(); };
-cS.addEventListener("pointerup", ziehEnde);
-cS.addEventListener("pointercancel", ziehEnde);
-cS.addEventListener("click", ev => {
-	if (klickWeg) { klickWeg = false; return; }
-	if (!geo) return;
-	const r = cS.getBoundingClientRect();
-	const x = Math.round(geo.xw(ev.clientX - r.left) * 100) / 100, y = Math.round(geo.yw(ev.clientY - r.top) * 100) / 100;
-	if (x <= 0 || x > 10 || Math.abs(y) > 5) return;
-	tabelle.hinzu([P.de(x, 2), P.de(y, 2), P.de(x * x, 2)], { x, y });
+cS.addEventListener("pointerup", () => {
+	if (!zieh) return;
+	const z = zieh; zieh = null; cS.style.cursor = "crosshair";
+	if (!z.a) {
+		const x = Math.round(geo.xw(z.fx) * 100) / 100, y = Math.round(geo.yw(z.fy) * 100) / 100;
+		if (x > 0 && x <= 10 && Math.abs(y) <= 5) tabelle.hinzu([P.de(x, 2), P.de(y, 2), P.de(x * x, 2)], { x, y });
+	}
 	aktualisiere();
 });
+cS.addEventListener("pointercancel", () => { zieh = null; aktualisiere(); });
 
 
 /* ---------- Laborauftrag „Zielmarken treffen“ (Kast 2026-11-04) ----------
