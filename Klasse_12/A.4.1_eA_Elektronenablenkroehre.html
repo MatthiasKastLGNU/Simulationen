@@ -2047,7 +2047,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<span class="sp-stand">Ziele: <span class="kreise" id="sp-kreise"></span></span>
 				<span class="sp-sterne" id="sp-sterne"></span>
 			</div>
-			<p style="margin:0.2rem 0">In dieser Röhre ist der <b>Plattenabstand <i class="gr">d</i> unbekannt</b>. Die Platten reichen wie immer von <i class="gr">x</i> = 0 bis 10&nbsp;cm.</p>
+			<p style="margin:0.2rem 0">In dieser Röhre ist der <b>Plattenabstand <i class="gr">d</i> unbekannt</b>. Die Platten beginnen wie immer bei <i class="gr">x</i> = 0, der Schirm reicht bis 9&nbsp;cm.</p>
 			<div class="sp-schritt">Schritt 1: Leuchtspur vermessen</div>
 			<p style="margin:0.2rem 0">Die Röhre läuft gerade mit</p>
 			<div class="sp-gegeben"><span class="sp-chip"><i class="gr">U</i><sub>B</sub> = <b id="sp-ubref"></b></span><span class="sp-chip"><i class="gr">U</i><sub>A</sub> = <b id="sp-uaref"></b></span></div>
@@ -2089,7 +2089,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				</div>
 				<div class="zeile" id="zeile-d">
 					<label>Plattenabstand <i class="gr">d</i></label>
-					<input type="range" id="regler-d" min="4" max="8" step="0.1" value="5.7">
+					<input type="range" id="regler-d" min="4" max="8" step="0.1" value="5">
 					<span class="wert" id="wert-d"></span>
 				</div>
 				<div class="zeile" id="zeile-b">
@@ -2098,14 +2098,14 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<span class="wert" id="wert-b"></span>
 				</div>
 				<div class="zeile knopfleiste" id="zeile-opt">
-					<label class="chip" title="reales Feld: Randfeld vor den Platten, schmale Platten"><input type="checkbox" id="chk-rand">reales Feld</label>
+					<label class="chip" title="reales Feld: Randfeld, schmale Platten, Herstellermessung 75 %"><input type="checkbox" id="chk-rand">reales Feld</label>
 					<label class="chip" title="relativistisch rechnen"><input type="checkbox" id="chk-rel">relativistisch</label>
 					<label class="chip" title="Parabel k_theo · x² einzeichnen"><input type="checkbox" id="chk-theo"><span>Parabel&nbsp;<i class="gr">y</i>&nbsp;=&nbsp;<i class="gr">k</i><sub>theo</sub>&thinsp;&middot;&thinsp;<i class="gr">x</i><sup>2</sup></span></label>
 				</div>
 			</div>
 			<div class="auswertung" id="auswertung-roehre"></div>
 			<p class="fussnote">Drücken Sie auf den Schirm: Die Lupe zeigt die genaue Stelle, beim Loslassen wird der Punkt gesetzt (auf 0,1&nbsp;mm gerundet). Einen gesetzten Punkt können Sie halten und stufenlos verschieben.</p>
-<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten reichen von <i class="gr">x</i> = 0 bis <i class="gr">x</i> = 10&nbsp;cm; dort endet auch der Schirm. Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p><p><b>Reales Feld:</b> Das Feld auf der Strahlachse wurde für Platten von 3&nbsp;cm Breite (sie halten den um 15° gedrehten Schirm) und eine geerdete Anode 1,5&nbsp;cm vor der Eintrittskante numerisch berechnet (Laplace-Gleichung, Platten auf &plusmn;<i class="gr">U</i><sub>A</sub>/2 wie in der Herstelleranleitung). Zwei Effekte wirken gegeneinander: Das Randfeld reicht etwa 2&nbsp;cm vor die Platten und lenkt den Strahl schon vor <i class="gr">x</i> = 0 ab. Weil die Platten kaum breiter sind als ihr Abstand, wölben sich die Feldlinien zur Seite heraus, und zwischen den Platten ist das Feld nur 85 bis 93&nbsp;% von <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i>. Der zweite Effekt überwiegt: Die Ablenkung wird kleiner, als hätte die Röhre einen größeren Plattenabstand (so auch die Herstellerangabe).</p></div></details>
+<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten beginnen bei <i class="gr">x</i> = 0; der Leuchtschirm ist 9&nbsp;cm lang (Leybold 555 624: 90&nbsp;mm × 50&nbsp;mm, Plattenabstand 50&nbsp;mm). Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p><p><b>Reales Feld:</b> Das Feld auf der Strahlachse wurde für Platten von 3&nbsp;cm Breite (sie halten den um 15° gedrehten Schirm) und eine geerdete Anode 1,5&nbsp;cm vor der Eintrittskante numerisch berechnet (Laplace-Gleichung, Platten auf &plusmn;<i class="gr">U</i><sub>A</sub>/2 wie in der Herstelleranleitung). Zwei Effekte wirken gegeneinander: Das Randfeld reicht etwa 2&nbsp;cm vor die Platten und lenkt den Strahl schon vor <i class="gr">x</i> = 0 ab. Weil die Platten kaum breiter sind als ihr Abstand, wölben sich die Feldlinien zur Seite heraus, und zwischen den Platten ist das Feld schwächer als <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i>. Bei <i class="gr">d</i> = 5&nbsp;cm heben sich beide fast auf. Der Hersteller misst aber nur etwa 75&nbsp;% von <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i> (Röhrenaufbau, vermutlich vor allem der Leuchtschirm im Feld). Die Simulation skaliert das berechnete Feld deshalb so, dass die Ablenkung 75&nbsp;% des homogenen Werts beträgt.</p></div></details>
 		</div>
 	</div>
 
@@ -2132,7 +2132,7 @@ const deM = (z, s) => P.de(z, s).replace("-", "\u2212");   /* echtes Minuszeiche
 const E_LAD = 1.602e-19, M_E = 9.109e-31, C_L = 2.998e8, L_PLATTE = 0.10;
 
 /* Einheiten: UB, UA in kV; d in cm; B in mT */
-const STANDARD = { UB: 2.5, UA: 1.5, d: 5.7, B: 0, rand: false, rel: false, theo: false };
+const STANDARD = { UB: 2.5, UA: 1.5, d: 5.0, B: 0, rand: false, rel: false, theo: false };
 const zustand = Object.assign({ modus: "erkunden" }, STANDARD);
 
 function param() { return zustand.modus === "spiel" ? { UB: sp.ubRef, UA: sp.uaRef, d: sp.d, B: 0, rand: false, rel: false } : zustand; }
@@ -2153,6 +2153,11 @@ const FELD_REAL = [
 	[7.0, [0.001, 0.001, 0.003, 0.007, 0.018, 0.042, 0.090, 0.170, 0.258, 0.337, 0.406, 0.465, 0.515, 0.559, 0.597, 0.630, 0.658, 0.682, 0.703, 0.721, 0.735, 0.747, 0.757, 0.766, 0.772, 0.778, 0.782, 0.785, 0.788, 0.790, 0.791, 0.792, 0.793, 0.792, 0.792, 0.790, 0.789, 0.786, 0.783, 0.779, 0.774, 0.768, 0.760, 0.751, 0.740, 0.726, 0.710, 0.692, 0.670, 0.646, 0.618, 0.588, 0.555, 0.520, 0.484]],
 	[8.0, [0.001, 0.001, 0.003, 0.007, 0.017, 0.040, 0.086, 0.161, 0.243, 0.317, 0.379, 0.432, 0.477, 0.516, 0.550, 0.580, 0.606, 0.629, 0.649, 0.666, 0.680, 0.693, 0.704, 0.713, 0.720, 0.727, 0.732, 0.736, 0.739, 0.741, 0.743, 0.744, 0.745, 0.744, 0.743, 0.742, 0.740, 0.737, 0.733, 0.728, 0.722, 0.715, 0.707, 0.697, 0.685, 0.672, 0.656, 0.638, 0.618, 0.596, 0.572, 0.545, 0.517, 0.488, 0.457]]
 ];
+/* Leybold (Handblatt P3.8.5.1, Thomson-Röhre 555 624): E_exp = 0,75 · U/d wegen des Röhrenaufbaus.
+   Die berechneten Profile erklären das nicht (bei d = 5 cm heben sich Randfeld und schmale Platten fast auf).
+   Jede Zeile wird deshalb so skaliert, dass die Ausgleichsparabel y = k·x² über x = 1 … 9 cm genau 75 % von k_theo ergibt. */
+const LEYBOLD_SKAL = { "4": 0.7093, "5": 0.7562, "5.7": 0.8063, "6": 0.8103, "7": 0.8700, "8": 0.9345 };
+FELD_REAL.forEach(z => { const f = LEYBOLD_SKAL[String(z[0])]; z[1] = z[1].map(v => v * f); });
 function profil(x, z) {
 	if (!z.rand) return (x >= 0 && x <= L_PLATTE) ? 1 : 0;
 	const xc = x * 100, i = (xc + 3) / 0.25;
@@ -2189,21 +2194,21 @@ function zeichneSchirm(g, W, H, mitPunkten) {
 	g.clearRect(0, 0, W, H);
 	const z = param();
 	const s = Math.min((W - 44) / 11.5, (H - 44) / 11);   /* oben und unten Platz für die Achsenbeschriftung außerhalb des Rasters */
-	const ox = Math.max(30 + 0.5 * s, (W - 10 * s) / 2), oy = H / 2;   /* Schirm mittig */
+	const ox = Math.max(30 + 0.5 * s, (W - 9 * s) / 2), oy = H / 2;   /* Schirm mittig */
 	const px = x => ox + x * s, py = y => oy - y * s;
 	geo = { s, px, py, xw: X => (X - ox) / s, yw: Y => (oy - Y) / s };
 	g.fillStyle = "#101512"; g.fillRect(0, 0, W, H);
 	g.strokeStyle = "#1F5A2A"; g.lineWidth = 0.6;
-	for (let x = 0; x <= 10; x += 0.2) { g.beginPath(); g.moveTo(px(x), py(-0.08)); g.lineTo(px(x), py(0.08)); g.stroke(); }
+	for (let x = 0; x <= 9.001; x += 0.2) { g.beginPath(); g.moveTo(px(x), py(-0.08)); g.lineTo(px(x), py(0.08)); g.stroke(); }
 	for (let y = -5; y <= 5; y += 0.2) { g.beginPath(); g.moveTo(px(-0.08), py(y)); g.lineTo(px(0.08), py(y)); g.stroke(); }
 	g.strokeStyle = "#2E7A3C"; g.lineWidth = 1;
-	for (let x = 0; x <= 10; x++) { g.beginPath(); g.moveTo(px(x), py(-5)); g.lineTo(px(x), py(5)); g.stroke(); }
-	for (let y = -5; y <= 5; y++) { g.beginPath(); g.moveTo(px(0), py(y)); g.lineTo(px(10), py(y)); g.stroke(); }
+	for (let x = 0; x <= 9; x++) { g.beginPath(); g.moveTo(px(x), py(-5)); g.lineTo(px(x), py(5)); g.stroke(); }
+	for (let y = -5; y <= 5; y++) { g.beginPath(); g.moveTo(px(0), py(y)); g.lineTo(px(9), py(y)); g.stroke(); }
 	g.strokeStyle = "#4FB060"; g.lineWidth = 1.5;
-	g.beginPath(); g.moveTo(px(0), py(0)); g.lineTo(px(10), py(0)); g.moveTo(px(0), py(-5)); g.lineTo(px(0), py(5)); g.stroke();
+	g.beginPath(); g.moveTo(px(0), py(0)); g.lineTo(px(9), py(0)); g.moveTo(px(0), py(-5)); g.lineTo(px(0), py(5)); g.stroke();
 	/* Beschriftung 13 px (Handy lesbar, Kast 2026-12-06); Achsennamen außerhalb des Rasters, damit keine Spur sie kreuzt */
 	const SF = { groesse: 13, farbe: "#BFE8C5" };
-	for (let x = 2; x <= 10; x += 2) P.text(g, String(x), px(x), py(0) + 16, Object.assign({ ausrichtung: "center" }, SF));
+	for (let x = 2; x <= 8; x += 2) P.text(g, String(x), px(x), py(0) + 16, Object.assign({ ausrichtung: "center" }, SF));
 	P.text(g, "0", px(0) - 5, py(0) + 16, Object.assign({ ausrichtung: "right" }, SF));
 	for (let y = -4; y <= 4; y += 2) if (y) P.text(g, String(y).replace("-", "−"), px(0) - 5, py(y) + 5, Object.assign({ ausrichtung: "right" }, SF));
 	const achsName = (sym, x, y, rechts) => {
@@ -2213,20 +2218,20 @@ function zeichneSchirm(g, W, H, mitPunkten) {
 		P.text(g, sym, x0, y, Object.assign({ kursiv: true }, SF));
 		P.text(g, " in cm", x0 + wS, y, SF);
 	};
-	achsName("x", px(10), py(-5) + 18, true);
+	achsName("x", px(9), py(-5) + 18, true);
 	achsName("y", px(0) + 4, py(5) - 7, false);
 	/* Plattenlage */
 	const dh = z.d / 2;
 	if (zustand.modus !== "spiel") {
 		g.fillStyle = "rgba(180,180,180,0.35)";
-		g.fillRect(px(0), py(dh) - 4, 10 * s, 4); g.fillRect(px(0), py(-dh), 10 * s, 4);
+		g.fillRect(px(0), py(dh) - 4, 9 * s, 4); g.fillRect(px(0), py(-dh), 9 * s, 4);
 	}
 	/* Spur */
 	const spur = (b, staerke) => {
 	for (const [breite, farbe] of [[7, "rgba(90,255,120," + 0.18 * staerke + ")"], [3.2, "rgba(120,255,140," + 0.55 * staerke + ")"], [1.3, "rgba(223,255,227," + staerke + ")"]]) {
 		g.strokeStyle = farbe; g.lineWidth = breite; g.beginPath();
 		let start = true;
-		for (const p of b) { if (p.x < 0 || Math.abs(p.y * 100) > 5.2) { start = true; continue; } const X = px(p.x * 100), Y = py(p.y * 100); if (start) { g.moveTo(X, Y); start = false; } else g.lineTo(X, Y); }
+		for (const p of b) { if (p.x < 0 || p.x > 0.0901 || Math.abs(p.y * 100) > 5.2) { start = true; continue; } const X = px(p.x * 100), Y = py(p.y * 100); if (start) { g.moveTo(X, Y); start = false; } else g.lineTo(X, Y); }
 		g.stroke();
 	}
 	};
@@ -2235,7 +2240,7 @@ function zeichneSchirm(g, W, H, mitPunkten) {
 	if (zustand.theo && zustand.modus === "erkunden") {
 		const k = kTheo(z) / 100;
 		g.save(); g.setLineDash([5, 4]); g.strokeStyle = "#FFD24A"; g.lineWidth = 1.2; g.beginPath();
-		for (let x = 0; x <= 10; x += 0.1) { const y = k * x * x; if (Math.abs(y) > 5) break; if (x === 0) g.moveTo(px(x), py(y)); else g.lineTo(px(x), py(y)); }
+		for (let x = 0; x <= 9.001; x += 0.1) { const y = k * x * x; if (Math.abs(y) > 5) break; if (x === 0) g.moveTo(px(x), py(y)); else g.lineTo(px(x), py(y)); }
 		g.stroke(); g.restore();
 	}
 	if (!mitPunkten) return;
@@ -2357,7 +2362,7 @@ cS.addEventListener("pointermove", ev => {
 	if (!zieh) { cS.style.cursor = punktBei(ev) ? "grab" : "crosshair"; return; }
 	const r = cS.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
 	if (zieh.a) {
-		const x = Math.min(10, Math.max(0.01, Math.round(geo.xw(mx + zieh.dx) * 100) / 100));
+		const x = Math.min(9, Math.max(0.01, Math.round(geo.xw(mx + zieh.dx) * 100) / 100));
 		const y = Math.min(5, Math.max(-5, Math.round(geo.yw(my + zieh.dy) * 100) / 100));
 		const e = zieh.a.eintrag;
 		if (e.x !== x || e.y !== y) {
@@ -2374,7 +2379,7 @@ cS.addEventListener("pointerup", () => {
 	const z = zieh; zieh = null; cS.style.cursor = "crosshair";
 	if (!z.a) {
 		const x = Math.round(geo.xw(z.fx) * 100) / 100, y = Math.round(geo.yw(z.fy) * 100) / 100;
-		if (x > 0 && x <= 10 && Math.abs(y) <= 5) tabelle.hinzu([P.de(x, 2), P.de(y, 2), P.de(x * x, 2)], { x, y });
+		if (x > 0 && x <= 9 && Math.abs(y) <= 5) tabelle.hinzu([P.de(x, 2), P.de(y, 2), P.de(x * x, 2)], { x, y });
 	}
 	aktualisiere();
 });
@@ -2386,7 +2391,7 @@ cS.addEventListener("pointercancel", () => { zieh = null; aktualisiere(); });
    Schritt 2: drei Marken (x|y), je mit festem U_B; gesucht U_A = 4·d·U_B·y/x² (cm, kV).
    Ein Schuss pro Marke, kein Ausprobieren: der Strahl erscheint erst nach dem Einschalten.
    Sterne = Treffer. Stand bleibt beim Neuladen erhalten. */
-const SPEICHER = "kast_ablenk_ziel_v1", TOL = 0.15;             /* Treffer: Spur höchstens 1,5 mm neben der Markenmitte */
+const SPEICHER = "kast_ablenk_ziel_v2", TOL = 0.15;             /* Treffer: Spur höchstens 1,5 mm neben der Markenmitte */
 const runde = (v, s) => +(Math.round(v / s) * s).toFixed(4);
 const zuf = (a, b) => a + Math.random() * (b - a);
 function neueRoehre() {
@@ -2397,12 +2402,12 @@ function neueRoehre() {
 	const ziele = [];
 	ubs.forEach((ub, i) => {
 		for (let t = 0; t < 400; t++) {
-			const x = runde(zuf(6, 9.5), 0.5), y = runde(zuf(1, Math.min(3.8, d / 2 - 0.4)), 0.1) * (i === neg ? -1 : 1);
+			const x = runde(zuf(6, 9), 0.5), y = runde(zuf(1, Math.min(3.8, d / 2 - 0.4)), 0.1) * (i === neg ? -1 : 1);
 			const ua = 4 * d * ub * y / (x * x);
 			const frei = ziele.every(z => Math.hypot(z.x - x, z.y - y) >= 1.5);   /* Marken nicht übereinander */
 			if (frei && Math.abs(ua) <= 3.9 && Math.abs(ua) >= 0.4) { ziele.push({ x, y, ub, schuss: null }); return; }
 		}
-		ziele.push({ x: [6.5, 8, 9.5][i], y: i === neg ? -1 : 1, ub, schuss: null });
+		ziele.push({ x: [6, 7.5, 9][i], y: i === neg ? -1 : 1, ub, schuss: null });
 	});
 	return { d, ubRef, uaRef, ziele, nr: 0 };
 }
