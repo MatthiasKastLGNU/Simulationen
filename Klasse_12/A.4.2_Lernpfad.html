@@ -3890,9 +3890,11 @@ function dreieck(c, B, H, o) {
 	const tp = [{ t: "p", i: true }, { t: " · " }, { t: "c", i: true }, { t: zahl(pc) }], bp = fBreite(c, tp, G.g, true);
 	const xBogen = x0 + Math.sqrt(Math.max(0, (E * s) ** 2 - (pc * s / 2) ** 2));
 	const yM = (y0 + yB) / 2, innen = e0 * s * (1 - (y0 - yM) / Math.max(1, y0 - yB)) > bp + 18;
+	/* gedreht an der Senkrechten (wie im Merkkasten des Blatts, Kast 2026-12-09: „Schöner wäre an Senkrechte“) */
+	const gedreht = (x) => { c.save(); c.translate(x, yM); c.rotate(-Math.PI / 2); fText(c, tp, 0, 0, G.g, F.p, "center", true); c.restore(); };
 	if (pc * s > G.g * 2.4 && innen) fText(c, tp, xA - 8, yM, G.g, F.p, "right", true);
-	else if (pc * s > G.g * 1.6 && xA + 8 + bp < xBogen - 6) fText(c, tp, xA + 8, yM, G.g, F.p, "left", true);   /* zwischen Schenkel und Bogen */
-	else if (pc * s > G.g * 1.6 && xBogen + 16 + bp < B - 4) fText(c, tp, xBogen + 16, yM, G.g, F.p, "left", true);   /* rechts vom Bogen */
+	else if (pc * s > bp + 12 && xBogen - xA > G.g + 14) gedreht(xA + 6 + G.g / 2);   /* rechts am Schenkel, vor dem Bogen */
+	else if (pc * s > bp + 12) gedreht(xA - 6 - G.g / 2);   /* links am Schenkel, im Dreieck */
 	else fText(c, tp, Math.min(xA, B - G.R), yB - 14, G.g, F.p, "right", true);   /* flaches Dreieck: über der Spitze */
 	fText(c, te, Math.max(2 + be / 2, x0 + cxRel), Math.max(G.T, (y0 + yB) / 2 + ny * ab), G.g + 1, F.text, "center", true);
 	if (o.beispiel) { c.font = "italic " + (G.g - 1) + "px " + SCHRIFT; c.fillStyle = "#888"; c.textAlign = "right"; c.textBaseline = "top"; c.fillText("Beispiel", B - G.R, 4); }
