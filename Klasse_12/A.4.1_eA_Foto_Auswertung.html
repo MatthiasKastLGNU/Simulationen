@@ -2022,7 +2022,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<ol>
 				<li>Fotografieren Sie den Schirm möglichst senkrecht und laden Sie das Foto.</li>
 				<li>Den Maßstab liefert das aufgedruckte Zentimeterraster: Wählen Sie vier Kreuzungspunkte des Rasters möglichst weit außen, tragen Sie deren Koordinaten in cm ein und tippen Sie die Punkte in der angezeigten Reihenfolge an.</li>
-				<li>Wählen Sie die Spur und tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle.</li>
+				<li>Wählen Sie die Spur und tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle. Gesetzte Punkte (auch die Rasterpunkte) lassen sich nachträglich verschieben.</li>
 				<li>Übertragen Sie <i class="gr">x</i> und <i class="gr">y</i> in die Tabelle des Blatts. <i class="gr">x</i><sup>2</sup> und das Diagramm erstellen Sie dort selbst.</li>
 			</ol>
 		</div>
@@ -2238,26 +2238,59 @@ function aktualisiere() { zeichne(); schritt(); sichern(); }
 window.aktualisiere = aktualisiere;
 
 /* ---------- Eingabe am Bild ---------- */
+/* Antippen: neuer Punkt. Gesetzten Punkt (Rasterpunkt oder Spurpunkt) antippen und ziehen: verschieben (Kast 2026-12-09) */
+let zieh = null;
 function pos(ev) { const b = cF.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; }
+function punktZeile(a) {
+	const e = a.eintrag, [x, y] = abbilden(H, e.u, e.v);
+	e.x = Math.round(x * 10) / 10; e.y = Math.round(y * 10) / 10;
+	const td = a.tr.children;
+	td[2].innerHTML = deM(e.x, 1); td[3].innerHTML = deM(e.y, 1);
+}
+function alleNeu() { if (H) tabelle.alle.forEach(a => { if (a.eintrag && a.eintrag.u !== undefined) punktZeile(a); }); tabelle.neu(); }
+function greife(fx, fy, art) {
+	const grenze = art === "mouse" ? 10 : 20;
+	let best = null, dmin = grenze;
+	ecken.forEach((e, i) => { const d = Math.hypot(e[0] * massstab - fx, e[1] * massstab - fy); if (d < dmin) { dmin = d; best = { ecke: i, dx: e[0] * massstab - fx, dy: e[1] * massstab - fy }; } });
+	if (ecken.length === 4) tabelle.alle.forEach(a => {
+		const e = a.eintrag; if (!e || e.u === undefined || a.aus) return;
+		const d = Math.hypot(e.u * massstab - fx, e.v * massstab - fy);
+		if (d < dmin) { dmin = d; best = { a, dx: e.u * massstab - fx, dy: e.v * massstab - fy }; }
+	});
+	return best;
+}
 cF.addEventListener("pointerdown", ev => {
 	if (!bild) return;
 	ev.preventDefault();
 	try { cF.setPointerCapture(ev.pointerId); } catch (e) { }
-	finger = pos(ev); zeichne();
+	const [fx, fy] = pos(ev);
+	zieh = greife(fx, fy, ev.pointerType);
+	finger = zieh ? [fx + zieh.dx, fy + zieh.dy] : [fx, fy];
+	zeichne();
 });
 cF.addEventListener("pointermove", ev => {
-	if (!finger) return;
-	finger = pos(ev); zeichne();
+	if (!finger) { const [fx, fy] = pos(ev); cF.style.cursor = bild && greife(fx, fy, ev.pointerType) ? "grab" : "crosshair"; return; }
+	const [fx, fy] = pos(ev);
+	finger = zieh ? [Math.min(W, Math.max(0, fx + zieh.dx)), Math.min(HH, Math.max(0, fy + zieh.dy))] : [fx, fy];
+	if (zieh) {
+		const u = finger[0] / massstab, v = finger[1] / massstab;
+		if (zieh.ecke !== undefined) { ecken[zieh.ecke] = [u, v]; kalibriere(); if (H) alleNeu(); }
+		else if (H) { zieh.a.eintrag.u = u; zieh.a.eintrag.v = v; punktZeile(zieh.a); }
+		cF.style.cursor = "grabbing";
+	}
+	zeichne();
 });
 cF.addEventListener("pointerup", ev => {
 	if (!finger) return;
-	const [fx, fy] = pos(ev); finger = null;
+	const [fx, fy] = finger; finger = null;
+	if (zieh) { zieh = null; cF.style.cursor = "crosshair"; aktualisiere(); return; }
 	if (fx < 0 || fy < 0 || fx > W || fy > HH) { zeichne(); return; }
 	const u = fx / massstab, v = fy / massstab;
 	if (ecken.length < 4) {
 		if (!raster().ok) { zeichne(); return; }
 		ecken.push([u, v]); kalibriere();
 		if (ecken.length === 4 && !H) { ecken = []; SimUI.meldung("Die Punkte liegen ungünstig. Bitte neu antippen."); }
+		else if (H) alleNeu();
 	} else if (H) {
 		const [x, y] = abbilden(H, u, v);
 		const xr = Math.round(x * 10) / 10, yr = Math.round(y * 10) / 10;
@@ -2265,7 +2298,7 @@ cF.addEventListener("pointerup", ev => {
 	}
 	aktualisiere();
 });
-cF.addEventListener("pointercancel", () => { finger = null; zeichne(); });
+cF.addEventListener("pointercancel", () => { finger = null; zieh = null; zeichne(); });
 
 /* ---------- Foto laden ---------- */
 function setzeBild(quelle, merken) {
@@ -2296,7 +2329,7 @@ $("btn-ecken").addEventListener("click", () => {
 	aktualisiere();
 });
 $("btn-loeschen").addEventListener("click", () => { tabelle.leeren(); aktualisiere(); });
-["r-xl", "r-xr", "r-yu", "r-yo"].forEach(id => $(id).addEventListener("input", () => { kalibriere(); aktualisiere(); }));
+["r-xl", "r-xr", "r-yu", "r-yo"].forEach(id => $(id).addEventListener("input", () => { kalibriere(); alleNeu(); aktualisiere(); }));
 $("spurwahl").addEventListener("click", ev => {
 	const b = ev.target.closest("button[data-wert]"); if (!b) return;
 	spur = +b.dataset.wert;
