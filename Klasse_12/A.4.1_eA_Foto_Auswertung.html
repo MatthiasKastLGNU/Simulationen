@@ -2021,7 +2021,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-body auftrag-text">
 			<ol>
 				<li>Fotografieren Sie den Schirm möglichst senkrecht und laden Sie das Foto.</li>
-				<li>Wählen Sie vier Rasterpunkte weit außen, tragen Sie deren Koordinaten ein und tippen Sie die Punkte in der angezeigten Reihenfolge an.</li>
+				<li>Den Maßstab liefert das aufgedruckte Zentimeterraster: Wählen Sie vier Kreuzungspunkte des Rasters möglichst weit außen, tragen Sie deren Koordinaten in cm ein und tippen Sie die Punkte in der angezeigten Reihenfolge an.</li>
 				<li>Wählen Sie die Spur und tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle.</li>
 				<li>Übertragen Sie <i class="gr">x</i> und <i class="gr">y</i> in die Tabelle des Blatts. <i class="gr">x</i><sup>2</sup> und das Diagramm erstellen Sie dort selbst.</li>
 			</ol>
@@ -2033,7 +2033,6 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-body">
 			<div class="ladezeile">
 				<span class="knopfleiste"><button id="btn-foto" class="haupt" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-2a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><span>Foto laden</span></button></span>
-				<span class="knopfleiste"><button id="btn-beispiel" type="button" title="Gezeichnetes Beispielbild laden, falls kein Foto vorhanden ist">Beispielbild</button></span>
 				<input type="file" id="datei" accept="image/*" hidden>
 			</div>
 			<p class="schrittzeile" id="schritt"></p>
@@ -2060,7 +2059,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				</div>
 			</div>
 			<p class="fussnote">Das Foto bleibt auf Ihrem Gerät; es wird nicht hochgeladen.</p>
-<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Aus den vier Rasterpunkten berechnet die Seite eine perspektivische Entzerrung (Homographie). Deshalb stimmen die Koordinaten auch bei einem leicht schräg aufgenommenen Foto. Die eingeblendeten weißen Linien zeigen das berechnete Raster: Liegen sie auf dem aufgedruckten Raster, stimmt die Entzerrung. Die Werte werden auf 1&nbsp;mm gerundet.</p><p>Das Beispielbild ist gezeichnet (Spur einer Röhre mit <i class="gr">d</i> = 5,7&nbsp;cm, <i class="gr">U</i><sub>B</sub> = 2,50&nbsp;kV, <i class="gr">U</i><sub>A</sub> = 1,50&nbsp;kV, reales Feld).</p></div></details>
+<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Aus den vier Rasterpunkten berechnet die Seite eine perspektivische Entzerrung (Homographie). Deshalb stimmen die Koordinaten auch bei einem leicht schräg aufgenommenen Foto. Die eingeblendeten blauen Linien zeigen das berechnete Raster: Liegen sie auf dem aufgedruckten Raster, stimmt die Entzerrung. Die Werte werden auf 1&nbsp;mm gerundet.</p></div></details>
 		</div>
 	</div>
 
@@ -2170,7 +2169,7 @@ function zeichne() {
 	/* berechnetes Raster */
 	if (H) {
 		const r = raster(), x0 = Math.min(r.xl, r.xr), x1 = Math.max(r.xl, r.xr), y0 = Math.min(r.yu, r.yo), y1 = Math.max(r.yu, r.yo);
-		g.save(); g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 1; g.setLineDash([5, 4]);
+		g.save(); g.strokeStyle = "rgba(0,0,191,0.8)"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
 		for (let x = Math.ceil(x0); x <= x1 + 1e-9; x++) linieRaster(g, x, y0, x, y1, 12);
 		for (let y = Math.ceil(y0); y <= y1 + 1e-9; y++) linieRaster(g, x0, y, x1, y, 12);
 		g.restore();
@@ -2189,13 +2188,13 @@ function zeichne() {
 		const [x, y] = zuCanvas(p.u, p.v);
 		g.save();
 		g.globalAlpha = a.aus ? 0.4 : 1;
-		g.strokeStyle = "#111"; g.lineWidth = 4;
+		g.strokeStyle = "#fff"; g.lineWidth = 4.5;
 		g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8); g.stroke();
-		g.strokeStyle = "#FFEB3B"; g.lineWidth = 2;
+		g.strokeStyle = "#BF0000"; g.lineWidth = 2;
 		g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8); g.stroke();
 		g.font = "bold " + (klein ? 12 : 13) + "px " + schrift; g.textAlign = "left"; g.textBaseline = "bottom";
-		g.lineWidth = 3; g.strokeStyle = "#111"; g.strokeText(String(p.spur), x + 5, y - 4);
-		g.fillStyle = "#FFEB3B"; g.fillText(String(p.spur), x + 5, y - 4);
+		g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(String(p.spur), x + 5, y - 4);
+		g.fillStyle = "#BF0000"; g.fillText(String(p.spur), x + 5, y - 4);
 		g.restore();
 	});
 	if (finger) lupe(g);
@@ -2216,7 +2215,7 @@ function lupe(g) {
 	g.save();
 	g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.stroke();
 	g.strokeStyle = "#0000BF"; g.lineWidth = 1.5; g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.stroke();
-	g.strokeStyle = "#FFEB3B"; g.lineWidth = 1.5;
+	g.strokeStyle = "#BF0000"; g.lineWidth = 1.5;
 	g.beginPath(); g.moveTo(lx - R * 0.55, ly); g.lineTo(lx - 5, ly); g.moveTo(lx + 5, ly); g.lineTo(lx + R * 0.55, ly);
 	g.moveTo(lx, ly - R * 0.55); g.lineTo(lx, ly - 5); g.moveTo(lx, ly + 5); g.lineTo(lx, ly + R * 0.55); g.stroke();
 	g.restore();
@@ -2233,7 +2232,7 @@ function schritt() {
 			", also (<i class=\"gr\">x</i>&nbsp;=&nbsp;" + deM(z[0], 0) + "&nbsp;cm&nbsp;|&nbsp;<i class=\"gr\">y</i>&nbsp;=&nbsp;" + deM(z[1], 0) + "&nbsp;cm).";
 		return;
 	}
-	s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte von Spur " + spur + " an. Liegen die weißen Linien nicht auf dem Raster, setzen Sie die Rasterpunkte neu (Symbol unter dem Bild).";
+	s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte von Spur " + spur + " an. Liegen die blauen Linien nicht auf dem Raster, setzen Sie die Rasterpunkte neu (Symbol unter dem Bild).";
 }
 function aktualisiere() { zeichne(); schritt(); sichern(); }
 window.aktualisiere = aktualisiere;
@@ -2243,7 +2242,7 @@ function pos(ev) { const b = cF.getBoundingClientRect(); return [ev.clientX - b.
 cF.addEventListener("pointerdown", ev => {
 	if (!bild) return;
 	ev.preventDefault();
-	cF.setPointerCapture(ev.pointerId);
+	try { cF.setPointerCapture(ev.pointerId); } catch (e) { }
 	finger = pos(ev); zeichne();
 });
 cF.addEventListener("pointermove", ev => {
@@ -2290,39 +2289,6 @@ $("datei").addEventListener("change", ev => {
 	img.src = url;
 	ev.target.value = "";
 });
-$("btn-beispiel").addEventListener("click", () => {
-	$("r-xl").value = 0; $("r-xr").value = 10; $("r-yu").value = 0; $("r-yo").value = 3;
-	setzeBild(beispielbild(), true);
-});
-
-/* Gezeichnetes Beispiel: Schirm leicht schräg fotografiert, Spur mit realem Feld (k = 0,0240 1/cm) */
-function beispielbild() {
-	const c = document.createElement("canvas"); c.width = 1500; c.height = 1000;
-	const g = c.getContext("2d");
-	const hg = g.createLinearGradient(0, 0, 0, 1000); hg.addColorStop(0, "#3A3D42"); hg.addColorStop(1, "#1E2024");
-	g.fillStyle = hg; g.fillRect(0, 0, 1500, 1000);
-	const von = [[-0.6, -0.6], [10.6, -0.6], [10.6, 3.6], [-0.6, 3.6]];
-	const nach = [[150, 850], [1390, 905], [1330, 175], [205, 120]];
-	const h = homographie(von, nach);
-	const P2 = (x, y) => abbilden(h, x, y);
-	const pfad = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
-	pfad(von.map(p => P2(p[0], p[1]))); g.closePath(); g.fillStyle = "#0C140F"; g.fill();
-	g.strokeStyle = "rgba(90,170,110,0.55)"; g.lineWidth = 2.2;
-	for (let x = 0; x <= 10; x++) { pfad([P2(x, 0), P2(x, 3)]); g.stroke(); }
-	for (let y = 0; y <= 3; y++) { pfad([P2(0, y), P2(10, y)]); g.stroke(); }
-	g.lineWidth = 1.2; g.strokeStyle = "rgba(90,170,110,0.4)";
-	for (let x = 0; x <= 10.001; x += 0.2) { pfad([P2(x, 0), P2(x, 0.12)]); g.stroke(); }
-	for (let y = 0; y <= 3.001; y += 0.2) { pfad([P2(0, y), P2(0.12, y)]); g.stroke(); }
-	g.fillStyle = "rgba(150,210,165,0.8)"; g.font = "30px sans-serif"; g.textAlign = "center";
-	for (let x = 0; x <= 10; x += 2) { const p = P2(x, -0.3); g.fillText(String(x), p[0], p[1] + 10); }
-	const spurPkte = []; for (let x = 0; x <= 10.001; x += 0.1) spurPkte.push(P2(x, 0.0240 * x * x));
-	g.lineCap = "round"; g.lineJoin = "round";
-	[[26, "rgba(60,255,120,0.10)"], [14, "rgba(80,255,130,0.22)"], [7, "rgba(140,255,170,0.55)"], [3, "rgba(225,255,230,0.95)"]].forEach(([b, f]) => {
-		g.strokeStyle = f; g.lineWidth = b; pfad(spurPkte); g.stroke();
-	});
-	return c;
-}
-
 /* ---------- Bedienung ---------- */
 $("btn-ecken").addEventListener("click", () => {
 	ecken = []; H = Hinv = null;

@@ -2104,7 +2104,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				</div>
 			</div>
 			<div class="auswertung" id="auswertung-roehre"></div>
-			<p class="fussnote">Klicken Sie auf den Schirm, um einen Punkt (auf 1&nbsp;mm gerundet) zu setzen.</p>
+			<p class="fussnote">Klicken Sie auf den Schirm, um einen Punkt (auf 1&nbsp;mm gerundet) zu setzen. Einen gesetzten Punkt können Sie mit gedrückter Taste (oder dem Finger) verschieben.</p>
 <details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten reichen von <i class="gr">x</i> = 0 bis <i class="gr">x</i> = 10&nbsp;cm; dort endet auch der Schirm. Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p><p><b>Reales Feld:</b> Das Feld auf der Strahlachse wurde für Platten von 3&nbsp;cm Breite (sie halten den um 15° gedrehten Schirm) und eine geerdete Anode 1,5&nbsp;cm vor der Eintrittskante numerisch berechnet (Laplace-Gleichung, Platten auf &plusmn;<i class="gr">U</i><sub>A</sub>/2 wie in der Herstelleranleitung). Zwei Effekte wirken gegeneinander: Das Randfeld reicht etwa 2&nbsp;cm vor die Platten und lenkt den Strahl schon vor <i class="gr">x</i> = 0 ab. Weil die Platten kaum breiter sind als ihr Abstand, wölben sich die Feldlinien zur Seite heraus, und zwischen den Platten ist das Feld nur 85 bis 93&nbsp;% von <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i>. Der zweite Effekt überwiegt: Die Ablenkung wird kleiner, als hätte die Röhre einen größeren Plattenabstand (so auch die Herstellerangabe).</p></div></details>
 		</div>
 	</div>
@@ -2299,7 +2299,48 @@ document.getElementById("btn-standard").addEventListener("click", () => {
 	["rand", "rel", "theo"].forEach(n => document.getElementById("chk-" + n).checked = false);
 	tabelle.leeren(); aktualisiere();
 });
+/* gesetzte Punkte verschieben (Kast 2026-12-09): Punkt antippen, halten, ziehen */
+let zieh = null, klickWeg = false;
+function punktBei(ev) {
+	if (!geo) return null;
+	const r = cS.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+	const grenze = ev.pointerType === "mouse" ? 10 : 18;
+	let best = null, dmin = grenze;
+	for (const a of tabelle.alle) {
+		if (a.aus || !a.eintrag || a.eintrag.x === undefined) continue;
+		const d = Math.hypot(geo.px(a.eintrag.x) - mx, geo.py(a.eintrag.y) - my);
+		if (d < dmin) { dmin = d; best = a; }
+	}
+	return best;
+}
+cS.addEventListener("touchstart", ev => {
+	const t = ev.touches[0];
+	if (t && punktBei({ clientX: t.clientX, clientY: t.clientY, pointerType: "touch" })) ev.preventDefault();
+}, { passive: false });
+cS.addEventListener("pointerdown", ev => {
+	const a = punktBei(ev);
+	if (!a) return;
+	zieh = { a, bewegt: false };
+	try { cS.setPointerCapture(ev.pointerId); } catch (e) { }
+	cS.style.cursor = "grabbing";
+});
+cS.addEventListener("pointermove", ev => {
+	if (!zieh) { cS.style.cursor = punktBei(ev) ? "grab" : ""; return; }
+	const r = cS.getBoundingClientRect();
+	const x = Math.min(10, Math.max(0.1, P.runde(geo.xw(ev.clientX - r.left), 0.1)));
+	const y = Math.min(5, Math.max(-5, P.runde(geo.yw(ev.clientY - r.top), 0.1)));
+	const e = zieh.a.eintrag;
+	if (e.x === x && e.y === y) return;
+	e.x = x; e.y = y; zieh.bewegt = true;
+	const td = zieh.a.tr.children;
+	td[1].innerHTML = P.de(x, 1); td[2].innerHTML = P.de(y, 1); td[3].innerHTML = P.de(x * x, 2);
+	tabelle.neu(); aktualisiere();
+});
+const ziehEnde = () => { if (!zieh) return; klickWeg = true; zieh = null; cS.style.cursor = ""; aktualisiere(); };
+cS.addEventListener("pointerup", ziehEnde);
+cS.addEventListener("pointercancel", ziehEnde);
 cS.addEventListener("click", ev => {
+	if (klickWeg) { klickWeg = false; return; }
 	if (!geo) return;
 	const r = cS.getBoundingClientRect();
 	const x = P.runde(geo.xw(ev.clientX - r.left), 0.1), y = P.runde(geo.yw(ev.clientY - r.top), 0.1);
