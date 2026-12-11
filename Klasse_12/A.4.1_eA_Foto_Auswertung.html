@@ -1292,7 +1292,9 @@ window.SimUI = (function () {
 .fotoleiste { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
 .fotoleiste .klein { font-size: 0.85em; opacity: 0.85; }
 .upzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin: 0 0 0.5rem; font-size: 1.02rem; }
-.upzeile input { width: 5em; }
+.upzeile input { width: 4.6em; }
+.upzeile .upt { color: #555; }
+@media (max-width: 520px) { #mess-tab th, #mess-tab td:not(.weg) { padding-left: 0.2rem !important; padding-right: 0.2rem !important; font-size: 0.9rem; } }
 .schritte { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; padding: 0; margin: 0.2rem 0 0.3rem; counter-reset: s; }
 .schritte li { counter-increment: s; padding: 0.15rem 0.6rem; border-radius: 1mm; background: #EEEEEE; color: #707070; font-size: 0.9rem; }
 .schritte li::before { content: counter(s) ". "; font-weight: bold; }
@@ -2038,13 +2040,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<div class="tcb gruen auftrag-kasten">
 		<div class="tcb-title">Ihr Auftrag: Punkte der Leuchtspur vom Foto ablesen</div>
 		<div class="tcb-body auftrag-text">
-			<p class="worum"><b>Was wird gemessen?</b> Für jede Plattenspannung <i class="gr">U</i><sub>P</sub> die Lage der Leuchtspur: <i class="gr">x</i> ist der Abstand von der Plattenkante, <i class="gr">y</i> die Ablenkung, beide in cm. Die Seite rechnet Ihre Fingertipps mit dem aufgedruckten Raster in cm um.</p>
-			<ol>
-				<li><b>Foto:</b> Fotografieren Sie den Schirm möglichst senkrecht, sodass das ganze Raster zu sehen ist. Laden Sie das Foto und tragen Sie <i class="gr">U</i><sub>P</sub> ein. Für jede weitere Spannung: <b>Foto hinzufügen</b>.</li>
-				<li><b>Raster:</b> Tippen Sie die vier Rasterpunkte in der Reihenfolge der Skizze an.</li>
-				<li><b>Spur:</b> Tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Die Spur ist erst ab etwa <i class="gr">x</i>&nbsp;=&nbsp;2&nbsp;cm zu sehen. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle. Gesetzte Punkte lassen sich verschieben.</li>
-				<li><b>Blatt:</b> Übertragen Sie <i class="gr">x</i> und <i class="gr">y</i> aus der Tabelle ins Blatt; <i class="gr">x</i><sup>2</sup> und das Diagramm erstellen Sie dort.</li>
-			</ol>
+			<p class="worum"><b>Was wird gemessen?</b> Die Lage der Leuchtspur: <i class="gr">x</i> ist der Abstand von der Plattenkante, <i class="gr">y</i> die Ablenkung, beide in cm. Laden Sie für jede Ablenkspannung <i class="gr">U</i><sub>A</sub> ein Foto; die Schritte über dem Foto führen Sie. Übertragen Sie die Werte am Ende ins Blatt.</p>
 		</div>
 	</div>
 
@@ -2053,7 +2049,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-body">
 			<div class="knopfleiste fotoleiste" id="fotoleiste" data-nicht-merken></div>
 			<input type="file" id="datei" accept="image/*" hidden>
-			<div class="upzeile" id="upzeile" hidden><label for="up-ein">Plattenspannung bei diesem Foto: <i class="gr">U</i><sub>P</sub>&nbsp;=</label><span class="nowrap"><input class="eingabe" id="up-ein" type="text" inputmode="decimal" placeholder="z. B. 1,5" autocomplete="off"> <span class="einheit">kV</span></span></div>
+			<div class="upzeile" id="upzeile" hidden><span class="upt">Bei diesem Foto:</span><label class="nowrap" for="ub-ein"><i class="gr">U</i><sub>B</sub>&nbsp;= <input class="eingabe" id="ub-ein" type="text" inputmode="decimal" placeholder="z. B. 2,5" autocomplete="off"> <span class="einheit">kV</span></label><label class="nowrap" for="ua-ein"><i class="gr">U</i><sub>A</sub>&nbsp;= <input class="eingabe" id="ua-ein" type="text" inputmode="decimal" placeholder="z. B. 1,5" autocomplete="off"> <span class="einheit">kV</span></label></div>
 			<ol class="schritte" id="schritte"><li data-s="1">Foto laden</li><li data-s="2">Vier Rasterpunkte</li><li data-s="3">Spur antippen</li></ol>
 			<p class="schrittzeile" id="schritt"></p>
 			<div class="rasterhilfe" id="rasterhilfe">
@@ -2086,7 +2082,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<div class="tcb blau">
 		<div class="tcb-title">Abgelesene Punkte</div>
 		<div class="tcb-body">
-			<table class="messtabelle" id="mess-tab"><thead><tr><th>Nr.</th><th><i class="gr">U</i><sub>P</sub> in kV</th><th><i class="gr">x</i> in cm</th><th><i class="gr">y</i> in cm</th></tr></thead><tbody id="messtabelle-koerper"></tbody></table>
+			<table class="messtabelle" id="mess-tab"><thead><tr><th>Nr.</th><th><i class="gr">U</i><sub>B</sub> in kV</th><th><i class="gr">U</i><sub>A</sub> in kV</th><th><i class="gr">x</i> in cm</th><th><i class="gr">y</i> in cm</th></tr></thead><tbody id="messtabelle-koerper"></tbody></table>
 			<div class="bildleiste knopfleiste">
 				<button id="btn-loeschen" class="neben" data-icon="muell" title="Alle Punkte aller Fotos löschen"></button>
 				<button id="btn-tab-bild" class="neben" data-icon="download" title="Tabelle speichern"></button>
@@ -2105,7 +2101,7 @@ const P = window.SimPlus;
 const $ = id => document.getElementById(id);
 const cF = $("foto-canvas"), gF = cF.getContext("2d");
 const tabelle = new P.Messtabelle("messtabelle-koerper");
-const SCHLUESSEL = "kast-A41eA-foto2";
+const SCHLUESSEL = "kast-A41eA-foto3";
 const ZIEL = [[9, -2], [1, -2], [1, 2], [9, 2]];
 const ECKNAMEN = ["links unten", "rechts unten", "rechts oben", "links oben"];
 let fotos = [];           /* { id, up (kV oder null), bild (Canvas), ecken: [[u,v],…], H, Hinv } */
@@ -2114,7 +2110,7 @@ let finger = null;        /* aktuelle Fingerposition (CSS-Pixel im Canvas) */
 let massstab = 1, W = 760, HH = 470;
 const deM = (z, s) => P.de(z, s).replace("-", "−");
 const foto = () => fotos[aktiv] || null;
-const upText = f => (f && f.up !== null && isFinite(f.up)) ? deM(f.up, f.up * 10 % 1 ? 2 : 1) : "?";
+const kv = v => (v !== null && v !== undefined && isFinite(v)) ? deM(v, Math.round(v * 100) % 10 ? 2 : 1) : "?";
 const punkteVon = f => tabelle.alle.filter(a => a.eintrag && a.eintrag.foto === f.id);
 
 /* ---------- Homographie aus vier Punktpaaren ---------- */
@@ -2254,7 +2250,7 @@ function leiste() {
 	fotos.forEach((f, i) => {
 		const b = document.createElement("button");
 		b.type = "button"; b.className = i === aktiv ? "aktiv" : "";
-		b.innerHTML = "Foto " + (i + 1) + " <span class=\"klein\">(" + (f.up !== null ? upText(f) + "&nbsp;kV" : "<i class=\"gr\">U</i><sub>P</sub>&nbsp;?") + ")</span>";
+		b.innerHTML = "Foto " + (i + 1) + " <span class=\"klein\">(<i class=\"gr\">U</i><sub>A</sub>&nbsp;=&nbsp;" + kv(f.ua) + "&nbsp;kV)</span>";
 		b.addEventListener("click", () => { aktiv = i; aktualisiere(); });
 		l.appendChild(b);
 	});
@@ -2265,7 +2261,7 @@ function leiste() {
 	l.appendChild(neu);
 	const f = foto();
 	$("upzeile").hidden = !f;
-	if (f && document.activeElement !== $("up-ein")) $("up-ein").value = f.up !== null ? upText(f) : "";
+	if (f) for (const k of ["ub", "ua"]) if (document.activeElement !== $(k + "-ein")) $(k + "-ein").value = f[k] !== null ? kv(f[k]) : "";
 	$("btn-zuruecksetzen").disabled = $("btn-foto-weg").disabled = $("btn-bild").disabled = !f;
 }
 function schritt() {
@@ -2281,7 +2277,7 @@ function schritt() {
 		stufe = 3;
 		const n = punkteVon(f).length;
 		s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte der Leuchtspur an (bisher " + n + ", mindestens 6)." +
-			(f.up === null ? " Tragen Sie oben noch <i class=\"gr\">U</i><sub>P</sub> ein." : "") +
+			(f.ub === null || f.ua === null ? " Tragen Sie oben noch <i class=\"gr\">U</i><sub>B</sub> und <i class=\"gr\">U</i><sub>A</sub> ein." : "") +
 			" Liegen die blauen Linien nicht auf dem Raster, ziehen Sie die Rasterpunkte zurecht.";
 		if (n >= 6) s.innerHTML += " Nächste Spannung: <b>Foto hinzufügen</b>.";
 	}
@@ -2304,11 +2300,11 @@ function punktZeile(a) {
 	const e = a.eintrag, f = fotos.find(k => k.id === e.foto);
 	if (!f) return;
 	const td = a.tr.children;
-	td[1].innerHTML = upText(f);
+	td[1].innerHTML = kv(f.ub); td[2].innerHTML = kv(f.ua);
 	if (!f.H) return;
 	const [x, y] = abbilden(f.H, e.u, e.v);
 	e.x = Math.round(x * 100) / 100; e.y = Math.round(Math.abs(y) * 100) / 100;
-	td[2].innerHTML = deM(e.x, 2); td[3].innerHTML = deM(e.y, 2);
+	td[3].innerHTML = deM(e.x, 2); td[4].innerHTML = deM(e.y, 2);
 }
 function alleNeu() { tabelle.alle.forEach(a => { if (a.eintrag && a.eintrag.u !== undefined) punktZeile(a); }); tabelle.neu(); }
 function entfernePunkte(f) {
@@ -2371,7 +2367,7 @@ cF.addEventListener("pointerup", () => {
 	} else if (f.H) {
 		const [x, y] = abbilden(f.H, u, v);
 		const xr = Math.round(x * 100) / 100, yr = Math.round(Math.abs(y) * 100) / 100;
-		tabelle.hinzu([upText(f), deM(xr, 2), deM(yr, 2)], { u, v, foto: f.id, x: xr, y: yr });
+		tabelle.hinzu([kv(f.ub), kv(f.ua), deM(xr, 2), deM(yr, 2)], { u, v, foto: f.id, x: xr, y: yr });
 	}
 	aktualisiere();
 });
@@ -2385,12 +2381,14 @@ function neuesFoto(quelle) {
 	const c = document.createElement("canvas");
 	c.width = Math.round(quelle.width * m); c.height = Math.round(quelle.height * m);
 	c.getContext("2d").drawImage(quelle, 0, 0, c.width, c.height);
-	const f = { id: naechsteId++, up: null, bild: c, ecken: [], H: null, Hinv: null };
+	/* U_B vom vorigen Foto übernehmen: meist bleibt die Beschleunigungsspannung gleich */
+	const vorher = fotos.length ? fotos[fotos.length - 1].ub : null;
+	const f = { id: naechsteId++, ub: vorher, ua: null, bild: c, ecken: [], H: null, Hinv: null };
 	fotos.push(f); aktiv = fotos.length - 1;
 	try { sessionStorage.setItem(bildSchluessel(f.id), c.toDataURL("image/jpeg", 0.85)); }
 	catch (e) { SimUI.meldung("Speicher voll: Dieses Foto geht beim Neuladen der Seite verloren."); }
 	aktualisiere();
-	$("up-ein").focus();
+	$(f.ub === null ? "ub-ein" : "ua-ein").focus();
 }
 $("datei").addEventListener("change", ev => {
 	const d = ev.target.files && ev.target.files[0];
@@ -2401,15 +2399,17 @@ $("datei").addEventListener("change", ev => {
 	img.src = url;
 	ev.target.value = "";
 });
-$("up-ein").addEventListener("input", () => {
-	const f = foto(); if (!f) return;
-	const t = $("up-ein").value.replace(",", ".").replace(/\s/g, "");
-	const z = parseFloat(t);
-	f.up = t !== "" && isFinite(z) && z >= 0 ? z : null;
-	punkteVon(f).forEach(punktZeile);
-	leiste(); schritt(); sichern();
-});
-$("up-ein").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); $("up-ein").blur(); } });
+for (const k of ["ub", "ua"]) {
+	const ein = $(k + "-ein");
+	ein.addEventListener("input", () => {
+		const f = foto(); if (!f) return;
+		const t = ein.value.replace(",", ".").replace(/\s/g, ""), z = parseFloat(t);
+		f[k] = t !== "" && isFinite(z) && z >= 0 ? z : null;
+		punkteVon(f).forEach(punktZeile);
+		leiste(); schritt(); sichern();
+	});
+	ein.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); ein.blur(); } });
+}
 $("btn-zuruecksetzen").addEventListener("click", () => {
 	const f = foto(); if (!f) return;
 	f.ecken = []; f.H = f.Hinv = null;
@@ -2435,7 +2435,7 @@ window.addEventListener("resize", zeichne);
 let geladen = false;
 function sichern() {
 	if (!geladen) return;
-	try { sessionStorage.setItem(SCHLUESSEL, JSON.stringify({ fotos: fotos.map(f => ({ id: f.id, up: f.up, ecken: f.ecken })), aktiv, naechsteId })); } catch (e) { }
+	try { sessionStorage.setItem(SCHLUESSEL, JSON.stringify({ fotos: fotos.map(f => ({ id: f.id, ub: f.ub, ua: f.ua, ecken: f.ecken })), aktiv, naechsteId })); } catch (e) { }
 }
 (function laden() {
 	let z = null;
@@ -2458,7 +2458,7 @@ function sichern() {
 		img.onload = () => {
 			const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
 			c.getContext("2d").drawImage(img, 0, 0);
-			m.f = { id: m.id, up: m.up === undefined ? null : m.up, bild: c, ecken: Array.isArray(m.ecken) ? m.ecken : [], H: null, Hinv: null };
+			m.f = { id: m.id, ub: m.ub === undefined ? null : m.ub, ua: m.ua === undefined ? null : m.ua, bild: c, ecken: Array.isArray(m.ecken) ? m.ecken : [], H: null, Hinv: null };
 			kalibriere(m.f); fertig();
 		};
 		img.onerror = fertig;
