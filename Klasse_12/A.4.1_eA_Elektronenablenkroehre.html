@@ -2098,14 +2098,13 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<span class="wert" id="wert-b"></span>
 				</div>
 				<div class="zeile knopfleiste" id="zeile-opt">
-					<label class="chip" title="reales Feld: geerdete Anode vor den Platten, schmale Platten"><input type="checkbox" id="chk-rand">reales Feld</label>
 					<label class="chip" title="relativistisch rechnen"><input type="checkbox" id="chk-rel">relativistisch</label>
 					<label class="chip" title="Parabel k_theo · x² einzeichnen"><input type="checkbox" id="chk-theo"><span>Parabel&nbsp;<i class="gr">y</i>&nbsp;=&nbsp;<i class="gr">k</i><sub>theo</sub>&thinsp;&middot;&thinsp;<i class="gr">x</i><sup>2</sup></span></label>
 				</div>
 			</div>
 			<div class="auswertung" id="auswertung-roehre"></div>
 			<p class="fussnote">Drücken Sie auf den Schirm: Die Lupe zeigt die genaue Stelle, beim Loslassen wird der Punkt gesetzt (auf 0,1&nbsp;mm gerundet). Einen gesetzten Punkt können Sie halten und stufenlos verschieben.</p>
-<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten beginnen bei <i class="gr">x</i> = 0; der Leuchtschirm ist 9&nbsp;cm lang (Leybold 555 624: 90&nbsp;mm × 50&nbsp;mm, Plattenabstand 50&nbsp;mm). Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p><p><b>Reales Feld:</b> Das Feld auf der Strahlachse wurde für die Bauform der Röhre numerisch berechnet (Laplace-Gleichung): Platten 10&nbsp;cm lang und 3&nbsp;cm breit, auf &plusmn;<i class="gr">U</i><sub>A</sub>/2 wie in der Herstelleranleitung, geerdete Anode etwa 1&nbsp;cm vor der Eintrittskante. Zwei Effekte schwächen das Feld: Ein Teil der Feldlinien endet auf der Anode, deshalb baut sich das Feld erst hinter der Eintrittskante auf (bei <i class="gr">x</i> = 0 etwa 35&nbsp;%, ab 2&nbsp;cm etwa 85&nbsp;%). Weil die Platten kaum breiter sind als ihr Abstand, wölben sich die Feldlinien zur Seite heraus; auch in der Plattenmitte erreicht das Feld nur knapp 90&nbsp;% von <i class="gr">U</i><sub>A</sub>/<i class="gr">d</i>. Zusammen ergibt sich bei <i class="gr">d</i> = 5&nbsp;cm eine Ablenkung von etwa 81&nbsp;% des homogenen Werts. Der Hersteller rechnet mit 75&nbsp;%; das passt zu etwas schmaleren Platten (bei 2,5&nbsp;cm Breite ergibt die Rechnung 77&nbsp;%).</p></div></details>
+<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Die Platten beginnen bei <i class="gr">x</i> = 0; der Leuchtschirm ist 9&nbsp;cm lang (Leybold 555 624: 90&nbsp;mm × 50&nbsp;mm, Plattenabstand 50&nbsp;mm). Das Magnetfeld steht senkrecht zum Schirm (Helmholtz-Spulen).</p></div></details>
 		</div>
 	</div>
 
@@ -2143,28 +2142,7 @@ function kinematik(UBkV, rel) {
 	const g = 1 + Ek / mc2, v = C_L * Math.sqrt(1 - 1 / (g * g));
 	return { v, p: g * M_E * v, pv: g * M_E * v * v, gamma: g };
 }
-/* Reales Feld auf der Strahlachse, E/E0 mit E0 = UA/d, x von -3 cm bis 10,5 cm in 0,25-cm-Schritten.
-   Numerisch berechnet (3D-Laplace, 2026-12-09) nach der Zeichnung der Gebrauchsanweisung 555 624: Platten 10 cm lang, 3 cm breit,
-   auf +-UA/2; geerdete Anode (Zylinder, Durchmesser 3 cm) mit der Stirnfläche 1 cm vor der Eintrittskante, schmaler Schlitzkanal bis zur Plattenkante.
-   Ergebnis bei d = 5 cm: Ausgleichsparabel 81 % von k_theo (Hersteller: 75 %; bei 2,5 cm breiten Platten 77 %). Keine nachträgliche Skalierung. */
-const FELD_REAL = [
-	[4.0, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.400, 0.590, 0.701, 0.774, 0.823, 0.857, 0.881, 0.897, 0.908, 0.916, 0.921, 0.925, 0.928, 0.929, 0.931, 0.932, 0.932, 0.933, 0.933, 0.933, 0.933, 0.933, 0.933, 0.933, 0.933, 0.932, 0.931, 0.931, 0.929, 0.927, 0.925, 0.921, 0.916, 0.908, 0.897, 0.882, 0.861, 0.832, 0.794, 0.746, 0.688, 0.623, 0.553]],
-	[5.0, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.352, 0.522, 0.623, 0.693, 0.743, 0.780, 0.808, 0.829, 0.845, 0.856, 0.865, 0.871, 0.876, 0.880, 0.882, 0.884, 0.886, 0.887, 0.887, 0.888, 0.888, 0.888, 0.888, 0.887, 0.887, 0.885, 0.884, 0.882, 0.879, 0.876, 0.871, 0.865, 0.857, 0.846, 0.832, 0.814, 0.791, 0.763, 0.728, 0.687, 0.640, 0.589, 0.535]],
-	[5.7, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.287, 0.459, 0.560, 0.628, 0.678, 0.716, 0.746, 0.769, 0.786, 0.800, 0.811, 0.819, 0.826, 0.831, 0.834, 0.837, 0.839, 0.841, 0.842, 0.843, 0.843, 0.843, 0.842, 0.841, 0.840, 0.838, 0.836, 0.833, 0.829, 0.824, 0.817, 0.808, 0.798, 0.784, 0.767, 0.747, 0.722, 0.693, 0.658, 0.620, 0.578, 0.533, 0.487]],
-	[6.0, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.316, 0.468, 0.560, 0.625, 0.673, 0.711, 0.740, 0.763, 0.781, 0.795, 0.806, 0.815, 0.821, 0.827, 0.831, 0.834, 0.836, 0.838, 0.839, 0.840, 0.840, 0.840, 0.840, 0.839, 0.838, 0.836, 0.834, 0.831, 0.827, 0.822, 0.815, 0.807, 0.797, 0.784, 0.769, 0.750, 0.728, 0.701, 0.670, 0.634, 0.596, 0.554, 0.510]],
-	[7.0, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.286, 0.424, 0.508, 0.568, 0.613, 0.649, 0.678, 0.702, 0.721, 0.736, 0.749, 0.759, 0.767, 0.773, 0.779, 0.783, 0.786, 0.788, 0.790, 0.791, 0.792, 0.792, 0.791, 0.790, 0.788, 0.786, 0.783, 0.779, 0.774, 0.767, 0.760, 0.751, 0.739, 0.726, 0.710, 0.692, 0.670, 0.645, 0.618, 0.588, 0.555, 0.520, 0.484]],
-	[8.0, [0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.262, 0.387, 0.464, 0.519, 0.561, 0.595, 0.623, 0.646, 0.665, 0.681, 0.694, 0.705, 0.714, 0.722, 0.728, 0.732, 0.736, 0.739, 0.741, 0.743, 0.743, 0.743, 0.743, 0.741, 0.739, 0.736, 0.732, 0.728, 0.722, 0.715, 0.707, 0.697, 0.685, 0.672, 0.656, 0.638, 0.618, 0.596, 0.572, 0.545, 0.517, 0.488, 0.457]]
-];
-function profil(x, z) {
-	if (!z.rand) return (x >= 0 && x <= L_PLATTE) ? 1 : 0;
-	const xc = x * 100, i = (xc + 3) / 0.25;
-	if (i <= 0) return 0;
-	const wert = tab => { const n = tab.length - 1; if (i >= n) return tab[n] * Math.max(0, 1 - (xc - 10.5) / 2); const j = Math.floor(i), f = i - j; return tab[j] * (1 - f) + tab[j + 1] * f; };
-	let k = 0; while (k < FELD_REAL.length - 2 && z.d > FELD_REAL[k + 1][0]) k++;
-	const [d1, t1] = FELD_REAL[k], [d2, t2] = FELD_REAL[k + 1];
-	const g = Math.min(1, Math.max(0, (z.d - d1) / (d2 - d1)));
-	return wert(t1) * (1 - g) + wert(t2) * g;
-}
+function profil(x, z) { return (x >= 0 && x <= L_PLATTE) ? 1 : 0; }
 /* Bahn: y''(x) = q E(x)/(p v) - q B/p  (kleine Ablenkwinkel), Integration mit kleinem Schritt */
 function bahn(z) {
 	const k = kinematik(z.UB, z.rel), d = z.d / 100;
@@ -2291,14 +2269,13 @@ P.regler("regler-ub", "wert-ub", v => v, v => zustand.UB = v, aktualisiere);
 P.regler("regler-ua", "wert-ua", v => v, v => zustand.UA = v, aktualisiere);
 P.regler("regler-d", "wert-d", v => v, v => zustand.d = v, aktualisiere);
 P.regler("regler-b", "wert-b", v => v, v => zustand.B = v, aktualisiere);
-document.getElementById("chk-rand").addEventListener("change", ev => { zustand.rand = ev.target.checked; aktualisiere(); });
 document.getElementById("chk-rel").addEventListener("change", ev => { zustand.rel = ev.target.checked; aktualisiere(); });
 document.getElementById("chk-theo").addEventListener("change", ev => { zustand.theo = ev.target.checked; aktualisiere(); });
 document.getElementById("btn-loeschen").addEventListener("click", () => { tabelle.leeren(); aktualisiere(); });
 document.getElementById("btn-standard").addEventListener("click", () => {
 	Object.assign(zustand, STANDARD);
 	["ub", "ua", "d", "b"].forEach(n => document.getElementById("regler-" + n).value = zustand[{ ub: "UB", ua: "UA", d: "d", b: "B" }[n]]);
-	["rand", "rel", "theo"].forEach(n => document.getElementById("chk-" + n).checked = false);
+	["rel", "theo"].forEach(n => document.getElementById("chk-" + n).checked = false);
 	tabelle.leeren(); aktualisiere();
 });
 /* Punkte setzen und verschieben mit Lupe (Kast 2026-12-09): drücken zeigt die Lupe, loslassen setzt den Punkt;
