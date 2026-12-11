@@ -1289,6 +1289,9 @@ window.SimUI = (function () {
 .messtabelle td, .messtabelle th { text-align: center; }
 /* Modus Auswerten (Kast 2026-12-11) */
 .modusleiste { margin: 0 0 0.6rem; }
+.aw-fehlt { margin: 0 0 0.7rem; padding: 0.45rem 0.7rem; border: 1px solid #E8B4B4; background: #FDF3F3; border-radius: 6px; line-height: 2; }
+.aw-fehlt label { margin-right: 0.6rem; }
+.aw-fehlt .eingabe { width: 4.2em; }
 .aw-neu { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; margin: 0.6rem 0 0.2rem; }
 .aw-neu-t { font-weight: bold; }
 .aw-neu select, .aw-achsen select { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid #B8B8C8; border-radius: 1mm; background: #fff; max-width: 100%; }
@@ -3011,7 +3014,37 @@ let eigene = [];          /* direkt eingetippte Messreihen { id, ub, ua, werte: 
 try { eigene = JSON.parse(localStorage.getItem(SCHLUESSEL + "-eigene") || "[]"); } catch (e) { eigene = []; }
 const eigeneSichern = () => { try { localStorage.setItem(SCHLUESSEL + "-eigene", JSON.stringify(eigene)); } catch (e) { } };
 
+/* Ablesetabelle ordnen: nach Foto, darin nach x (Kast 2026-12-11: „Werte nach x sortieren?“) */
+function ordne() {
+	const rang = a => { const i = fotos.findIndex(f => f.id === (a.eintrag && a.eintrag.foto)); return i < 0 ? 1e9 : i; };
+	const xv = a => (a.eintrag && isFinite(a.eintrag.x) ? a.eintrag.x : 1e9);
+	const neu = tabelle.alle.slice().sort((a, b) => rang(a) - rang(b) || xv(a) - xv(b));
+	if (neu.every((a, i) => a === tabelle.alle[i])) return;
+	tabelle.alle.length = 0; neu.forEach(a => { tabelle.alle.push(a); tabelle.koerper.appendChild(a.tr); });
+	tabelle.neu();
+}
+/* Fehlende Spannungen auch im Modus „Auswerten“ nachtragen */
+const fehltBox = document.createElement("div"); fehltBox.className = "aw-fehlt"; fehltBox.hidden = true;
+$("auswertung").parentNode.insertBefore(fehltBox, $("auswertung"));
+let fehltSchl = "";
+function fehlende() {
+	const liste = fotos.map((f, i) => ({ f, i })).filter(o => o.f.H && punkteVon(o.f).length && (o.f.ub === null || o.f.ua === null));
+	const schl = liste.map(o => o.f.id + (o.f.ub === null ? "b" : "") + (o.f.ua === null ? "a" : "")).join(",");
+	if (schl === fehltSchl) return; fehltSchl = schl;
+	fehltBox.hidden = !liste.length;
+	fehltBox.innerHTML = liste.length ? "<b>Spannung fehlt:</b> " + liste.map(o => `<span class="nowrap">Foto ${o.i + 1}: ` +
+		["ub", "ua"].filter(k => o.f[k] === null).map(k => `<label><i class="gr">U</i><sub>${k === "ub" ? "B" : "A"}</sub>&nbsp;= <input class="eingabe" type="text" inputmode="decimal" autocomplete="off" data-foto="${o.f.id}" data-k="${k}"> <span class="einheit">kV</span></label>`).join(" ") + "</span>").join(" ") : "";
+}
+fehltBox.addEventListener("change", e => {
+	const i = e.target.closest("input[data-foto]"); if (!i) return;
+	const f = fotos.find(k => String(k.id) === i.dataset.foto), z = zahlEin(i.value);
+	if (!f || z === null || z < 0) return;
+	f[i.dataset.k] = z; punkteVon(f).forEach(punktZeile); aktualisiere();
+});
+fehltBox.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); e.target.blur(); } });
+
 function messreihen() {
+	ordne(); fehlende();
 	const g = [];
 	fotos.forEach(f => {
 		if (!f.H) return;
