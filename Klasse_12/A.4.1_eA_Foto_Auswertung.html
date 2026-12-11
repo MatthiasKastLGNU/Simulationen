@@ -2236,10 +2236,13 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		return xx - x;
 	}
 	/* Tabelle als Bild: Kopf als HTML (kursiv, Index), Zellen als HTML; Linien wie im Arbeitsblatt (booktabs) */
-	function tabelleBild(kopf, zeilen) {
-		const f = 2, gr = 15, zh = 26, rand = 16, kh = 30;
+	/* opt (wahlweise): { breiten: [px je Spalte], kh: Kopfhöhe, zh: Zeilenhöhe }, damit das Bild genau über die Tabelle im Heft passt */
+	function tabelleBild(kopf, zeilen, opt) {
+		opt = opt || {};
+		const f = 2, gr = 15, zh = opt.zh || 26, rand = 16, kh = opt.kh || 30;
 		const m = document.createElement("canvas").getContext("2d");
-		const breiten = kopf.map((k, i) => Math.max(htmlText(m, "<b>" + k + "</b>", 0, 0, gr, true), ...zeilen.map(z => htmlText(m, z[i] || "", 0, 0, gr, true))) + 30);
+		const breiten = opt.breiten && opt.breiten.length === kopf.length ? opt.breiten.slice() :
+			kopf.map((k, i) => Math.max(htmlText(m, "<b>" + k + "</b>", 0, 0, gr, true), ...zeilen.map(z => htmlText(m, z[i] || "", 0, 0, gr, true))) + 30);
 		const W = 2 * rand + breiten.reduce((a, b) => a + b, 0), H = 2 * rand + kh + zeilen.length * zh;
 		const c = document.createElement("canvas"); c.width = W * f; c.height = H * f;
 		Object.defineProperty(c, "clientWidth", { value: W });
@@ -2586,11 +2589,11 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		}
 		if (window.SimUI) {
 			SimUI.bildleisteAusbauen(q(".aw-dia-bild"), () => exportCanvas(0.5625, false), () => (o.diagrammName ? o.diagrammName() : "Diagramm"), "Diagramm");
-			SimUI.bildleisteAusbauen(q(".aw-erg-bild"), () => tabelleBild(ergKopf, ergZeilen), () => (o.ergebnisName ? o.ergebnisName() : "Ergebnis"), "Tabelle");
+			SimUI.bildleisteAusbauen(q(".aw-erg-bild"), () => tabelleBild(ergKopf, ergZeilen, o.ergebnis && o.ergebnis.bild), () => (o.ergebnisName ? o.ergebnisName() : "Ergebnis"), "Tabelle");
 		}
 		window.addEventListener("resize", () => { clearTimeout(erstelle.uhr); erstelle.uhr = setTimeout(neu_, 120); });
 		neu_();
-		return { neu: neu_, diagrammBild: () => exportCanvas(0.5625, false), ergebnisBild: () => tabelleBild(ergKopf, ergZeilen) };
+		return { neu: neu_, diagrammBild: () => exportCanvas(0.5625, false), ergebnisBild: () => tabelleBild(ergKopf, ergZeilen, o.ergebnis && o.ergebnis.bild) };
 	}
 	window.KastAuswertung = { erstelle, FARBEN, zahl, htmlText, tabelleBild };
 })();
@@ -3063,7 +3066,8 @@ const HEFT_ZEILEN = 7, HEFT_BLOECKE = 3;
 function heftTabelle() {
 	const reihen = messreihen(), nb = Math.max(HEFT_BLOECKE, reihen.length);
 	const nz = Math.max(HEFT_ZEILEN, ...reihen.map(r => r.werte.length), 0);
-	const f = 2, gr = 15, nrB = 44, spB = 82, zh = 26, rand = 16, k1 = 28, k2 = 26;
+	/* Maße wie die Tabelle im Blatt A.4.1* (30 px je cm: Nr. 1,2 cm, je Spalte 2,8 cm, Kopf 1,0 + 0,9 cm, Zeilen 1,2 cm) */
+	const f = 2, gr = 15, nrB = 36, spB = 84, zh = 36, rand = 16, k1 = 30, k2 = 27;
 	const W = 2 * rand + nrB + nb * 2 * spB, H = 2 * rand + k1 + k2 + nz * zh;
 	const c = document.createElement("canvas"); c.width = W * f; c.height = H * f;
 	Object.defineProperty(c, "clientWidth", { value: W });
@@ -3128,7 +3132,8 @@ window.aw = KastAuswertung.erstelle($("auswertung"), {
 	schluessel: SCHLUESSEL + "-aw", speicher: window.localStorage,
 	grund: [{ id: "x", zeichen: "x", einheit: "cm" }, { id: "y", zeichen: "y", einheit: "cm" }],
 	reihen: messreihen,
-	ergebnis: { reihenKopf: '<i class="gr">U</i><sub>A</sub> in kV', reihenWert: r => kv(r.ua), leer: ['<i class="gr">k</i><sub>theo</sub> in 1/cm', "Abweichung in %"], zeilen: HEFT_BLOECKE },
+	ergebnis: { reihenKopf: '<i class="gr">U</i><sub>A</sub> in kV', reihenWert: r => kv(r.ua), leer: ['<i class="gr">k</i><sub>theo</sub> in 1/cm', "Abweichung in %"], zeilen: HEFT_BLOECKE,
+		bild: { breiten: [102, 137, 137, 137], kh: 30, zh: 30 } },   /* wie die k-Tabelle im Blatt: 3,4 cm und je 4,6 cm breit, Zeilen 1 cm */
 	steigungKopf: '<i class="gr">k</i><sub>mess</sub> = <i class="gr">a</i>',
 	diagrammName: () => "Leuchtspur_Diagramm",
 	ergebnisName: () => "Leuchtspur_Ergebnis"
