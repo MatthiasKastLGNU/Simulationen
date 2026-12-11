@@ -2238,6 +2238,12 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	}
 	/* Tabelle als Bild: Kopf als HTML (kursiv, Index), Zellen als HTML; Linien wie im Arbeitsblatt (booktabs) */
 	/* opt (wahlweise): { breiten: [px je Spalte], kh: Kopfhöhe, zh: Zeilenhöhe }, damit das Bild genau über die Tabelle im Heft passt */
+	/* Eintragfeld: abgerundetes hellblaues Rechteck, Farbe eintragfarbe der Blattvorlage (E6ECFA) */
+	function eintragFeld(g, x, y, w, h) {
+		const r = 2.5; g.save(); g.fillStyle = "#E6ECFA"; g.beginPath();
+		g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+		g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.fill(); g.restore();
+	}
 	function tabelleBild(kopf, zeilen, opt) {
 		opt = opt || {};
 		const f = 2, gr = 15, zh = opt.zh || 26, rand = 16, kh = opt.kh || 30;
@@ -2253,7 +2259,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		linie(rand, 1.4);
 		let x = rand; kopf.forEach((k, i) => { mitte("<b>" + k + "</b>", x + breiten[i] / 2, rand + kh / 2); x += breiten[i]; });
 		linie(rand + kh, 0.9);
-		zeilen.forEach((z, j) => { let xx = rand; z.forEach((t, i) => { if (t) mitte(t, xx + breiten[i] / 2, rand + kh + j * zh + zh / 2); xx += breiten[i]; }); });
+		/* leere Zelle: blaues Eintragfeld wie \tfeld im Blatt (Kast 2026-12-11: „Sollte halt gleich wie auf dem Blatt sein“) */
+		zeilen.forEach((z, j) => { let xx = rand; z.forEach((t, i) => { const y0 = rand + kh + j * zh; if (t) mitte(t, xx + breiten[i] / 2, y0 + zh / 2); else if (i > 0 || !opt.ersteSpalteFrei) eintragFeld(g, xx + 3, y0 + 4, breiten[i] - 6, zh - 8); xx += breiten[i]; }); });
 		linie(H - rand, 1.4);
 		return c;
 	}
@@ -2596,7 +2603,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		neu_();
 		return { neu: neu_, diagrammBild: () => exportCanvas(0.5625, false), ergebnisBild: () => tabelleBild(ergKopf, ergZeilen, o.ergebnis && o.ergebnis.bild) };
 	}
-	window.KastAuswertung = { erstelle, FARBEN, zahl, htmlText, tabelleBild };
+	window.KastAuswertung = { erstelle, FARBEN, zahl, htmlText, tabelleBild, eintragFeld };
 })();
 
 /* ===== Ende Baustein KastAuswertung ===== */
@@ -3115,8 +3122,8 @@ const HEFT_ZEILEN = 7, HEFT_BLOECKE = 3;
 function heftTabelle() {
 	const reihen = messreihen(), nb = Math.max(HEFT_BLOECKE, reihen.length);
 	const nz = Math.max(HEFT_ZEILEN, ...reihen.map(r => r.werte.length), 0);
-	/* Maße wie die Tabelle im Blatt A.4.1* (30 px je cm: Nr. 1,2 cm, je Spalte 2,8 cm, Kopf 1,0 + 0,9 cm, Zeilen 1,2 cm) */
-	const f = 2, gr = 15, nrB = 36, spB = 84, zh = 36, rand = 16, k1 = 30, k2 = 27;
+	/* Maße wie die Tabelle im Blatt A.4.1* (30 px je cm: Nr. 1,2 cm, je Spalte 2,8 cm, Kopf 1,0 + 0,9 cm, Zeilen 1,0 cm) */
+	const f = 2, gr = 15, nrB = 36, spB = 84, zh = 30, rand = 16, k1 = 30, k2 = 27;
 	const W = 2 * rand + nrB + nb * 2 * spB, H = 2 * rand + k1 + k2 + nz * zh;
 	const c = document.createElement("canvas"); c.width = W * f; c.height = H * f;
 	Object.defineProperty(c, "clientWidth", { value: W });
@@ -3130,7 +3137,15 @@ function heftTabelle() {
 	mitte("<b>Nr.</b>", rand + nrB / 2, y + (k1 + k2) / 2);
 	for (let b = 0; b < nb; b++) {
 		const x0 = rand + nrB + b * 2 * spB, r = reihen[b];
-		mitte("<b>" + (r ? r.titel : '<i>U</i><sub>A</sub> = ____ kV') + "</b>", x0 + spB, y + k1 / 2);
+		if (r) mitte("<b>" + r.titel + "</b>", x0 + spB, y + k1 / 2);
+		else {   /* fehlende Messreihe: U_A mit blauem Feld wie \efeld im Blatt */
+			const t1 = "<b><i>U</i><sub>A</sub> = </b>", t2 = "<b> kV</b>", fb = 40;
+			const w1 = KastAuswertung.htmlText(g, t1, 0, 0, gr, true), w2 = KastAuswertung.htmlText(g, t2, 0, 0, gr, true);
+			const xs = x0 + spB - (w1 + fb + w2) / 2;
+			KastAuswertung.htmlText(g, t1, xs, y + k1 / 2, gr);
+			KastAuswertung.eintragFeld(g, xs + w1, y + 6, fb, k1 - 12);
+			KastAuswertung.htmlText(g, t2, xs + w1 + fb, y + k1 / 2, gr);
+		}
 		linie(x0 + 8, y + k1, x0 + 2 * spB - 8, y + k1, 0.8);
 		mitte("<b><i>x</i> in cm</b>", x0 + spB / 2, y + k1 + k2 / 2);
 		mitte("<b><i>y</i> in cm</b>", x0 + 1.5 * spB, y + k1 + k2 / 2);
@@ -3143,6 +3158,7 @@ function heftTabelle() {
 		for (let b = 0; b < nb; b++) {
 			const p = reihen[b] && reihen[b].werte[i], x0 = rand + nrB + b * 2 * spB;
 			if (p) { mitte(deM(p.x, 2), x0 + spB / 2, ym); mitte(deM(p.y, 2), x0 + 1.5 * spB, ym); }
+			else { KastAuswertung.eintragFeld(g, x0 + 3, ym - zh / 2 + 4, spB - 6, zh - 8); KastAuswertung.eintragFeld(g, x0 + spB + 3, ym - zh / 2 + 4, spB - 6, zh - 8); }
 		}
 	}
 	linie(rand, H - rand, W - rand, H - rand, 1.4);
