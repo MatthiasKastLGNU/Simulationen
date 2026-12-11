@@ -2326,14 +2326,23 @@ window.aktualisiere = aktualisiere;
 function punktZeile(a) {
 	const e = a.eintrag, f = fotos.find(k => k.id === e.foto);
 	if (!f) return;
-	const td = a.tr.children;
+	/* Zeilen aus einem älteren Zwischenspeicher können weniger Spalten haben: auf Nr. + 4 Werte bringen */
+	const weg = a.tr.querySelector("td.weg");
+	let td = Array.from(a.tr.children).filter(z => !z.classList.contains("weg"));
+	while (td.length < 5) { const z = document.createElement("td"); a.tr.insertBefore(z, weg); td.push(z); }
+	while (td.length > 5) td.pop().remove();
 	td[1].innerHTML = kv(f.ub); td[2].innerHTML = kv(f.ua);
 	if (!f.H) return;
 	const [x, y] = zuXY(f, e.u, e.v);
 	e.x = Math.round(x * 100) / 100; e.y = Math.round(Math.abs(y) * 100) / 100;
 	td[3].innerHTML = deM(e.x, 2); td[4].innerHTML = deM(e.y, 2);
 }
-function alleNeu() { tabelle.alle.forEach(a => { if (a.eintrag && a.eintrag.u !== undefined) punktZeile(a); }); tabelle.neu(); }
+function alleNeu() {
+	const alt = tabelle.alle.filter(a => !(a.eintrag && a.eintrag.u !== undefined && fotos.some(f => f.id === a.eintrag.foto)));
+	alt.forEach(a => a.tr.remove());
+	tabelle.alle = tabelle.alle.filter(a => alt.indexOf(a) < 0);
+	tabelle.alle.forEach(punktZeile); tabelle.neu();
+}
 function entfernePunkte(f) {
 	const weg = punkteVon(f);
 	weg.forEach(a => a.tr.remove());
@@ -2492,6 +2501,8 @@ function sichern() {
 		img.src = url;
 	});
 })();
+/* Die Tabellenzeilen stellt der allgemeine Zustandsspeicher erst nach dem Laden her: danach aufräumen */
+window.addEventListener("load", () => setTimeout(() => { if (geladen) { alleNeu(); aktualisiere(); } }, 60));
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
