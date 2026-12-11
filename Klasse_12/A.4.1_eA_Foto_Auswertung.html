@@ -1287,6 +1287,28 @@ window.SimUI = (function () {
 .rasterfelder input { width: 4.6em; }
 @media (max-width: 520px) { .rasterfelder { grid-template-columns: minmax(0, 1fr); } }
 .messtabelle td, .messtabelle th { text-align: center; }
+/* Modus Auswerten (Kast 2026-12-11) */
+.modusleiste { margin: 0 0 0.6rem; }
+.aw-neu { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; margin: 0.6rem 0 0.2rem; }
+.aw-neu-t { font-weight: bold; }
+.aw-neu select, .aw-achsen select { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid #B8B8C8; border-radius: 1mm; background: #fff; max-width: 100%; }
+.aw-achsen { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.5rem; }
+.aw-dia, .aw-restdia { display: block; width: 100%; border: 1px solid #DDD; border-radius: 1mm; background: #fff; }
+.aw-tabwrap { overflow-x: auto; }
+.aw-tab td.aw-ber { color: #0000BF; }
+.aw-punkt { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
+.aw-klein { display: block; font-size: 0.8rem; font-weight: normal; color: #555; }
+.aw-leer { color: #777; font-style: italic; }
+th .aw-sp-weg { width: 1.3rem; height: 1.3rem; font-size: 0.85rem; margin-left: 0.2rem; vertical-align: middle; }
+.aw-restbox { margin-top: 0.6rem; }
+.aw-restbereich { margin-top: 0.4rem; }
+.ein-tab input { width: 4.4em; text-align: right; }
+.aw-reiter { margin-bottom: 0.4rem; }
+.aw-chip { white-space: normal !important; max-width: 100%; height: auto !important; }
+.aw-erg th { white-space: normal; }
+.aw-dia, .aw-restdia { max-width: 100%; }
+.aw-fit button span, .aw-reiter button span { white-space: nowrap; }
+@media (max-width: 520px) { .aw-tab th, .aw-tab td, .aw-erg th, .aw-erg td { padding-left: 0.15rem !important; padding-right: 0.15rem !important; font-size: 0.82rem; } }
 /* Umbau 2026-12-11: Fotoleiste, Schritte, Skizze der Rasterpunkte */
 .auftrag-text .worum { margin: 0 0 0.4rem; }
 .fotoleiste { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
@@ -2038,10 +2060,13 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<span class="nummer platzhalter">12 eA</span>
 	</div>
 
-	<div class="tcb gruen auftrag-kasten">
+	<div class="modusleiste" id="modusleiste"><button type="button" data-modus="ablesen" class="aktiv">1&ensp;Ablesen</button><button type="button" data-modus="auswerten">2&ensp;Auswerten</button></div>
+
+<div id="m-ablesen">
+	<div class="tcb gruen auftrag-kasten" data-bleibt>
 		<div class="tcb-title">Ihr Auftrag: Punkte der Leuchtspur vom Foto ablesen</div>
 		<div class="tcb-body auftrag-text">
-			<p class="worum"><b>Was wird gemessen?</b> Die Lage der Leuchtspur: <i class="gr">x</i> ist der Abstand von der Plattenkante, <i class="gr">y</i> die Ablenkung, beide in cm. Laden Sie für jede Ablenkspannung <i class="gr">U</i><sub>A</sub> ein Foto; die Schritte über dem Foto führen Sie. Übertragen Sie die Werte am Ende ins Blatt.</p>
+			<p class="worum"><b>Was wird gemessen?</b> Die Lage der Leuchtspur: <i class="gr">x</i> ist der Abstand von der Plattenkante, <i class="gr">y</i> die Ablenkung, beide in cm. Laden Sie für jede Ablenkspannung <i class="gr">U</i><sub>A</sub> ein Foto; die Schritte über dem Foto führen Sie. Danach werten Sie im Modus <b>2&ensp;Auswerten</b> aus. Die Messtabelle speichern Sie im Format des Arbeitsblatts.</p>
 		</div>
 	</div>
 
@@ -2090,11 +2115,460 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<button id="btn-loeschen" class="neben" data-icon="muell" title="Alle Punkte aller Fotos löschen"></button>
 				<button id="btn-tab-bild" class="neben" data-icon="download" title="Tabelle speichern"></button>
 			</div>
-			<p class="fussnote">Zeile antippen: Punkt zählt nicht (durchgestrichen). × entfernt ihn.</p>
+			<p class="fussnote">Zeile antippen: Punkt zählt nicht (durchgestrichen). × entfernt ihn. Gespeichert wird die Tabelle im Format des Arbeitsblatts.</p>
+		</div>
+	</div>
+
+	<div class="tcb blau" data-klapp="zu">
+		<div class="tcb-title">Direkt am Schirm abgelesen? Werte hier eintippen</div>
+		<div class="tcb-body">
+			<div class="upzeile"><label class="nowrap"><i class="gr">U</i><sub>B</sub>&nbsp;= <input class="eingabe" id="ein-ub" type="text" inputmode="decimal" autocomplete="off"> <span class="einheit">kV</span></label><label class="nowrap"><i class="gr">U</i><sub>A</sub>&nbsp;= <input class="eingabe" id="ein-ua" type="text" inputmode="decimal" autocomplete="off"> <span class="einheit">kV</span></label></div>
+			<table class="messtabelle ein-tab" id="ein-tab"><thead><tr><th>Nr.</th><th><i class="gr">x</i> in cm</th><th><i class="gr">y</i> in cm</th></tr></thead><tbody></tbody></table>
+			<div class="knopfleiste"><button type="button" class="haupt" id="ein-ok">Als Messreihe übernehmen</button></div>
+			<div class="knopfleiste" id="ein-liste" data-nicht-merken></div>
+			<p class="fussnote">Bis zu sieben Punkte je Ablenkspannung. Übernommene Messreihen stehen im Modus „Auswerten“ wie die vom Foto; × entfernt eine.</p>
 		</div>
 	</div>
 </div>
 
+<div id="m-auswerten" hidden>
+	<div class="tcb gruen auftrag-kasten" data-bleibt>
+		<div class="tcb-title">Ihr Auftrag: Ist die Leuchtspur eine Parabel?</div>
+		<div class="tcb-body auftrag-text">
+			<p class="worum">Prüfen Sie mit Ihren Messwerten, ob die Spur der Gleichung <i class="gr">y</i>&nbsp;=&nbsp;<i class="gr">k</i>·<i class="gr">x</i><sup>2</sup> folgt, und bestimmen Sie <i class="gr">k</i> für jede Ablenkspannung. Die Schritte über der Tabelle führen Sie. Diagramm und Ergebnistabelle fügen Sie am Ende ins Heft ein.</p>
+			<details class="mehr"><summary>Tipp 1</summary><div class="mehr-inhalt"><p>Ob Punkte auf einer Parabel liegen, sieht man im Diagramm schlecht. Ob sie auf einer Geraden liegen, sieht man sofort.</p></div></details>
+			<details class="mehr"><summary>Tipp 2</summary><div class="mehr-inhalt"><p>Gilt <i class="gr">y</i>&nbsp;=&nbsp;<i class="gr">k</i>·<i class="gr">x</i><sup>2</sup>, dann liegen die Punkte im Diagramm <i class="gr">y</i> über <i class="gr">x</i><sup>2</sup> auf einer Ursprungsgeraden. Ihre Steigung ist <i class="gr">k</i>. Legen Sie also eine Spalte <i class="gr">x</i><sup>2</sup> an.</p></div></details>
+		</div>
+	</div>
+	<div id="auswertung"></div>
+</div>
+</div>
+
+<script>
+/* ===== Baustein KastAuswertung (Quelle: kast_bausteine/auswertung.js) ===== */
+/* KastAuswertung: kleines Tabellenwerkzeug für die Auswertung mit digitalen Werkzeugen (Kast 2026-12-11).
+   Lehrplan eA: „Zur Auswertung mittels Regression nutzen sie digitale Werkzeuge.“
+   Die Schüler legen selbst berechnete Spalten an (x², 1/x, ln …), wählen selbst die Achsen und die Art der
+   Ausgleichsgeraden. Das Werkzeug rechnet nur; es kennt keine Theorie und bietet bewusst keine Parabel an.
+
+   KastAuswertung.erstelle(wurzel, {
+     schluessel: "…",                         Sitzungsspeicher für Spalten, Achsen, Ausgleich
+     grund: [{ id: "x", zeichen: "x", einheit: "cm" }, { id: "y", … }],
+     reihen: () => [{ id, titel (HTML), titelText, farbe, werte: [{ x, y }, …] }],
+     ergebnis: { reihenKopf: "<i>U</i><sub>A</sub> in kV", reihenWert: r => "1,5", leer: ["k<sub>theo</sub> in 1/cm", "Abweichung"] },
+     steigungKopf: "<i>k</i><sub>mess</sub> = <i>a</i>",
+     diagrammName: () => "Dateiname", ergebnisName: () => "Dateiname"
+   })  →  { neu() }   neu() nach jeder Änderung der Messwerte aufrufen. */
+(function () {
+	"use strict";
+	const FARBEN = ["#0000BF", "#2E8B3A", "#D46A00", "#6A3D9A", "#00838F", "#8D5524"];
+	const HOCH = { "-1": "⁻¹", "1": "", "2": "²", "3": "³", "4": "⁴", "-2": "⁻²", "-3": "⁻³", "0.5": "^½", "-0.5": "^−½" };
+	const RECHNUNGEN = [
+		{ id: "q", text: "quadrieren", zeichen: s => s + "²", zwei: false },
+		{ id: "w", text: "Wurzel ziehen", zeichen: s => "√" + s, zwei: false },
+		{ id: "k", text: "Kehrwert", zeichen: s => "1/" + s, zwei: false },
+		{ id: "l", text: "logarithmieren (ln)", zeichen: s => "ln " + s, zwei: false },
+		{ id: "m", text: "mal …", zeichen: (s, t) => s + "·" + t, zwei: true },
+		{ id: "d", text: "geteilt durch …", zeichen: (s, t) => s + "/" + t, zwei: true }
+	];
+	const de = (z, n) => (Math.round(z * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n).replace(".", ",").replace("-", "−");
+	/* drei geltende Ziffern, ohne Zehnerpotenz im üblichen Bereich */
+	function zahl(z) {
+		if (!isFinite(z)) return "?";
+		if (z === 0) return "0";
+		const e = Math.floor(Math.log10(Math.abs(z)));
+		if (e >= 5 || e <= -5) {
+			const m = z / Math.pow(10, e);
+			return de(m, 2) + "·10" + String(e).replace("-", "⁻").split("").map(c => ({ "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" }[c] || c)).join("");
+		}
+		return de(z, Math.max(0, 2 - e));
+	}
+	/* Einheiten als Potenzen: { cm: 2 } → "cm²"; {} → "" */
+	function einheitText(u) {
+		const k = Object.keys(u).filter(b => Math.abs(u[b]) > 1e-9);
+		if (!k.length) return "";
+		const pos = k.filter(b => u[b] > 0), neg = k.filter(b => u[b] < 0);
+		const t = (b, e) => b + (HOCH[String(Math.abs(e))] !== undefined ? HOCH[String(Math.abs(e))] : "^" + Math.abs(e));
+		const oben = pos.map(b => t(b, u[b])).join("·"), unten = neg.map(b => t(b, u[b])).join("·");
+		if (!neg.length) return oben;
+		return (oben || "1") + "/" + (neg.length > 1 && unten.indexOf("·") >= 0 ? "(" + unten + ")" : unten);
+	}
+	const einheitMal = (a, b, f) => { const r = Object.assign({}, a); for (const k in b) r[k] = (r[k] || 0) + f * b[k]; return r; };
+	const einheitHoch = (a, f) => { const r = {}; for (const k in a) r[k] = a[k] * f; return r; };
+	/* Formelzeichen in HTML: Buchstaben kursiv, Rest aufrecht */
+	const kursiv = s => s.replace(/[A-Za-z]+/g, m => m === "ln" ? "ln&#8201;" : '<i class="gr">' + m + "</i>");
+	function kopfHtml(sp) {
+		const e = einheitText(sp.einheit);
+		return kursiv(sp.zeichen) + (e ? " in " + e : "");
+	}
+
+	const SCHRIFT = () => getComputedStyle(document.body).fontFamily;
+	/* einfaches HTML (<i>, <sub>, Text) ins Canvas; nurMessen liefert die Breite */
+	function htmlText(g, html, x, y, gross, nurMessen) {
+		const box = document.createElement("div"); box.innerHTML = html;
+		const teile = [];
+		(function lauf(n, kurs, tief, fett) {
+			n.childNodes.forEach(k => {
+				if (k.nodeType === 3) { if (k.textContent) teile.push({ t: k.textContent.replace(/\u00a0/g, " "), kurs, tief, fett }); }
+				else if (k.nodeType === 1 && !k.classList.contains("aw-punkt")) lauf(k, kurs || k.tagName === "I", tief || k.tagName === "SUB", fett || k.tagName === "B");
+			});
+		})(box, false, false, false);
+		let xx = x;
+		g.textAlign = "left"; g.textBaseline = "middle";
+		teile.forEach(t => {
+			const gr = t.tief ? Math.round(gross * 0.72) : gross;
+			g.font = (t.kurs ? "italic " : "") + (t.fett ? "bold " : "") + gr + "px " + SCHRIFT();
+			if (!nurMessen) g.fillText(t.t, xx, t.tief ? y + gross * 0.28 : y);
+			xx += g.measureText(t.t).width;
+		});
+		return xx - x;
+	}
+	/* Tabelle als Bild: Kopf als HTML (kursiv, Index), Zellen als HTML; Linien wie im Arbeitsblatt (booktabs) */
+	function tabelleBild(kopf, zeilen) {
+		const f = 2, gr = 15, zh = 26, rand = 16, kh = 30;
+		const m = document.createElement("canvas").getContext("2d");
+		const breiten = kopf.map((k, i) => Math.max(htmlText(m, "<b>" + k + "</b>", 0, 0, gr, true), ...zeilen.map(z => htmlText(m, z[i] || "", 0, 0, gr, true))) + 30);
+		const W = 2 * rand + breiten.reduce((a, b) => a + b, 0), H = 2 * rand + kh + zeilen.length * zh;
+		const c = document.createElement("canvas"); c.width = W * f; c.height = H * f;
+		Object.defineProperty(c, "clientWidth", { value: W });
+		const g = c.getContext("2d"); g.scale(f, f); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#111";
+		const linie = (y, d) => { g.strokeStyle = "#111"; g.lineWidth = d; g.beginPath(); g.moveTo(rand, y); g.lineTo(W - rand, y); g.stroke(); };
+		const mitte = (html, xm, y) => { const w = htmlText(g, html, 0, 0, gr, true); htmlText(g, html, xm - w / 2, y, gr); };
+		linie(rand, 1.4);
+		let x = rand; kopf.forEach((k, i) => { mitte("<b>" + k + "</b>", x + breiten[i] / 2, rand + kh / 2); x += breiten[i]; });
+		linie(rand + kh, 0.9);
+		zeilen.forEach((z, j) => { let xx = rand; z.forEach((t, i) => { if (t) mitte(t, xx + breiten[i] / 2, rand + kh + j * zh + zh / 2); xx += breiten[i]; }); });
+		linie(H - rand, 1.4);
+		return c;
+	}
+	function erstelle(wurzel, o) {
+		const S = { spalten: [], xa: o.grund[0].id, ya: o.grund[1].id, fit: "keine", rest: false, reihe: null, aus: {} };
+		try { Object.assign(S, JSON.parse(sessionStorage.getItem(o.schluessel) || "{}")); } catch (e) { }
+		const sichern = () => { try { sessionStorage.setItem(o.schluessel, JSON.stringify(S)); } catch (e) { } };
+		let ergKopf = [], ergZeilen = [];
+
+		wurzel.innerHTML = `
+<ol class="schritte aw-schritte"><li data-s="1">Spalte berechnen</li><li data-s="2">Achsen wählen</li><li data-s="3">Ausgleichsgerade</li><li data-s="4">Beurteilen</li></ol>
+<p class="schrittzeile aw-schritt"></p>
+<div class="tcb blau"><div class="tcb-title">1&ensp;Rechentabelle</div><div class="tcb-body">
+	<div class="knopfleiste aw-reiter" data-nicht-merken></div>
+	<div class="aw-tabwrap"><table class="messtabelle aw-tab"><thead></thead><tbody></tbody></table></div>
+	<div class="aw-neu"><span class="aw-neu-t">Neue Spalte:</span>
+		<select class="aw-a" aria-label="Spalte"></select>
+		<select class="aw-op" aria-label="Rechnung"></select>
+		<select class="aw-b" aria-label="zweite Spalte" hidden></select>
+		<button type="button" class="haupt aw-plus">Spalte anlegen</button></div>
+	<p class="fussnote">Die Rechnung gilt für alle Messreihen. × im Spaltenkopf entfernt eine Spalte.</p>
+</div></div>
+<div class="tcb blau"><div class="tcb-title">2&ensp;Diagramm und Ausgleichsgerade</div><div class="tcb-body">
+	<div class="aw-achsen">
+		<label class="nowrap">nach oben: <select class="aw-ya" aria-label="Größe nach oben"></select></label>
+		<label class="nowrap">nach rechts: <select class="aw-xa" aria-label="Größe nach rechts"></select></label>
+	</div>
+	<canvas class="sim aw-dia"></canvas>
+	<div class="bildleiste knopfleiste"><button type="button" class="neben aw-dia-bild" data-icon="download" title="Diagramm speichern"></button></div>
+	<div class="bgruppe"><div class="btitel">Ausgleichsgerade</div>
+		<div class="knopfleiste aw-fit" data-nicht-merken><button type="button" data-wert="keine">keine</button><button type="button" data-wert="u"><span>Ursprungsgerade <i class="gr">y</i>&#8239;=&#8239;<i class="gr">a</i>·<i class="gr">x</i></span></button><button type="button" data-wert="g"><span>Gerade <i class="gr">y</i>&#8239;=&#8239;<i class="gr">a</i>·<i class="gr">x</i>&#8239;+&#8239;<i class="gr">b</i></span></button></div></div>
+	<div class="aw-werte"></div>
+	<div class="aw-restbox" hidden>
+		<label class="chip aw-chip"><input type="checkbox" class="aw-rest"><span>Abweichungen von der Geraden zeigen</span></label>
+		<div class="aw-restbereich" hidden><canvas class="sim aw-restdia"></canvas>
+		<p class="fussnote">Liegen die Abweichungen zufällig über und unter der Null, passt die Gerade. Bilden sie einen Bogen, beschreibt die Gerade die Messwerte nicht.</p></div>
+	</div>
+</div></div>
+<div class="tcb blau"><div class="tcb-title">3&ensp;Ergebnis fürs Heft</div><div class="tcb-body">
+	<div class="aw-tabwrap"><table class="messtabelle aw-erg"><thead></thead><tbody></tbody></table></div>
+	<div class="bildleiste knopfleiste"><button type="button" class="neben aw-erg-bild" data-icon="download" title="Ergebnistabelle speichern"></button></div>
+	<p class="fussnote aw-erg-hinweis"></p>
+</div></div>`;
+		const q = s => wurzel.querySelector(s);
+		const dia = q(".aw-dia"), rdia = q(".aw-restdia");
+
+		/* ---------- Spalten ---------- */
+		function alleSpalten() { return o.grund.map(g => ({ id: g.id, zeichen: g.zeichen, einheit: { [g.einheit]: 1 }, grund: true })).concat(S.spalten.map(definiere).filter(Boolean)); }
+		function definiere(d) {
+			const lst = o.grund.map(g => ({ id: g.id, zeichen: g.zeichen, einheit: { [g.einheit]: 1 } }));
+			const finde = id => { if (lst.some(s => s.id === id)) return lst.find(s => s.id === id); const dd = S.spalten.find(s => s.id === id); return dd && dd !== d ? definiere(dd) : null; };
+			const a = finde(d.a), b = d.b ? finde(d.b) : null, r = RECHNUNGEN.find(x => x.id === d.op);
+			if (!a || !r || (r.zwei && !b)) return null;
+			const klammer = s => /[·/ ]|√/.test(s) ? "(" + s + ")" : s;
+			let zeichen, einheit;
+			if (r.id === "q") { zeichen = klammer(a.zeichen) + "²"; einheit = einheitHoch(a.einheit, 2); }
+			else if (r.id === "w") { zeichen = "√" + klammer(a.zeichen); einheit = einheitHoch(a.einheit, 0.5); }
+			else if (r.id === "k") { zeichen = "1/" + klammer(a.zeichen); einheit = einheitHoch(a.einheit, -1); }
+			else if (r.id === "l") { const e = einheitText(a.einheit); zeichen = "ln(" + a.zeichen + (e ? "/" + e : "") + ")"; einheit = {}; }
+			else if (r.id === "m") { zeichen = klammer(a.zeichen) + "·" + klammer(b.zeichen); einheit = einheitMal(a.einheit, b.einheit, 1); }
+			else { zeichen = klammer(a.zeichen) + "/" + klammer(b.zeichen); einheit = einheitMal(a.einheit, b.einheit, -1); }
+			return { id: d.id, zeichen, einheit, d };
+		}
+		function wert(id, p) {
+			if (p[id] !== undefined) return p[id];
+			const d = S.spalten.find(s => s.id === id);
+			if (!d) return NaN;
+			const a = wert(d.a, p), b = d.b ? wert(d.b, p) : NaN;
+			switch (d.op) {
+				case "q": return a * a;
+				case "w": return a >= 0 ? Math.sqrt(a) : NaN;
+				case "k": return a !== 0 ? 1 / a : NaN;
+				case "l": return a > 0 ? Math.log(a) : NaN;
+				case "m": return a * b;
+				case "d": return b !== 0 ? a / b : NaN;
+			}
+			return NaN;
+		}
+
+		/* ---------- Auswahlfelder ---------- */
+		function fuelleAuswahl() {
+			const sp = alleSpalten();
+			const opt = (sel, wert, mitLeer) => {
+				const html = sp.map(s => `<option value="${s.id}">${s.zeichen}${einheitText(s.einheit) ? " in " + einheitText(s.einheit) : ""}</option>`).join("");
+				if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+				if (wert && sp.some(s => s.id === wert)) sel.value = wert;
+			};
+			opt(q(".aw-a"), q(".aw-a").value);
+			opt(q(".aw-b"), q(".aw-b").value);
+			if (!sp.some(s => s.id === S.xa)) S.xa = o.grund[0].id;
+			if (!sp.some(s => s.id === S.ya)) S.ya = o.grund[1].id;
+			opt(q(".aw-xa"), S.xa); opt(q(".aw-ya"), S.ya);
+		}
+		q(".aw-op").innerHTML = RECHNUNGEN.map(r => `<option value="${r.id}">${r.text}</option>`).join("");
+		q(".aw-op").addEventListener("change", () => { q(".aw-b").hidden = !RECHNUNGEN.find(r => r.id === q(".aw-op").value).zwei; });
+		q(".aw-plus").addEventListener("click", () => {
+			const d = { id: "s" + Date.now().toString(36), a: q(".aw-a").value, op: q(".aw-op").value };
+			if (RECHNUNGEN.find(r => r.id === d.op).zwei) d.b = q(".aw-b").value;
+			const neu = definiere(d);
+			if (!neu) return;
+			if (alleSpalten().some(s => s.zeichen === neu.zeichen)) { window.SimUI && SimUI.meldung("Diese Spalte gibt es schon."); return; }
+			if (S.spalten.length >= 5) { window.SimUI && SimUI.meldung("Höchstens fünf berechnete Spalten."); return; }
+			S.spalten.push(d); neu_();
+		});
+		q(".aw-xa").addEventListener("change", e => { S.xa = e.target.value; S.achseGewaehlt = true; neu_(); });
+		q(".aw-ya").addEventListener("change", e => { S.ya = e.target.value; S.achseGewaehlt = true; neu_(); });
+		q(".aw-fit").addEventListener("click", e => { const b = e.target.closest("button[data-wert]"); if (!b) return; S.fit = b.dataset.wert; neu_(); });
+		q(".aw-rest").addEventListener("change", e => { S.rest = e.target.checked; if (S.rest) S.restGesehen = true; neu_(); });
+
+		/* ---------- Rechnen ---------- */
+		const schl = p => o.grund.map(g => p[g.id]).join("|");
+		const istAus = (r, p) => !!(S.aus[r.id] && S.aus[r.id].indexOf(schl(p)) >= 0);
+		function punkte(r) {
+			return r.werte.map((p, i) => ({ i, x: wert(S.xa, p), y: wert(S.ya, p), aus: istAus(r, p) }))
+				.filter(p => isFinite(p.x) && isFinite(p.y));
+		}
+		function ausgleich(pk) {
+			const p = pk.filter(z => !z.aus), n = p.length;
+			if (S.fit === "keine" || n < 2) return null;
+			const sx = p.reduce((s, z) => s + z.x, 0), sy = p.reduce((s, z) => s + z.y, 0);
+			const sxx = p.reduce((s, z) => s + z.x * z.x, 0), sxy = p.reduce((s, z) => s + z.x * z.y, 0);
+			let a, b = 0;
+			if (S.fit === "u") { if (sxx === 0) return null; a = sxy / sxx; }
+			else { const nn = n * sxx - sx * sx; if (Math.abs(nn) < 1e-300) return null; a = (n * sxy - sx * sy) / nn; b = (sy - a * sx) / n; }
+			const my = sy / n, ssr = p.reduce((s, z) => s + Math.pow(z.y - (a * z.x + b), 2), 0), sst = p.reduce((s, z) => s + Math.pow(z.y - my, 2), 0);
+			return { a, b, r2: sst > 0 ? 1 - ssr / sst : NaN, n };
+		}
+
+		/* ---------- Zeichnen ---------- */
+		function schoeneSchritte(max, teile) {
+			if (!(max > 0)) return { schritt: 1, max: 1 };
+			const roh = max / (teile || 5), p = Math.pow(10, Math.floor(Math.log10(roh))), m = roh / p;
+			const schritt = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+			return { schritt, max: Math.ceil(max / schritt - 1e-9) * schritt };
+		}
+		function bereich(werte, teile) {
+			let lo = Math.min(0, ...werte), hi = Math.max(0, ...werte);
+			if (!werte.length) { lo = 0; hi = 1; }
+			if (hi === lo) hi = lo + 1;
+			const s = schoeneSchritte(Math.max(Math.abs(lo), Math.abs(hi)), teile);
+			return { lo: lo < 0 ? -Math.ceil(-lo / s.schritt - 1e-9) * s.schritt : 0, hi: hi > 0 ? Math.ceil(hi / s.schritt - 1e-9) * s.schritt : 0, schritt: s.schritt };
+		}
+		function canvasVorbereiten(c, verh) {
+			const fest = c._fest, b = fest || Math.max(260, c.clientWidth || c.parentNode.clientWidth || 600), h = Math.round(fest ? b * verh : Math.max(b * verh, verh < 0.4 ? 160 : 230)), d = fest ? 2 : (window.devicePixelRatio || 1);
+			c.style.height = h + "px"; c.width = Math.round(b * d); c.height = Math.round(h * d);
+			const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, b, h };
+		}
+		function achsenText(g, text, x, y, gross, ausr) {
+			/* Formelzeichen kursiv, Einheit aufrecht: „x² in cm²“ */
+			const teile = text.split(" in ");
+			g.textAlign = "left";
+			const f1 = "italic " + gross + "px " + SCHRIFT(), f2 = gross + "px " + SCHRIFT();
+			g.font = f1; const w1 = g.measureText(teile[0]).width;
+			g.font = f2; const w2 = teile[1] ? g.measureText(" in " + teile[1]).width : 0;
+			let x0 = ausr === "rechts" ? x - w1 - w2 : ausr === "mitte" ? x - (w1 + w2) / 2 : x;
+			g.font = f1; g.fillText(teile[0], x0, y);
+			if (teile[1]) { g.font = f2; g.fillText(" in " + teile[1], x0 + w1, y); }
+		}
+		function diagramm(c, verh, rest) {
+			const { g, b, h } = canvasVorbereiten(c, verh);
+			const reihen = sichtbareReihen();
+			const sp = alleSpalten(), sx = sp.find(s => s.id === S.xa), sy = sp.find(s => s.id === S.ya);
+			const daten = reihen.map((r, k) => { const pk = punkte(r); return { r, k, pk, fit: ausgleich(pk) }; });
+			const xs = daten.flatMap(d => d.pk.map(p => p.x));
+			let ys;
+			if (rest) ys = daten.flatMap(d => d.fit ? d.pk.map(p => p.y - (d.fit.a * p.x + d.fit.b)) : []);
+			else ys = daten.flatMap(d => d.pk.map(p => p.y));
+			const ty = Math.max(1, Math.min(5, Math.round((h - 80) / (rest ? 30 : 45)))), tx = b < 420 ? 4 : 5;
+			const bx = bereich(xs, tx), by = rest ? (() => { const m = Math.max(1e-12, ...ys.map(Math.abs)); const s = schoeneSchritte(m, Math.max(1, Math.round(ty / 2))); return { lo: -s.max, hi: s.max, schritt: s.schritt }; })() : bereich(ys, ty);
+			const gr = b < 500 ? 11 : 13;
+			const L = b < 500 ? 46 : 60, R = 16, T = rest ? 14 : 30, U = b < 500 ? 40 : 46;
+			const X = v => L + (v - bx.lo) / (bx.hi - bx.lo) * (b - L - R), Y = v => h - U - (v - by.lo) / (by.hi - by.lo) * (h - T - U);
+			g.fillStyle = "#fff"; g.fillRect(0, 0, b, h);
+			/* Gitter */
+			g.strokeStyle = "#E3E3E3"; g.lineWidth = 1;
+			const nachkomma = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9) + (String(s / Math.pow(10, Math.floor(Math.log10(s)))).indexOf(".") >= 0 ? 1 : 0));
+			g.font = gr + "px " + SCHRIFT(); g.fillStyle = "#333";
+			for (let v = bx.lo; v <= bx.hi + bx.schritt * 1e-6; v += bx.schritt) {
+				g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), h - U); g.stroke();
+				g.textAlign = "center"; g.textBaseline = "top"; g.fillText(de(v, nachkomma(bx.schritt)), X(v), h - U + 5);
+			}
+			for (let v = by.lo; v <= by.hi + by.schritt * 1e-6; v += by.schritt) {
+				g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(b - R, Y(v)); g.stroke();
+				g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(de(v, nachkomma(by.schritt)), L - 5, Y(v));
+			}
+			/* Achsen */
+			g.strokeStyle = "#111"; g.lineWidth = 1.4;
+			g.beginPath(); g.moveTo(L, Y(Math.max(by.lo, 0)) ); g.lineTo(b - R, Y(Math.max(by.lo, 0))); g.stroke();
+			g.beginPath(); g.moveTo(X(Math.max(bx.lo, 0)), T); g.lineTo(X(Math.max(bx.lo, 0)), h - U); g.stroke();
+			if (rest) { g.strokeStyle = "#111"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(b - R, Y(0)); g.stroke(); }
+			g.fillStyle = "#111"; g.textBaseline = "alphabetic";
+			const ex = einheitText(sx.einheit), ey = einheitText(sy.einheit);
+			achsenText(g, sx.zeichen + (ex ? " in " + ex : ""), b - R, h - 6, gr + 1, "rechts");
+			achsenText(g, (rest ? "Abweichung von " + sy.zeichen : sy.zeichen) + (ey ? " in " + ey : ""), L, rest ? T - 2 + 0 : T - 10, gr + 1, "links");
+			/* Geraden */
+			g.save(); g.beginPath(); g.rect(L, T, b - L - R, h - T - U); g.clip();
+			daten.forEach(d => {
+				if (!d.fit || rest) return;
+				g.strokeStyle = d.r.farbe; g.lineWidth = 1.8;
+				g.beginPath(); g.moveTo(X(bx.lo), Y(d.fit.a * bx.lo + d.fit.b)); g.lineTo(X(bx.hi), Y(d.fit.a * bx.hi + d.fit.b)); g.stroke();
+			});
+			g.restore();
+			/* Punkte als Kreuze */
+			daten.forEach(d => d.pk.forEach(p => {
+				const yy = rest ? (d.fit ? p.y - (d.fit.a * p.x + d.fit.b) : null) : p.y;
+				if (yy === null) return;
+				const px = X(p.x), py = Y(yy), k = 4.5;
+				g.strokeStyle = p.aus ? "#B0B0B0" : d.r.farbe; g.lineWidth = 2;
+				g.beginPath(); g.moveTo(px - k, py - k); g.lineTo(px + k, py + k); g.moveTo(px - k, py + k); g.lineTo(px + k, py - k); g.stroke();
+			}));
+			/* Legende */
+			if (!rest && daten.length) {
+				g.font = gr + "px " + SCHRIFT(); g.textBaseline = "middle"; g.textAlign = "left";
+				let lx = L + 8, ly = T + 10;
+				daten.forEach(d => {
+					const w = htmlText(g, d.r.titel, 0, 0, gr, true) + 22;
+					if (lx + w > b - R) { lx = L + 8; ly += 18; }
+					g.fillStyle = "rgba(255,255,255,0.88)"; g.fillRect(lx - 3, ly - 9, w + 2, 18);
+					g.strokeStyle = d.r.farbe; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, ly - 4); g.lineTo(lx + 8, ly + 4); g.moveTo(lx, ly + 4); g.lineTo(lx + 8, ly - 4); g.stroke();
+					g.fillStyle = "#111"; htmlText(g, d.r.titel, lx + 14, ly, gr); lx += w + 8;
+				});
+			}
+			return { daten, sx, sy };
+		}
+		function sichtbareReihen() { return o.reihen().filter(r => r.werte.length); }
+
+		/* ---------- Tabelle ---------- */
+		function tabelle() {
+			const reihen = sichtbareReihen(), reiter = q(".aw-reiter");
+			if (!reihen.some(r => r.id === S.reihe)) S.reihe = reihen.length ? reihen[0].id : null;
+			const html = reihen.map(r => `<button type="button" data-reihe="${r.id}" class="${r.id === S.reihe ? "aktiv" : ""}" style="--rf:${r.farbe}"><span class="aw-punkt" style="background:${r.farbe}"></span><span>${r.titel}</span></button>`).join("");
+			if (reiter.dataset.html !== html) { reiter.innerHTML = html; reiter.dataset.html = html; }
+			reiter.hidden = reihen.length < 2;
+			const r = reihen.find(z => z.id === S.reihe), sp = alleSpalten();
+			q(".aw-tab thead").innerHTML = "<tr><th>Nr.</th>" + sp.map(s => `<th>${kopfHtml(s)}${s.grund ? "" : ` <button type="button" class="zeile-weg aw-sp-weg" data-sp="${s.id}" title="Spalte entfernen" aria-label="Spalte entfernen">×</button>`}</th>`).join("") + "</tr>";
+			q(".aw-tab tbody").innerHTML = !r ? `<tr><td colspan="${sp.length + 1}" class="aw-leer">Noch keine Messwerte. Lesen Sie zuerst Punkte vom Foto ab.</td></tr>`
+				: r.werte.map((p, i) => {
+					const aus = istAus(r, p);
+					return `<tr class="messzeile${aus ? " ausreisser" : ""}" data-i="${i}" title="${aus ? "Zählt nicht. Antippen nimmt den Punkt wieder auf." : "Antippen: Punkt zählt nicht"}"><td>${aus ? "(" + (i + 1) + ")" : i + 1}</td>` + sp.map(s => `<td${s.grund ? "" : ' class="aw-ber"'}>${s.grund ? de(wert(s.id, p), 2) : zahl(wert(s.id, p))}</td>`).join("") + "</tr>";
+				}).join("");
+		}
+		q(".aw-reiter").addEventListener("click", e => { const b = e.target.closest("button[data-reihe]"); if (!b) return; S.reihe = b.dataset.reihe; neu_(); });
+		q(".aw-tab").addEventListener("click", e => {
+			const w = e.target.closest(".aw-sp-weg");
+			if (w) {
+				const id = w.dataset.sp, abh = new Set([id]);
+				let mehr = true; while (mehr) { mehr = false; S.spalten.forEach(s => { if (!abh.has(s.id) && (abh.has(s.a) || abh.has(s.b))) { abh.add(s.id); mehr = true; } }); }
+				S.spalten = S.spalten.filter(s => !abh.has(s.id)); neu_(); return;
+			}
+			const tr = e.target.closest("tr[data-i]"); if (!tr || !S.reihe) return;
+			const r = sichtbareReihen().find(z => z.id === S.reihe); if (!r) return;
+			const p = r.werte[+tr.dataset.i]; if (!p) return;
+			const l = S.aus[S.reihe] = S.aus[S.reihe] || [], k = l.indexOf(schl(p));
+			if (k >= 0) l.splice(k, 1); else l.push(schl(p));
+			neu_();
+		});
+
+		/* ---------- Werte, Ergebnis, Schritte ---------- */
+		function werteUndErgebnis(info) {
+			const { daten, sx, sy } = info;
+			const eA = einheitMal(sy.einheit, sx.einheit, -1), ta = einheitText(eA), tb = einheitText(sy.einheit);
+			const karten = daten.filter(d => d.fit).map(d => ({
+				titel: `<span class="aw-punkt" style="background:${d.r.farbe}"></span>${d.r.titel}`,
+				wert: `<i class="gr">a</i> = ${zahl(d.fit.a)}${ta ? "&nbsp;" + ta : ""}` + (S.fit === "g" ? `<span class="aw-klein"><i class="gr">b</i> = ${zahl(d.fit.b)}${tb ? "&nbsp;" + tb : ""}</span>` : "") + `<span class="aw-klein">R² = ${isFinite(d.fit.r2) ? de(d.fit.r2, 4) : "?"}</span>`,
+				betont: true
+			}));
+			if (window.KastWerte) KastWerte.karten(q(".aw-werte"), karten);
+			q(".aw-restbox").hidden = !karten.length;
+			q(".aw-restbereich").hidden = !(karten.length && S.rest);
+			/* Ergebnistabelle wie im Heft */
+			const e = o.ergebnis;
+			ergKopf = [e.reihenKopf, (o.steigungKopf || '<i class="gr">a</i>') + " in " + (ta || "1")].concat(e.leer);
+			ergZeilen = [];
+			q(".aw-erg thead").innerHTML = "<tr>" + ergKopf.map(k => `<th>${k}</th>`).join("") + "</tr>";
+			const zeilen = Math.max(e.zeilen || 0, daten.length);
+			let body = "";
+			for (let i = 0; i < zeilen; i++) {
+				const d = daten[i];
+				const z = [d ? e.reihenWert(d.r) : "", d && d.fit ? zahl(d.fit.a) : ""].concat(e.leer.map(() => ""));
+				ergZeilen.push(z);
+				body += "<tr>" + z.map(t => `<td>${t}</td>`).join("") + "</tr>";
+			}
+			q(".aw-erg tbody").innerHTML = body;
+			q(".aw-erg-hinweis").textContent = S.fit === "keine" ? "Die Steigungen erscheinen hier, sobald Sie eine Ausgleichsgerade wählen. Die leeren Spalten füllen Sie im Heft." : "Die leeren Spalten füllen Sie im Heft. Die Tabelle passt genau auf die Tabelle im Arbeitsblatt.";
+		}
+		function schritte() {
+			const erledigt = [S.spalten.length > 0, !!S.achseGewaehlt && (S.xa !== o.grund[0].id || S.ya !== o.grund[1].id), S.fit !== "keine", !!S.restGesehen];
+			const lis = wurzel.querySelectorAll(".aw-schritte li");
+			const jetzt = erledigt.indexOf(false);
+			lis.forEach((li, i) => { li.classList.toggle("fertig", erledigt[i]); li.classList.toggle("dran", i === jetzt); });
+			const T = [
+				"<b>Schritt 1:</b> Legen Sie unter der Tabelle eine berechnete Spalte an. Überlegen Sie vorher, welche Größe Sie brauchen.",
+				"<b>Schritt 2:</b> Wählen Sie über dem Diagramm, welche Größen Sie gegeneinander auftragen.",
+				"<b>Schritt 3:</b> Wählen Sie unter dem Diagramm eine Ausgleichsgerade.",
+				"<b>Schritt 4:</b> Beurteilen Sie: Lassen Sie sich die Abweichungen der Punkte von der Geraden zeigen.",
+				"<b>Fertig.</b> Speichern Sie Diagramm und Ergebnistabelle und fügen Sie beide ins Heft ein. Probieren Sie ruhig auch andere Auftragungen."
+			];
+			q(".aw-schritt").innerHTML = sichtbareReihen().length ? T[jetzt < 0 ? 4 : jetzt] : "<b>Zuerst messen:</b> Lesen Sie im Modus „Ablesen“ Punkte vom Foto ab. Sie erscheinen hier sofort.";
+		}
+		function neu_() {
+			fuelleAuswahl();
+			q(".aw-fit").querySelectorAll("button").forEach(b => b.classList.toggle("aktiv", b.dataset.wert === S.fit));
+			q(".aw-rest").checked = !!S.rest;
+			tabelle();
+			if (!wurzel.offsetParent) { sichern(); return; }
+			const info = diagramm(dia, 0.5625, false);
+			werteUndErgebnis(info);
+			if (S.rest && !q(".aw-restbereich").hidden) diagramm(rdia, 0.3, true);
+			schritte(); sichern();
+		}
+
+		/* ---------- Heftbilder ---------- */
+		function exportCanvas(verh, rest) {
+			const c = document.createElement("canvas"); c._fest = 800;
+			Object.defineProperty(c, "clientWidth", { value: 800 });   /* für den Kast-Streifen in SimUI */
+			diagramm(c, verh, rest);
+			return c;
+		}
+		if (window.SimUI) {
+			SimUI.bildleisteAusbauen(q(".aw-dia-bild"), () => exportCanvas(0.5625, false), () => (o.diagrammName ? o.diagrammName() : "Diagramm"), "Diagramm");
+			SimUI.bildleisteAusbauen(q(".aw-erg-bild"), () => tabelleBild(ergKopf, ergZeilen), () => (o.ergebnisName ? o.ergebnisName() : "Ergebnis"), "Tabelle");
+		}
+		window.addEventListener("resize", () => { clearTimeout(erstelle.uhr); erstelle.uhr = setTimeout(neu_, 120); });
+		neu_();
+		return { neu: neu_, diagrammBild: () => exportCanvas(0.5625, false), ergebnisBild: () => tabelleBild(ergKopf, ergZeilen) };
+	}
+	window.KastAuswertung = { erstelle, FARBEN, zahl, htmlText, tabelleBild };
+})();
+
+/* ===== Ende Baustein KastAuswertung ===== */
+</script>
 <script>
 "use strict";
 /* Leuchtspur vom Foto ablesen. Umbau 2026-12-11 nach Kasts Wünschen: mehrere Fotos mit je eigener
@@ -2303,13 +2777,13 @@ function schritt() {
 	} else {
 		stufe = 3;
 		const n = punkteVon(f).length;
-		s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte der Leuchtspur an (bisher " + n + ", mindestens 6)." +
+		s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte der Leuchtspur an (bisher " + n + ", sieben über die ganze Spur verteilt)." +
 			(f.ub === null || f.ua === null ? " Tragen Sie oben noch <i class=\"gr\">U</i><sub>B</sub> und <i class=\"gr\">U</i><sub>A</sub> ein." : "") +
 			" Liegen die blauen Linien nicht auf dem Raster, ziehen Sie die Rasterpunkte zurecht.";
-		if (n >= 6) s.innerHTML += " Nächste Spannung: <b>Foto hinzufügen</b>.";
+		if (n >= 7) s.innerHTML += " Das genügt. Nächste Spannung: <b>Foto hinzufügen</b>; danach weiter mit <b>2 Auswerten</b>.";
 	}
 	$("schritte").querySelectorAll("li").forEach(li => {
-		const k = +li.dataset.s, fertig = k < stufe || (k === 3 && f && punkteVon(f).length >= 6);
+		const k = +li.dataset.s, fertig = k < stufe || (k === 3 && f && punkteVon(f).length >= 7);
 		li.classList.toggle("fertig", fertig); li.classList.toggle("dran", k === stufe && !fertig);
 	});
 	$("rasterhilfe").hidden = stufe === 3;   /* Skizze nur, solange Rasterpunkte fehlen */
@@ -2319,7 +2793,7 @@ function schritt() {
 		gr.classList.toggle("dran", !!f && e === n); gr.classList.toggle("gesetzt", e < n);
 	});
 }
-function aktualisiere() { leiste(); zeichne(); schritt(); sichern(); }
+function aktualisiere() { leiste(); zeichne(); schritt(); sichern(); if (window.aw) window.aw.neu(); }
 window.aktualisiere = aktualisiere;
 
 /* ---------- Tabelle ---------- */
@@ -2464,7 +2938,7 @@ $("btn-foto-weg").addEventListener("click", () => {
 });
 $("btn-loeschen").addEventListener("click", () => { tabelle.leeren(); aktualisiere(); });
 SimUI.bildKnopf("btn-bild", cF, "Leuchtspur_Foto");
-SimUI.tabelleKnopf("btn-tab-bild", "mess-tab", "Leuchtspur_Punkte", "Elektronenablenkröhre: Punkte der Leuchtspur");
+SimUI.bildleisteAusbauen($("btn-tab-bild"), heftTabelle, () => "Leuchtspur_Messwerte", "Tabelle");
 window.addEventListener("resize", zeichne);
 
 /* ---------- Fotos, Plattenspannungen und Rasterpunkte im Sitzungsspeicher (Tabelle merkt sich der Baustein) ---------- */
@@ -2503,6 +2977,112 @@ function sichern() {
 })();
 /* Die Tabellenzeilen stellt der allgemeine Zustandsspeicher erst nach dem Laden her: danach aufräumen */
 window.addEventListener("load", () => setTimeout(() => { if (geladen) { alleNeu(); aktualisiere(); } }, 60));
+
+/* ---------- Modus „Auswerten“ (Kast 2026-12-11) ---------- */
+const zahlEin = t => { const v = parseFloat(String(t || "").trim().replace(",", ".").replace("−", "-")); return isFinite(v) ? v : null; };
+let eigene = [];          /* direkt eingetippte Messreihen { id, ub, ua, werte: [{x, y}] } */
+try { eigene = JSON.parse(sessionStorage.getItem(SCHLUESSEL + "-eigene") || "[]"); } catch (e) { eigene = []; }
+const eigeneSichern = () => { try { sessionStorage.setItem(SCHLUESSEL + "-eigene", JSON.stringify(eigene)); } catch (e) { } };
+
+function messreihen() {
+	const g = [];
+	fotos.forEach(f => {
+		if (!f.H) return;
+		const w = punkteVon(f).filter(a => !a.aus && isFinite(a.eintrag.x) && isFinite(a.eintrag.y)).map(a => ({ x: a.eintrag.x, y: a.eintrag.y }));
+		if (w.length) g.push({ id: "f" + f.id, ub: f.ub, ua: f.ua, werte: w });
+	});
+	eigene.forEach(e => { if (e.werte.length) g.push({ id: "e" + e.id, ub: e.ub, ua: e.ua, werte: e.werte.slice() }); });
+	g.forEach(r => r.werte.sort((a, b) => a.x - b.x));
+	g.sort((a, b) => (a.ua === null ? 1e9 : a.ua) - (b.ua === null ? 1e9 : b.ua));
+	return g.map((r, k) => Object.assign(r, { farbe: KastAuswertung.FARBEN[k % KastAuswertung.FARBEN.length], titel: '<i class="gr">U</i><sub>A</sub>&nbsp;=&nbsp;' + kv(r.ua) + "&nbsp;kV" }));
+}
+
+/* Messtabelle im Format des Arbeitsblatts: je Ablenkspannung ein Block x | y, sieben Zeilen (Kast 2026-12-11:
+   „Tabellen im Heft sollten die genau gleiche Struktur wie Tabellen in der Simulation haben“) */
+const HEFT_ZEILEN = 7, HEFT_BLOECKE = 3;
+function heftTabelle() {
+	const reihen = messreihen(), nb = Math.max(HEFT_BLOECKE, reihen.length);
+	const nz = Math.max(HEFT_ZEILEN, ...reihen.map(r => r.werte.length), 0);
+	const f = 2, gr = 15, nrB = 44, spB = 82, zh = 26, rand = 16, k1 = 28, k2 = 26;
+	const W = 2 * rand + nrB + nb * 2 * spB, H = 2 * rand + k1 + k2 + nz * zh;
+	const c = document.createElement("canvas"); c.width = W * f; c.height = H * f;
+	Object.defineProperty(c, "clientWidth", { value: W });
+	const g = c.getContext("2d"); g.scale(f, f);
+	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#111";
+	const linie = (x1, y1, x2, y2, d) => { g.strokeStyle = "#111"; g.lineWidth = d; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+	const mitte = (html, xm, y) => { const w = KastAuswertung.htmlText(g, html, 0, 0, gr, true); KastAuswertung.htmlText(g, html, xm - w / 2, y, gr); };
+	let y = rand;
+	linie(rand, y, W - rand, y, 1.4);
+	g.fillStyle = "#111";
+	mitte("<b>Nr.</b>", rand + nrB / 2, y + (k1 + k2) / 2);
+	for (let b = 0; b < nb; b++) {
+		const x0 = rand + nrB + b * 2 * spB, r = reihen[b];
+		mitte("<b>" + (r ? r.titel : '<i>U</i><sub>A</sub> = ____ kV') + "</b>", x0 + spB, y + k1 / 2);
+		linie(x0 + 8, y + k1, x0 + 2 * spB - 8, y + k1, 0.8);
+		mitte("<b><i>x</i> in cm</b>", x0 + spB / 2, y + k1 + k2 / 2);
+		mitte("<b><i>y</i> in cm</b>", x0 + 1.5 * spB, y + k1 + k2 / 2);
+		if (b > 0) linie(x0, y, x0, H - rand, 0.6);
+	}
+	y += k1 + k2; linie(rand, y, W - rand, y, 0.9);
+	for (let i = 0; i < nz; i++) {
+		const ym = y + i * zh + zh / 2;
+		mitte(String(i + 1), rand + nrB / 2, ym);
+		for (let b = 0; b < nb; b++) {
+			const p = reihen[b] && reihen[b].werte[i], x0 = rand + nrB + b * 2 * spB;
+			if (p) { mitte(deM(p.x, 2), x0 + spB / 2, ym); mitte(deM(p.y, 2), x0 + 1.5 * spB, ym); }
+		}
+	}
+	linie(rand, H - rand, W - rand, H - rand, 1.4);
+	return c;
+}
+
+/* Werte direkt eintippen */
+(function eintippen() {
+	const tb = $("ein-tab").querySelector("tbody");
+	tb.innerHTML = Array.from({ length: HEFT_ZEILEN }, (_, i) => `<tr><td>${i + 1}</td><td><input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="x in cm, Punkt ${i + 1}"></td><td><input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="y in cm, Punkt ${i + 1}"></td></tr>`).join("");
+	function liste() {
+		$("ein-liste").innerHTML = eigene.map(e => `<button type="button" class="neben" data-weg="${e.id}" title="Diese Messreihe entfernen"><span><i class="gr">U</i><sub>A</sub>&nbsp;=&nbsp;${kv(e.ua)}&nbsp;kV, ${e.werte.length}&nbsp;Punkte&ensp;×</span></button>`).join("");
+	}
+	$("ein-liste").addEventListener("click", ev => {
+		const b = ev.target.closest("button[data-weg]"); if (!b) return;
+		eigene = eigene.filter(e => String(e.id) !== b.dataset.weg); eigeneSichern(); liste(); aktualisiere();
+	});
+	$("ein-ok").addEventListener("click", () => {
+		const ub = zahlEin($("ein-ub").value), ua = zahlEin($("ein-ua").value);
+		if (ub === null || ua === null) { SimUI.meldung("Bitte zuerst beide Spannungen eintragen."); return; }
+		const werte = [];
+		tb.querySelectorAll("tr").forEach(tr => {
+			const [a, b] = tr.querySelectorAll("input"), x = zahlEin(a.value), yv = zahlEin(b.value);
+			if (x !== null && yv !== null) werte.push({ x, y: Math.abs(yv) });
+		});
+		if (werte.length < 3) { SimUI.meldung("Bitte mindestens drei Punktpaare eintragen."); return; }
+		eigene.push({ id: Date.now(), ub, ua, werte }); eigeneSichern();
+		tb.querySelectorAll("input").forEach(i => { i.value = ""; }); $("ein-ua").value = "";
+		liste(); aktualisiere();
+		SimUI.meldung("Messreihe übernommen. Sie steht jetzt im Modus „Auswerten“.");
+	});
+	liste();
+})();
+
+window.aw = KastAuswertung.erstelle($("auswertung"), {
+	schluessel: SCHLUESSEL + "-aw",
+	grund: [{ id: "x", zeichen: "x", einheit: "cm" }, { id: "y", zeichen: "y", einheit: "cm" }],
+	reihen: messreihen,
+	ergebnis: { reihenKopf: '<i class="gr">U</i><sub>A</sub> in kV', reihenWert: r => kv(r.ua), leer: ['<i class="gr">k</i><sub>theo</sub> in 1/cm', "Abweichung in %"], zeilen: HEFT_BLOECKE },
+	steigungKopf: '<i class="gr">k</i><sub>mess</sub> = <i class="gr">a</i>',
+	diagrammName: () => "Leuchtspur_Diagramm",
+	ergebnisName: () => "Leuchtspur_Ergebnis"
+});
+
+function modus(m) {
+	$("m-ablesen").hidden = m !== "ablesen"; $("m-auswerten").hidden = m !== "auswerten";
+	$("modusleiste").querySelectorAll("button").forEach(b => b.classList.toggle("aktiv", b.dataset.modus === m));
+	if (m === "auswerten") window.aw.neu(); else aktualisiere();
+}
+$("modusleiste").addEventListener("click", e => { const b = e.target.closest("button[data-modus]"); if (b) modus(b.dataset.modus); });
+/* ?modus=auswerten wählt nur vor; die Leiste bleibt, weil die Messwerte aus „Ablesen“ kommen (Sitzungsspeicher je Tab) */
+(function () { let m = ""; try { m = (new URLSearchParams(location.search).get("modus") || "").toLowerCase(); } catch (e) { } if (m === "auswerten" || m === "ablesen") modus(m); })();
+
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
