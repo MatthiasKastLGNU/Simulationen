@@ -2110,6 +2110,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 			<div class="fotorahmen"><canvas id="foto-canvas" class="sim"></canvas></div>
 			<div class="bildleiste knopfleiste">
+				<button id="btn-ansicht" class="neben" data-icon="lupeminus" data-text="Ganzes Foto" title="Zwischen dem entzerrten Raster und dem ganzen Foto wechseln"></button>
 				<button id="btn-zuruecksetzen" class="neben" data-icon="reset" title="Dieses Foto zurücksetzen: Rasterpunkte und Spurpunkte löschen"></button>
 				<button id="btn-foto-weg" class="neben" data-icon="muell" title="Dieses Foto samt seinen Punkten löschen"></button>
 				<button id="btn-bild" class="neben" data-icon="download" title="Bild speichern"></button>
@@ -2619,6 +2620,10 @@ let fotos = [];           /* { id, up (kV oder null), bild (Canvas), ecken: [[u,
 let aktiv = -1, naechsteId = 1;
 let finger = null;        /* aktuelle Fingerposition (CSS-Pixel im Canvas) */
 let massstab = 1, W = 760, HH = 470;
+/* Entzerrte Ansicht: Ausschnitt x = 0,5 … 9,5 cm, y = −2,5 … 2,5 cm, Zahlen wie auf dem Schirm von rechts nach links */
+const ZX = [0.5, 9.5], ZY = [-2.5, 2.5], ZPX = 150;   /* Bildpunkte je cm im entzerrten Bild */
+let kZ = 1;                                          /* Canvas-Pixel je cm in der entzerrten Ansicht */
+const gezoomt = f => !!(f && f.H && !f.ganz);
 const deM = (z, s) => P.de(z, s).replace("-", "−");
 const foto = () => fotos[aktiv] || null;
 const kv = v => (v !== null && v !== undefined && isFinite(v)) ? deM(v, Math.round(v * 100) % 10 ? 2 : 1) : "?";
@@ -2652,7 +2657,7 @@ function abbilden(h, x, y) {
 	return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
 }
 function kalibriere(f) {
-	f.H = f.Hinv = null;
+	f.H = f.Hinv = null; f.entz = null;
 	if (f.ecken.length < NE) return;
 	const H = {}, Hi = {};
 	for (const k of ["l", "r"]) {
@@ -2661,6 +2666,31 @@ function kalibriere(f) {
 		if (!H[k] || !Hi[k]) return;
 	}
 	f.H = H; f.Hinv = Hi;
+}
+/* entzerrtes Bild: für jeden Bildpunkt (x | y) die Stelle im Foto suchen (je Hälfte eigene Homographie), bilinear */
+function entzerre(f) {
+	if (f.entz || !f.Hinv) return f.entz;
+	const w = Math.round((ZX[1] - ZX[0]) * ZPX), h = Math.round((ZY[1] - ZY[0]) * ZPX);
+	const sw = f.bild.width, sh = f.bild.height;
+	const q = f.bild.getContext("2d").getImageData(0, 0, sw, sh).data;
+	const c = document.createElement("canvas"); c.width = w; c.height = h;
+	const g = c.getContext("2d"), bild = g.createImageData(w, h), d = bild.data;
+	for (let j = 0; j < h; j++) {
+		const y = ZY[1] - (j + 0.5) / ZPX;
+		for (let i = 0; i < w; i++) {
+			const x = ZX[1] - (i + 0.5) / ZPX;
+			const [u, v] = vonXY(f, x, y);
+			const o = 4 * (j * w + i);
+			if (!(u >= 0 && v >= 0 && u < sw - 1 && v < sh - 1)) { d[o] = 43; d[o + 1] = 47; d[o + 2] = 54; d[o + 3] = 255; continue; }
+			const u0 = Math.floor(u), v0 = Math.floor(v), a = u - u0, b = v - v0;
+			const p = 4 * (v0 * sw + u0), p2 = p + 4 * sw;
+			for (let k = 0; k < 3; k++)
+				d[o + k] = (q[p + k] * (1 - a) + q[p + 4 + k] * a) * (1 - b) + (q[p2 + k] * (1 - a) + q[p2 + 4 + k] * a) * b;
+			d[o + 3] = 255;
+		}
+	}
+	g.putImageData(bild, 0, 0);
+	return (f.entz = c);
 }
 /* Fotopunkt (u, v) in Schirmkoordinaten: Hälfte nach der Seite der Mittellinie durch Punkt 2 und 5 */
 function seite(f, u, v) {
@@ -2677,7 +2707,7 @@ const vonXY = (f, x, y) => abbilden(f.Hinv[x >= 5 ? "l" : "r"], x, y);
 function groesse() {
 	const f = foto(), bild = f && f.bild;
 	const breite = Math.max(260, cF.parentNode.clientWidth || 760);
-	const verh = bild ? bild.height / bild.width : 0.62;
+	const verh = gezoomt(f) ? (ZY[1] - ZY[0]) / (ZX[1] - ZX[0]) : bild ? bild.height / bild.width : 0.62;
 	const maxH = Math.max(240, window.innerHeight * 0.68);
 	W = breite; HH = Math.min(maxH, Math.round(breite * verh));
 	if (bild) { W = Math.min(breite, Math.round(HH / verh)); }
@@ -2686,8 +2716,19 @@ function groesse() {
 	cF.width = Math.round(W * d); cF.height = Math.round(HH * d);
 	gF.setTransform(d, 0, 0, d, 0, 0);
 	massstab = bild ? W / bild.width : 1;
+	kZ = W / (ZX[1] - ZX[0]);
 }
-const zuCanvas = (u, v) => [u * massstab, v * massstab];
+function zuCanvas(u, v) {
+	const f = foto();
+	if (!gezoomt(f)) return [u * massstab, v * massstab];
+	const [x, y] = zuXY(f, u, v);
+	return [(ZX[1] - x) * kZ, (ZY[1] - y) * kZ];
+}
+function vonCanvas(X, Y) {
+	const f = foto();
+	if (!gezoomt(f)) return [X / massstab, Y / massstab];
+	return vonXY(f, ZX[1] - X / kZ, ZY[1] - Y / kZ);
+}
 function linieRaster(g, f, x1, y1, x2, y2, n) {
 	g.beginPath();
 	for (let i = 0; i <= n; i++) {
@@ -2706,7 +2747,8 @@ function zeichne() {
 		g.fillText("Noch kein Foto geladen", W / 2, HH / 2);
 		return;
 	}
-	g.drawImage(f.bild, 0, 0, W, HH);
+	const zoom = gezoomt(f);
+	g.drawImage(zoom ? entzerre(f) : f.bild, 0, 0, W, HH);
 	const schrift = getComputedStyle(document.body).fontFamily, klein = W < 560;
 	/* berechnetes Raster */
 	if (f.H) {
@@ -2716,7 +2758,7 @@ function zeichne() {
 		g.restore();
 	}
 	/* Rasterpunkte mit ihrer Koordinate; Beschriftung nach außen, damit sie nicht im Raster stört (Kast 2026-12-11) */
-	f.ecken.forEach((e, i) => {
+	if (!zoom) f.ecken.forEach((e, i) => {
 		const [x, y] = zuCanvas(e[0], e[1]);
 		g.fillStyle = "#0000BF"; g.strokeStyle = "#fff"; g.lineWidth = 2;
 		g.beginPath(); g.rect(x - 7, y - 7, 14, 14); g.fill(); g.stroke();
@@ -2759,11 +2801,12 @@ function lupe(g, f) {
 	if (lx - R < 0) lx = fx + R + 24;
 	if (ly - R < 0) ly = fy + R + 24;
 	lx = Math.min(Math.max(lx, R + 2), W - R - 2); ly = Math.min(Math.max(ly, R + 2), HH - R - 2);
-	const u = fx / massstab, v = fy / massstab, s = R / (Z * massstab);
+	const zoom = gezoomt(f), src = zoom ? entzerre(f) : f.bild, sk = src.width / W;
+	const u = fx * sk, v = fy * sk, s = R * sk / Z;
 	g.save();
 	g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.closePath();
 	g.fillStyle = "#000"; g.fill(); g.clip();
-	g.drawImage(f.bild, u - s, v - s, 2 * s, 2 * s, lx - R, ly - R, 2 * R, 2 * R);
+	g.drawImage(src, u - s, v - s, 2 * s, 2 * s, lx - R, ly - R, 2 * R, 2 * R);
 	g.restore();
 	g.save();
 	g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(lx, ly, R, 0, 2 * Math.PI); g.stroke();
@@ -2795,6 +2838,8 @@ function leiste() {
 	$("upzeile").hidden = !f;
 	if (f) for (const k of ["ub", "ua"]) if (document.activeElement !== $(k + "-ein")) $(k + "-ein").value = f[k] !== null ? kv(f[k]) : "";
 	$("btn-zuruecksetzen").disabled = $("btn-foto-weg").disabled = $("btn-bild").disabled = !f;
+	const ba = $("btn-ansicht"); ba.hidden = !(f && f.H);
+	if (f && f.H) { const z = gezoomt(f); const neu = z ? "Ganzes Foto" : "Raster vergrößern"; if (ba.dataset.zust !== neu) { ba.dataset.zust = neu; ba.innerHTML = SimUI.svg(z ? "lupeminus" : "lupeplus") + "<span>" + neu + "</span>"; } }
 }
 function schritt() {
 	const s = $("schritt"), f = foto();
@@ -2810,7 +2855,7 @@ function schritt() {
 		const n = punkteVon(f).length;
 		s.innerHTML = "<b>Schritt 3:</b> Tippen Sie Punkte auf der Mitte der Leuchtspur an (bisher " + n + ", sieben über die ganze Spur verteilt)." +
 			(f.ub === null || f.ua === null ? " Tragen Sie oben noch <i class=\"gr\">U</i><sub>B</sub> und <i class=\"gr\">U</i><sub>A</sub> ein." : "") +
-			" Liegen die blauen Linien nicht auf dem Raster, ziehen Sie die Rasterpunkte zurecht.";
+			"" + (gezoomt(f) ? " Liegen die blauen Linien nicht auf dem Raster, tippen Sie auf <b>Ganzes Foto</b> und ziehen die Rasterpunkte zurecht." : " Liegen die blauen Linien nicht auf dem Raster, ziehen Sie die Rasterpunkte zurecht; <b>Raster vergrößern</b> zeigt das Raster entzerrt.");
 		if (n >= 7) s.innerHTML += " Das genügt. Nächste Spannung: <b>Foto hinzufügen</b>; danach weiter mit <b>2 Auswerten</b>.";
 	}
 	$("schritte").querySelectorAll("li").forEach(li => {
@@ -2864,11 +2909,11 @@ function greife(fx, fy, art) {
 	const f = foto(); if (!f) return null;
 	const grenze = art === "mouse" ? 10 : 20;
 	let best = null, dmin = grenze;
-	f.ecken.forEach((e, i) => { const d = Math.hypot(e[0] * massstab - fx, e[1] * massstab - fy); if (d < dmin) { dmin = d; best = { ecke: i, dx: e[0] * massstab - fx, dy: e[1] * massstab - fy }; } });
+	if (!gezoomt(f)) f.ecken.forEach((e, i) => { const [X, Y] = zuCanvas(e[0], e[1]), d = Math.hypot(X - fx, Y - fy); if (d < dmin) { dmin = d; best = { ecke: i, dx: X - fx, dy: Y - fy }; } });
 	if (f.ecken.length === NE) punkteVon(f).forEach(a => {
 		const e = a.eintrag; if (a.aus) return;
-		const d = Math.hypot(e.u * massstab - fx, e.v * massstab - fy);
-		if (d < dmin) { dmin = d; best = { a, dx: e.u * massstab - fx, dy: e.v * massstab - fy }; }
+		const [X, Y] = zuCanvas(e.u, e.v), d = Math.hypot(X - fx, Y - fy);
+		if (d < dmin) { dmin = d; best = { a, dx: X - fx, dy: Y - fy }; }
 	});
 	return best;
 }
@@ -2887,7 +2932,7 @@ cF.addEventListener("pointermove", ev => {
 	const [fx, fy] = pos(ev);
 	finger = zieh ? [Math.min(W, Math.max(0, fx + zieh.dx)), Math.min(HH, Math.max(0, fy + zieh.dy))] : [fx, fy];
 	if (zieh) {
-		const u = finger[0] / massstab, v = finger[1] / massstab;
+		const [u, v] = vonCanvas(finger[0], finger[1]);
 		if (zieh.ecke !== undefined) { f.ecken[zieh.ecke] = [u, v]; kalibriere(f); if (f.H) alleNeu(); }
 		else if (f.H) { zieh.a.eintrag.u = u; zieh.a.eintrag.v = v; punktZeile(zieh.a); }
 		cF.style.cursor = "grabbing";
@@ -2900,11 +2945,11 @@ cF.addEventListener("pointerup", () => {
 	const [fx, fy] = finger; finger = null;
 	if (zieh) { zieh = null; cF.style.cursor = "crosshair"; aktualisiere(); return; }
 	if (fx < 0 || fy < 0 || fx > W || fy > HH) { zeichne(); return; }
-	const u = fx / massstab, v = fy / massstab;
+	const [u, v] = vonCanvas(fx, fy);
 	if (f.ecken.length < NE) {
 		f.ecken.push([u, v]); kalibriere(f);
 		if (f.ecken.length === NE && !f.H) { f.ecken = []; SimUI.meldung("Die Punkte liegen ungünstig. Bitte neu antippen."); }
-		else if (f.H) alleNeu();
+		else if (f.H) { alleNeu(); f.ganz = false; SimUI.meldung("Raster vergrößert und entzerrt. Rasterpunkte korrigieren: Ganzes Foto."); }
 	} else if (f.H) {
 		const [x, y] = zuXY(f, u, v);
 		const xr = Math.round(x * 100) / 100, yr = Math.round(Math.abs(y) * 100) / 100;
@@ -2951,6 +2996,10 @@ for (const k of ["ub", "ua"]) {
 	});
 	ein.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); ein.blur(); } });
 }
+$("btn-ansicht").addEventListener("click", () => {
+	const f = foto(); if (!f || !f.H) return;
+	f.ganz = !f.ganz; aktualisiere();
+});
 $("btn-zuruecksetzen").addEventListener("click", () => {
 	const f = foto(); if (!f) return;
 	f.ecken = []; f.H = f.Hinv = null;
