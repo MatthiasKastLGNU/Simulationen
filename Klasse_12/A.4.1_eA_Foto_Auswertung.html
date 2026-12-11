@@ -2021,8 +2021,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-body auftrag-text">
 			<ol>
 				<li>Fotografieren Sie den Schirm möglichst senkrecht und laden Sie das Foto.</li>
-				<li>Den Maßstab liefert das aufgedruckte Zentimeterraster: Wählen Sie vier Kreuzungspunkte des Rasters möglichst weit außen, tragen Sie deren Koordinaten in cm ein und tippen Sie die Punkte in der angezeigten Reihenfolge an.</li>
-				<li>Wählen Sie die Spur und tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle. Gesetzte Punkte (auch die Rasterpunkte) lassen sich nachträglich verschieben.</li>
+				<li>Den Maßstab liefert das aufgedruckte Zentimeterraster. Seine Zahlen 1 bis 9 laufen <b>von rechts nach links</b>, die Linie mit den Zahlen ist <i class="gr">y</i>&nbsp;=&nbsp;0. Voreingestellt sind die äußeren Kreuzungspunkte <i class="gr">x</i>&nbsp;=&nbsp;9 und <i class="gr">x</i>&nbsp;=&nbsp;1 auf den Linien <i class="gr">y</i>&nbsp;=&nbsp;−2 und <i class="gr">y</i>&nbsp;=&nbsp;2. Tippen Sie diese Punkte in der angezeigten Reihenfolge an. Wählen Sie andere Punkte, tragen Sie deren Koordinaten unten ein.</li>
+				<li>Wählen Sie die Spur und tippen Sie mindestens sechs Punkte auf der Mitte der Leuchtspur an. Die Spur ist erst ab etwa <i class="gr">x</i>&nbsp;=&nbsp;2&nbsp;cm zu sehen; <i class="gr">y</i> ist der Betrag der Ablenkung. Finger halten und verschieben: Die Lupe zeigt die genaue Stelle. Gesetzte Punkte (auch die Rasterpunkte) lassen sich nachträglich verschieben.</li>
 				<li>Übertragen Sie <i class="gr">x</i> und <i class="gr">y</i> in die Tabelle des Blatts. <i class="gr">x</i><sup>2</sup> und das Diagramm erstellen Sie dort selbst.</li>
 			</ol>
 		</div>
@@ -2044,9 +2044,9 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="bgruppe">
 				<div class="btitel">Koordinaten der vier Rasterpunkte</div>
 				<div class="rasterfelder">
-					<label for="r-xl"><span><i class="gr">x</i> links</span><span class="nowrap"><input class="eingabe" id="r-xl" type="number" step="1" value="0"> <span class="einheit">cm</span></span></label>
-					<label for="r-xr"><span><i class="gr">x</i> rechts</span><span class="nowrap"><input class="eingabe" id="r-xr" type="number" step="1" value="9"> <span class="einheit">cm</span></span></label>
-					<label for="r-yu"><span><i class="gr">y</i> unten</span><span class="nowrap"><input class="eingabe" id="r-yu" type="number" step="1" value="0"> <span class="einheit">cm</span></span></label>
+					<label for="r-xl"><span><i class="gr">x</i> links</span><span class="nowrap"><input class="eingabe" id="r-xl" type="number" step="1" value="9"> <span class="einheit">cm</span></span></label>
+					<label for="r-xr"><span><i class="gr">x</i> rechts</span><span class="nowrap"><input class="eingabe" id="r-xr" type="number" step="1" value="1"> <span class="einheit">cm</span></span></label>
+					<label for="r-yu"><span><i class="gr">y</i> unten</span><span class="nowrap"><input class="eingabe" id="r-yu" type="number" step="1" value="-2"> <span class="einheit">cm</span></span></label>
 					<label for="r-yo"><span><i class="gr">y</i> oben</span><span class="nowrap"><input class="eingabe" id="r-yo" type="number" step="1" value="2"> <span class="einheit">cm</span></span></label>
 				</div>
 			</div>
@@ -2181,6 +2181,17 @@ function zeichne() {
 		g.beginPath(); g.rect(x - 7, y - 7, 14, 14); g.fill(); g.stroke();
 		g.fillStyle = "#fff"; g.font = "bold 11px " + schrift; g.textAlign = "center"; g.textBaseline = "middle";
 		g.fillText(String(i + 1), x, y + 0.5);
+		/* Koordinate, die die Seite für diesen Rasterpunkt annimmt (Kast 2026-12-11) */
+		const r = raster(), z = eckZiel(i, r);
+		if (r.ok) {
+			const txt = "(" + deM(z[0], 0) + " | " + deM(z[1], 0) + ")";
+			g.font = "bold " + (klein ? 11 : 12) + "px " + schrift; g.textBaseline = "middle";
+			const tw = g.measureText(txt).width, links = x + 12 + tw > W;
+			g.textAlign = links ? "right" : "left";
+			const tx = links ? x - 12 : x + 12;
+			g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(txt, tx, y);
+			g.fillStyle = "#0000BF"; g.fillText(txt, tx, y);
+		}
 	});
 	/* Spurpunkte */
 	tabelle.alle.forEach(a => {
@@ -2243,9 +2254,9 @@ let zieh = null;
 function pos(ev) { const b = cF.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; }
 function punktZeile(a) {
 	const e = a.eintrag, [x, y] = abbilden(H, e.u, e.v);
-	e.x = Math.round(x * 10) / 10; e.y = Math.round(y * 10) / 10;
+	e.x = Math.round(x * 100) / 100; e.y = Math.round(Math.abs(y) * 100) / 100;
 	const td = a.tr.children;
-	td[2].innerHTML = deM(e.x, 1); td[3].innerHTML = deM(e.y, 1);
+	td[2].innerHTML = deM(e.x, 2); td[3].innerHTML = deM(e.y, 2);
 }
 function alleNeu() { if (H) tabelle.alle.forEach(a => { if (a.eintrag && a.eintrag.u !== undefined) punktZeile(a); }); tabelle.neu(); }
 function greife(fx, fy, art) {
@@ -2293,8 +2304,8 @@ cF.addEventListener("pointerup", ev => {
 		else if (H) alleNeu();
 	} else if (H) {
 		const [x, y] = abbilden(H, u, v);
-		const xr = Math.round(x * 10) / 10, yr = Math.round(y * 10) / 10;
-		tabelle.hinzu([String(spur), deM(xr, 1), deM(yr, 1)], { u, v, spur, x: xr, y: yr });
+		const xr = Math.round(x * 100) / 100, yr = Math.round(Math.abs(y) * 100) / 100;
+		tabelle.hinzu([String(spur), deM(xr, 2), deM(yr, 2)], { u, v, spur, x: xr, y: yr });
 	}
 	aktualisiere();
 });
