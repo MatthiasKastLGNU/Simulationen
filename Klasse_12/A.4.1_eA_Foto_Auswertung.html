@@ -1303,7 +1303,16 @@ th .aw-sp-weg { width: 1.3rem; height: 1.3rem; font-size: 0.85rem; margin-left: 
 .aw-restbox { margin-top: 0.6rem; }
 .aw-restbereich { margin-top: 0.4rem; }
 .ein-tab input { width: 4.4em; text-align: right; }
-.aw-reiter { margin-bottom: 0.4rem; }
+.aw-tab .aw-blk { border-bottom: 1px solid #999; }
+.aw-tab th.aw-b0, .aw-tab td.aw-b0, .aw-tab th.aw-blk { border-left: 1px solid #999; }
+.aw-tab td.aw-p { cursor: pointer; }
+.aw-tab td.aw-p:hover { background: #F4F6FF; }
+.aw-tab td.aw-aus { color: #A0A0A0; text-decoration: line-through; text-decoration-color: #C8C8C8; }
+.aw-tab th, .aw-tab td { white-space: nowrap; }
+.aw-spalten { margin: 0.5rem 0 0; }
+.aw-tab th.aw-blk { text-align: center !important; }
+.aw-tab tr > :first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+.aw-spt { font-size: 0.9rem; color: #555; margin-right: 0.2rem; }
 .aw-chip { white-space: normal !important; max-width: 100%; height: auto !important; }
 .aw-erg th { white-space: normal; }
 .aw-dia, .aw-restdia { max-width: 100%; }
@@ -2102,7 +2111,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<button id="btn-foto-weg" class="neben" data-icon="muell" title="Dieses Foto samt seinen Punkten löschen"></button>
 				<button id="btn-bild" class="neben" data-icon="download" title="Bild speichern"></button>
 			</div>
-			<p class="fussnote">Die Fotos bleiben auf Ihrem Gerät; sie werden nicht hochgeladen.</p>
+			<p class="fussnote">Die Fotos bleiben auf Ihrem Gerät; sie werden nicht hochgeladen. Fotos und Punkte bleiben gespeichert, auch in anderen Tabs dieses Browsers, bis Sie sie löschen.</p>
 <details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Aus den sechs Rasterpunkten berechnet die Seite zwei perspektivische Entzerrungen (Homographien), eine für die linke Hälfte (<i class="gr">x</i>&nbsp;=&nbsp;5 bis 9&nbsp;cm) und eine für die rechte (<i class="gr">x</i>&nbsp;=&nbsp;1 bis 5&nbsp;cm). Deshalb stimmen die Koordinaten auch bei einem schräg aufgenommenen Foto, und die Verzerrung durch den runden Glaskolben wird ungefähr halbiert. Am wenigsten verzerrt ist ein Foto aus größerem Abstand mit Zoom, senkrecht auf die Mitte des Schirms. Die eingeblendeten blauen Linien zeigen das berechnete Raster: Liegen sie auf dem aufgedruckten Raster, stimmt die Entzerrung. <i class="gr">y</i> ist der Betrag der Ablenkung; die Werte werden auf 0,1&nbsp;mm gerundet.</p></div></details>
 		</div>
 	</div>
@@ -2110,7 +2119,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<div class="tcb blau">
 		<div class="tcb-title">Abgelesene Punkte</div>
 		<div class="tcb-body">
-			<table class="messtabelle" id="mess-tab"><thead><tr><th>Nr.</th><th><i class="gr">U</i><sub>B</sub> in kV</th><th><i class="gr">U</i><sub>A</sub> in kV</th><th><i class="gr">x</i> in cm</th><th><i class="gr">y</i> in cm</th></tr></thead><tbody id="messtabelle-koerper"></tbody></table>
+			<table class="messtabelle" id="mess-tab" data-nicht-merken><thead><tr><th>Nr.</th><th><i class="gr">U</i><sub>B</sub> in kV</th><th><i class="gr">U</i><sub>A</sub> in kV</th><th><i class="gr">x</i> in cm</th><th><i class="gr">y</i> in cm</th></tr></thead><tbody id="messtabelle-koerper"></tbody></table>
 			<div class="bildleiste knopfleiste">
 				<button id="btn-loeschen" class="neben" data-icon="muell" title="Alle Punkte aller Fotos löschen"></button>
 				<button id="btn-tab-bild" class="neben" data-icon="download" title="Tabelle speichern"></button>
@@ -2199,7 +2208,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	const kursiv = s => s.replace(/[A-Za-z]+/g, m => m === "ln" ? "ln&#8201;" : '<i class="gr">' + m + "</i>");
 	function kopfHtml(sp) {
 		const e = einheitText(sp.einheit);
-		return kursiv(sp.zeichen) + (e ? " in " + e : "");
+		return sp.html + (e ? " in " + e : "");
 	}
 
 	const SCHRIFT = () => getComputedStyle(document.body).fontFamily;
@@ -2243,22 +2252,23 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	}
 	function erstelle(wurzel, o) {
 		const S = { spalten: [], xa: o.grund[0].id, ya: o.grund[1].id, fit: "keine", rest: false, reihe: null, aus: {} };
-		try { Object.assign(S, JSON.parse(sessionStorage.getItem(o.schluessel) || "{}")); } catch (e) { }
-		const sichern = () => { try { sessionStorage.setItem(o.schluessel, JSON.stringify(S)); } catch (e) { } };
+		const SP = o.speicher || window.sessionStorage;
+		try { Object.assign(S, JSON.parse(SP.getItem(o.schluessel) || "{}")); } catch (e) { }
+		const sichern = () => { try { SP.setItem(o.schluessel, JSON.stringify(S)); } catch (e) { } };
 		let ergKopf = [], ergZeilen = [];
 
 		wurzel.innerHTML = `
 <ol class="schritte aw-schritte"><li data-s="1">Spalte berechnen</li><li data-s="2">Achsen wählen</li><li data-s="3">Ausgleichsgerade</li><li data-s="4">Beurteilen</li></ol>
 <p class="schrittzeile aw-schritt"></p>
 <div class="tcb blau"><div class="tcb-title">1&ensp;Rechentabelle</div><div class="tcb-body">
-	<div class="knopfleiste aw-reiter" data-nicht-merken></div>
 	<div class="aw-tabwrap"><table class="messtabelle aw-tab"><thead></thead><tbody></tbody></table></div>
+	<div class="knopfleiste aw-spalten" data-nicht-merken></div>
 	<div class="aw-neu"><span class="aw-neu-t">Neue Spalte:</span>
 		<select class="aw-a" aria-label="Spalte"></select>
 		<select class="aw-op" aria-label="Rechnung"></select>
 		<select class="aw-b" aria-label="zweite Spalte" hidden></select>
-		<button type="button" class="haupt aw-plus">Spalte anlegen</button></div>
-	<p class="fussnote">Die Rechnung gilt für alle Messreihen. × im Spaltenkopf entfernt eine Spalte.</p>
+		<button type="button" class="haupt aw-plus" disabled>Spalte anlegen</button></div>
+	<p class="fussnote">Die Rechnung gilt für alle Messreihen. Einen Wert antippen: Dieser Punkt zählt nicht. Auf dem Handy die Tabelle seitlich wischen.</p>
 </div></div>
 <div class="tcb blau"><div class="tcb-title">2&ensp;Diagramm und Ausgleichsgerade</div><div class="tcb-body">
 	<div class="aw-achsen">
@@ -2285,21 +2295,25 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		const dia = q(".aw-dia"), rdia = q(".aw-restdia");
 
 		/* ---------- Spalten ---------- */
-		function alleSpalten() { return o.grund.map(g => ({ id: g.id, zeichen: g.zeichen, einheit: { [g.einheit]: 1 }, grund: true })).concat(S.spalten.map(definiere).filter(Boolean)); }
+		const grundSpalte = g => ({ id: g.id, zeichen: g.zeichen, html: kursiv(g.zeichen), einheit: { [g.einheit]: 1 }, grund: true });
+		function alleSpalten() { return o.grund.map(grundSpalte).concat(S.spalten.map(definiere).filter(Boolean)); }
 		function definiere(d) {
-			const lst = o.grund.map(g => ({ id: g.id, zeichen: g.zeichen, einheit: { [g.einheit]: 1 } }));
+			const lst = o.grund.map(grundSpalte);
 			const finde = id => { if (lst.some(s => s.id === id)) return lst.find(s => s.id === id); const dd = S.spalten.find(s => s.id === id); return dd && dd !== d ? definiere(dd) : null; };
 			const a = finde(d.a), b = d.b ? finde(d.b) : null, r = RECHNUNGEN.find(x => x.id === d.op);
 			if (!a || !r || (r.zwei && !b)) return null;
-			const klammer = s => /[·/ ]|√/.test(s) ? "(" + s + ")" : s;
-			let zeichen, einheit;
-			if (r.id === "q") { zeichen = klammer(a.zeichen) + "²"; einheit = einheitHoch(a.einheit, 2); }
-			else if (r.id === "w") { zeichen = "√" + klammer(a.zeichen); einheit = einheitHoch(a.einheit, 0.5); }
-			else if (r.id === "k") { zeichen = "1/" + klammer(a.zeichen); einheit = einheitHoch(a.einheit, -1); }
-			else if (r.id === "l") { const e = einheitText(a.einheit); zeichen = "ln(" + a.zeichen + (e ? "/" + e : "") + ")"; einheit = {}; }
-			else if (r.id === "m") { zeichen = klammer(a.zeichen) + "·" + klammer(b.zeichen); einheit = einheitMal(a.einheit, b.einheit, 1); }
-			else { zeichen = klammer(a.zeichen) + "/" + klammer(b.zeichen); einheit = einheitMal(a.einheit, b.einheit, -1); }
-			return { id: d.id, zeichen, einheit, d };
+			/* Klammern nur, wo nötig; Formelzeichen kursiv, ln und Einheiten aufrecht */
+			const braucht = z => /[·/²]|√|ln/.test(z.zeichen) && !/^ln\(.*\)$/.test(z.zeichen);
+			const kT = z => braucht(z) ? "(" + z.zeichen + ")" : z.zeichen, kH = z => braucht(z) ? "(" + z.html + ")" : z.html;
+			const eA = einheitText(a.einheit);
+			let zeichen, html, einheit;
+			if (r.id === "q") { zeichen = kT(a) + "²"; html = kH(a) + "²"; einheit = einheitHoch(a.einheit, 2); }
+			else if (r.id === "w") { zeichen = "√" + kT(a); html = "√" + kH(a); einheit = einheitHoch(a.einheit, 0.5); }
+			else if (r.id === "k") { zeichen = "1/" + kT(a); html = "1/" + kH(a); einheit = einheitHoch(a.einheit, -1); }
+			else if (r.id === "l") { zeichen = "ln(" + a.zeichen + (eA ? "/" + eA : "") + ")"; html = "ln(" + a.html + (eA ? "/" + eA : "") + ")"; einheit = {}; }
+			else if (r.id === "m") { zeichen = kT(a) + "·" + kT(b); html = kH(a) + "·" + kH(b); einheit = einheitMal(a.einheit, b.einheit, 1); }
+			else { zeichen = kT(a) + "/" + kT(b); html = kH(a) + "/" + kH(b); einheit = einheitMal(a.einheit, b.einheit, -1); }
+			return { id: d.id, zeichen, html, einheit, d };
 		}
 		function wert(id, p) {
 			if (p[id] !== undefined) return p[id];
@@ -2320,27 +2334,37 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		/* ---------- Auswahlfelder ---------- */
 		function fuelleAuswahl() {
 			const sp = alleSpalten();
-			const opt = (sel, wert, mitLeer) => {
-				const html = sp.map(s => `<option value="${s.id}">${s.zeichen}${einheitText(s.einheit) ? " in " + einheitText(s.einheit) : ""}</option>`).join("");
+			const opt = (sel, wert, leer) => {
+				const html = (leer ? `<option value="" disabled>${leer}</option>` : "") + sp.map(s => `<option value="${s.id}">${s.zeichen}${einheitText(s.einheit) ? " in " + einheitText(s.einheit) : ""}</option>`).join("");
 				if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
 				if (wert && sp.some(s => s.id === wert)) sel.value = wert;
 			};
-			opt(q(".aw-a"), q(".aw-a").value);
-			opt(q(".aw-b"), q(".aw-b").value);
+			const va = q(".aw-a").value, vb = q(".aw-b").value;
+			opt(q(".aw-a"), null, "Größe wählen"); q(".aw-a").value = va && sp.some(s => s.id === va) ? va : "";
+			opt(q(".aw-b"), null, "zweite Größe wählen"); q(".aw-b").value = vb && sp.some(s => s.id === vb) ? vb : "";
+			knopfPruefen();
 			if (!sp.some(s => s.id === S.xa)) S.xa = o.grund[0].id;
 			if (!sp.some(s => s.id === S.ya)) S.ya = o.grund[1].id;
 			opt(q(".aw-xa"), S.xa); opt(q(".aw-ya"), S.ya);
 		}
-		q(".aw-op").innerHTML = RECHNUNGEN.map(r => `<option value="${r.id}">${r.text}</option>`).join("");
-		q(".aw-op").addEventListener("change", () => { q(".aw-b").hidden = !RECHNUNGEN.find(r => r.id === q(".aw-op").value).zwei; });
+		q(".aw-op").innerHTML = '<option value="" disabled selected>Rechnung wählen</option>' + RECHNUNGEN.map(r => `<option value="${r.id}">${r.text}</option>`).join("");
+		function knopfPruefen() {
+			const r = RECHNUNGEN.find(x => x.id === q(".aw-op").value);
+			q(".aw-b").hidden = !(r && r.zwei);
+			q(".aw-plus").disabled = !(q(".aw-a").value && r && (!r.zwei || q(".aw-b").value));
+		}
+		["aw-a", "aw-op", "aw-b"].forEach(k => q("." + k).addEventListener("change", knopfPruefen));
 		q(".aw-plus").addEventListener("click", () => {
 			const d = { id: "s" + Date.now().toString(36), a: q(".aw-a").value, op: q(".aw-op").value };
-			if (RECHNUNGEN.find(r => r.id === d.op).zwei) d.b = q(".aw-b").value;
+			const rr = RECHNUNGEN.find(r => r.id === d.op); if (!d.a || !rr) return;
+			if (rr.zwei) d.b = q(".aw-b").value;
 			const neu = definiere(d);
 			if (!neu) return;
 			if (alleSpalten().some(s => s.zeichen === neu.zeichen)) { window.SimUI && SimUI.meldung("Diese Spalte gibt es schon."); return; }
 			if (S.spalten.length >= 5) { window.SimUI && SimUI.meldung("Höchstens fünf berechnete Spalten."); return; }
-			S.spalten.push(d); neu_();
+			S.spalten.push(d);
+			q(".aw-a").value = ""; q(".aw-op").value = ""; q(".aw-b").value = "";
+			neu_();
 		});
 		q(".aw-xa").addEventListener("change", e => { S.xa = e.target.value; S.achseGewaehlt = true; neu_(); });
 		q(".aw-ya").addEventListener("change", e => { S.ya = e.target.value; S.achseGewaehlt = true; neu_(); });
@@ -2385,17 +2409,6 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			c.style.height = h + "px"; c.width = Math.round(b * d); c.height = Math.round(h * d);
 			const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return { g, b, h };
 		}
-		function achsenText(g, text, x, y, gross, ausr) {
-			/* Formelzeichen kursiv, Einheit aufrecht: „x² in cm²“ */
-			const teile = text.split(" in ");
-			g.textAlign = "left";
-			const f1 = "italic " + gross + "px " + SCHRIFT(), f2 = gross + "px " + SCHRIFT();
-			g.font = f1; const w1 = g.measureText(teile[0]).width;
-			g.font = f2; const w2 = teile[1] ? g.measureText(" in " + teile[1]).width : 0;
-			let x0 = ausr === "rechts" ? x - w1 - w2 : ausr === "mitte" ? x - (w1 + w2) / 2 : x;
-			g.font = f1; g.fillText(teile[0], x0, y);
-			if (teile[1]) { g.font = f2; g.fillText(" in " + teile[1], x0 + w1, y); }
-		}
 		function diagramm(c, verh, rest) {
 			const { g, b, h } = canvasVorbereiten(c, verh);
 			const reihen = sichtbareReihen();
@@ -2430,8 +2443,9 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			if (rest) { g.strokeStyle = "#111"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(b - R, Y(0)); g.stroke(); }
 			g.fillStyle = "#111"; g.textBaseline = "alphabetic";
 			const ex = einheitText(sx.einheit), ey = einheitText(sy.einheit);
-			achsenText(g, sx.zeichen + (ex ? " in " + ex : ""), b - R, h - 6, gr + 1, "rechts");
-			achsenText(g, (rest ? "Abweichung von " + sy.zeichen : sy.zeichen) + (ey ? " in " + ey : ""), L, rest ? T - 2 + 0 : T - 10, gr + 1, "links");
+			const lx = sx.html + (ex ? " in " + ex : ""), wx = htmlText(g, lx, 0, 0, gr + 1, true);
+			g.fillStyle = "#111"; htmlText(g, lx, b - R - wx, h - 12, gr + 1);
+			htmlText(g, (rest ? "Abweichung von " + sy.html : sy.html) + (ey ? " in " + ey : ""), L, rest ? T - 6 : T - 14, gr + 1);
 			/* Geraden */
 			g.save(); g.beginPath(); g.rect(L, T, b - L - R, h - T - U); g.clip();
 			daten.forEach(d => {
@@ -2466,35 +2480,46 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 
 		/* ---------- Tabelle ---------- */
 		function tabelle() {
-			const reihen = sichtbareReihen(), reiter = q(".aw-reiter");
-			if (!reihen.some(r => r.id === S.reihe)) S.reihe = reihen.length ? reihen[0].id : null;
-			const html = reihen.map(r => `<button type="button" data-reihe="${r.id}" class="${r.id === S.reihe ? "aktiv" : ""}" style="--rf:${r.farbe}"><span class="aw-punkt" style="background:${r.farbe}"></span><span>${r.titel}</span></button>`).join("");
-			if (reiter.dataset.html !== html) { reiter.innerHTML = html; reiter.dataset.html = html; }
-			reiter.hidden = reihen.length < 2;
-			const r = reihen.find(z => z.id === S.reihe), sp = alleSpalten();
-			q(".aw-tab thead").innerHTML = "<tr><th>Nr.</th>" + sp.map(s => `<th>${kopfHtml(s)}${s.grund ? "" : ` <button type="button" class="zeile-weg aw-sp-weg" data-sp="${s.id}" title="Spalte entfernen" aria-label="Spalte entfernen">×</button>`}</th>`).join("") + "</tr>";
-			q(".aw-tab tbody").innerHTML = !r ? `<tr><td colspan="${sp.length + 1}" class="aw-leer">Noch keine Messwerte. Lesen Sie zuerst Punkte vom Foto ab.</td></tr>`
-				: r.werte.map((p, i) => {
-					const aus = istAus(r, p);
-					return `<tr class="messzeile${aus ? " ausreisser" : ""}" data-i="${i}" title="${aus ? "Zählt nicht. Antippen nimmt den Punkt wieder auf." : "Antippen: Punkt zählt nicht"}"><td>${aus ? "(" + (i + 1) + ")" : i + 1}</td>` + sp.map(s => `<td${s.grund ? "" : ' class="aw-ber"'}>${s.grund ? de(wert(s.id, p), 2) : zahl(wert(s.id, p))}</td>`).join("") + "</tr>";
-				}).join("");
-		}
-		q(".aw-reiter").addEventListener("click", e => { const b = e.target.closest("button[data-reihe]"); if (!b) return; S.reihe = b.dataset.reihe; neu_(); });
-		q(".aw-tab").addEventListener("click", e => {
-			const w = e.target.closest(".aw-sp-weg");
-			if (w) {
-				const id = w.dataset.sp, abh = new Set([id]);
-				let mehr = true; while (mehr) { mehr = false; S.spalten.forEach(s => { if (!abh.has(s.id) && (abh.has(s.a) || abh.has(s.b))) { abh.add(s.id); mehr = true; } }); }
-				S.spalten = S.spalten.filter(s => !abh.has(s.id)); neu_(); return;
+			const reihen = sichtbareReihen(), sp = alleSpalten(), n = sp.length;
+			const ber = S.spalten.map(definiere).filter(Boolean);
+			const lh = ber.length ? '<span class="aw-spt">Berechnete Spalten:</span>' + ber.map(z => `<button type="button" class="neben aw-sp-weg" data-sp="${z.id}" title="Spalte entfernen"><span>${z.html}&ensp;×</span></button>`).join("") : "";
+			if (q(".aw-spalten").innerHTML !== lh) q(".aw-spalten").innerHTML = lh;
+			if (!reihen.length) {
+				q(".aw-tab thead").innerHTML = "";
+				q(".aw-tab tbody").innerHTML = '<tr><td class="aw-leer">Noch keine Messwerte. Lesen Sie zuerst Punkte vom Foto ab.</td></tr>';
+				return;
 			}
-			const tr = e.target.closest("tr[data-i]"); if (!tr || !S.reihe) return;
-			const r = sichtbareReihen().find(z => z.id === S.reihe); if (!r) return;
-			const p = r.werte[+tr.dataset.i]; if (!p) return;
-			const l = S.aus[S.reihe] = S.aus[S.reihe] || [], k = l.indexOf(schl(p));
+			const nz = Math.max(...reihen.map(r => r.werte.length));
+			q(".aw-tab thead").innerHTML = '<tr><th rowspan="2">Nr.</th>' + reihen.map(r => `<th colspan="${n}" class="aw-blk" style="color:${r.farbe}">${r.titel}</th>`).join("") + "</tr><tr>"
+				+ reihen.map(() => sp.map((z, j) => `<th class="${j === 0 ? "aw-b0" : ""}">${kopfHtml(z)}</th>`).join("")).join("") + "</tr>";
+			let body = "";
+			for (let i = 0; i < nz; i++) {
+				body += `<tr><td>${i + 1}</td>`;
+				reihen.forEach((r, k) => {
+					const p = r.werte[i], aus = p && istAus(r, p);
+					sp.forEach((z, j) => {
+						const kl = [j === 0 ? "aw-b0" : "", z.grund ? "" : "aw-ber", aus ? "aw-aus" : "", p ? "aw-p" : ""].filter(Boolean).join(" ");
+						body += `<td class="${kl}"${p ? ` data-r="${k}" data-i="${i}" title="${aus ? "Zählt nicht. Antippen nimmt den Punkt wieder auf." : "Antippen: Punkt zählt nicht"}"` : ""}>${p ? (z.grund ? de(wert(z.id, p), 2) : zahl(wert(z.id, p))) : ""}</td>`;
+					});
+				});
+				body += "</tr>";
+			}
+			q(".aw-tab tbody").innerHTML = body;
+		}
+		q(".aw-spalten").addEventListener("click", e => {
+			const w = e.target.closest(".aw-sp-weg"); if (!w) return;
+			const id = w.dataset.sp, abh = new Set([id]);
+			let mehr = true; while (mehr) { mehr = false; S.spalten.forEach(s => { if (!abh.has(s.id) && (abh.has(s.a) || abh.has(s.b))) { abh.add(s.id); mehr = true; } }); }
+			S.spalten = S.spalten.filter(s => !abh.has(s.id)); neu_();
+		});
+		q(".aw-tab").addEventListener("click", e => {
+			const td = e.target.closest("td[data-r]"); if (!td) return;
+			const r = sichtbareReihen()[+td.dataset.r]; if (!r) return;
+			const p = r.werte[+td.dataset.i]; if (!p) return;
+			const l = S.aus[r.id] = S.aus[r.id] || [], k = l.indexOf(schl(p));
 			if (k >= 0) l.splice(k, 1); else l.push(schl(p));
 			neu_();
 		});
-
 		/* ---------- Werte, Ergebnis, Schritte ---------- */
 		function werteUndErgebnis(info) {
 			const { daten, sx, sy } = info;
@@ -2886,8 +2911,8 @@ cF.addEventListener("pointercancel", () => { finger = null; zieh = null; zeichne
 /* ---------- Fotos laden, wechseln, löschen ---------- */
 const bildSchluessel = id => SCHLUESSEL + "-bild-" + id;
 function neuesFoto(quelle) {
-	/* auf höchstens 1600 px verkleinern: schnell und passt in den Sitzungsspeicher */
-	const m = Math.min(1, 1600 / Math.max(quelle.width, quelle.height));
+	/* auf höchstens 1400 px verkleinern: schnell und passt in den Speicher des Browsers */
+	const m = Math.min(1, 1400 / Math.max(quelle.width, quelle.height));
 	const c = document.createElement("canvas");
 	c.width = Math.round(quelle.width * m); c.height = Math.round(quelle.height * m);
 	c.getContext("2d").drawImage(quelle, 0, 0, c.width, c.height);
@@ -2895,7 +2920,7 @@ function neuesFoto(quelle) {
 	const vorher = fotos.length ? fotos[fotos.length - 1].ub : null;
 	const f = { id: naechsteId++, ub: vorher, ua: null, bild: c, ecken: [], H: null, Hinv: null };
 	fotos.push(f); aktiv = fotos.length - 1;
-	try { sessionStorage.setItem(bildSchluessel(f.id), c.toDataURL("image/jpeg", 0.85)); }
+	try { localStorage.setItem(bildSchluessel(f.id), c.toDataURL("image/jpeg", 0.8)); }
 	catch (e) { SimUI.meldung("Speicher voll: Dieses Foto geht beim Neuladen der Seite verloren."); }
 	aktualisiere();
 	$(f.ub === null ? "ub-ein" : "ua-ein").focus();
@@ -2930,7 +2955,7 @@ $("btn-zuruecksetzen").addEventListener("click", () => {
 $("btn-foto-weg").addEventListener("click", () => {
 	const f = foto(); if (!f) return;
 	entfernePunkte(f);
-	try { sessionStorage.removeItem(bildSchluessel(f.id)); } catch (e) { }
+	try { localStorage.removeItem(bildSchluessel(f.id)); } catch (e) { }
 	fotos.splice(aktiv, 1);
 	aktiv = Math.min(aktiv, fotos.length - 1);
 	SimUI.meldung("Foto und seine Punkte gelöscht.");
@@ -2945,11 +2970,11 @@ window.addEventListener("resize", zeichne);
 let geladen = false;
 function sichern() {
 	if (!geladen) return;
-	try { sessionStorage.setItem(SCHLUESSEL, JSON.stringify({ fotos: fotos.map(f => ({ id: f.id, ub: f.ub, ua: f.ua, ecken: f.ecken })), aktiv, naechsteId })); } catch (e) { }
+	try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ fotos: fotos.map(f => ({ id: f.id, ub: f.ub, ua: f.ua, ecken: f.ecken, punkte: punkteVon(f).map(a => ({ u: a.eintrag.u, v: a.eintrag.v, aus: !!a.aus })) })), aktiv, naechsteId })); } catch (e) { }
 }
 (function laden() {
 	let z = null;
-	try { z = JSON.parse(sessionStorage.getItem(SCHLUESSEL) || "null"); } catch (e) { }
+	try { z = JSON.parse(localStorage.getItem(SCHLUESSEL) || "null"); } catch (e) { }
 	const liste = (z && Array.isArray(z.fotos)) ? z.fotos : [];
 	if (!liste.length) { geladen = true; aktualisiere(); return; }
 	naechsteId = z.naechsteId || 1;
@@ -2958,11 +2983,13 @@ function sichern() {
 		if (--offen > 0) return;
 		fotos = liste.map(m => m.f).filter(Boolean);
 		aktiv = Math.min(Math.max(0, z.aktiv || 0), fotos.length - 1);
+		/* Spurpunkte wiederherstellen (stehen jetzt im gemeinsamen Speicher, nicht mehr im Tab) */
+		liste.forEach(m => { if (!m.f) return; (m.punkte || []).forEach(p => { tabelle.hinzu(["", "", "", ""], { u: p.u, v: p.v, foto: m.id }); tabelle.alle[tabelle.alle.length - 1].aus = !!p.aus; }); });
 		geladen = true; alleNeu(); aktualisiere();
 	};
 	liste.forEach(m => {
 		let url = null;
-		try { url = sessionStorage.getItem(bildSchluessel(m.id)); } catch (e) { }
+		try { url = localStorage.getItem(bildSchluessel(m.id)); } catch (e) { }
 		if (!url) { fertig(); return; }
 		const img = new Image();
 		img.onload = () => {
@@ -2981,8 +3008,8 @@ window.addEventListener("load", () => setTimeout(() => { if (geladen) { alleNeu(
 /* ---------- Modus „Auswerten“ (Kast 2026-12-11) ---------- */
 const zahlEin = t => { const v = parseFloat(String(t || "").trim().replace(",", ".").replace("−", "-")); return isFinite(v) ? v : null; };
 let eigene = [];          /* direkt eingetippte Messreihen { id, ub, ua, werte: [{x, y}] } */
-try { eigene = JSON.parse(sessionStorage.getItem(SCHLUESSEL + "-eigene") || "[]"); } catch (e) { eigene = []; }
-const eigeneSichern = () => { try { sessionStorage.setItem(SCHLUESSEL + "-eigene", JSON.stringify(eigene)); } catch (e) { } };
+try { eigene = JSON.parse(localStorage.getItem(SCHLUESSEL + "-eigene") || "[]"); } catch (e) { eigene = []; }
+const eigeneSichern = () => { try { localStorage.setItem(SCHLUESSEL + "-eigene", JSON.stringify(eigene)); } catch (e) { } };
 
 function messreihen() {
 	const g = [];
@@ -3065,7 +3092,7 @@ function heftTabelle() {
 })();
 
 window.aw = KastAuswertung.erstelle($("auswertung"), {
-	schluessel: SCHLUESSEL + "-aw",
+	schluessel: SCHLUESSEL + "-aw", speicher: window.localStorage,
 	grund: [{ id: "x", zeichen: "x", einheit: "cm" }, { id: "y", zeichen: "y", einheit: "cm" }],
 	reihen: messreihen,
 	ergebnis: { reihenKopf: '<i class="gr">U</i><sub>A</sub> in kV', reihenWert: r => kv(r.ua), leer: ['<i class="gr">k</i><sub>theo</sub> in 1/cm', "Abweichung in %"], zeilen: HEFT_BLOECKE },
@@ -3079,6 +3106,12 @@ function modus(m) {
 	$("modusleiste").querySelectorAll("button").forEach(b => b.classList.toggle("aktiv", b.dataset.modus === m));
 	if (m === "auswerten") window.aw.neu(); else aktualisiere();
 }
+/* Ein anderer Tab hat Fotos, Punkte oder die Auswertung geändert: beim Zurückkehren neu laden */
+let veraltet = false;
+window.addEventListener("storage", e => { if (e.key && e.key.indexOf(SCHLUESSEL) === 0) veraltet = true; });
+const frisch = () => { if (veraltet) location.reload(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) frisch(); });
+window.addEventListener("focus", frisch);
 $("modusleiste").addEventListener("click", e => { const b = e.target.closest("button[data-modus]"); if (b) modus(b.dataset.modus); });
 /* ?modus=auswerten wählt nur vor; die Leiste bleibt, weil die Messwerte aus „Ablesen“ kommen (Sitzungsspeicher je Tab) */
 (function () { let m = ""; try { m = (new URLSearchParams(location.search).get("modus") || "").toLowerCase(); } catch (e) { } if (m === "auswerten" || m === "ablesen") modus(m); })();
