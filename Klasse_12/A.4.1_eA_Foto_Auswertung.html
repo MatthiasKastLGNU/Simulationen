@@ -1305,6 +1305,7 @@ window.SimUI = (function () {
 .rasterhilfe g.eck rect { fill: #0000BF; stroke: #fff; stroke-width: 1.5; }
 .rasterhilfe g.eck text:not(.kt) { font-size: 11px; font-weight: bold; fill: #fff; text-anchor: middle; }
 .rasterhilfe g.eck text.kt { fill: #0000BF; font-size: 12px; }
+.rasterhilfe g.eck text.kt.mitte { paint-order: stroke; stroke: #F7F4EC; stroke-width: 4px; stroke-linejoin: round; }
 .rasterhilfe g.eck.dran rect { fill: #BF0000; }
 .rasterhilfe g.eck.dran text.kt { fill: #BF0000; }
 .rasterhilfe g.eck.gesetzt { opacity: 0.45; }
@@ -2050,10 +2051,10 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="knopfleiste fotoleiste" id="fotoleiste" data-nicht-merken></div>
 			<input type="file" id="datei" accept="image/*" hidden>
 			<div class="upzeile" id="upzeile" hidden><span class="upt">Bei diesem Foto:</span><label class="nowrap" for="ub-ein"><i class="gr">U</i><sub>B</sub>&nbsp;= <input class="eingabe" id="ub-ein" type="text" inputmode="decimal" placeholder="z. B. 2,5" autocomplete="off"> <span class="einheit">kV</span></label><label class="nowrap" for="ua-ein"><i class="gr">U</i><sub>A</sub>&nbsp;= <input class="eingabe" id="ua-ein" type="text" inputmode="decimal" placeholder="z. B. 1,5" autocomplete="off"> <span class="einheit">kV</span></label></div>
-			<ol class="schritte" id="schritte"><li data-s="1">Foto laden</li><li data-s="2">Vier Rasterpunkte</li><li data-s="3">Spur antippen</li></ol>
+			<ol class="schritte" id="schritte"><li data-s="1">Foto laden</li><li data-s="2">Sechs Rasterpunkte</li><li data-s="3">Spur antippen</li></ol>
 			<p class="schrittzeile" id="schritt"></p>
 			<div class="rasterhilfe" id="rasterhilfe">
-				<svg viewBox="0 0 400 170" role="img" aria-label="Skizze des Schirms mit den vier Rasterpunkten">
+				<svg viewBox="0 0 400 170" role="img" aria-label="Skizze des Schirms mit den sechs Rasterpunkten">
 					<rect x="85" y="10" width="210" height="140" rx="3" fill="#F7F4EC" stroke="#B8B0A0"/>
 					<g stroke="#333" stroke-width="1">
 						<path d="M90 30V130M112.5 30V130M135 30V130M157.5 30V130M180 30V130M202.5 30V130M225 30V130M247.5 30V130M270 30V130"/>
@@ -2063,9 +2064,11 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<g font-size="11" text-anchor="middle" fill="#333"><text x="90" y="164">9</text><text x="112.5" y="164">8</text><text x="135" y="164">7</text><text x="157.5" y="164">6</text><text x="180" y="164">5</text><text x="202.5" y="164">4</text><text x="225" y="164">3</text><text x="247.5" y="164">2</text><text x="270" y="164">1</text></g>
 					<g font-size="10" fill="#666" text-anchor="start"><text x="352" y="34">y = 2</text><text x="352" y="84">y = 0</text><text x="352" y="134">y = −2</text></g>
 					<g class="eck" data-e="0"><rect x="82" y="122" width="16" height="16" rx="2"/><text x="90" y="134">1</text><text class="kt" x="76" y="134" text-anchor="end">(9 | −2)</text></g>
-					<g class="eck" data-e="1"><rect x="262" y="122" width="16" height="16" rx="2"/><text x="270" y="134">2</text><text class="kt" x="300" y="134" text-anchor="start">(1 | −2)</text></g>
-					<g class="eck" data-e="2"><rect x="262" y="22" width="16" height="16" rx="2"/><text x="270" y="34">3</text><text class="kt" x="300" y="34" text-anchor="start">(1 | 2)</text></g>
-					<g class="eck" data-e="3"><rect x="82" y="22" width="16" height="16" rx="2"/><text x="90" y="34">4</text><text class="kt" x="76" y="34" text-anchor="end">(9 | 2)</text></g>
+					<g class="eck" data-e="1"><rect x="172" y="122" width="16" height="16" rx="2"/><text x="180" y="134">2</text><text class="kt mitte" x="180" y="117" text-anchor="middle">(5 | −2)</text></g>
+					<g class="eck" data-e="2"><rect x="262" y="122" width="16" height="16" rx="2"/><text x="270" y="134">3</text><text class="kt" x="300" y="134" text-anchor="start">(1 | −2)</text></g>
+					<g class="eck" data-e="3"><rect x="262" y="22" width="16" height="16" rx="2"/><text x="270" y="34">4</text><text class="kt" x="300" y="34" text-anchor="start">(1 | 2)</text></g>
+					<g class="eck" data-e="4"><rect x="172" y="22" width="16" height="16" rx="2"/><text x="180" y="34">5</text><text class="kt mitte" x="180" y="52" text-anchor="middle">(5 | 2)</text></g>
+					<g class="eck" data-e="5"><rect x="82" y="22" width="16" height="16" rx="2"/><text x="90" y="34">6</text><text class="kt" x="76" y="34" text-anchor="end">(9 | 2)</text></g>
 				</svg>
 			</div>
 			<div class="fotorahmen"><canvas id="foto-canvas" class="sim"></canvas></div>
@@ -2075,7 +2078,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<button id="btn-bild" class="neben" data-icon="download" title="Bild speichern"></button>
 			</div>
 			<p class="fussnote">Die Fotos bleiben auf Ihrem Gerät; sie werden nicht hochgeladen.</p>
-<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Aus den vier Rasterpunkten berechnet die Seite eine perspektivische Entzerrung (Homographie). Deshalb stimmen die Koordinaten auch bei einem leicht schräg aufgenommenen Foto. Die eingeblendeten blauen Linien zeigen das berechnete Raster: Liegen sie auf dem aufgedruckten Raster, stimmt die Entzerrung. <i class="gr">y</i> ist der Betrag der Ablenkung; die Werte werden auf 0,1&nbsp;mm gerundet.</p></div></details>
+<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Aus den sechs Rasterpunkten berechnet die Seite zwei perspektivische Entzerrungen (Homographien), eine für die linke Hälfte (<i class="gr">x</i>&nbsp;=&nbsp;5 bis 9&nbsp;cm) und eine für die rechte (<i class="gr">x</i>&nbsp;=&nbsp;1 bis 5&nbsp;cm). Deshalb stimmen die Koordinaten auch bei einem schräg aufgenommenen Foto, und die Verzerrung durch den runden Glaskolben wird ungefähr halbiert. Am wenigsten verzerrt ist ein Foto aus größerem Abstand mit Zoom, senkrecht auf die Mitte des Schirms. Die eingeblendeten blauen Linien zeigen das berechnete Raster: Liegen sie auf dem aufgedruckten Raster, stimmt die Entzerrung. <i class="gr">y</i> ist der Betrag der Ablenkung; die Werte werden auf 0,1&nbsp;mm gerundet.</p></div></details>
 		</div>
 	</div>
 
@@ -2101,9 +2104,12 @@ const P = window.SimPlus;
 const $ = id => document.getElementById(id);
 const cF = $("foto-canvas"), gF = cF.getContext("2d");
 const tabelle = new P.Messtabelle("messtabelle-koerper");
-const SCHLUESSEL = "kast-A41eA-foto3";
-const ZIEL = [[9, -2], [1, -2], [1, 2], [9, 2]];
-const ECKNAMEN = ["links unten", "rechts unten", "rechts oben", "links oben"];
+const SCHLUESSEL = "kast-A41eA-foto4";
+const ZIEL = [[9, -2], [5, -2], [1, -2], [1, 2], [5, 2], [9, 2]];
+const NE = ZIEL.length;
+const ECKNAMEN = ["links unten", "Mitte unten", "rechts unten", "rechts oben", "Mitte oben", "links oben"];
+/* linke Hälfte x = 5 … 9 aus den Punkten 1, 2, 5, 6; rechte Hälfte x = 1 … 5 aus 2, 3, 4, 5 (Glaskolben verzerrt, Kast 2026-12-11) */
+const HAELFTE = { l: [0, 1, 4, 5], r: [1, 2, 3, 4] };
 let fotos = [];           /* { id, up (kV oder null), bild (Canvas), ecken: [[u,v],…], H, Hinv } */
 let aktiv = -1, naechsteId = 1;
 let finger = null;        /* aktuelle Fingerposition (CSS-Pixel im Canvas) */
@@ -2142,9 +2148,25 @@ function abbilden(h, x, y) {
 }
 function kalibriere(f) {
 	f.H = f.Hinv = null;
-	if (f.ecken.length < 4) return;
-	f.H = homographie(f.ecken, ZIEL); f.Hinv = homographie(ZIEL, f.ecken);
+	if (f.ecken.length < NE) return;
+	const H = {}, Hi = {};
+	for (const k of ["l", "r"]) {
+		const e = HAELFTE[k].map(i => f.ecken[i]), z = HAELFTE[k].map(i => ZIEL[i]);
+		H[k] = homographie(e, z); Hi[k] = homographie(z, e);
+		if (!H[k] || !Hi[k]) return;
+	}
+	f.H = H; f.Hinv = Hi;
 }
+/* Fotopunkt (u, v) in Schirmkoordinaten: Hälfte nach der Seite der Mittellinie durch Punkt 2 und 5 */
+function seite(f, u, v) {
+	const [a, b] = [f.ecken[1], f.ecken[4]];
+	return (b[0] - a[0]) * (v - a[1]) - (b[1] - a[1]) * (u - a[0]);
+}
+function zuXY(f, u, v) {
+	const links = Math.sign(seite(f, u, v)) === Math.sign(seite(f, f.ecken[0][0], f.ecken[0][1]));
+	return abbilden(f.H[links ? "l" : "r"], u, v);
+}
+const vonXY = (f, x, y) => abbilden(f.Hinv[x >= 5 ? "l" : "r"], x, y);
 
 /* ---------- Zeichnen ---------- */
 function groesse() {
@@ -2164,7 +2186,7 @@ const zuCanvas = (u, v) => [u * massstab, v * massstab];
 function linieRaster(g, f, x1, y1, x2, y2, n) {
 	g.beginPath();
 	for (let i = 0; i <= n; i++) {
-		const t = i / n, p = abbilden(f.Hinv, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t), q = zuCanvas(p[0], p[1]);
+		const t = i / n, p = vonXY(f, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t), q = zuCanvas(p[0], p[1]);
 		if (i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
 	}
 	g.stroke();
@@ -2185,7 +2207,7 @@ function zeichne() {
 	if (f.H) {
 		g.save(); g.strokeStyle = "rgba(0,0,191,0.8)"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
 		for (let x = 1; x <= 9; x++) linieRaster(g, f, x, -2, x, 2, 12);
-		for (let y = -2; y <= 2; y++) linieRaster(g, f, 1, y, 9, y, 12);
+		for (let y = -2; y <= 2; y++) { linieRaster(g, f, 1, y, 5, y, 8); linieRaster(g, f, 5, y, 9, y, 8); }
 		g.restore();
 	}
 	/* Rasterpunkte mit ihrer Koordinate; Beschriftung nach außen, damit sie nicht im Raster stört (Kast 2026-12-11) */
@@ -2198,13 +2220,18 @@ function zeichne() {
 		const z = ZIEL[i], txt = "(" + deM(z[0], 0) + " | " + deM(z[1], 0) + ")";
 		g.font = "bold " + (klein ? 11 : 12) + "px " + schrift;
 		const tw = g.measureText(txt).width;
-		let links = i === 0 || i === 3;
-		if (links && x - 12 - tw < 0) links = false;
-		if (!links && x + 12 + tw > W) links = true;
-		g.textAlign = links ? "right" : "left";
-		const tx = links ? x - 12 : x + 12;
-		g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(txt, tx, y);
-		g.fillStyle = "#0000BF"; g.fillText(txt, tx, y);
+		let tx = x, ty = y;
+		if (i === 1 || i === 4) {   /* Mitte: unter bzw. über dem Punkt, außerhalb des Rasters */
+			g.textAlign = "center"; ty = i === 1 ? y + 17 : y - 17;
+		} else {
+			let links = i === 0 || i === 5;
+			if (links && x - 12 - tw < 0) links = false;
+			if (!links && x + 12 + tw > W) links = true;
+			g.textAlign = links ? "right" : "left";
+			tx = links ? x - 12 : x + 12;
+		}
+		g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(txt, tx, ty);
+		g.fillStyle = "#0000BF"; g.fillText(txt, tx, ty);
 	});
 	/* Spurpunkte dieses Fotos */
 	punkteVon(f).forEach(a => {
@@ -2268,10 +2295,10 @@ function schritt() {
 	const s = $("schritt"), f = foto();
 	let stufe;
 	if (!f) { stufe = 1; s.innerHTML = "<b>Schritt 1:</b> Laden Sie ein Foto des Leuchtschirms."; }
-	else if (f.ecken.length < 4) {
+	else if (f.ecken.length < NE) {
 		stufe = 2;
 		const z = ZIEL[f.ecken.length];
-		s.innerHTML = "<b>Schritt 2:</b> Tippen Sie Rasterpunkt " + (f.ecken.length + 1) + " von 4 an: " + ECKNAMEN[f.ecken.length] +
+		s.innerHTML = "<b>Schritt 2:</b> Tippen Sie Rasterpunkt " + (f.ecken.length + 1) + " von " + NE + " an: " + ECKNAMEN[f.ecken.length] +
 			", also <i class=\"gr\">x</i>&nbsp;=&nbsp;" + deM(z[0], 0) + "&nbsp;cm und <i class=\"gr\">y</i>&nbsp;=&nbsp;" + deM(z[1], 0) + "&nbsp;cm (rot in der Skizze).";
 	} else {
 		stufe = 3;
@@ -2302,7 +2329,7 @@ function punktZeile(a) {
 	const td = a.tr.children;
 	td[1].innerHTML = kv(f.ub); td[2].innerHTML = kv(f.ua);
 	if (!f.H) return;
-	const [x, y] = abbilden(f.H, e.u, e.v);
+	const [x, y] = zuXY(f, e.u, e.v);
 	e.x = Math.round(x * 100) / 100; e.y = Math.round(Math.abs(y) * 100) / 100;
 	td[3].innerHTML = deM(e.x, 2); td[4].innerHTML = deM(e.y, 2);
 }
@@ -2324,7 +2351,7 @@ function greife(fx, fy, art) {
 	const grenze = art === "mouse" ? 10 : 20;
 	let best = null, dmin = grenze;
 	f.ecken.forEach((e, i) => { const d = Math.hypot(e[0] * massstab - fx, e[1] * massstab - fy); if (d < dmin) { dmin = d; best = { ecke: i, dx: e[0] * massstab - fx, dy: e[1] * massstab - fy }; } });
-	if (f.ecken.length === 4) punkteVon(f).forEach(a => {
+	if (f.ecken.length === NE) punkteVon(f).forEach(a => {
 		const e = a.eintrag; if (a.aus) return;
 		const d = Math.hypot(e.u * massstab - fx, e.v * massstab - fy);
 		if (d < dmin) { dmin = d; best = { a, dx: e.u * massstab - fx, dy: e.v * massstab - fy }; }
@@ -2360,12 +2387,12 @@ cF.addEventListener("pointerup", () => {
 	if (zieh) { zieh = null; cF.style.cursor = "crosshair"; aktualisiere(); return; }
 	if (fx < 0 || fy < 0 || fx > W || fy > HH) { zeichne(); return; }
 	const u = fx / massstab, v = fy / massstab;
-	if (f.ecken.length < 4) {
+	if (f.ecken.length < NE) {
 		f.ecken.push([u, v]); kalibriere(f);
-		if (f.ecken.length === 4 && !f.H) { f.ecken = []; SimUI.meldung("Die Punkte liegen ungünstig. Bitte neu antippen."); }
+		if (f.ecken.length === NE && !f.H) { f.ecken = []; SimUI.meldung("Die Punkte liegen ungünstig. Bitte neu antippen."); }
 		else if (f.H) alleNeu();
 	} else if (f.H) {
-		const [x, y] = abbilden(f.H, u, v);
+		const [x, y] = zuXY(f, u, v);
 		const xr = Math.round(x * 100) / 100, yr = Math.round(Math.abs(y) * 100) / 100;
 		tabelle.hinzu([kv(f.ub), kv(f.ua), deM(xr, 2), deM(yr, 2)], { u, v, foto: f.id, x: xr, y: yr });
 	}
