@@ -1519,7 +1519,7 @@ const FARBE = { kupfer: "#B87333", kupferHell: "#E8B98C", plus: "#E03030", minus
 function poly(pkte, fuell, rand, breite) {
 	g.beginPath(); pkte.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath();
 	if (fuell) { g.fillStyle = fuell; g.fill(); }
-	if (rand) { g.strokeStyle = rand; g.lineWidth = breite || 0.9; g.lineJoin = "round"; g.stroke(); }
+	if (rand) { g.strokeStyle = rand; g.lineWidth = breite || 0.9; g.lineJoin = "round"; g.lineCap = "round"; g.stroke(); }   /* runde Ecken und Enden: keine Überstände an schräg treffenden Kanten (Kast 2026-12-17) */
 }
 function rechteck(x1, y1, x2, y2, fuell, rand, breite) { poly([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], fuell, rand, breite); }
 function rundRechteck(x1, y1, x2, y2, r, fuell, rand, breite) {
@@ -1587,7 +1587,7 @@ function leiterbahn(farbe, breite, hell) {
 }
 
 function zeichne() {
-	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.lineJoin = "round"; g.lineCap = "round";
 	const mx = zustand.magnetX, an = zustand.an, plusLinks = !zustand.umgepolt;
 	// Tisch
 	linie([[-0.4, 0], [19.1, 0]], "#AAA", 1.2);
