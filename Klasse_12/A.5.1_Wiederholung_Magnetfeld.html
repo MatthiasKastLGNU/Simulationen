@@ -1723,6 +1723,7 @@ window.KI = (function () {
 	           {art:"kasten", teile, rand, hg} {art:"pfeil"} {art:"reihe", elemente:[{svg}|{text}], trenner}
 	           {art:"bild", quelle:canvas} {art:"spalten", spalten:[{titel, farbe, zeilen:[String]}]}
 	           {art:"abstand", h}
+	           {art:"textbild", teile, svg|img, anteil}: Absatz mit Bild rechts daneben
 	   ========================================================================== */
 	/* HTML-Text (aus Karten, Aufträgen) in Teile für das Ergebnisbild zerlegen:
 	   <i>/<em> kursiv, <b>/<strong> fett, <sub>/<sup> tief/hoch, color-Stil als Farbe, <br> Zeilenumbruch.
@@ -1847,6 +1848,7 @@ window.KI = (function () {
 			if (b.art === "bild") { const q = b.quelle.ohneKast || b.quelle; return q.height * (B - 2 * R) / q.width + 10; }
 			if (b.art === "spalten") return 50 + Math.max(...b.spalten.map(s => s.zeilen.reduce((a, z) => a + umbrechen([{ t: z }], (B - 2 * R) / b.spalten.length - 30, 22).length * 31 + 8, 0))) + 10;
 			if (b.art === "abstand") return b.h;
+			if (b.art === "textbild") { const m = textbildMasse(b); return m.h + 14; }
 			if (b.art === "film") return filmMasse(b).h + 12;
 			return 0;
 		}
@@ -1858,6 +1860,14 @@ window.KI = (function () {
 			const h = 16 + kopf + punkte.reduce((a, z) => a + zeilenHoehe(z, g, zh) + g * 0.3, 0) + 8;
 			return { g, zh, punkte, kopf, h };
 		}
+		/* Absatz mit Bild rechts daneben (Kast 2026-12-17: Bilder auch im Notizbuch-Bild): {art:"textbild", teile, img, anteil} */
+		function textbildMasse(b) {
+			const g = b.groesse || 26, bb = (B - 2 * R) * (b.anteil || 0.32), tb = B - 2 * R - (b.img ? bb + 24 : 0);
+			const zeilen = umbrechen(b.teile, tb, g), th = zeilenHoehe(zeilen, g, g * 1.45);
+			const ih = b.img ? b.img.height * bb / b.img.width : 0;
+			return { g, bb, tb, zeilen, th, ih, h: Math.max(th, ih + 8) };
+		}
+		for (const b of bloecke) if (b.art === "textbild" && b.svg && !b.img) b.img = await KI.ladeSvg(b.svg);
 		let H = R;
 		for (const b of bloecke) H += hoehe(b);
 		H += 50;
@@ -1934,6 +1944,14 @@ window.KI = (function () {
 					}
 					if (i < n - 1) { ctx.font = font(30, true); ctx.fillStyle = "#2E7D32"; ctx.textAlign = "center"; ctx.fillText(b.trenner || "=", x + lw + 20, y + 99); ctx.textAlign = "left"; }
 				});
+			} else if (b.art === "textbild") {
+				const m = textbildMasse(b);
+				zeichneZeilen(m.zeilen, R, y, m.g, m.g * 1.45);
+				if (b.img) {
+					const x = B - R - m.bb;
+					ctx.strokeStyle = "#C9D6D9"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 6, y, m.bb + 12, m.ih + 8, 7); ctx.stroke();
+					ctx.drawImage(b.img, x, y + 4, m.bb, m.ih);
+				}
 			} else if (b.art === "bild") {
 				ctx.drawImage(b.quelle.ohneKast || b.quelle, R, y, B - 2 * R, h - 10);
 			} else if (b.art === "film") {
@@ -2431,6 +2449,16 @@ window.KI = (function () {
 				if (s.startsWith("[")) teile.push({ t: s.slice(1, -1), farbe: "#0000BF", fett: true });
 				else if (s) teile.push({ t: s });
 			});
+			if (cfg.absatzBilder) {   /* je Absatz ein Block, Bild rechts daneben, Stichwort vor dem Doppelpunkt fett */
+				const bl = [], absaetze = [[]];
+				teile.forEach(t => String(t.t).split("\n").forEach((x, i) => { if (i > 0) absaetze.push([]); if (x) absaetze[absaetze.length - 1].push(Object.assign({}, t, { t: x })); }));
+				absaetze.forEach((a, i) => {
+					const m = a.length && !a[0].fett ? a[0].t.match(/^([A-ZÄÖÜ][a-zäöüß]+):([\s\S]*)$/) : null;
+					if (m) a.splice(0, 1, { t: m[1] + ":", fett: true }, { t: m[2] });
+					bl.push({ art: "textbild", teile: a, svg: cfg.absatzBilder[i] || null });
+				});
+				return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], bl));
+			}
 			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "text", teile }]));
 		}, cfg.id);
 		heft.hidden = true;
@@ -3307,6 +3335,13 @@ function leiterSymbol(x, y, s, r = 11) {
 	return t;
 }
 /* Kompassnadel: Nordende rot, Südende grün; w = null: noch nicht eingestellt */
+/* eigene, falsche Einstellung als graue Nadel (Nordhälfte dunkelgrau gefüllt, Südhälfte nur Umriss) unter der richtigen */
+function eigeneNadel(x, y, w, r = 19) {
+	const c = Math.cos(w), s = Math.sin(w), L = r + 9, B = 7;
+	const p = (dx, dy) => fx(x + dx * c - dy * s) + "," + fx(y + dx * s + dy * c);
+	return '<polygon points="' + p(L, 0) + " " + p(0, B) + " " + p(0, -B) + '" fill="#7A8088" stroke="#7A8088" stroke-width="1" stroke-linejoin="round"/>' +
+		'<polygon points="' + p(-L, 0) + " " + p(0, B) + " " + p(0, -B) + '" fill="#fff" stroke="#7A8088" stroke-width="1.4" stroke-linejoin="round"/>';
+}
 function nadel(x, y, w, o = {}) {
 	const r = o.r || 17;
 	let t = '<circle cx="' + fx(x) + '" cy="' + fx(y) + '" r="' + r + '" fill="#fff" stroke="' + (o.ring || "#8A9097") + '" stroke-width="' + (o.ring ? 3.2 : 1.4) + '"' + (w === null ? ' stroke-dasharray="4 3"' : "") + "/>";
@@ -3395,10 +3430,16 @@ function linien(sz, o = {}) {
 			}
 			const pts = kette.map(punkt);
 			if (pts.length < 8) continue;
-			/* Richtung: am Punkt mit dem größten Abstand zu den Körpern das Feld fragen */
-			const m = Math.floor(pts.length / 2), [bx, by] = feld(sz, pts[m][0], pts[m][1]);
-			const tx = pts[m + 1][0] - pts[m - 1][0], ty = pts[m + 1][1] - pts[m - 1][1];
-			if (bx * tx + by * ty < 0) pts.reverse();
+			/* Richtung: Abstimmung längs der ganzen Linie, nur Punkte abseits der Strombeläge (dort springt das Feld);
+			   früher nur am Mittelpunkt, der bei der Spule genau in einer Drahtreihe liegen konnte (falsche Pfeile, Kast 2026-12-17) */
+			let stimme = 0;
+			for (let q = 1; q < pts.length - 1; q += 2) {
+				const [x, y] = pts[q];
+				if (sz.bahnen.some(b => x > b.x0 - 6 && x < b.x1 + 6 && Math.abs(y - b.y) < 8)) continue;
+				const [bx, by] = feld(sz, x, y);
+				stimme += Math.sign(bx * (pts[q + 1][0] - pts[q - 1][0]) + by * (pts[q + 1][1] - pts[q - 1][1]));
+			}
+			if (stimme < 0) pts.reverse();
 			aus.push({ pts });
 		}
 	}
@@ -3531,6 +3572,10 @@ const BILDER = {
 		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="100%" style="display:block;height:auto" font-family="Libertinus Sans, Segoe UI, sans-serif">' + t + "</svg>";
 	}
 };
+function festeGroesse(svg) {
+	const v = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+	return svg.replace(/width="100%" style="display:block;height:auto"/, 'width="' + 3 * v[1] + '" height="' + 3 * v[2] + '"');
+}
 const LUECKEN_ABSATZ_BILD = ["monopol", "leiter", "feldlinien", null, "kompass"];
 BAU.luecken = (b) => {
 	KI.luecken(b, {
@@ -3541,7 +3586,9 @@ BAU.luecken = (b) => {
 			"Feldlinien: Magnetische Feldlinien sind in sich [geschlossen], sie haben weder Anfang noch Ende. Außerhalb des Magneten verlaufen sie vom [Nordpol] zum [Südpol], im Innern umgekehrt. Feldlinien [schneiden] sich nie, denn an jedem Ort hat das Feld nur eine Richtung.\n" +
 			"Stärke: Je [dichter] die Feldlinien liegen, desto stärker ist das Feld. An den [Polen] ist es am stärksten, mit wachsender [Entfernung] vom Magneten nimmt es ab.\n" +
 			"Wirkungen: Magnetfelder durchdringen [nichtmagnetische] Stoffe wie Holz, Glas oder Kunststoff. Eine frei bewegliche Kompassnadel [richtet] sich im Feld aus, ihr Nordpol zeigt in Feldrichtung. [Gleichnamige] Pole stoßen sich ab, [ungleichnamige] ziehen sich an.",
-		extra: ["Dipole", "einzeln", "skalare", "ruhende", "offen", "magnetische", "räumlich"]
+		extra: ["Dipole", "einzeln", "skalare", "ruhende", "offen", "magnetische", "räumlich"],
+		/* Bilder auch im Notizbuch-Bild (Kast 2026-12-17), mit fester Größe, damit sie als Bild geladen werden */
+		absatzBilder: LUECKEN_ABSATZ_BILD.map(n => n ? festeGroesse(BILDER[n]()) : null)
 	});
 	const t = b.querySelector(".lueckentext");
 	if (!t) return;
@@ -3635,7 +3682,9 @@ BAU.kompass = function (b) {
 		const s = SZ[a.typ](a.o);
 		let t = szeneInhalt(s, { linien: linien(s), deckung: 0.6 });
 		a.orte.forEach(([x, y], i) => {
-			t += richtig(s, a, ein, i) ? nadel(x, y, ein[i] * ACHTEL, { ring: F.gut }) : nadel(x, y, feldWinkel(s, x, y), { ring: F.falsch });
+			/* Kast 2026-12-17: „Wieso soll das falsch sein?“ Früher stand im roten Ring schon die richtige Nadel, die eigene Einstellung war weg.
+			   Jetzt: die eigene Einstellung ragt grau über den Ring hinaus, im Ring steht farbig die richtige Nadel. */
+			t += richtig(s, a, ein, i) ? nadel(x, y, ein[i] * ACHTEL, { ring: F.gut }) : eigeneNadel(x, y, ein[i] * ACHTEL) + nadel(x, y, feldWinkel(s, x, y), { ring: F.falsch });
 		});
 		return t;
 	}
@@ -3688,7 +3737,7 @@ BAU.kompass = function (b) {
 	function bewertung() { return aufg.orte.map((_, i) => richtig(sz, aufg, eintrag, i)); }
 	function auswertungHtml() {
 		const ok = bewertung(), n = ok.filter(Boolean).length;
-		return '<p class="rueck ' + (n === ok.length ? "gut" : "schlecht") + '">' + (n === ok.length ? "Alle Nadeln richtig!" : n + " von " + ok.length + " Nadeln richtig. Rot umrandet: So stellt sich die Nadel wirklich ein.") + '</p><div class="erkl">' + KOMPASS[st].erkl(aufg) + "</div>";
+		return '<p class="rueck ' + (n === ok.length ? "gut" : "schlecht") + '">' + (n === ok.length ? "Alle Nadeln richtig!" : n + " von " + ok.length + " Nadeln richtig. Rot umrandet: falsch eingestellt. Grau: Ihre Einstellung, farbig: So stellt sich die Nadel wirklich ein.") + '</p><div class="erkl">' + KOMPASS[st].erkl(aufg) + "</div>";
 	}
 	g.pruef.addEventListener("click", () => {
 		if (eintrag.some(e => e === null)) { g.rueck.innerHTML = '<p class="rueck schlecht">Stellen Sie zuerst alle Nadeln ein.</p>'; return; }
