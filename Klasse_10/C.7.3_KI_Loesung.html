@@ -869,7 +869,7 @@ html.kd canvas.sim { border-radius: 4px; }
 /* ---------- Handy: größere Tippflächen ---------- */
 @media (max-width: 560px) {
 	html.kd .modusleiste { width: 100%; }
-	html.kd .zeile:has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
 	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
 	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
 	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
@@ -1536,8 +1536,29 @@ window.KI = (function () {
 		q.addEventListener("pointerdown", (e) => {
 			if (e.button !== 0 || q.dataset.gesperrt) return;
 			const g = gruppen[name];
-			const sx = e.clientX, sy = e.clientY;
+						const sx = e.clientX, sy = e.clientY;
 			let geist = null, ueber = null, dx = 0, dy = 0;
+			/* Am oberen oder unteren Bildrand rollt die Seite mit (Kast 2026-12-17: „wenn man ein Wort packt und zieht das an den Rand oben,
+			   muss es schön nach oben scrollen“). Ein Rand wirkt erst, wenn der Finger einmal außerhalb dieses Randstreifens war
+			   (sonst rollte es sofort los, wenn man aus einer unten klebenden Wortleiste zieht). */
+			let letzt = null, lauf = 0, scharfOben = false, scharfUnten = false;
+			const RAND = 60;
+			function ziel(x, y) {
+				const unter = document.elementFromPoint(x, y);
+				const z = unter ? unter.closest(g.zielSel) : null;
+				if (z !== ueber) { if (ueber) ueber.classList.remove("ueber"); ueber = z; if (z) z.classList.add("ueber"); }
+			}
+			function rolle() {
+				if (!geist || !letzt) { lauf = 0; return; }
+				const hv = innerHeight;
+				if (letzt.y > RAND) scharfOben = true;
+				if (letzt.y < hv - RAND) scharfUnten = true;
+				let v = 0;
+				if (scharfOben && letzt.y < RAND && scrollY > 0) v = -Math.min(16, (RAND - letzt.y) / 3 + 3);
+				else if (scharfUnten && letzt.y > hv - RAND && scrollY + hv < document.documentElement.scrollHeight - 1) v = Math.min(16, (letzt.y - (hv - RAND)) / 3 + 3);
+				if (v) { scrollBy(0, v); ziel(letzt.x, letzt.y); }
+				lauf = requestAnimationFrame(rolle);
+			}
 			function bewegen(ev) {
 				if (!geist) {
 					if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return;
@@ -1550,14 +1571,15 @@ window.KI = (function () {
 					q.classList.add("zieht");
 					auswahlWeg(g);
 				}
-				ev.preventDefault();
+								ev.preventDefault();
 				geist.style.left = (ev.clientX - dx) + "px";
 				geist.style.top = (ev.clientY - dy) + "px";
-				const unter = document.elementFromPoint(ev.clientX, ev.clientY);
-				const z = unter ? unter.closest(g.zielSel) : null;
-				if (z !== ueber) { if (ueber) ueber.classList.remove("ueber"); ueber = z; if (z) z.classList.add("ueber"); }
+				letzt = { x: ev.clientX, y: ev.clientY };
+				if (!lauf) lauf = requestAnimationFrame(rolle);
+				ziel(ev.clientX, ev.clientY);
 			}
 			function ende() {
+				cancelAnimationFrame(lauf); lauf = 0;
 				window.removeEventListener("pointermove", bewegen);
 				window.removeEventListener("pointerup", ende);
 				window.removeEventListener("pointercancel", ende);
@@ -1705,6 +1727,7 @@ window.KI = (function () {
 	           {art:"kasten", teile, rand, hg} {art:"pfeil"} {art:"reihe", elemente:[{svg}|{text}], trenner}
 	           {art:"bild", quelle:canvas} {art:"spalten", spalten:[{titel, farbe, zeilen:[String]}]}
 	           {art:"abstand", h}
+	           {art:"textbild", teile, svg|img, anteil}: Absatz mit Bild rechts daneben
 	   ========================================================================== */
 	/* HTML-Text (aus Karten, Aufträgen) in Teile für das Ergebnisbild zerlegen:
 	   <i>/<em> kursiv, <b>/<strong> fett, <sub>/<sup> tief/hoch, color-Stil als Farbe, <br> Zeilenumbruch.
@@ -1829,6 +1852,7 @@ window.KI = (function () {
 			if (b.art === "bild") { const q = b.quelle.ohneKast || b.quelle; return q.height * (B - 2 * R) / q.width + 10; }
 			if (b.art === "spalten") return 50 + Math.max(...b.spalten.map(s => s.zeilen.reduce((a, z) => a + umbrechen([{ t: z }], (B - 2 * R) / b.spalten.length - 30, 22).length * 31 + 8, 0))) + 10;
 			if (b.art === "abstand") return b.h;
+			if (b.art === "textbild") { const m = textbildMasse(b); return m.h + 14; }
 			if (b.art === "film") return filmMasse(b).h + 12;
 			return 0;
 		}
@@ -1840,6 +1864,14 @@ window.KI = (function () {
 			const h = 16 + kopf + punkte.reduce((a, z) => a + zeilenHoehe(z, g, zh) + g * 0.3, 0) + 8;
 			return { g, zh, punkte, kopf, h };
 		}
+		/* Absatz mit Bild rechts daneben (Kast 2026-12-17: Bilder auch im Notizbuch-Bild): {art:"textbild", teile, img, anteil} */
+		function textbildMasse(b) {
+			const g = b.groesse || 26, bb = (B - 2 * R) * (b.anteil || 0.32), tb = B - 2 * R - (b.img ? bb + 24 : 0);
+			const zeilen = umbrechen(b.teile, tb, g), th = zeilenHoehe(zeilen, g, g * 1.45);
+			const ih = b.img ? b.img.height * bb / b.img.width : 0;
+			return { g, bb, tb, zeilen, th, ih, h: Math.max(th, ih + 8) };
+		}
+		for (const b of bloecke) if (b.art === "textbild" && b.svg && !b.img) b.img = await KI.ladeSvg(b.svg);
 		let H = R;
 		for (const b of bloecke) H += hoehe(b);
 		H += 50;
@@ -1916,6 +1948,14 @@ window.KI = (function () {
 					}
 					if (i < n - 1) { ctx.font = font(30, true); ctx.fillStyle = "#2E7D32"; ctx.textAlign = "center"; ctx.fillText(b.trenner || "=", x + lw + 20, y + 99); ctx.textAlign = "left"; }
 				});
+			} else if (b.art === "textbild") {
+				const m = textbildMasse(b);
+				zeichneZeilen(m.zeilen, R, y, m.g, m.g * 1.45);
+				if (b.img) {
+					const x = B - R - m.bb;
+					ctx.strokeStyle = "#C9D6D9"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 6, y, m.bb + 12, m.ih + 8, 7); ctx.stroke();
+					ctx.drawImage(b.img, x, y + 4, m.bb, m.ih);
+				}
 			} else if (b.art === "bild") {
 				ctx.drawImage(b.quelle.ohneKast || b.quelle, R, y, B - 2 * R, h - 10);
 			} else if (b.art === "film") {
@@ -2413,6 +2453,16 @@ window.KI = (function () {
 				if (s.startsWith("[")) teile.push({ t: s.slice(1, -1), farbe: "#0000BF", fett: true });
 				else if (s) teile.push({ t: s });
 			});
+			if (cfg.absatzBilder) {   /* je Absatz ein Block, Bild rechts daneben, Stichwort vor dem Doppelpunkt fett */
+				const bl = [], absaetze = [[]];
+				teile.forEach(t => String(t.t).split("\n").forEach((x, i) => { if (i > 0) absaetze.push([]); if (x) absaetze[absaetze.length - 1].push(Object.assign({}, t, { t: x })); }));
+				absaetze.forEach((a, i) => {
+					const m = a.length && !a[0].fett ? a[0].t.match(/^([A-ZÄÖÜ][a-zäöüß]+):([\s\S]*)$/) : null;
+					if (m) a.splice(0, 1, { t: m[1] + ":", fett: true }, { t: m[2] });
+					bl.push({ art: "textbild", teile: a, svg: cfg.absatzBilder[i] || null });
+				});
+				return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], bl));
+			}
 			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "text", teile }]));
 		}, cfg.id);
 		heft.hidden = true;
