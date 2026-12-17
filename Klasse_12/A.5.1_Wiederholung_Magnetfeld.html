@@ -3284,7 +3284,7 @@ window.KI = (function () {
    am Rand soll die Seite mitrollen (Sicherungen in _alt\A.5.1_inhalt_Sicherung_2026-11-24.js, _2026-11-25.js, _2026-12-17.js).
    Modi:
      luecken   Lückentext „Das magnetische Feld“ mit Bildern je Absatz; Wortleiste klebt unten am Bildschirm, solange der Text sichtbar ist
-     kompass   Kompassnadeln einstellen: Stufe 1 zwei Stabmagnete, Stufe 2 Spule im Längsschnitt
+     (kompass gestrichen 2026-12-17, Kast: „Das kann man gar nicht richtig machen … Kann weg!“; Stand davor in _alt\A.5.1_inhalt_Sicherung_2026-12-17c.js)
    Feldmodell (neu 2026-12-17): Magnete und Spulen als Strombeläge (ein Stabmagnet entspricht einer Spule: oben Strom aus der Zeichenebene,
    unten hinein). Stromfunktion psi analytisch (Integral von ln r über jede Strecke), Feldlinien = Höhenlinien von psi:
    glatt, geschlossen, und gleicher Abstand der psi-Stufen heißt gleicher Fluss je Linie (Dichte zeigt die Feldstärke).
@@ -3335,13 +3335,6 @@ function leiterSymbol(x, y, s, r = 11) {
 	return t;
 }
 /* Kompassnadel: Nordende rot, Südende grün; w = null: noch nicht eingestellt */
-/* eigene, falsche Einstellung als graue Nadel (Nordhälfte dunkelgrau gefüllt, Südhälfte nur Umriss) unter der richtigen */
-function eigeneNadel(x, y, w, r = 19) {
-	const c = Math.cos(w), s = Math.sin(w), L = r + 9, B = 7;
-	const p = (dx, dy) => fx(x + dx * c - dy * s) + "," + fx(y + dx * s + dy * c);
-	return '<polygon points="' + p(L, 0) + " " + p(0, B) + " " + p(0, -B) + '" fill="#7A8088" stroke="#7A8088" stroke-width="1" stroke-linejoin="round"/>' +
-		'<polygon points="' + p(-L, 0) + " " + p(0, B) + " " + p(0, -B) + '" fill="#fff" stroke="#7A8088" stroke-width="1.4" stroke-linejoin="round"/>';
-}
 function nadel(x, y, w, o = {}) {
 	const r = o.r || 17;
 	let t = '<circle cx="' + fx(x) + '" cy="' + fx(y) + '" r="' + r + '" fill="#fff" stroke="' + (o.ring || "#8A9097") + '" stroke-width="' + (o.ring ? 3.2 : 1.4) + '"' + (w === null ? ' stroke-dasharray="4 3"' : "") + "/>";
@@ -3496,42 +3489,6 @@ function spuleTeil(sz, x0, x1, yo, yu, obenPunkt, o = {}) {
 	sz.zeichnung.push(z);
 }
 
-/* ---------- Szenen ---------- */
-const SZ = {
-	stab(o) { const sz = neueSzene(); stabTeil(sz, 200, 140, 160, 36, o.nordRechts); return sz; },
-	spule(o) { const sz = neueSzene(); spuleTeil(sz, 110, 290, 105, 175, o.obenPunkt); return sz; },
-	zwei(o) {   /* o.art: Pole, die sich gegenüberstehen, z. B. "NS" = rechtes Ende des linken Magneten N, linkes Ende des rechten Magneten S */
-		const sz = neueSzene();
-		stabTeil(sz, 95, 140, 130, 30, o.art[0] === "N", { k: 8 });
-		stabTeil(sz, 305, 140, 130, 30, o.art[1] !== "N", { k: 8 });
-		return sz;
-	}
-};
-function szeneInhalt(sz, o = {}) {
-	let s = sz.unterlage.join("");
-	if (o.linien) s += linienSvg(sz, o.linien, { deckung: o.deckung });
-	return s + sz.zeichnung.join("");
-}
-/* zufällige Orte mit Mindestabstand (mit Math.random, also unter KI.mitSaat wiederholbar) */
-function waehleOrte(kand, n, abstand = 74) {
-	const gew = [];
-	for (const k of KI.mischen(kand)) if (gew.every(g => Math.hypot(g[0] - k[0], g[1] - k[1]) >= abstand)) { gew.push(k); if (gew.length === n) break; }
-	return gew;
-}
-const ACHTEL = Math.PI / 4;
-const stellung = w => ((Math.round(w / ACHTEL) % 8) + 8) % 8;   /* nächste der acht Nadelstellungen */
-/* Kandidaten für Nadeln: frei, Feld nicht zu schwach, Feldrichtung höchstens 9° neben einer Nadelstellung (eindeutig) */
-function kompassOrte(sz) {
-	const roh = [];
-	for (let y = 20; y <= H - 20; y += 15) for (let x = 20; x <= W - 20; x += 15) {
-		if (imKoerper(sz, x, y, 18) || sz.sperre.some(k => x > k.x0 && x < k.x1 && y > k.y0 && y < k.y1)) continue;
-		const [bx, by] = feld(sz, x, y);
-		roh.push({ x, y, b: Math.hypot(bx, by), w: Math.atan2(by, bx) });
-	}
-	const ref = roh.map(r => r.b).sort((a, b) => a - b)[Math.floor(roh.length / 2)];
-	return roh.filter(r => r.b > 0.35 * ref && Math.abs(r.w / ACHTEL - Math.round(r.w / ACHTEL)) * 45 <= 9).map(r => [r.x, r.y]);
-}
-
 /* ==========================================================================
    Lückentext mit Bildern; Wortleiste klebt unten, solange der Text im Bild ist
    ========================================================================== */
@@ -3631,152 +3588,11 @@ BAU.luecken = (b) => {
 	new MutationObserver(() => { if (!t.querySelector(".lt-absatz") && t.querySelector(".luecke")) gliedern(); }).observe(t, { childList: true });
 };
 
-/* ==========================================================================
-   Gemeinsames Gerüst: Kopf mit Kreisen, Auftrag, Ergebniskarte mit Bild, Prüfen, Rückmeldung
-   ========================================================================== */
-function geruest(b) {
-	const kopf = KI.el("div", "leiste"); b.appendChild(kopf);
-	const chips = KI.el("div", "chips"); kopf.appendChild(chips);
-	const status = KI.el("div", "status"); status.style.marginLeft = "auto"; kopf.appendChild(status);
-	const titel = KI.el("p", ""); titel.style.cssText = "margin:0.3rem 0 0;font-weight:bold;color:#1F3A93"; b.appendChild(titel);
-	const auftrag = KI.el("p", "auftrag"); b.appendChild(auftrag);
-	const hinweis = KI.el("div", ""); b.appendChild(hinweis);
-	const karte = KI.el("div", ""); karte.style.cssText = "border:2px solid #C9D6D9;border-radius:3mm;padding:0.5rem;background:#fff;margin:0.4rem 0";
-	b.appendChild(karte);
-	const buehne = KI.el("div", ""); buehne.style.cssText = "position:relative;max-width:560px;margin:0 auto;"; karte.appendChild(buehne);
-	const steuer = KI.el("div", "leiste"); steuer.style.justifyContent = "center"; karte.appendChild(steuer);
-	const pruef = KI.hauptKnopf("pruefen", "Prüfen"); steuer.appendChild(pruef);
-	const weiterK = KI.hauptKnopf("weiter", "Weiter"); weiterK.hidden = true; steuer.appendChild(weiterK);
-	const rueck = KI.el("div", ""); karte.appendChild(rueck);
-	const ende = KI.el("div", ""); b.appendChild(ende);
-	return { kopf, chips, status, titel, auftrag, hinweis, karte, buehne, steuer, pruef, weiterK, rueck, ende };
-}
-
-/* ==========================================================================
-   Kompassnadeln einstellen
-   ========================================================================== */
-const KOMPASS = [
-	{ name: "Zwei Magnete", text: "Zwei Stabmagnete", erzeuge: () => ({ typ: "zwei", o: { art: KI.mischen(["NN", "SS", "NS", "SN"])[0] } }),
-		erkl: a => a.o.art[0] === a.o.art[1] ? "Gleichnamige Pole: Die Feldlinien weichen einander aus. In der Mitte zwischen den Magneten heben sich die Felder auf, darüber und darunter zeigen sie vom Spalt weg bzw. zu ihm hin." : "Ungleichnamige Pole: Die Feldlinien laufen vom Nordpol des einen zum Südpol des anderen Magneten. Im Spalt ist das Feld stark und nahezu homogen." },
-	{ name: "Spule", text: "Spule im Längsschnitt", erzeuge: () => ({ typ: "spule", o: { obenPunkt: Math.random() < 0.5 } }),
-		erkl: () => "Rechte-Faust-Regel an jedem Draht, dann überlagern: Innen zeigt das Feld vom Süd- zum Nordpol und ist nahezu homogen. Außen läuft es zurück: Über und unter der Spule zeigen die Nadeln entgegengesetzt zur Nadel im Innern." }
-];
-function kompassAufgabe(st) {
-	const a = KOMPASS[st].erzeuge();
-	const sz = SZ[a.typ](a.o);
-	a.orte = waehleOrte(kompassOrte(sz), 5);
-	return a;
-}
-BAU.kompass = function (b) {
-	const g = geruest(b);
-	const SERIE = KI.serie("kompass2"), ANZ = 3;
-	let st = 0, runde, stand, aufg, sz, eintrag, geprueft;
-	const knoepfe = KOMPASS.map((k, i) => { const kn = KI.el("button", "", k.name); kn.addEventListener("click", () => starte(i)); g.chips.appendChild(kn); return kn; });
-	KI.chipsBeschraenken(g.chips, knoepfe);
-	const heft = KI.heftleiste(b, async () => stand.verlauf.length ? KI.blattBild([{ art: "titel", t: "Kompassnadeln im Feld: " + KOMPASS[st].text + KI.durchgangTitel(runde) },
-		{ art: "bild", quelle: await svgCanvas(gitter(stand.verlauf.map((v, i) => ({ titel: (i + 1) + ". Situation " + (v.ok ? "✓" : "✗"), farbe: v.ok ? F.gut : F.falsch, inhalt: loesungsInhalt(v.aufg, v.eintrag) }))), 1640) },
-		{ art: "text", teile: [{ t: KOMPASS[st].erkl(stand.verlauf[stand.verlauf.length - 1].aufg) }] }]) : KI.blattBild([{ art: "titel", t: "Kompassnadeln im Feld" }, { art: "text", teile: [{ t: "Noch keine Situation geprüft." }] }]), "Kompassnadeln");
-	heft.hidden = true;
-	function richtig(s, a, ein, i) { const [x, y] = a.orte[i]; return ein[i] !== null && ein[i] === stellung(feldWinkel(s, x, y)); }
-	function loesungsInhalt(a, ein) {
-		const s = SZ[a.typ](a.o);
-		let t = szeneInhalt(s, { linien: linien(s), deckung: 0.6 });
-		a.orte.forEach(([x, y], i) => {
-			/* Kast 2026-12-17: „Wieso soll das falsch sein?“ Früher stand im roten Ring schon die richtige Nadel, die eigene Einstellung war weg.
-			   Jetzt: die eigene Einstellung ragt grau über den Ring hinaus, im Ring steht farbig die richtige Nadel. */
-			t += richtig(s, a, ein, i) ? nadel(x, y, ein[i] * ACHTEL, { ring: F.gut }) : eigeneNadel(x, y, ein[i] * ACHTEL) + nadel(x, y, feldWinkel(s, x, y), { ring: F.falsch });
-		});
-		return t;
-	}
-	function starte(i) {
-		st = i; runde = KI.runde("kompass2", i);
-		knoepfe.forEach((k, j) => k.classList.toggle("aktiv", i === j));
-		stand = runde.stand || { nr: 0, ergebnisse: [], fehler: 0, verlauf: [], eintrag: null, geprueft: false };
-		g.hinweis.innerHTML = KI.rundenHinweis(runde, "Drei Situationen. Jede Nadel wird nach dem Prüfen bewertet.");
-		g.ende.innerHTML = ""; heft.hidden = true;
-		situation();
-	}
-	function situation() {
-		if (stand.nr >= ANZ) return fertig();
-		aufg = SERIE.aufgabe(st, stand.nr, () => kompassAufgabe(st));
-		sz = SZ[aufg.typ](aufg.o);
-		eintrag = stand.eintrag || aufg.orte.map(() => null); geprueft = stand.geprueft;
-		g.titel.textContent = KOMPASS[st].text + ": Situation " + (stand.nr + 1) + " von " + ANZ;
-		g.auftrag.innerHTML = "Stellen Sie jede Kompassnadel so ein, wie sie sich im Magnetfeld ausrichtet: Ziehen Sie das <b style=\"color:" + F.N + "\">rote Ende</b> (Nordpol der Nadel) in die passende Richtung oder tippen Sie die Nadel an, dann dreht sie sich um 45°. Dann prüfen.";
-		g.pruef.hidden = geprueft; g.pruef.disabled = false; g.weiterK.hidden = !geprueft;
-		g.rueck.innerHTML = geprueft ? auswertungHtml() : "";
-		zeichne(); zeigeStatus();
-	}
-	function zeigeStatus() { g.status.innerHTML = KI.kreise(stand.ergebnisse, ANZ, stand.nr); }
-	function zeichne() {
-		g.buehne.innerHTML = flexibel(huelleSzene(geprueft ? loesungsInhalt(aufg, eintrag) : szeneInhalt(sz), W));
-		if (geprueft) return;
-		aufg.orte.forEach(([x, y], i) => {
-			const d = KI.el("div", "");
-			d.style.cssText = "position:absolute;left:" + (x / W * 100) + "%;top:" + (y / H * 100) + "%;width:" + (56 / W * 100) + "%;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;cursor:grab;";
-			d.title = "Nadel einstellen: ziehen oder antippen";
-			const male = () => { d.innerHTML = '<svg viewBox="-28 -28 56 56" width="100%" height="100%" style="display:block;overflow:visible">' + nadel(0, 0, eintrag[i] === null ? null : eintrag[i] * ACHTEL, { r: 19 }) + "</svg>"; };
-			male();
-			let aktiv = false, bewegt = false, sx = 0, sy = 0;
-			const richte = (e) => {
-				const r = d.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-				if (Math.hypot(dx, dy) < r.width * 0.2) return false;
-				eintrag[i] = stellung(Math.atan2(dy, dx)); male(); return true;
-			};
-			d.addEventListener("pointerdown", (e) => { aktiv = true; bewegt = false; sx = e.clientX; sy = e.clientY; d.setPointerCapture(e.pointerId); e.preventDefault(); });
-			d.addEventListener("pointermove", (e) => { if (!aktiv) return; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { bewegt = true; richte(e); } });
-			d.addEventListener("pointerup", (e) => {
-				if (!aktiv) return; aktiv = false;
-				if (!bewegt && !richte(e)) { eintrag[i] = eintrag[i] === null ? 0 : (eintrag[i] + 1) % 8; male(); }
-				stand.eintrag = eintrag; runde.merke(stand); g.rueck.innerHTML = "";
-			});
-			d.addEventListener("pointercancel", () => { aktiv = false; });
-			g.buehne.appendChild(d);
-		});
-	}
-	function bewertung() { return aufg.orte.map((_, i) => richtig(sz, aufg, eintrag, i)); }
-	function auswertungHtml() {
-		const ok = bewertung(), n = ok.filter(Boolean).length;
-		return '<p class="rueck ' + (n === ok.length ? "gut" : "schlecht") + '">' + (n === ok.length ? "Alle Nadeln richtig!" : n + " von " + ok.length + " Nadeln richtig. Rot umrandet: falsch eingestellt. Grau: Ihre Einstellung, farbig: So stellt sich die Nadel wirklich ein.") + '</p><div class="erkl">' + KOMPASS[st].erkl(aufg) + "</div>";
-	}
-	g.pruef.addEventListener("click", () => {
-		if (eintrag.some(e => e === null)) { g.rueck.innerHTML = '<p class="rueck schlecht">Stellen Sie zuerst alle Nadeln ein.</p>'; return; }
-		const ok = bewertung(), alle = ok.every(Boolean);
-		geprueft = true; stand.geprueft = true; stand.eintrag = eintrag;
-		stand.ergebnisse.push(alle); stand.fehler += ok.filter(z => !z).length;
-		stand.verlauf.push({ aufg, eintrag: eintrag.slice(), ok: alle });
-		runde.merke(stand);
-		g.pruef.hidden = true; g.weiterK.hidden = false;
-		g.rueck.innerHTML = auswertungHtml(); if (alle) KI.funken(g.rueck, 10);
-		zeichne(); zeigeStatus();
-	});
-	g.weiterK.addEventListener("click", () => { stand.nr++; stand.eintrag = null; stand.geprueft = false; runde.merke(stand); situation(); });
-	function fertig() {
-		const s = runde.sterne(stand.fehler <= 1 ? 3 : stand.fehler <= 3 ? 2 : stand.fehler <= 6 ? 1 : 0);
-		SERIE.loesche(st);
-		g.titel.textContent = KOMPASS[st].text + ": geschafft"; g.pruef.hidden = true; g.weiterK.hidden = true;
-		const richtigAnz = stand.ergebnisse.filter(Boolean).length;
-		g.rueck.innerHTML = '<p class="rueck ' + (s ? "gut" : "schlecht") + '">' + richtigAnz + " von " + ANZ + " Situationen fehlerfrei, " + (stand.fehler === 0 ? "keine Nadel falsch. " : stand.fehler === 1 ? "eine Nadel falsch. " : stand.fehler + " Nadeln falsch. ") + KI.sterneHtml(s) + KI.durchgangHtml(runde) + "</p>";
-		KI.bestwert("kompass", s); if (s) KI.funken(g.rueck, 18);
-		const l = KI.el("div", "leiste"); l.style.justifyContent = "center";
-		const n = KI.naechsteStufe(st, KOMPASS.length);
-		if (n >= 0) { const k = KI.hauptKnopf("weiter", "Nächste Stufe: " + KOMPASS[n].name); k.addEventListener("click", () => starte(n)); l.appendChild(k); }
-		l.appendChild(KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(st)));
-		g.rueck.appendChild(l);
-		const letzte = stand.verlauf[stand.verlauf.length - 1];
-		g.buehne.innerHTML = flexibel(huelleSzene(loesungsInhalt(letzte.aufg, letzte.eintrag), W));
-		zeigeStatus(); heft.hidden = false; b.appendChild(heft);
-	}
-	starte(KI.startStufe(KOMPASS.length));
-};
-
 /* ---------- Seite ---------- */
-const ICON_KOMPASS = '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="12,3.5 15,12 9,12" fill="#D32F2F"/><polygon points="12,20.5 15,12 9,12" fill="#2E7D32"/>';
 KI.seite({
 	klasse: 12, kapitel: "A.5.1 Magnetische Flussdichte",
 	modi: [
-		{ id: "luecken", name: "Lückentext", titel: "Lückentext: Das magnetische Feld", bau: BAU.luecken },
-		{ id: "kompass", name: "Kompass", titel: "Kompassnadeln einstellen", bau: BAU.kompass, icon: ICON_KOMPASS }
+		{ id: "luecken", name: "Lückentext", titel: "Lückentext: Das magnetische Feld", bau: BAU.luecken }
 	]
 });
 </script>
