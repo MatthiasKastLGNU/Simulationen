@@ -1429,7 +1429,7 @@ details.loesungsweg > summary { cursor: pointer; color: var(--green-frame); }
 		<div class="wertkarten">
 			<div class="wertkarte"><div class="wk-t">Stromstärke</div><div class="wk-w" id="wk-i">0,0 A</div></div>
 			<div class="wertkarte"><div class="wk-t">Leiterlänge im Feld</div><div class="wk-w" id="wk-l">2,0 cm</div></div>
-			<div class="wertkarte waage"><div class="wk-t">Anzeige der Waage</div><div class="wk-w" id="wk-m">0,00 g</div></div>
+			<div class="wertkarte waage"><div class="wk-t">Anzeige der Waage</div><div class="wk-w" id="wk-m">0,0 g</div></div>
 		</div>
 		<div class="bedienleiste">
 			<div class="bgruppe"><div class="btitel">Leiterbügel</div>
@@ -1458,7 +1458,7 @@ details.loesungsweg > summary { cursor: pointer; color: var(--green-frame); }
 	<div class="tcb-body">
 		<div class="knopfleiste"><button type="button" id="k-notieren" class="haupt" data-icon="notieren" data-text="Messwert notieren" title="Messwert notieren"></button></div>
 		<div class="tabelle-wrap"><table class="messtabelle" id="tabelle">
-			<thead><tr><th>Nr.</th><th><i class="gr">l</i> in cm</th><th><i class="gr">I</i> in A</th><th>Anzeige in g</th></tr></thead>
+			<thead><tr><th>Nr.</th><th><i class="gr">ℓ</i> in cm</th><th><i class="gr">I</i> in A</th><th>Anzeige in g</th></tr></thead>
 			<tbody id="tkoerper"></tbody></table></div>
 		<div class="bildleiste">
 			<button type="button" id="t-loeschen" class="neben" data-icon="muell" title="Tabelle leeren"></button>
@@ -1492,115 +1492,215 @@ details.loesungsweg > summary { cursor: pointer; color: var(--green-frame); }
 const G = 9.81;
 const zustand = {
 	modus: "labor", l: 2, I: 2.0, an: false, umgepolt: false, pfeile: false,
-	B: 0.86, M0: 312.47, tara: 0, magnetX: 6.0, zielX: 6.0, rauschen: 0, tabelle: []
+	B: 0.86, M0: 312.5, tara: 0, magnetX: 10.4, zielX: 10.4, rauschen: 0, tabelle: []
 };
-const buegelMitte = { 1: 2.6, 2: 6.0, 3: 9.3 };
-const buegelBreite = { 1: 0.6, 2: 1.2, 3: 1.8 };
+const buegelMitte = { 1: 7.6, 2: 10.4, 3: 13.6 };
+const buegelBreite = { 1: 0.8, 2: 1.6, 3: 2.4 };
 const canvas = document.getElementById("bild");
 const g = canvas.getContext("2d");
-let W = 760, H = 500, s = 55, schmal = false;
+let W = 760, H = 372, s = 38, schmal = false;
 
 function de(z, st) { return z.toFixed(st).replace(".", ",").replace("-", "−"); }
 function kraft() { return zustand.an ? zustand.I * (zustand.l / 100) * zustand.B * (zustand.umgepolt ? -1 : 1) : 0; }// > 0: Kraft auf den Leiter nach oben
 function waagenwert() { return zustand.M0 + kraft() / G * 1000 - zustand.tara + zustand.rauschen; }// Anzeige in g
-function anzeige() { return Math.round(waagenwert() * 100) / 100; }
+function anzeige() { return Math.round(waagenwert() * 10) / 10; }// Auflösung 0,1 g wie die Schulwaage (Kast 2026-12-16)
 
 function layout() {
 	const breite = canvas.parentElement.clientWidth;
 	schmal = breite < 560;
-	W = 760; H = 500; s = 55;
 	const f = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, breite / W);
 	canvas.width = W * f; canvas.height = H * f;
 	g.setTransform(f, 0, 0, f, 0, 0);
 	zeichne();
 }
-const X = x => 14 + x * s, Y = y => H - 18 - y * s;
-function rechteck(x1, y1, x2, y2) { g.rect(X(x1), Y(y2), (x2 - x1) * s, (y2 - y1) * s); }
-function pfeil(x1, y1, x2, y2, farbe, breite) {
-	const a = X(x1), b = Y(y1), c = X(x2), d = Y(y2), w = Math.atan2(d - b, c - a), k = 13;
-	g.strokeStyle = farbe; g.fillStyle = farbe; g.lineWidth = breite || 4; g.lineCap = "butt";
-	g.beginPath(); g.moveTo(a, b); g.lineTo(c - k * 0.8 * Math.cos(w), d - k * 0.8 * Math.sin(w)); g.stroke();
-	g.beginPath(); g.moveTo(c, d); g.lineTo(c - k * Math.cos(w - 0.42), d - k * Math.sin(w - 0.42)); g.lineTo(c - k * Math.cos(w + 0.42), d - k * Math.sin(w + 0.42)); g.closePath(); g.fill();
+/* Zeichnung in den Koordinaten des Blattbilds (1 Einheit = 1 cm im TikZ-Bild, Kast 2026-12-17: Simulation an das neue Bild angleichen) */
+const X = x => 8 + (x + 0.5) * s, Y = y => H - 8 - (y + 1.45) * s;
+const FARBE = { kupfer: "#B87333", kupferHell: "#E8B98C", plus: "#E03030", minus: "#3050E0", F: "#BF0000", Fhell: "#DF7F7F", I: "#6A3D9A", B: "#00838F", hilfe: "#808080", lcd: "#C9D6B4", geraet: "#3C4043", kante: "#333" };
+function poly(pkte, fuell, rand, breite) {
+	g.beginPath(); pkte.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath();
+	if (fuell) { g.fillStyle = fuell; g.fill(); }
+	if (rand) { g.strokeStyle = rand; g.lineWidth = breite || 0.9; g.lineJoin = "round"; g.stroke(); }
 }
-function schrift(px, fett) { g.font = (fett ? "bold " : "") + (schmal ? px * 1.45 : px) + "px 'Libertinus Sans', 'Segoe UI', sans-serif"; }
-function text(t, x, y, farbe, ausr, px, fett) { schrift(px || 14, fett); g.fillStyle = farbe || "#111"; g.textAlign = ausr || "center"; g.textBaseline = "middle"; g.fillText(t, X(x), Y(y)); }
+function rechteck(x1, y1, x2, y2, fuell, rand, breite) { poly([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], fuell, rand, breite); }
+function rundRechteck(x1, y1, x2, y2, r, fuell, rand, breite) {
+	g.beginPath(); if (g.roundRect) g.roundRect(X(x1), Y(y2), (x2 - x1) * s, (y2 - y1) * s, r); else g.rect(X(x1), Y(y2), (x2 - x1) * s, (y2 - y1) * s);
+	if (fuell) { g.fillStyle = fuell; g.fill(); }
+	if (rand) { g.strokeStyle = rand; g.lineWidth = breite || 0.9; g.stroke(); }
+}
+function kreis(x, y, r, fuell, rand, breite) { g.beginPath(); g.arc(X(x), Y(y), r * s, 0, 7); if (fuell) { g.fillStyle = fuell; g.fill(); } if (rand) { g.strokeStyle = rand; g.lineWidth = breite || 0.9; g.stroke(); } }
+function linie(pkte, farbe, breite, strich) {
+	g.beginPath(); pkte.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])));
+	g.strokeStyle = farbe; g.lineWidth = breite; g.lineJoin = "round"; g.lineCap = "round"; g.setLineDash(strich || []); g.stroke(); g.setLineDash([]);
+}
+function pfeil(x1, y1, x2, y2, farbe, breite) {
+	const a = X(x1), b = Y(y1), c = X(x2), d = Y(y2), w = Math.atan2(d - b, c - a), k = 11;
+	g.strokeStyle = farbe; g.fillStyle = farbe; g.lineWidth = breite || 2.6; g.lineCap = "butt";
+	g.beginPath(); g.moveTo(a, b); g.lineTo(c - k * 0.8 * Math.cos(w), d - k * 0.8 * Math.sin(w)); g.stroke();
+	g.beginPath(); g.moveTo(c, d); g.lineTo(c - k * Math.cos(w - 0.4), d - k * Math.sin(w - 0.4)); g.lineTo(c - k * Math.cos(w + 0.4), d - k * Math.sin(w + 0.4)); g.closePath(); g.fill();
+}
+function schrift(px, fett, kursiv) { g.font = (kursiv ? "italic " : "") + (fett ? "bold " : "") + (schmal ? px * 1.45 : px) + "px 'Libertinus Sans', 'Segoe UI', sans-serif"; }
+function text(t, x, y, farbe, ausr, px, fett) { schrift(px || 13, fett); g.fillStyle = farbe || "#111"; g.textAlign = ausr || "center"; g.textBaseline = "middle"; g.fillText(t, X(x), Y(y)); }
+/* Größe mit Vektorpfeil (wie \vv im Blatt): Buchstabe kursiv, Index aufrecht, Pfeil darüber */
+function vektor(b, index, x, y, farbe, ausr) {
+	const px = 16; schrift(px, false, true); const wb = g.measureText(b).width; schrift(px * 0.7); const wi = index ? g.measureText(index).width + 1 : 0;
+	const breite = wb + wi; let x0 = X(x); if (ausr === "right") x0 -= breite; else if (ausr !== "left") x0 -= breite / 2;
+	const y0 = Y(y); g.fillStyle = farbe; g.textBaseline = "middle"; g.textAlign = "left";
+	schrift(px, false, true); g.fillText(b, x0, y0);
+	if (index) { schrift(px * 0.7); g.fillText(index, x0 + wb + 1, y0 + 5); }
+	const hp = y0 - (schmal ? 15 : 10), xe = x0 + wb + 1;
+	g.strokeStyle = farbe; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x0 + 1, hp); g.lineTo(xe, hp); g.stroke();
+	g.beginPath(); g.moveTo(xe + 1, hp); g.lineTo(xe - 3, hp - 2.2); g.lineTo(xe - 3, hp + 2.2); g.closePath(); g.fill();
+}
+/* Beschriftung mit Hinweislinie und Punkt am Bauteil (wie \beschriftung im Blatt, Muster A.4.1) */
+function beschriftung(px, py, tx, ty, t, ausr) {
+	schrift(13); const b = g.measureText(t).width / s, h = 0.2;
+	let cx = tx; if (ausr === "west") cx = tx + b / 2; else if (ausr === "east") cx = tx - b / 2;
+	let cy = ty; if (ausr === "south") cy = ty + h; else if (ausr === "north") cy = ty - h;
+	const ax = ausr === "west" ? tx - 0.06 : ausr === "east" ? tx + 0.06 : cx, ay = ausr === "south" ? ty - 0.04 : ausr === "north" ? ty + 0.04 : cy;
+	linie([[px, py], [ax, ay]], FARBE.hilfe, 0.8); kreis(px, py, 0.05, FARBE.hilfe);
+	text(t, cx, cy, "#222", "center", 13);
+}
+function stecker(x, y, farbe) {// Bananenstecker von unten in die Buchse (x, y)
+	rechteck(x - 0.035, y - 0.22, x + 0.035, y, "#C7CBD0", "#555", 0.5);
+	rundRechteck(x - 0.08, y - 0.62, x + 0.08, y - 0.22, 1.5, farbe, "#222", 0.6);
+}
+function kabel(pkte, farbe) {
+	g.beginPath(); const r = 0.3 * s;
+	g.moveTo(X(pkte[0][0]), Y(pkte[0][1]));
+	for (let i = 1; i < pkte.length - 1; i++) g.arcTo(X(pkte[i][0]), Y(pkte[i][1]), X(pkte[i + 1][0]), Y(pkte[i + 1][1]), r);
+	const e = pkte[pkte.length - 1]; g.lineTo(X(e[0]), Y(e[1]));
+	g.strokeStyle = farbe; g.lineWidth = 2.6; g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
+}
+function buchse(x, y) { kreis(x, y, 0.12, "#fff", "#444", 0.8); kreis(x, y, 0.045, "#333"); }
+function feldEin(x, y) {
+	kreis(x, y, 0.14, "rgba(255,255,255,0.85)", FARBE.B, 1.2);
+	const d = 0.09; linie([[x - d, y - d], [x + d, y + d]], FARBE.B, 1.3); linie([[x - d, y + d], [x + d, y - d]], FARBE.B, 1.3);
+}
+const BUEGEL_Y = 2.7, LEISTE_Y = 6.12, RUECK_Y = 6.34, BUCHSE_A = 4.85, BUCHSE_B = 5.25;
+function buegelGrenzen() { return [1, 2, 3].map(k => [buegelMitte[k] - buegelBreite[k] / 2, buegelMitte[k] + buegelBreite[k] / 2]); }
+function leiterbahn(farbe, breite, hell) {
+	const b = buegelGrenzen(), p = [[BUCHSE_B, LEISTE_Y]];
+	b.forEach((bb, i) => { p.push([bb[0], LEISTE_Y], [bb[0], BUEGEL_Y], [bb[1], BUEGEL_Y], [bb[1], i === 2 ? RUECK_Y : LEISTE_Y]); });
+	p.push([BUCHSE_A, RUECK_Y], [BUCHSE_A, LEISTE_Y]);
+	linie(p, farbe, breite);
+	if (hell) linie(p.map(q => [q[0] - 0.02, q[1] + 0.02]), hell, 0.8);
+}
 
 function zeichne() {
 	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-	const mx = zustand.magnetX;
+	const mx = zustand.magnetX, an = zustand.an, plusLinks = !zustand.umgepolt;
 	// Tisch
-	g.strokeStyle = "#999"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(-0.2), Y(0)); g.lineTo(X(13.5), Y(0)); g.stroke();
-	// Stativ
-	g.fillStyle = "#5B5F66"; g.beginPath(); rechteck(11.4, 0, 13.4, 0.3); g.fill();
-	let gr = g.createLinearGradient(X(12.42), 0, X(12.58), 0); gr.addColorStop(0, "#7d8389"); gr.addColorStop(0.5, "#f3f3f3"); gr.addColorStop(1, "#7d8389");
-	g.fillStyle = gr; g.beginPath(); rechteck(12.42, 0.3, 12.58, 7.0); g.fill();
-	// Halteleiste und Muffe
-	g.fillStyle = "#EFE7D2"; g.strokeStyle = "#555"; g.lineWidth = 1; g.beginPath(); rechteck(1.4, 5.85, 12.42, 6.15); g.fill(); g.stroke();
-	g.fillStyle = "#3C4043"; g.beginPath(); rechteck(12.22, 5.7, 12.78, 6.3); g.fill();
-	// Waage
-	const wb = 1.9;
-	g.fillStyle = "#E3E4E6"; g.strokeStyle = "#333"; g.lineWidth = 1.2;
-	g.beginPath(); g.moveTo(X(mx - wb), Y(0.03)); g.lineTo(X(mx - wb + 0.15), Y(0.98)); g.lineTo(X(mx + wb - 0.15), Y(0.98)); g.lineTo(X(mx + wb), Y(0.03)); g.closePath(); g.fill(); g.stroke();
-	gr = g.createLinearGradient(0, Y(1.12), 0, Y(0.98)); gr.addColorStop(0, "#ddd"); gr.addColorStop(1, "#999");
-	g.fillStyle = gr; g.beginPath(); rechteck(mx - wb + 0.2, 0.98, mx + wb - 0.2, 1.12); g.fill(); g.stroke();
-	KastMessgeraet.digital(g, X(mx - 0.125), Y(0.515), { text: de(anzeige(), 2), einheit: "g", groesse: Math.max(11, Math.round(0.3 * s)), stellen: 6, ohneGehaeuse: true });
-	g.fillStyle = "#666"; g.beginPath(); rechteck(mx + 0.95, 0.35, mx + 1.35, 0.68); g.fill(); text("T", mx + 1.15, 0.515, "#fff", "center", 11, true);
-	// Magnet: hinterer Pol (S) als Rand, Joch, vorderer Pol (N)
-	const mb = 1.3;
-	g.fillStyle = "#1E9E50"; g.strokeStyle = "#222"; g.lineWidth = 1;
-	g.beginPath(); g.moveTo(X(mx - mb), Y(1.3)); g.lineTo(X(mx + mb), Y(1.3)); g.lineTo(X(mx + mb + 0.2), Y(1.5)); g.lineTo(X(mx + mb + 0.2), Y(3.6)); g.lineTo(X(mx - mb + 0.2), Y(3.6)); g.lineTo(X(mx - mb), Y(3.4)); g.closePath(); g.fill(); g.stroke();
-	g.fillStyle = "#8A9099"; g.beginPath(); rechteck(mx - mb, 1.12, mx + mb, 1.9); g.fill(); g.stroke();
-	// Leiterbügel (drei Schleifen in Reihe)
-	const b = [1, 2, 3].map(k => [buegelMitte[k] - buegelBreite[k] / 2, buegelMitte[k] + buegelBreite[k] / 2]);
-	const pfad = [[1.9, 6.0], [b[0][0], 6.0], [b[0][0], 2.7], [b[0][1], 2.7], [b[0][1], 6.0], [b[1][0], 6.0], [b[1][0], 2.7], [b[1][1], 2.7], [b[1][1], 6.0], [b[2][0], 6.0], [b[2][0], 2.7], [b[2][1], 2.7], [b[2][1], 6.0], [10.7, 6.0]];
-	g.strokeStyle = "#B87333"; g.lineWidth = 3.5; g.lineJoin = "round"; g.beginPath(); pfad.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
-	// vorderer Pol (N) halbdurchsichtig, Bügelteil dahinter gestrichelt
-	g.globalAlpha = 0.93; g.fillStyle = "#D62828"; g.beginPath(); rechteck(mx - mb, 1.9, mx + mb, 3.4); g.fill(); g.globalAlpha = 1; g.stroke();
-	const sel = b[zustand.l - 1];
-	g.save(); g.beginPath(); rechteck(mx - mb, 1.9, mx + mb, 3.4); g.clip();
-	g.setLineDash([6, 4]); g.strokeStyle = "#7a4a1c"; g.lineWidth = 3;
-	b.forEach(bb => { g.beginPath(); g.moveTo(X(bb[0]), Y(6)); g.lineTo(X(bb[0]), Y(2.7)); g.lineTo(X(bb[1]), Y(2.7)); g.lineTo(X(bb[1]), Y(6)); g.stroke(); });
-	g.restore(); g.setLineDash([]);
-	text("N", mx - mb + 0.28, 3.12, "#fff", "center", 15, true);
-	// Feldbereich mit Kreuzen
-	g.strokeStyle = "#00838F"; g.lineWidth = 1.2; g.setLineDash([4, 3]); g.beginPath(); rechteck(mx - 1.1, 2.15, mx + 1.1, 3.25); g.stroke(); g.setLineDash([]);
-	for (let i = -2; i <= 2; i++) for (const yy of [2.38, 3.02]) { const cx = X(mx + i * 0.48), cy = Y(yy); g.strokeStyle = "#00838F"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 4, cy - 4); g.lineTo(cx + 4, cy + 4); g.moveTo(cx - 4, cy + 4); g.lineTo(cx + 4, cy - 4); g.stroke(); }
-	// Netzgerät mit Anzeige, Buchsen, Leitungen, Strommesser
-	g.fillStyle = "#EEEFF1"; g.strokeStyle = "#333"; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(X(0), Y(8.5), 3.2 * s, 1.3 * s, 6) : rechteck(0, 7.2, 3.2, 8.5); g.fill(); g.stroke();
-	KastMessgeraet.digital(g, X(1.05), Y(8.075), { text: de(zustand.an ? zustand.I : 0, 1), einheit: "A", groesse: Math.max(10, Math.round(0.26 * s)), stellen: 3, ohneGehaeuse: true });
-	const plusLinks = !zustand.umgepolt;
-	[[0.8, plusLinks], [1.8, !plusLinks]].forEach(([x, plus]) => { g.fillStyle = plus ? "#E03030" : "#3050E0"; g.beginPath(); g.arc(X(x), Y(7.5), 7, 0, 7); g.fill(); g.strokeStyle = "#333"; g.stroke(); });
-	text("+", plusLinks ? 0.8 : 1.8, 7.82, "#E03030", "center", 16, true); text("−", plusLinks ? 1.8 : 0.8, 7.82, "#3050E0", "center", 16, true);
-	g.strokeStyle = "#111"; g.lineWidth = 1.6;
-	g.beginPath(); g.moveTo(X(0.8), Y(7.38)); g.lineTo(X(0.8), Y(6.6)); g.lineTo(X(1.9), Y(6.6)); g.lineTo(X(1.9), Y(6.0)); g.stroke();
-	// Schalter in der langen Leitung
-	g.beginPath(); g.moveTo(X(1.8), Y(7.38)); g.lineTo(X(1.8), Y(7.0)); g.lineTo(X(3.6), Y(7.0)); g.stroke();
-	if (zustand.an) { g.beginPath(); g.moveTo(X(3.6), Y(7.0)); g.lineTo(X(4.3), Y(7.0)); g.stroke(); }
-	else { g.beginPath(); g.moveTo(X(3.6), Y(7.0)); g.lineTo(X(4.2), Y(7.35)); g.stroke(); }
-	[3.6, 4.3].forEach(x => { g.fillStyle = "#fff"; g.beginPath(); g.arc(X(x), Y(7.0), 4, 0, 7); g.fill(); g.stroke(); });
-	g.beginPath(); g.moveTo(X(4.3), Y(7.0)); g.lineTo(X(10.7), Y(7.0)); g.lineTo(X(10.7), Y(6.0)); g.stroke();
-	g.fillStyle = "#fff"; g.beginPath(); g.arc(X(6.0), Y(7.0), 13, 0, 7); g.fill(); g.stroke(); text("A", 6.0, 7.0, "#111", "center", 15);
-	g.fillStyle = "#222"; [1.9, 10.7].forEach(x => { g.beginPath(); g.arc(X(x), Y(6), 3.5, 0, 7); g.fill(); });
-	// Beschriftung
+	linie([[-0.4, 0], [19.1, 0]], "#AAA", 1.2);
+	// Stativ mit Muffe
+	rundRechteck(16.6, 0, 18.6, 0.3, 2, "#777A7C", "#333", 0.8);
+	let gr = g.createLinearGradient(X(17.6), 0, X(17.76), 0); gr.addColorStop(0, "#7d8389"); gr.addColorStop(0.5, "#f3f3f3"); gr.addColorStop(1, "#7d8389");
+	rechteck(17.6, 0.3, 17.76, 7.3, gr, "#555", 0.6);
+	// Halteleiste mit Leiterbahnen und Buchsen
+	rechteck(4.5, 6.0, 17.6, 6.45, "#EFE7D2", "#555", 0.8);
+	rundRechteck(17.4, 5.85, 17.96, 6.6, 1.5, "#636669", "#222", 0.8);
+	gr = g.createRadialGradient(X(18.07), Y(6.25), 0, X(18.1), Y(6.22), 0.12 * s); gr.addColorStop(0, "#ddd"); gr.addColorStop(1, "#666"); kreis(18.1, 6.22, 0.12, gr);
+	// Digitalwaage im Schrägbild (45°), Mitte mx; Gehäuse, Wägeplatte, Anzeige
+	const h = 2.0;
+	poly([[mx + h, 0], [mx + h + 1.1, 1.1], [mx + h + 1.1, 1.85], [mx + h, 0.75]], "#ADADAD", "#444", 0.8);
+	poly([[mx - h, 0.75], [mx + h, 0.75], [mx + h + 1.1, 1.85], [mx - h + 1.1, 1.85]], "#E6E6E6", "#444", 0.8);
+	rechteck(mx - h, 0, mx + h, 0.75, "#CCCCCC", "#444", 0.8);
+	poly([[mx + h - 0.22, 0.83], [mx + h + 0.7, 1.75], [mx + h + 0.7, 1.82], [mx + h - 0.22, 0.9]], "#C9CCCF", "#555", 0.6);
+	rechteck(mx - h + 0.28, 0.83, mx + h - 0.22, 0.9, "#C2C6CA", "#555", 0.6);
+	poly([[mx - h + 0.28, 0.9], [mx + h - 0.22, 0.9], [mx + h + 0.7, 1.82], [mx - h + 1.2, 1.82]], "#E4E6E8", "#555", 0.6);
+	rundRechteck(mx - 0.85, 0.14, mx + 0.85, 0.6, 2, FARBE.lcd, "#555", 0.6);
+	text(de(anzeige(), 1) + " g", mx, 0.37, "#1d2a10", "center", 13);
+	rundRechteck(mx + 1.25, 0.22, mx + 1.7, 0.52, 2, "#6D7073", "#222", 0.6); text("T", mx + 1.475, 0.37, "#fff", "center", 9, true);
+	// Neodym-U-Magnet hinten: Joch (Seite), Südpolplatte, Boden des Spalts
+	const m0 = mx - 1.73, M = (x, y) => [m0 + x, 1.12 + y];
+	poly([M(2.8, 0), M(3.45, 0.65), M(3.45, 1.03), M(2.8, 0.38)], "#A7ACB3", FARBE.kante, 0.7);
+	poly([M(3.3, 0.88), M(3.45, 1.03), M(3.45, 2.93), M(3.3, 2.78)], "#187E40", FARBE.kante, 0.7);
+	poly([M(0.5, 2.78), M(3.3, 2.78), M(3.45, 2.93), M(0.65, 2.93)], "#62BB85", FARBE.kante, 0.7);
+	poly([M(0.5, 0.88), M(3.3, 0.88), M(3.3, 2.78), M(0.5, 2.78)], "#1E9E50", FARBE.kante, 0.7);
+	text("S", m0 + 1.15, 1.12 + 2.62, "#fff", "center", 11, true);
+	poly([M(2.95, 0.53), M(3.3, 0.88), M(3.3, 1.06), M(2.95, 0.71)], "#BFC2C7");
+	// Leiterbügel (drei Bügel in Reihe) und Buchsen
+	leiterbahn(FARBE.kupfer, 2.6, FARBE.kupferHell);
+	buchse(BUCHSE_A, LEISTE_Y); buchse(BUCHSE_B, LEISTE_Y);
+	// Neodym-U-Magnet vorne: Joch, Nordpolplatte; verdeckter Bügelteil gestrichelt
+	rechteck(m0, 1.12, m0 + 2.8, 1.5, "#A1A6AD", FARBE.kante, 0.7);
+	poly([M(2.8, 0.38), M(2.95, 0.53), M(2.95, 2.43), M(2.8, 2.28)], "#AB2020", FARBE.kante, 0.7);
+	poly([M(0, 2.28), M(2.8, 2.28), M(2.95, 2.43), M(0.15, 2.43)], "#E67E7E", FARBE.kante, 0.7);
+	rechteck(m0, 1.5, m0 + 2.8, 3.4, "#EFADAD", FARBE.kante, 0.7);
+	g.save(); g.beginPath(); g.rect(X(m0), Y(3.55), 2.95 * s, 2.05 * s); g.clip();
+	buegelGrenzen().forEach(bb => linie([[bb[0], 3.6], [bb[0], BUEGEL_Y], [bb[1], BUEGEL_Y], [bb[1], 3.6]], "#8F5A26", 1.8, [5, 3]));
+	g.restore();
+	text("N", m0 + 0.28, 1.12 + 0.66, "#AB2020", "center", 13, true);
+	[mx - 0.6, mx + 0.6].forEach(x => [1.95, 3.1].forEach(y => feldEin(x, y)));
+	vektor("B", "", mx + 0.6, 2.5, FARBE.B);   /* zwischen den rechten Feldmarken: die Mitte bleibt frei für die Kraftpfeile */
+	// Netzgerät (Buchsen links, rechts) und Strommesser auf dem Tisch
+	const ng = [1.2, 0.8], ngl = [1.55, 0.4], ngr = [2.15, 0.4];
+	rechteck(ng[0] - 1.55, ng[1] - 0.83, ng[0] + 1.55, ng[1] - 0.77, "#D8D8D8");
+	rundRechteck(ng[0] - 1.4, ng[1] - 0.8, ng[0] + 1.4, ng[1] + 0.8, 4, "#E8E8E9", "#333", 0.8);
+	rundRechteck(ng[0] - 1.2, ng[1] + 0.15, ng[0] + 0.1, ng[1] + 0.6, 2, FARBE.lcd, "#555", 0.6);
+	text(de(an ? 0.75 * zustand.I : 0, 1) + " V", ng[0] - 0.55, ng[1] + 0.375, "#1d2a10", "center", 12);
+	gr = g.createRadialGradient(X(ng[0] + 0.68), Y(ng[1] + 0.38), 0, X(ng[0] + 0.75), Y(ng[1] + 0.3), 0.27 * s); gr.addColorStop(0, "#c9cbcd"); gr.addColorStop(1, "#3C4043");
+	kreis(ng[0] + 0.75, ng[1] + 0.3, 0.27, gr); linie([[ng[0] + 0.75, ng[1] + 0.3], [ng[0] + 0.65, ng[1] + 0.47]], "#fff", 1.4);
+	buchse(ngl[0], ngl[1]); buchse(ngr[0], ngr[1]);
+	text("+", plusLinks ? ngl[0] - 0.3 : ngr[0] + 0.3, ngl[1] + 0.12, FARBE.plus, "center", 15, true);
+	text("−", plusLinks ? ngr[0] + 0.3 : ngl[0] - 0.3, ngl[1] + 0.12, FARBE.minus, "center", 15, true);
+	const mm = [3.6, 1.3];
+	rundRechteck(mm[0] - 0.85, mm[1] - 1.3, mm[0] + 0.85, mm[1] + 1.3, 5, FARBE.geraet, "#000", 0.8);
+	rundRechteck(mm[0] - 0.75, mm[1] - 1.2, mm[0] + 0.75, mm[1] + 1.2, 4, "#63666A");
+	rundRechteck(mm[0] - 0.6, mm[1] + 0.55, mm[0] + 0.6, mm[1] + 1.05, 2, FARBE.lcd, "#555", 0.6);
+	text(de(an ? zustand.I * (zustand.umgepolt ? -1 : 1) : 0, 2) + " A", mm[0], mm[1] + 0.8, "#1d2a10", "center", 12);
+	gr = g.createRadialGradient(X(mm[0] - 0.1), Y(mm[1] + 0.05), 0, X(mm[0]), Y(mm[1] - 0.05), 0.38 * s); gr.addColorStop(0, "#aaa"); gr.addColorStop(1, "#2a2c2e");
+	kreis(mm[0], mm[1] - 0.05, 0.38, gr); linie([[mm[0], mm[1] - 0.05], [mm[0] + 0.15, mm[1] + 0.21]], "#fff", 1.6);
+	[[-0.45, "#111", "COM"], [0, FARBE.plus, "V"], [0.45, FARBE.plus, "A"]].forEach(([dx, f, t]) => { kreis(mm[0] + dx, mm[1] - 0.85, 0.09, f, "#999", 0.8); text(t, mm[0] + dx, mm[1] - 1.06, "#fff", "center", 6); });
+	// Kabel ohne Kreuzung, Stecker von unten
+	const kPlus = "#BE2929", kMinus = "#2944BE";
+	kabel([[ngr[0], ngr[1] - 0.62], [ngr[0], -0.55], [3.15, -0.55], [3.15, -0.17]], plusLinks ? kMinus : kPlus);
+	stecker(ngr[0], ngr[1], plusLinks ? kMinus : kPlus); stecker(3.15, 0.45, plusLinks ? kMinus : kPlus);
+	kabel([[4.05, -0.17], [4.05, -0.85], [BUCHSE_A, -0.85], [BUCHSE_A, LEISTE_Y - 0.62]], "#333");
+	stecker(4.05, 0.45, "#333"); stecker(BUCHSE_A, LEISTE_Y, "#333");
+	kabel([[ngl[0], ngl[1] - 0.62], [ngl[0], -1.15], [BUCHSE_B, -1.15], [BUCHSE_B, LEISTE_Y - 0.62]], plusLinks ? kPlus : kMinus);
+	stecker(ngl[0], ngl[1], plusLinks ? kPlus : kMinus); stecker(BUCHSE_B, LEISTE_Y, plusLinks ? kPlus : kMinus);
+	// Längen der Bügel: breite Bügel innen, der schmale links daneben
+	const imMagnet = k => Math.abs(buegelMitte[k] - mx) < 0.3;
+	[1, 2, 3].forEach(k => {
+		const t = (k * 10) + " mm";
+		if (k === 1) text(t, buegelMitte[1] - 0.55, 5.3, "#222", "right", 12);
+		else text(t, buegelMitte[k], 5.3, "#222", "center", 12);
+	});
+	// Beschriftungen mit Hinweislinie und Punkt
 	if (!schmal) {
-		text("Netzgerät", 2.55, 8.075, "#333", "center", 12);
-		text("Leiterbügel", 8.9, 6.38, "#333", "center", 13);
-		[1, 2, 3].forEach(k => { const imMagnet = k === zustand.l; text((k * 10) + " mm", buegelMitte[k] + (imMagnet && k === 1 ? -0.75 : 0), imMagnet ? 4.3 : 2.4, "#333", "center", 12); });
-		text("Digitalwaage", mx - wb - 0.2, 0.5, "#333", "right", 13);
+		beschriftung(17.68, 7.3, 17.68, 7.62, "Stativ", "south");
+		beschriftung(16.2, 6.45, 16.2, 7.0, "Halteleiste", "south");
+		schrift(13); text("Buchsen", 3.6, 7.2, "#222", "center", 13);
+		[BUCHSE_A, BUCHSE_B].forEach(x => { linie([[x, 6.21], [3.6 + (x - 4.85) * 0.6 + 0.25, 7.03]], FARBE.hilfe, 0.8); kreis(x, 6.21, 0.05, FARBE.hilfe); });
+		beschriftung(buegelGrenzen()[2][1], 4.6, buegelGrenzen()[2][1] + 0.55, 4.6, "Leiterbügel", "west");
+		if (mx < 12) beschriftung(m0 + 2.95 + 0.4, 2.3, m0 + 2.95 + 0.95, 2.3, "Neodym-U-Magnet", "west");
+		else beschriftung(m0, 1.3, m0 - 0.6, 1.3, "Neodym-U-Magnet", "east");
+		if (mx < 12) beschriftung(mx + h + 0.55, 0.75, mx + h + 1.35, 0.55, "Digitalwaage", "west");
+		else beschriftung(mx - h, 0.4, mx - h - 0.6, 0.4, "Digitalwaage", "east");
+		beschriftung(mm[0], mm[1] + 1.3, mm[0], mm[1] + 1.72, "Strommesser", "south");
+		beschriftung(ng[0], ng[1] + 0.8, ng[0], ng[1] + 1.22, "Netzgerät", "south");
 	}
-	// Kräfte
+	// Strom und Kräfte
 	const F = kraft();
 	if (zustand.pfeile && Math.abs(F) > 1e-6) {
-		const lang = Math.min(1.6, 0.4 + Math.abs(F) * 9), r = Math.sign(F);
-		pfeil(mx, 2.7 + 0.08 * r, mx, 2.7 + r * lang, "#BF0000", 4.5);
-		text("F", mx + 0.3, 2.7 + r * lang * 0.75, "#BF0000", "left", 16, true);
-		pfeil(mx - mb - 0.35, 1.6, mx - mb - 0.35, 1.6 - r * lang * 0.8, "#DF7F7F", 3.5);
-		text("F′", mx - mb - 0.65, 1.6 - r * lang * 0.4, "#DF7F7F", "right", 15, true);
+		const r = Math.sign(F), lang = r > 0 ? Math.min(1.6, 1.0 + Math.abs(F) * 6) : Math.min(0.72, 0.55 + Math.abs(F) * 3);
+		/* Strom im linken Schenkel des Bügels über dem Magneten: abwärts, wenn er unten nach rechts fließt */
+		const bl = buegelGrenzen()[zustand.l - 1][0], ab = !zustand.umgepolt;
+		pfeil(bl - 0.2, ab ? 5.2 : 4.5, bl - 0.2, ab ? 4.5 : 5.2, FARBE.I, 2.4);
+		vektor("I", "", bl - 0.35, 4.87, FARBE.I, "right");
+		const y0 = BUEGEL_Y + 0.08 * r, y1 = BUEGEL_Y + r * lang;
+		pfeil(mx, y0, mx, y1, FARBE.F, 3);
+		if (r > 0) vektor("F", "L", mx, Math.max(y1 + 0.32, 4.3), FARBE.F, "center");
+		else vektor("F", "L", mx - 0.12, BUEGEL_Y - lang / 2 - 0.1, FARBE.F, "right");
+		/* Gegenkraft auf den Magneten, links neben dem Magneten über der Waage; Beschriftung links davon, beim 10-mm-Bügel (Kabel links) darüber */
+		const xs = mx - 1.95;
+		pfeil(xs, r > 0 ? 2.4 : 1.55, xs, r > 0 ? 1.55 : 2.4, FARBE.Fhell, 2.4);
+		if (mx >= 9) vektor("F′", "", xs - 0.15, 1.97, FARBE.Fhell, "right"); else vektor("F′", "", xs, 2.72, FARBE.Fhell, "center");
 	}
 	// Wertkarten
-	document.getElementById("wk-i").textContent = de(zustand.an ? zustand.I : 0, 1) + " A";
+	document.getElementById("wk-i").textContent = de(an ? zustand.I : 0, 1) + " A";
 	document.getElementById("wk-l").textContent = de(zustand.l, 1) + " cm";
-	document.getElementById("wk-m").textContent = de(anzeige(), 2) + " g";
+	document.getElementById("wk-m").textContent = de(anzeige(), 1) + " g";
 }
 /* Bild mit weißem Streifen und "Kast" rechts unten (Kast 2026-10-15/10-22) */
 function mitKast(c, faktor) {
@@ -1648,8 +1748,8 @@ document.getElementById("b-reset").addEventListener("click", () => {
 	zustand.an = false; zustand.umgepolt = false; zustand.tara = 0; zustand.I = 2; ri.value = 2; ri.dispatchEvent(new Event("input"));
 	schalterBild(); zeichne();
 });
-// Waage zappelt in der letzten Stelle (Messunsicherheit ±0,01 g)
-setInterval(() => { zustand.rauschen = (Math.floor(Math.random() * 3) - 1) * 0.01 * (Math.random() < 0.5 ? 1 : 0); zeichne(); }, 900);
+// Waage zappelt in der letzten Stelle (Messunsicherheit ±0,1 g)
+setInterval(() => { zustand.rauschen = (Math.floor(Math.random() * 3) - 1) * 0.1 * (Math.random() < 0.5 ? 1 : 0); zeichne(); }, 900);
 
 // Messtabelle
 const tk = document.getElementById("tkoerper");
@@ -1674,7 +1774,7 @@ function wegKnoepfe(koerper, entfernen) {
 	});
 }
 function tabelleZeigen() {
-	tk.innerHTML = zustand.tabelle.map((z, i) => "<tr><td>" + (i + 1) + "</td><td>" + de(z.l, 1) + "</td><td>" + de(z.I, 1) + "</td><td>" + de(z.m, 2) + "</td></tr>").join("");
+	tk.innerHTML = zustand.tabelle.map((z, i) => "<tr><td>" + (i + 1) + "</td><td>" + de(z.l, 1) + "</td><td>" + de(z.I, 1) + "</td><td>" + de(z.m, 1) + "</td></tr>").join("");
 	wegKnoepfe(tk, i => { zustand.tabelle.splice(i, 1); tabelleZeigen(); });
 }
 document.getElementById("k-notieren").addEventListener("click", () => {
@@ -1687,8 +1787,8 @@ const SPEICHER = "kast_A51_raetsel_v1";
 let raetsel = null;
 function neuerDurchgang(nr) {
 	const B = [];
-	while (B.length < 3) { const b = Math.round((0.18 + Math.random() * 1.0) * 100) / 100; if (B.every(x => Math.abs(x - b) > 0.12)) B.push(b); }
-	return { durchgang: nr, B: B, M0: B.map(() => Math.round((180 + Math.random() * 220) * 100) / 100), ergebnisse: [], eingaben: [], jetzt: 0 };
+	while (B.length < 3) { const b = Math.round((0.3 + Math.random() * 0.9) * 100) / 100; if (B.every(x => Math.abs(x - b) > 0.12)) B.push(b); }
+	return { durchgang: nr, B: B, M0: B.map(() => Math.round((180 + Math.random() * 220) * 10) / 10), ergebnisse: [], eingaben: [], jetzt: 0 };
 }
 function lade() { try { return JSON.parse(localStorage.getItem(SPEICHER) || "null"); } catch (e) { return null; } }
 function sichere() { try { localStorage.setItem(SPEICHER, JSON.stringify(raetsel)); } catch (e) {} }
@@ -1714,11 +1814,11 @@ function raetselZeigen(neu) {
 	document.getElementById("r-neu").classList.toggle("verborgen", !fertig);
 }
 function loesungsweg(i) {
-	const B = raetsel.B[i], I = 4.0, l = 0.03, F = I * l * B, m = F / G;
+	const B = raetsel.B[i], I = 5.0, l = 0.03, F = I * l * B, m = F / G;
 	return "<details class=\"loesungsweg\"" + (raetsel.ergebnisse[i] === false ? " open" : "") + "><summary>Lösungsweg</summary>"
-		+ "Waage bei offenem Stromkreis tarieren, dann z.&nbsp;B. mit <i class=\"gr\">l</i> = 3,0&nbsp;cm und <i class=\"gr\">I</i> = 4,0&nbsp;A messen: Anzeige etwa " + de(m * 1000, 2) + "&nbsp;g.<br>"
+		+ "Waage bei offenem Stromkreis tarieren, dann z.&nbsp;B. mit <i class=\"gr\">ℓ</i> = 3,0&nbsp;cm und <i class=\"gr\">I</i> = 5,0&nbsp;A messen: Anzeige etwa " + de(m * 1000, 1) + "&nbsp;g.<br>"
 		+ "<i class=\"gr\">F</i> = <i class=\"gr\">m</i>·<i class=\"gr\">g</i> = " + de(m, 5) + "&nbsp;kg · 9,81&nbsp;m/s² = " + de(F, 4) + "&nbsp;N<br>"
-		+ "<i class=\"gr\">B</i> = <i class=\"gr\">F</i> / (<i class=\"gr\">I</i>·<i class=\"gr\">l</i>) = " + de(F, 4) + "&nbsp;N / (4,0&nbsp;A · 0,030&nbsp;m) = " + de(B, 2) + "&nbsp;T<br>"
+		+ "<i class=\"gr\">B</i> = <i class=\"gr\">F</i> / (<i class=\"gr\">I</i>·<i class=\"gr\">ℓ</i>) = " + de(F, 4) + "&nbsp;N / (5,0&nbsp;A · 0,030&nbsp;m) = " + de(B, 2) + "&nbsp;T<br>"
 		+ "<span class=\"tipp\">Große Stromstärke und langer Bügel machen die Anzeige groß und den Ablesefehler klein. Der Magnet wird dabei schwerer angezeigt, wenn die Kraft auf den Leiter nach oben zeigt.</span></details>";
 }
 let geprueftUm = 0;
