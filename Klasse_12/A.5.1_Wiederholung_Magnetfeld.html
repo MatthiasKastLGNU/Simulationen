@@ -297,6 +297,39 @@ button.tippknopf[hidden] { display: none; }
 	.paarfeld { grid-template-columns: repeat(2, 1fr); gap: 0.45rem; }
 	.paarfeld .karte { min-height: 96px; font-size: 0.92rem; }
 }
+/* Pinnwand (2026-11-25): Kork mit Holzrahmen, Karten frei verschiebbar, teils übereinander */
+.paarfeld.pinnwand {
+	display: block; position: relative; overflow: hidden; border-radius: 3mm; min-height: 260px;
+	background-color: #E2C799;
+	background-image: radial-gradient(rgba(120,80,30,0.16) 1px, transparent 1.4px), radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1.5px);
+	background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+	box-shadow: inset 0 0 0 7px #A9784A, inset 0 0 0 8px #7E5530, inset 0 3px 14px rgba(0,0,0,0.25);
+}
+.paarfeld.pinnwand .karte {
+	position: absolute; min-height: 0; display: block; padding: 1.05rem 0.55rem 0.5rem; border: 1px solid #D8D2C4; border-radius: 1.5mm;
+	font-size: 0.93rem; line-height: 1.28; text-align: center; background: #FFFEFA;
+	rotate: var(--dreh, 0deg); box-shadow: 0 2px 5px rgba(60,40,10,0.28); cursor: grab;
+	transition: box-shadow 0.15s, border-color 0.15s, rotate 0.15s, opacity 0.35s;
+}
+.paarfeld.pinnwand .karte.text { font-size: 0.93rem; }
+.paarfeld.pinnwand .karte svg { width: 100%; }
+.paarfeld.pinnwand .karte.waehlbar:hover { border-color: #D8D2C4; }
+.paarfeld.pinnwand .karte.pinzieht { cursor: grabbing; rotate: 0deg; box-shadow: 0 12px 26px rgba(40,25,5,0.42); }
+.paarfeld.pinnwand .karte.pinziel, .paarfeld.pinnwand .karte.gewaehlt { border-color: var(--blue-frame); box-shadow: 0 0 0 3px rgba(0,0,191,0.3), 0 2px 5px rgba(60,40,10,0.28); transform: none; }
+.paarfeld.pinnwand .karte.falsch { border-color: var(--falsch); background: var(--falsch-hg); }
+.paarfeld.pinnwand .karte.pinzurueck { transition: left 0.38s ease-out, top 0.38s ease-out; }
+.paarfeld.pinnwand .karte.weg { pointer-events: none; }
+.paarfeld.pinnwand.leer { display: none; }
+.pin {
+	position: absolute; left: 50%; top: -7px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; pointer-events: none;
+	box-shadow: 0 2px 3px rgba(0,0,0,0.35), inset -3px -3px 5px rgba(0,0,0,0.22), inset 3px 3px 4px rgba(255,255,255,0.45);
+}
+.pin0 { background: #F08A2E; }
+.pin1 { background: #2F86D6; }
+.pin2 { background: #4CAF50; }
+@media (max-width: 560px) {
+	.paarfeld.pinnwand .karte, .paarfeld.pinnwand .karte.text { font-size: 0.84rem; padding: 0.95rem 0.4rem 0.4rem; }
+}
 
 /* Kausalkette */
 .kettenfeld { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
@@ -832,7 +865,7 @@ html.kd canvas.sim { border-radius: 4px; }
 /* ---------- Handy: größere Tippflächen ---------- */
 @media (max-width: 560px) {
 	html.kd .modusleiste { width: 100%; }
-	html.kd .zeile:has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
 	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
 	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
 	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
@@ -1499,8 +1532,29 @@ window.KI = (function () {
 		q.addEventListener("pointerdown", (e) => {
 			if (e.button !== 0 || q.dataset.gesperrt) return;
 			const g = gruppen[name];
-			const sx = e.clientX, sy = e.clientY;
+						const sx = e.clientX, sy = e.clientY;
 			let geist = null, ueber = null, dx = 0, dy = 0;
+			/* Am oberen oder unteren Bildrand rollt die Seite mit (Kast 2026-12-17: „wenn man ein Wort packt und zieht das an den Rand oben,
+			   muss es schön nach oben scrollen“). Ein Rand wirkt erst, wenn der Finger einmal außerhalb dieses Randstreifens war
+			   (sonst rollte es sofort los, wenn man aus einer unten klebenden Wortleiste zieht). */
+			let letzt = null, lauf = 0, scharfOben = false, scharfUnten = false;
+			const RAND = 60;
+			function ziel(x, y) {
+				const unter = document.elementFromPoint(x, y);
+				const z = unter ? unter.closest(g.zielSel) : null;
+				if (z !== ueber) { if (ueber) ueber.classList.remove("ueber"); ueber = z; if (z) z.classList.add("ueber"); }
+			}
+			function rolle() {
+				if (!geist || !letzt) { lauf = 0; return; }
+				const hv = innerHeight;
+				if (letzt.y > RAND) scharfOben = true;
+				if (letzt.y < hv - RAND) scharfUnten = true;
+				let v = 0;
+				if (scharfOben && letzt.y < RAND && scrollY > 0) v = -Math.min(16, (RAND - letzt.y) / 3 + 3);
+				else if (scharfUnten && letzt.y > hv - RAND && scrollY + hv < document.documentElement.scrollHeight - 1) v = Math.min(16, (letzt.y - (hv - RAND)) / 3 + 3);
+				if (v) { scrollBy(0, v); ziel(letzt.x, letzt.y); }
+				lauf = requestAnimationFrame(rolle);
+			}
 			function bewegen(ev) {
 				if (!geist) {
 					if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return;
@@ -1513,14 +1567,15 @@ window.KI = (function () {
 					q.classList.add("zieht");
 					auswahlWeg(g);
 				}
-				ev.preventDefault();
+								ev.preventDefault();
 				geist.style.left = (ev.clientX - dx) + "px";
 				geist.style.top = (ev.clientY - dy) + "px";
-				const unter = document.elementFromPoint(ev.clientX, ev.clientY);
-				const z = unter ? unter.closest(g.zielSel) : null;
-				if (z !== ueber) { if (ueber) ueber.classList.remove("ueber"); ueber = z; if (z) z.classList.add("ueber"); }
+				letzt = { x: ev.clientX, y: ev.clientY };
+				if (!lauf) lauf = requestAnimationFrame(rolle);
+				ziel(ev.clientX, ev.clientY);
 			}
 			function ende() {
+				cancelAnimationFrame(lauf); lauf = 0;
 				window.removeEventListener("pointermove", bewegen);
 				window.removeEventListener("pointerup", ende);
 				window.removeEventListener("pointercancel", ende);
@@ -2022,16 +2077,145 @@ window.KI = (function () {
 			feld.innerHTML = ""; gef.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck";
 			gewaehlt = []; fehler = alt ? alt.fehler : 0; start = alt && alt.zeit ? Date.now() - alt.zeit * 1000 : 0; gefunden = []; gefundenNr = []; offen = auswahl.length; heft.hidden = true;
 			clearInterval(uhr); uhr = setInterval(zeigeStatus, 500); zeigeStatus();
+			pin = !!(st.pinnwand !== undefined ? st.pinnwand : cfg.pinnwand);
+			feld.className = "paarfeld" + (pin ? " pinnwand" : "");
+			feld.style.height = "";
 			const karten = reihe.map(([gi, ki]) => {
 				const k = auswahl[gi][ki];
 				const d = el("div", "karte waehlbar" + (k.svg ? "" : " text"), k.svg || k.text);
 				d._g = gi; d._k = k; d._gruppe = auswahl[gi];
 				if (k.alt) d.title = k.alt;
-				d.addEventListener("click", () => tippe(d));
+				if (pin) {
+					/* Pinnwand (Kast 2026-11-25, Idee aus LearningApps): Pinfarbe nach Platz in der Gruppe (erste Karte orange, zweite blau, dritte grün) */
+					if ((st.pins !== undefined ? st.pins : cfg.pins) !== false) d.appendChild(el("span", "pin pin" + ki));
+					ziehbar(d);
+				} else d.addEventListener("click", () => tippe(d));
 				feld.appendChild(d);
 				return d;
 			});
+			pinKarten = pin ? karten : [];
+			if (pin) verteile();
 			if (alt) alt.gefundenNr.forEach(gi => gefundenZeigen(karten.filter(d => d._g === gi), false));
+		}
+		/* ---------- Pinnwand: Karten kreuz und quer, teils übereinander ---------- */
+		let pin = false, pinKarten = [], oben = 10, pinBreite = 0;
+		function kartenBreite(W) { return Math.round(W < 560 ? Math.max(128, W * 0.44) : Math.min(215, Math.max(170, W * 0.22))); }
+		/* Fläche etwas größer als alle Karten zusammen: Es liegt kreuz und quer, man kann aber alles aufräumen */
+		function verteile() {
+			const W = feld.clientWidth; if (!W) return;
+			pinBreite = W;
+			const schmal = W < 560, cw = kartenBreite(W), rand = 10;
+			pinKarten.forEach(d => { d.style.width = cw + "px"; });
+			const hs = pinKarten.map(d => d.offsetHeight);
+			const flaeche = hs.reduce((a, h) => a + h * cw, 0), hmax = Math.max(...hs, 60);
+			const H = Math.round(Math.max(380, hmax * 3, flaeche * (schmal ? 1.6 : 1.9) / W));
+			feld.style.height = H + "px";
+			const spalten = Math.max(2, Math.round(W / (cw * 0.85)));
+			const zeilen = Math.max(2, Math.ceil(pinKarten.length * 1.3 / spalten));
+			const dx = (W - cw - 2 * rand) / (spalten - 1), dy = (H - hmax - 2 * rand) / (zeilen - 1);
+			/* zufällige Zellen eines größeren Rasters: unordentlich, aber über die ganze Fläche */
+			const zellen = mischen(Array.from({ length: spalten * zeilen }, (_, z) => z)).slice(0, pinKarten.length);
+			pinKarten.forEach((d, i) => {
+				const sp = zellen[i] % spalten, ze = Math.floor(zellen[i] / spalten);
+				const x = Math.min(W - cw - rand, Math.max(rand, rand + sp * dx + (Math.random() - 0.5) * 0.6 * dx));
+				const y = Math.min(H - hs[i] - rand, Math.max(rand, rand + ze * dy + (Math.random() - 0.5) * 0.7 * dy));
+				d._fx = W > cw ? x / (W - cw) : 0;
+				setze(d, x, y);
+				d.style.setProperty("--dreh", ((Math.random() - 0.5) * 8).toFixed(1) + "deg");
+				d.style.zIndex = 1 + Math.floor(Math.random() * pinKarten.length);
+			});
+			oben = pinKarten.length + 2;
+		}
+		function setze(d, x, y) { d._x = x; d._y = y; d.style.left = x + "px"; d.style.top = y + "px"; }
+		/* Breite ändert sich (Drehen des Tablets): waagrechte Lage anteilig mitnehmen, nicht neu mischen */
+		if (window.ResizeObserver) new ResizeObserver(() => {
+			if (!pin || !pinKarten.length || feld.clientWidth === pinBreite) return;
+			if (!pinBreite) { verteile(); return; }
+			const W = feld.clientWidth, cw = kartenBreite(W); pinBreite = W;
+			pinKarten.forEach(d => { d.style.width = cw + "px"; setze(d, (d._fx || 0) * Math.max(0, W - cw), d._y); });
+		}).observe(feld);
+		function ziehbar(d) {
+			/* Lage in Seitenkoordinaten, damit die Karte beim automatischen Scrollen am Finger bleibt */
+			let p0 = null, x0 = 0, y0 = 0, zieht = false, ziel = null, letzt = null, lauf = 0;
+			function folge() {
+				if (!p0 || !letzt) return;
+				const ddx = letzt.x + scrollX - p0.x, ddy = letzt.y + scrollY - p0.y;
+				if (!zieht && Math.hypot(ddx, ddy) < 7) return;
+				if (!zieht) { zieht = true; d.classList.add("pinzieht"); if (!start) start = Date.now(); rolle(); }
+				const W = feld.clientWidth, H = feld.clientHeight;
+				setze(d, Math.min(W - d.offsetWidth, Math.max(0, x0 + ddx)), Math.min(H - d.offsetHeight, Math.max(8, y0 + ddy)));
+				d._fx = W > d.offsetWidth ? d._x / (W - d.offsetWidth) : 0;
+				const neu = zielUnter(letzt.x, letzt.y, d);
+				if (neu !== ziel) { if (ziel) ziel.classList.remove("pinziel"); ziel = neu; if (ziel) ziel.classList.add("pinziel"); }
+			}
+			/* Pinnwand höher als der Bildschirm (Handy): am Rand scrollt die Seite mit */
+			function rolle() {
+				cancelAnimationFrame(lauf);
+				const schritt = () => {
+					if (!p0 || !zieht || !letzt) return;
+					const r = feld.getBoundingClientRect(), rand = 56, hv = innerHeight;
+					let v = 0;
+					if (letzt.y > hv - rand && r.bottom > hv) v = Math.min(14, (letzt.y - (hv - rand)) / 3 + 2);
+					else if (letzt.y < rand && r.top < 0) v = -Math.min(14, (rand - letzt.y) / 3 + 2);
+					if (v) { scrollBy(0, v); folge(); }
+					lauf = requestAnimationFrame(schritt);
+				};
+				lauf = requestAnimationFrame(schritt);
+			}
+			d.addEventListener("pointerdown", e => {
+				if (d.classList.contains("weg") || offen === 0 || e.button > 0) return;
+				p0 = { x: e.clientX + scrollX, y: e.clientY + scrollY }; letzt = { x: e.clientX, y: e.clientY };
+				x0 = d._x; y0 = d._y; zieht = false; ziel = null;
+				d.style.zIndex = ++oben;
+				try { d.setPointerCapture(e.pointerId); } catch (_) { }
+			});
+			d.addEventListener("pointermove", e => {
+				if (!p0) return;
+				letzt = { x: e.clientX, y: e.clientY };
+				folge();
+			});
+			const ende = (abbruch) => {
+				if (!p0) return;
+				cancelAnimationFrame(lauf);
+				p0 = null; d.classList.remove("pinzieht");
+				if (ziel) ziel.classList.remove("pinziel");
+				const z = ziel; ziel = null;
+				if (abbruch) return;
+				if (!zieht) { tippe(d); return; }
+				if (z) ablegen(d, z, x0, y0);   /* nur auf eine Karte gezogen zählt; auf freie Fläche = aufräumen */
+			};
+			d.addEventListener("pointerup", () => ende(false));
+			d.addEventListener("pointercancel", () => ende(true));
+		}
+		function zielUnter(x, y, ohne) {
+			const alle = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+			for (const e of alle) {
+				const k = e.closest && e.closest(".karte");
+				if (k && k !== ohne && k.parentNode === feld && !k.classList.contains("weg")) return k;
+			}
+			return null;
+		}
+		function ablegen(a, b, x0, y0) {
+			if (!start) start = Date.now();
+			const menge = gewaehlt.filter(x => x !== a && x !== b).concat([a, b]);
+			if (menge.some(x => x._g !== a._g)) {
+				fehler++; zeigeStatus(); merke();
+				menge.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("falsch", "wackeln"); });
+				setTimeout(() => menge.forEach(x => x.classList.remove("falsch", "wackeln")), 550);
+				gewaehlt = [];
+				a.classList.add("pinzurueck"); setze(a, x0, y0);   /* falsch: zurück an den alten Platz */
+				setTimeout(() => a.classList.remove("pinzurueck"), 420);
+				return;
+			}
+			if (menge.length === groesse) {
+				gewaehlt = [];
+				gefundenZeigen(menge, true);
+				if (offen === 0) fertig(); else merke();
+				return;
+			}
+			/* Trio, erst zwei von drei: zusammenheften und markiert lassen */
+			gewaehlt = menge; menge.forEach(x => x.classList.add("gewaehlt"));
+			setze(a, Math.min(feld.clientWidth - a.offsetWidth, b._x + 14), Math.min(feld.clientHeight - a.offsetHeight, b._y + 22));
 		}
 		function gefundenZeigen(paar, feiern) {
 			paar.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("weg"); });
@@ -2067,6 +2251,7 @@ window.KI = (function () {
 		}
 		function fertig() {
 			clearInterval(uhr); zeigeStatus();
+			if (pin) feld.classList.add("leer");   /* leere Pinnwand weg, Ergebnisliste rückt hoch */
 			const t = Math.round((Date.now() - start) / 1000);
 			const s = runde.sterne(fehler <= 1 ? 3 : fehler <= 4 ? 2 : fehler <= 8 ? 1 : 0);   /* wahlloses Antippen kostet */
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
@@ -3063,16 +3248,20 @@ window.KI = (function () {
 </script>
 <script>
 /* ==========================================================================
-   A.5.1 Magnetische Flussdichte: Wiederholung Magnetfeld aus Klasse 10 (Kast, Neubau 2026-11-24)
+   A.5.1 Magnetische Flussdichte: Wiederholung Magnetfeld aus Klasse 10 (Kast, Neubau 2026-11-24, Umbau 2026-12-17)
    Kast 2026-11-24 zur ersten Fassung: „Das ist ja brutal lieblos!!!! … Darstellungen, knifflige Probleme, kunterbunt, abwechslungsreich!!“
    Kast 2026-11-25 zur zweiten Fassung: „so banal ... 12. Klasse!“ und „nahe an den ursprünglichen Aufgaben bleiben“.
-   Daher: Lückentext des alten Blatts als Kern, dazu nur die anspruchsvollen Übungen der zweiten Fassung
-   (Sicherungen in _alt\A.5.1_inhalt_Sicherung_2026-11-24.js und _2026-11-25.js).
+   Kast 2026-12-16/17: Knobeleien raus, Induktionssatz raus; Kompass „bei der Spule fatal!! Da werden Fehler angekreidet, wo gar keine
+   Fehler sind“, „das Magnetfeld schaut katastrophal aus bei der Lösung“; Lückentext „keine Bilder“, „langer Weg“ beim Ziehen,
+   am Rand soll die Seite mitrollen (Sicherungen in _alt\A.5.1_inhalt_Sicherung_2026-11-24.js, _2026-11-25.js, _2026-12-17.js).
    Modi:
-     luecken   Lückentext „Magnetisches Feld“ (Text des alten Blatts, leicht umformuliert)
-     kompass   Kompassnadeln einstellen: Spule (auch außen), zwei Stabmagnete
-     knobeln   Knobeleien: zwei Spulen, Ørsted-Versuch (Draht über oder unter der Nadel), Erde mit Inklination
-   Feldmodell: Pole als magnetische Ladungen auf den Polflächen (1/r²), gerader Leiter 1/r, Spule innen homogen.
+     luecken   Lückentext „Das magnetische Feld“ mit Bildern je Absatz; Wortleiste klebt unten am Bildschirm, solange der Text sichtbar ist
+     kompass   Kompassnadeln einstellen: Stufe 1 zwei Stabmagnete, Stufe 2 Spule im Längsschnitt
+   Feldmodell (neu 2026-12-17): Magnete und Spulen als Strombeläge (ein Stabmagnet entspricht einer Spule: oben Strom aus der Zeichenebene,
+   unten hinein). Stromfunktion psi analytisch (Integral von ln r über jede Strecke), Feldlinien = Höhenlinien von psi:
+   glatt, geschlossen, und gleicher Abstand der psi-Stufen heißt gleicher Fluss je Linie (Dichte zeigt die Feldstärke).
+   Kompassnadeln nur an Stellen, an denen die Feldrichtung höchstens 9° von einer der acht Nadelstellungen abweicht;
+   richtig ist genau die nächstgelegene Stellung (also eindeutig, keine Grenzfälle).
    Farben wie Farbschema: B petrol #00838F, I violett #6A3D9A, Nordpol rot, Südpol grün (Sachfarben).
    Kreuz und Punkt nie in Worten (Kast 2026-11-12).
    ========================================================================== */
@@ -3128,177 +3317,158 @@ function nadel(x, y, w, o = {}) {
 	return t + '<circle cx="' + fx(x) + '" cy="' + fx(y) + '" r="1.9" fill="#333"/>';
 }
 
-/* ---------- Feldmodell ---------- */
-function neueSzene() { return { ladungen: [], leiter: [], innen: [], koerper: [], saat: [], extra: [], unterlage: [], zeichnung: [], kand: [] }; }
+/* ---------- Feldmodell: Strombeläge, Stromfunktion psi ---------- */
+function neueSzene() { return { bahnen: [], koerper: [], sperre: [], schnitte: [], zeichnung: [], unterlage: [], kand: [] }; }
+/* psi einer gleichmäßig belegten waagrechten Strecke b (x0 bis x1 in Höhe y, Belag s; s > 0: Strom aus der Zeichenebene)
+   psi = -s * Integral ln r dt; Stammfunktion von ln sqrt(u² + d²): (u ln(u² + d²) - 2u + 2d atan(u/d)) / 2 */
+function psiBahn(b, x, y) {
+	let d = y - b.y; if (Math.abs(d) < 1e-6) d = 1e-6;
+	const G = u => 0.5 * (u * Math.log(u * u + d * d) - 2 * u + 2 * d * Math.atan(u / d));
+	return -b.s * (G(b.x1 - x) - G(b.x0 - x));
+}
+function psi(sz, x, y) { let p = 0; for (const b of sz.bahnen) p += psiBahn(b, x, y); return p; }
+/* Feld in Bildkoordinaten (y nach unten): B = (-dpsi/dy, dpsi/dx) */
 function feld(sz, x, y) {
-	for (const i of sz.innen) if (x > i.x0 && x < i.x1 && y > i.y0 && y < i.y1) return [i.dx, i.dy];
-	let bx = 0, by = 0;
-	for (const q of sz.ladungen) { const dx = x - q.x, dy = y - q.y, r2 = dx * dx + dy * dy + 0.01, r3 = r2 * Math.sqrt(r2); bx += q.q * dx / r3; by += q.q * dy / r3; }
-	for (const l of sz.leiter) { const dx = x - l.x, dy = y - l.y, r2 = dx * dx + dy * dy + 0.01; bx += l.s * dy / r2; by -= l.s * dx / r2; }
-	return [bx, by];
+	const h = 0.05;
+	return [-(psi(sz, x, y + h) - psi(sz, x, y - h)) / (2 * h), (psi(sz, x + h, y) - psi(sz, x - h, y)) / (2 * h)];
 }
 const feldWinkel = (sz, x, y) => { const [bx, by] = feld(sz, x, y); return Math.atan2(by, bx); };
 function imKoerper(sz, x, y, rand = 0) {
-	for (const k of sz.koerper) {
-		if (k.r !== undefined) { if (Math.hypot(x - k.x, y - k.y) < k.r + rand) return true; }
-		else if (x > k.x0 - rand && x < k.x1 + rand && y > k.y0 - rand && y < k.y1 + rand) return true;
-	}
+	for (const k of sz.koerper) if (x > k.x0 - rand && x < k.x1 + rand && y > k.y0 - rand && y < k.y1 + rand) return true;
 	return false;
 }
-function verfolge(sz, x0, y0, richtung) {
-	const ds = 2.5, pts = [[x0, y0]];
-	let x = x0, y = y0;
-	const r = (px, py) => { const [bx, by] = feld(sz, px, py); const b = Math.hypot(bx, by) || 1e-12; return [richtung * bx / b, richtung * by / b]; };
-	for (let k = 0; k < 1300; k++) {
-		const [ax, ay] = r(x, y), [mx, my] = r(x + ax * ds / 2, y + ay * ds / 2);
-		x += mx * ds; y += my * ds; pts.push([x, y]);
-		if (x < -40 || y < -40 || x > W + 40 || y > H + 40) break;
-		if (imKoerper(sz, x, y)) break;
+/* psi-Stufen: in jedem Querschnitt (Magnet bzw. Spule innen) k Linien in gleichen Flussschritten */
+function stufen(sz) {
+	const st = [];
+	for (const q of sz.schnitte) {
+		const mind = 0.3 * Math.abs(psi(sz, q.x, q.y1) - psi(sz, q.x, q.y0)) / q.k;   /* fast gleiche Linien aus zwei Querschnitten nur einmal */
+		for (let i = 0; i < q.k; i++) {
+			const v = psi(sz, q.x, q.y0 + (i + 0.5) / q.k * (q.y1 - q.y0));
+			if (st.every(w => Math.abs(w - v) > mind)) st.push(v);
+		}
 	}
-	return pts;
+	return st;
 }
-/* Feldlinie durch einen Saatpunkt: rückwärts bis zum Körper, vorwärts bis zum Körper; Punkte in Feldrichtung */
-function linieDurch(sz, x, y) { const rueck = verfolge(sz, x, y, -1).reverse(); rueck.pop(); return rueck.concat(verfolge(sz, x, y, 1)); }
-function linien(sz) {
-	/* doppelte Linien (gleiche Linie von Nord- und Südpol aus gesät) nur einmal: Vergleich über den Mittelpunkt nach Bogenlänge */
-	const mitte = p => { let g = 0; const l = [0]; for (let i = 1; i < p.length; i++) { g += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); l.push(g); } const i = l.findIndex(z => z >= g / 2); return [p[i][0], p[i][1], g]; };
-	const gesehen = [], ls = [];
-	for (const [x, y] of sz.saat) {
-		const pts = linieDurch(sz, x, y); if (pts.length <= 6) continue;
-		const m = mitte(pts);
-		if (gesehen.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 8 && Math.abs(q[2] - m[2]) < 30)) continue;
-		gesehen.push(m); ls.push({ pts });
+/* Höhenlinien von psi (Marching Squares), Teilstücke über die Gitterkanten zu Linien verkettet, Richtung wie das Feld */
+function linien(sz, o = {}) {
+	const h = o.schritt || 2.5, x0 = -30, y0 = -30, nx = Math.ceil((W + 60) / h) + 1, ny = Math.ceil((H + 60) / h) + 1;
+	const P = new Float64Array(nx * ny);
+	for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) P[j * nx + i] = psi(sz, x0 + i * h, y0 + j * h);
+	const v = (i, j) => P[j * nx + i];
+	const aus = [];
+	for (const L of stufen(sz)) {
+		const segs = [], ort = {};
+		/* Kante: "h" waagrecht von (i,j) nach (i+1,j), "v" senkrecht von (i,j) nach (i,j+1) */
+		const punkt = (k) => {
+			if (ort[k]) return ort[k];
+			const [t, a, b] = k.split(","); const i = +a, j = +b;
+			const p1 = v(i, j), p2 = t === "h" ? v(i + 1, j) : v(i, j + 1), s = (L - p1) / (p2 - p1);
+			return (ort[k] = t === "h" ? [x0 + (i + s) * h, y0 + j * h] : [x0 + i * h, y0 + (j + s) * h]);
+		};
+		for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+			const a = v(i, j) > L, b = v(i + 1, j) > L, c = v(i + 1, j + 1) > L, d = v(i, j + 1) > L;
+			const oben = "h," + i + "," + j, rechts = "v," + (i + 1) + "," + j, unten = "h," + i + "," + (j + 1), links = "v," + i + "," + j;
+			const kanten = [];
+			if (a !== b) kanten.push(oben); if (b !== c) kanten.push(rechts); if (c !== d) kanten.push(unten); if (d !== a) kanten.push(links);
+			if (kanten.length === 2) segs.push(kanten);
+			else if (kanten.length === 4) {   /* Sattel: nach dem Mittelwert trennen */
+				const m = (v(i, j) + v(i + 1, j) + v(i + 1, j + 1) + v(i, j + 1)) / 4 > L;
+				if (m === a) { segs.push([oben, rechts]); segs.push([unten, links]); } else { segs.push([oben, links]); segs.push([rechts, unten]); }
+			}
+		}
+		const an = {};
+		segs.forEach((s, n) => s.forEach(k => (an[k] = an[k] || []).push(n)));
+		const frei = new Uint8Array(segs.length).fill(1);
+		for (let n0 = 0; n0 < segs.length; n0++) {
+			if (!frei[n0]) continue;
+			frei[n0] = 0;
+			const kette = [segs[n0][0], segs[n0][1]];
+			for (const vorn of [true, false]) {
+				for (;;) {
+					const ende = vorn ? kette[kette.length - 1] : kette[0];
+					const n = (an[ende] || []).find(m => frei[m]);
+					if (n === undefined) break;
+					frei[n] = 0;
+					const neu = segs[n][0] === ende ? segs[n][1] : segs[n][0];
+					if (vorn) kette.push(neu); else kette.unshift(neu);
+				}
+			}
+			const pts = kette.map(punkt);
+			if (pts.length < 8) continue;
+			/* Richtung: am Punkt mit dem größten Abstand zu den Körpern das Feld fragen */
+			const m = Math.floor(pts.length / 2), [bx, by] = feld(sz, pts[m][0], pts[m][1]);
+			const tx = pts[m + 1][0] - pts[m - 1][0], ty = pts[m + 1][1] - pts[m - 1][1];
+			if (bx * tx + by * ty < 0) pts.reverse();
+			aus.push({ pts });
+		}
 	}
-	return ls.concat(sz.extra.map(L => ({ ...L, pts: L.pts.slice() })));
+	return aus;
 }
-function kreisLinie(cx, cy, r, gegen) {
-	const pts = [];
-	for (let k = 0; k <= 96; k++) { const a = (gegen ? -1 : 1) * k / 96 * 2 * Math.PI; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-	return pts;
-}
-/* Linien zeichnen; Pfeil(e) in der Mitte des sichtbaren Teils */
-function linienSvg(ls, o = {}) {
+/* Linien zeichnen; Pfeil in der Mitte des sichtbaren Teils (außerhalb der Körper) */
+function linienSvg(sz, ls, o = {}) {
 	const farbe = o.farbe || F.B, dicke = o.dicke || 1.7;
 	let s = "";
 	for (const L of ls) {
 		const p = L.pts; if (p.length < 2) continue;
 		let d = "M" + fx(p[0][0]) + " " + fx(p[0][1]);
-		for (let i = 2; i < p.length - 1; i += 2) d += "L" + fx(p[i][0]) + " " + fx(p[i][1]);
-		d += "L" + fx(p[p.length - 1][0]) + " " + fx(p[p.length - 1][1]);
+		for (let i = 1; i < p.length; i++) d += "L" + fx(p[i][0]) + " " + fx(p[i][1]);
 		s += '<path d="' + d + '" fill="none" stroke="' + farbe + '" stroke-width="' + dicke + '" stroke-linejoin="round" stroke-linecap="round"' + (o.deckung ? ' stroke-opacity="' + o.deckung + '"' : "") + "/>";
 		if (o.pfeile === false) continue;
-		/* sichtbare Länge */
-		const sicht = i => p[i][0] > 6 && p[i][0] < W - 6 && p[i][1] > 6 && p[i][1] < H - 6;
-		const lang = [0]; let gesamt = 0;
-		for (let i = 1; i < p.length; i++) { if (sicht(i) && sicht(i - 1)) gesamt += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); lang.push(gesamt); }
-		if (gesamt < 22) continue;
-		const anteile = L.kreis ? [0.25, 0.75] : gesamt > 300 ? [0.3, 0.7] : [0.5];
-		for (const a of anteile) {
-			let i = lang.findIndex(z => z >= a * gesamt); i = Math.max(1, Math.min(p.length - 2, i));
-			const w = Math.atan2(p[i + 1][1] - p[i - 1][1], p[i + 1][0] - p[i - 1][0]);
-			s += spitze(p[i][0], p[i][1], w, farbe, 11, 5);
+		const sicht = i => p[i][0] > 8 && p[i][0] < W - 8 && p[i][1] > 8 && p[i][1] < H - 8 && !imKoerper(sz, p[i][0], p[i][1], 6);
+		/* längstes zusammenhängendes sichtbares Stück, Pfeil in seiner Mitte */
+		let best = null, akt = null;
+		for (let i = 1; i < p.length; i++) {
+			if (sicht(i) && sicht(i - 1)) {
+				if (!akt) akt = { a: i - 1, l: 0 };
+				akt.l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); akt.e = i;
+				if (!best || akt.l > best.l) best = { ...akt };
+			} else akt = null;
 		}
+		if (!best || best.l < 24) continue;
+		let g = 0, i = best.a;
+		while (i < best.e && g < best.l / 2) { g += Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); i++; }
+		i = Math.max(1, Math.min(p.length - 2, i));
+		s += spitze(p[i][0], p[i][1], Math.atan2(p[i + 1][1] - p[i - 1][1], p[i + 1][0] - p[i - 1][0]), farbe, 11, 5);
 	}
 	return s;
 }
 
-/* ---------- Bauteile der Szenen ---------- */
-function polLadungen(x, y0, y1, n, q) { const a = []; for (let i = 0; i < n; i++) a.push({ x, y: y0 + (y1 - y0) * (n === 1 ? 0.5 : i / (n - 1)), q: q / n }); return a; }
-function polLadungenWaag(y, x0, x1, n, q) { const a = []; for (let i = 0; i < n; i++) a.push({ x: x0 + (x1 - x0) * (n === 1 ? 0.5 : i / (n - 1)), y, q: q / n }); return a; }
-function faecher(sz, x, y, aussen, r, schritt = 25) {
-	for (let a = -150; a <= 150; a += schritt) { const w = aussen + a * GRAD, px = x + r * Math.cos(w), py = y + r * Math.sin(w); if (!imKoerper(sz, px, py, 1)) sz.saat.push([px, py]); }
-}
-/* Stabmagnet waagrecht; farbig: Pole gefärbt und beschriftet, sonst grau ohne Pole */
+/* ---------- Bauteile ---------- */
+/* Stabmagnet waagrecht als Strombelag: Nordpol rechts heißt oben Strom aus der Zeichenebene, unten hinein (wie eine Spule) */
 function stabTeil(sz, cx, cy, l, h, nordRechts, o = {}) {
-	const xN = nordRechts ? cx + l / 2 : cx - l / 2, xS = nordRechts ? cx - l / 2 : cx + l / 2, ein = nordRechts ? -2 : 2;
-	sz.ladungen.push(...polLadungen(xN + ein, cy - h / 2 + 3, cy + h / 2 - 3, 5, 1), ...polLadungen(xS - ein, cy - h / 2 + 3, cy + h / 2 - 3, 5, -1));
+	const s = nordRechts ? 1 : -1;
+	sz.bahnen.push({ x0: cx - l / 2, x1: cx + l / 2, y: cy - h / 2, s }, { x0: cx - l / 2, x1: cx + l / 2, y: cy + h / 2, s: -s });
+	sz.schnitte.push({ x: cx, y0: cy - h / 2, y1: cy + h / 2, k: o.k || 6 });
 	sz.koerper.push({ x0: cx - l / 2, y0: cy - h / 2, x1: cx + l / 2, y1: cy + h / 2 });
-	if (o.saat !== false) { faecher(sz, xN, cy, nordRechts ? 0 : Math.PI, h / 2 + 9, o.schritt || 25); faecher(sz, xS, cy, nordRechts ? Math.PI : 0, h / 2 + 9, o.schritt || 25); }
-	sz.zeichnung.push(o.grau ? '<rect x="' + (cx - l / 2) + '" y="' + (cy - h / 2) + '" width="' + l + '" height="' + h + '" fill="#B9C0C6" stroke="#333" stroke-width="1.2"/>' : S.magnet(cx, cy, l, h, !nordRechts));
-}
-function hufeisenTeil(sz, nordOben, o = {}) {
-	const xa = 150, xe = 290, ob = [60, 95], un = [185, 220], xb = 110, qo = nordOben ? 1 : -1;
-	sz.koerper.push({ x0: xa, y0: ob[0], x1: xe, y1: ob[1] }, { x0: xa, y0: un[0], x1: xe, y1: un[1] }, { x0: xb, y0: ob[0], x1: xa + 1, y1: un[1] });
-	sz.ladungen.push(...polLadungenWaag(ob[1] - 2, 238, 286, 4, 0.6 * qo), ...polLadungen(xe - 2, ob[0] + 6, ob[1] - 6, 3, 0.4 * qo));
-	sz.ladungen.push(...polLadungenWaag(un[0] + 2, 238, 286, 4, -0.6 * qo), ...polLadungen(xe - 2, un[0] + 6, un[1] - 6, 3, -0.4 * qo));
-	for (const oben of [true, false]) {   /* Saat an beiden Schenkeln, doppelte Linien entfernt linien() */
-		const yi = oben ? ob[1] + 5 : un[0] - 5, ya = oben ? ob[0] - 5 : un[1] + 5, y0 = oben ? ob[0] : un[0], y1 = oben ? ob[1] : un[1];
-		if (oben === nordOben) for (let x = 232; x <= 286; x += 9) sz.saat.push([x, yi]);
-		for (let k = 0; k < 3; k++) sz.saat.push([xe + 5, y0 + 6 + k * (y1 - y0 - 12) / 2]);
-		for (let x = 244; x <= 286; x += 14) sz.saat.push([x, ya]);
-	}
-	const mitte = (ob[0] + un[1]) / 2;
-	const fo = o.grau ? "#B9C0C6" : nordOben ? F.N : F.Sd, fu = o.grau ? "#B9C0C6" : nordOben ? F.Sd : F.N;
-	let z = '<path d="M' + xe + " " + ob[0] + " H" + (xb + 30) + " A30 30 0 0 0 " + xb + " " + (ob[0] + 30) + " V" + mitte + " H" + xa + " V" + ob[1] + " H" + xe + ' Z" fill="' + fo + '" stroke="#222" stroke-width="1.2"/>';
-	z += '<path d="M' + xe + " " + un[1] + " H" + (xb + 30) + " A30 30 0 0 1 " + xb + " " + (un[1] - 30) + " V" + mitte + " H" + xa + " V" + un[0] + " H" + xe + ' Z" fill="' + fu + '" stroke="#222" stroke-width="1.2"/>';
-	if (!o.grau) z += '<text x="' + (xe - 22) + '" y="' + (ob[0] + 25) + '" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">' + (nordOben ? "N" : "S") + "</text>" +
-		'<text x="' + (xe - 22) + '" y="' + (un[0] + 25) + '" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">' + (nordOben ? "S" : "N") + "</text>";
-	sz.zeichnung.push(z);
-}
-function leiterTeil(sz, x, y, s, o = {}) {
-	sz.leiter.push({ x, y, s }); sz.koerper.push({ x, y, r: 12 });
-	const radien = o.radien || [34, 64, 102, 146];
-	radien.forEach(r => sz.extra.push({ pts: kreisLinie(x, y, r, s > 0), kreis: true }));
-	if (o.symbol !== false) sz.zeichnung.push(leiterSymbol(x, y, s, 12));
+	sz.zeichnung.push(S.magnet(cx, cy, l, h, !nordRechts));
 }
 /* Spule im Längsschnitt; obenPunkt: obere Drahtreihe mit Punkt, dann liegt der Nordpol rechts */
 function spuleTeil(sz, x0, x1, yo, yu, obenPunkt, o = {}) {
-	const nordRechts = obenPunkt, xN = nordRechts ? x1 : x0, xS = nordRechts ? x0 : x1, ein = nordRechts ? -2 : 2, n = o.n || 7;
-	const yi0 = yo + 10, yi1 = yu - 10, ym = (yo + yu) / 2;
-	sz.ladungen.push(...polLadungen(xN + ein, yi0 + 3, yi1 - 3, 5, 1), ...polLadungen(xS - ein, yi0 + 3, yi1 - 3, 5, -1));
-	sz.innen.push({ x0, y0: yi0, x1, y1: yi1, dx: nordRechts ? 1 : -1, dy: 0 });
-	sz.koerper.push({ x0: x0 - 2, y0: yo - 12, x1: x1 + 2, y1: yu + 12 });
-	faecher(sz, xN, ym, nordRechts ? 0 : Math.PI, (yu - yo) / 2 + 18, o.schritt || 22);
-	faecher(sz, xS, ym, nordRechts ? Math.PI : 0, (yu - yo) / 2 + 18, o.schritt || 22);
-	for (let k = 1; k <= 4; k++) {
-		const y = yi0 + k * (yi1 - yi0) / 5;
-		sz.extra.push({ pts: [[xS, y], [(xS + xN) / 2, y], [xN, y]], innen: true });
-	}
+	const s = obenPunkt ? 1 : -1, n = o.n || 7;
+	sz.bahnen.push({ x0, x1, y: yo, s }, { x0, x1, y: yu, s: -s });
+	sz.schnitte.push({ x: (x0 + x1) / 2, y0: yo, y1: yu, k: o.k || 7 });
+	sz.koerper.push({ x0: x0 - 2, y0: yo - 11, x1: x1 + 2, y1: yo + 11 }, { x0: x0 - 2, y0: yu - 11, x1: x1 + 2, y1: yu + 11 });
+	sz.sperre.push({ x0: x0 - 26, x1: x0 + 26, y0: yo - 30, y1: yu + 30 }, { x0: x1 - 26, x1: x1 + 26, y0: yo - 30, y1: yu + 30 });   /* keine Nadel halb in der Spulenöffnung */
 	sz.unterlage.push('<rect x="' + x0 + '" y="' + (yo - 10) + '" width="' + (x1 - x0) + '" height="' + (yu - yo + 20) + '" fill="#F1F6F7" stroke="#C9D6D9" stroke-width="1"/>');
-	if (o.windungen !== false) {
-		let z = "";
-		for (let k = 0; k < n; k++) { const x = x0 + (k + 0.5) * (x1 - x0) / n; z += leiterSymbol(x, yo, obenPunkt ? 1 : -1, 9) + leiterSymbol(x, yu, obenPunkt ? -1 : 1, 9); }
-		sz.zeichnung.push(z);
-	}
-}
-function erdeTeil(sz, cx, cy, R, o = {}) {
-	sz.ladungen.push({ x: cx, y: cy + R * 0.25, q: 1 }, { x: cx, y: cy - R * 0.25, q: -1 });
-	sz.koerper.push({ x: cx, y: cy, r: R });
-	for (let a = 18; a <= 162; a += 18) sz.saat.push([cx + (R + 3) * Math.cos(a * GRAD), cy + (R + 3) * Math.sin(a * GRAD)], [cx + (R + 3) * Math.cos(a * GRAD), cy - (R + 3) * Math.sin(a * GRAD)]);
-	let z = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#DCEBF7" stroke="#3F7CC0" stroke-width="1.6"/>';
-	z += '<path d="M' + (cx - R * 0.62) + " " + (cy - R * 0.35) + " q 18 -22 40 -8 q 14 10 6 26 q -14 14 -34 6 q -16 -8 -12 -24 Z" + '" fill="#B9D7A8"/>';
-	z += '<path d="M' + (cx + R * 0.15) + " " + (cy + R * 0.05) + " q 22 -10 34 8 q 6 22 -12 34 q -18 6 -24 -12 q -4 -16 2 -30 Z" + '" fill="#B9D7A8"/>';
-	z += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + R + '" ry="' + fx(R * 0.22) + '" fill="none" stroke="#3F7CC0" stroke-width="0.8" stroke-dasharray="4 3"/>';
-	z += '<line x1="' + cx + '" y1="' + (cy - R - 8) + '" x2="' + cx + '" y2="' + (cy + R + 8) + '" stroke="#555" stroke-width="1" stroke-dasharray="5 3"/>';
-	z += '<circle cx="' + cx + '" cy="' + (cy - R) + '" r="3" fill="#333"/><circle cx="' + cx + '" cy="' + (cy + R) + '" r="3" fill="#333"/>';
-	if (o.beschriften !== false) z += '<text x="' + (cx - 26) + '" y="' + (cy - R - 4) + '" font-size="13.5" text-anchor="end" fill="#333" stroke="#fff" stroke-width="4" paint-order="stroke">geographischer Nordpol</text>' +
-		'<text x="' + (cx - 26) + '" y="' + (cy + R + 14) + '" font-size="13.5" text-anchor="end" fill="#333" stroke="#fff" stroke-width="4" paint-order="stroke">geographischer Südpol</text>';
+	let z = "";
+	for (let k = 0; k < n; k++) { const x = x0 + (k + 0.5) * (x1 - x0) / n; z += leiterSymbol(x, yo, s, 9) + leiterSymbol(x, yu, -s, 9); }
 	sz.zeichnung.push(z);
 }
 
 /* ---------- Szenen ---------- */
 const SZ = {
-	stab(o) { const sz = neueSzene(); stabTeil(sz, 200, 140, 160, 36, o.nordRechts, o); sz.kand = [[200, 72], [200, 208], [48, 140], [352, 140], [80, 62], [320, 62], [80, 218], [320, 218], [140, 92], [260, 188]]; return sz; },
-	hufeisen(o) { const sz = neueSzene(); hufeisenTeil(sz, o.nordOben, o); sz.kand = [[228, 140], [178, 140], [338, 140], [336, 44], [336, 236], [56, 140], [205, 30], [205, 250]]; return sz; },
-	leiter(o) {
-		const sz = neueSzene(); leiterTeil(sz, 200, 140, o.s, o);
-		sz.kand = []; for (let a = 0; a < 360; a += 45) { const r = a % 90 ? 108 : 70; sz.kand.push([fx(200 + r * Math.cos(a * GRAD)), fx(140 + r * Math.sin(a * GRAD))]); }
-		return sz;
-	},
-	spule(o) { const sz = neueSzene(); spuleTeil(sz, 110, 290, 105, 175, o.obenPunkt, o); sz.kand = [[160, 140], [240, 140], [200, 40], [200, 240], [48, 140], [352, 140], [345, 58], [55, 222]]; return sz; },
+	stab(o) { const sz = neueSzene(); stabTeil(sz, 200, 140, 160, 36, o.nordRechts); return sz; },
+	spule(o) { const sz = neueSzene(); spuleTeil(sz, 110, 290, 105, 175, o.obenPunkt); return sz; },
 	zwei(o) {   /* o.art: Pole, die sich gegenüberstehen, z. B. "NS" = rechtes Ende des linken Magneten N, linkes Ende des rechten Magneten S */
 		const sz = neueSzene();
-		stabTeil(sz, 95, 140, 130, 30, o.art[0] === "N", { schritt: 30, grau: o.grau });
-		stabTeil(sz, 305, 140, 130, 30, o.art[1] !== "N", { schritt: 30, grau: o.grau });
-		sz.kand = [[200, 76], [200, 204], [95, 66], [305, 66], [95, 214], [305, 214]];
-		if (o.art[0] !== o.art[1]) sz.kand.push([200, 140]);
+		stabTeil(sz, 95, 140, 130, 30, o.art[0] === "N", { k: 8 });
+		stabTeil(sz, 305, 140, 130, 30, o.art[1] !== "N", { k: 8 });
 		return sz;
-	},
-	erde(o) { const sz = neueSzene(); erdeTeil(sz, 200, 140, 70, o); sz.kand = [[45, 140], [355, 140], [262, 28], [330, 64], [330, 218], [262, 252]]; return sz; }
+	}
 };
 function szeneInhalt(sz, o = {}) {
 	let s = sz.unterlage.join("");
-	if (o.linien) s += linienSvg(o.linien, { deckung: o.deckung });
+	if (o.linien) s += linienSvg(sz, o.linien, { deckung: o.deckung });
 	return s + sz.zeichnung.join("");
 }
 /* zufällige Orte mit Mindestabstand (mit Math.random, also unter KI.mitSaat wiederholbar) */
@@ -3307,12 +3477,61 @@ function waehleOrte(kand, n, abstand = 74) {
 	for (const k of KI.mischen(kand)) if (gew.every(g => Math.hypot(g[0] - k[0], g[1] - k[1]) >= abstand)) { gew.push(k); if (gew.length === n) break; }
 	return gew;
 }
-const winkelDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+const ACHTEL = Math.PI / 4;
+const stellung = w => ((Math.round(w / ACHTEL) % 8) + 8) % 8;   /* nächste der acht Nadelstellungen */
+/* Kandidaten für Nadeln: frei, Feld nicht zu schwach, Feldrichtung höchstens 9° neben einer Nadelstellung (eindeutig) */
+function kompassOrte(sz) {
+	const roh = [];
+	for (let y = 20; y <= H - 20; y += 15) for (let x = 20; x <= W - 20; x += 15) {
+		if (imKoerper(sz, x, y, 18) || sz.sperre.some(k => x > k.x0 && x < k.x1 && y > k.y0 && y < k.y1)) continue;
+		const [bx, by] = feld(sz, x, y);
+		roh.push({ x, y, b: Math.hypot(bx, by), w: Math.atan2(by, bx) });
+	}
+	const ref = roh.map(r => r.b).sort((a, b) => a - b)[Math.floor(roh.length / 2)];
+	return roh.filter(r => r.b > 0.35 * ref && Math.abs(r.w / ACHTEL - Math.round(r.w / ACHTEL)) * 45 <= 9).map(r => [r.x, r.y]);
+}
 
 /* ==========================================================================
-   Lückentext (Text des alten Blatts)
+   Lückentext mit Bildern; Wortleiste klebt unten, solange der Text im Bild ist
    ========================================================================== */
 const BAU = {};
+function bildRahmen(inhalt, b = 220, h = 130) {
+	return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + b + " " + h + '" width="100%" style="display:block;height:auto" font-family="Libertinus Sans, Segoe UI, sans-serif">' + inhalt + "</svg>";
+}
+const BILDER = {
+	/* Absatz 1: zerbrochener Magnet, jedes Stück hat wieder Nord- und Südpol */
+	monopol: () => bildRahmen(S.magnet(110, 28, 150, 26, false) +
+		'<path d="M110 48 V66" stroke="#555" stroke-width="2"/><polygon points="104,62 116,62 110,72" fill="#555"/>' +
+		'<path d="M108 14 l5 8 -6 6 5 7 -5 7" fill="none" stroke="#fff" stroke-width="2.4"/>' +
+		S.magnet(62, 96, 70, 26, false) + S.magnet(158, 96, 70, 26, false), 220, 120),
+	/* Absatz 2: gerader Leiter, Strom aus der Zeichenebene, kreisförmige Feldlinien */
+	leiter: () => {
+		let t = "";
+		[18, 34, 52].forEach((r, k) => {
+			t += '<circle cx="110" cy="62" r="' + r + '" fill="none" stroke="' + F.B + '" stroke-width="1.6"/>';
+			const w = [-0.6, 2.2, 4.0][k];   /* Pfeil gegen den Uhrzeigersinn (Strom aus der Zeichenebene) */
+			t += spitze(110 + r * Math.cos(w), 62 + r * Math.sin(w), w - Math.PI / 2, F.B, 10, 4.5);
+		});
+		return bildRahmen(t + leiterSymbol(110, 62, 1, 9), 220, 124);
+	},
+	/* Absatz 3: Stabmagnet mit geschlossenen Feldlinien, im Innern durchscheinend */
+	feldlinien: () => {
+		const sz = neueSzene(); stabTeil(sz, 200, 140, 190, 40, true, { k: 10 });
+		const ls = linien(sz, { schritt: 2.5 });
+		const magnet = S.magnet(200, 140, 190, 40, false);
+		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="100%" style="display:block;height:auto" font-family="Libertinus Sans, Segoe UI, sans-serif">' +
+			'<g opacity="0.5">' + magnet + "</g>" + linienSvg(sz, ls, { dicke: 1.5 }) + spitze(200, 140, 0, F.B, 13, 6) + "</svg>";   /* ein Pfeil innen: vom Süd- zum Nordpol */
+	},
+	/* Absatz 5: Kompassnadeln richten sich längs der Feldlinien aus */
+	kompass: () => {
+		const sz = neueSzene(); stabTeil(sz, 200, 140, 190, 40, true, { k: 8 });
+		const ls = linien(sz, { schritt: 3 });
+		let t = linienSvg(sz, ls, { deckung: 0.45, pfeile: false }) + sz.zeichnung.join("");
+		for (const [x, y] of [[50, 140], [350, 140], [200, 66], [120, 220], [280, 220]]) t += nadel(x, y, feldWinkel(sz, x, y), { r: 19 });
+		return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="100%" style="display:block;height:auto" font-family="Libertinus Sans, Segoe UI, sans-serif">' + t + "</svg>";
+	}
+};
+const LUECKEN_ABSATZ_BILD = ["monopol", "leiter", "feldlinien", null, "kompass"];
 BAU.luecken = (b) => {
 	KI.luecken(b, {
 		id: "luecken", titel: "Das magnetische Feld",
@@ -3321,30 +3540,54 @@ BAU.luecken = (b) => {
 			"Entstehung: Magnetfelder entstehen durch [bewegte] elektrische [Ladungen].\n" +
 			"Feldlinien: Magnetische Feldlinien sind in sich [geschlossen], sie haben weder Anfang noch Ende. Außerhalb des Magneten verlaufen sie vom [Nordpol] zum [Südpol], im Innern umgekehrt. Feldlinien [schneiden] sich nie, denn an jedem Ort hat das Feld nur eine Richtung.\n" +
 			"Stärke: Je [dichter] die Feldlinien liegen, desto stärker ist das Feld. An den [Polen] ist es am stärksten, mit wachsender [Entfernung] vom Magneten nimmt es ab.\n" +
-			"Wirkungen: Magnetfelder durchdringen [nichtmagnetische] Stoffe wie Holz, Glas oder Kunststoff. Ändert sich das Magnetfeld in einer Leiterschleife [zeitlich], so wird in ihr eine Spannung [induziert]. Eine frei bewegliche Kompassnadel [richtet] sich im Feld aus, ihr Nordpol zeigt in Feldrichtung. [Gleichnamige] Pole stoßen sich ab, [ungleichnamige] ziehen sich an.",
+			"Wirkungen: Magnetfelder durchdringen [nichtmagnetische] Stoffe wie Holz, Glas oder Kunststoff. Eine frei bewegliche Kompassnadel [richtet] sich im Feld aus, ihr Nordpol zeigt in Feldrichtung. [Gleichnamige] Pole stoßen sich ab, [ungleichnamige] ziehen sich an.",
 		extra: ["Dipole", "einzeln", "skalare", "ruhende", "offen", "magnetische", "räumlich"]
 	});
-	/* Absätze und fette Stichwörter am Absatzanfang; bei jedem neuen Durchgang baut KI.luecken den Text neu auf */
 	const t = b.querySelector(".lueckentext");
 	if (!t) return;
-	t.style.whiteSpace = "pre-line";
-	const fett = () => {
+	const stil = document.createElement("style");
+	stil.textContent =
+		".lt-absatz { margin: 0 0 0.9rem; overflow: hidden; }" +
+		".lt-absatz .lt-bild { float: right; width: 38%; max-width: 260px; margin: 0.2rem 0 0.4rem 0.9rem; padding: 0.3rem; border: 1px solid #C9D6D9; border-radius: 2mm; background: #fff; }" +
+		"@media (max-width: 560px) { .lt-absatz .lt-bild { float: none; width: 78%; margin: 0.3rem auto 0.4rem; } }" +
+		/* Wortleiste: klebt am unteren Bildrand, solange der Lückentext im Bild ist; benutzte Wörter verschwinden aus der Leiste */
+		".tcb:has(.wortbank) { overflow: clip; }" +   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+		".wortbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }" +
+		".wortbank .wort.benutzt { display: none; }" +
+		"@media (max-width: 560px) { .wortbank { gap: 0.22rem; padding: 0.3rem; max-height: 30vh; overflow-y: auto; } .wortbank .wort { font-size: 0.8rem; padding: 0.08rem 0.38rem; } }";
+	b.appendChild(stil);
+	const bilder = LUECKEN_ABSATZ_BILD.map(n => n ? BILDER[n]() : null);
+	/* Text in Absätze teilen (KI.luecken setzt Text und Lücken in eine Zeile, Absätze stehen als Zeilenumbruch im Text),
+	   Stichwort am Absatzanfang fett, Bild rechts daneben. Bei jedem neuen Durchgang baut KI.luecken den Text neu auf. */
+	const gliedern = () => {
+		if (t.querySelector(".lt-absatz")) return;
+		const absaetze = [[]];
 		for (const k of [...t.childNodes]) {
-			if (k.nodeType !== 3) continue;
-			const m = k.textContent.match(/^([\s\S]*\n)?(Entstehung|Feldlinien|Stärke|Wirkungen):([\s\S]*)$/);
-			if (!m) continue;
-			const st = document.createElement("b"); st.textContent = m[2] + ":";
-			k.replaceWith(document.createTextNode(m[1] || ""), st, document.createTextNode(m[3]));
+			if (k.nodeType === 3 && k.textContent.includes("\n")) {
+				const teile = k.textContent.split("\n");
+				teile.forEach((s, i) => { if (i > 0) absaetze.push([]); if (s) absaetze[absaetze.length - 1].push(document.createTextNode(s)); });
+			} else absaetze[absaetze.length - 1].push(k);
 		}
+		t.innerHTML = "";
+		absaetze.forEach((knoten, i) => {
+			const d = KI.el("div", "lt-absatz");
+			if (bilder[i]) { const f = KI.el("div", "lt-bild"); f.innerHTML = bilder[i]; d.appendChild(f); }
+			knoten.forEach((k, j) => {
+				const m = j === 0 && k.nodeType === 3 ? k.textContent.match(/^(Entstehung|Feldlinien|Stärke|Wirkungen):([\s\S]*)$/) : null;
+				if (m) { const st = document.createElement("b"); st.textContent = m[1] + ":"; d.append(st, document.createTextNode(m[2])); }
+				else d.appendChild(k);
+			});
+			t.appendChild(d);
+		});
 	};
-	fett();
-	new MutationObserver(() => { if (t.querySelector("b") === null && /Entstehung:/.test(t.textContent)) fett(); }).observe(t, { childList: true });
+	gliedern();
+	new MutationObserver(() => { if (!t.querySelector(".lt-absatz") && t.querySelector(".luecke")) gliedern(); }).observe(t, { childList: true });
 };
 
 /* ==========================================================================
-   Gemeinsames Gerüst der eigenen Übungen: Kopf mit Kreisen, Auftrag, Ergebniskarte mit Bild, Prüfen, Rückmeldung
+   Gemeinsames Gerüst: Kopf mit Kreisen, Auftrag, Ergebniskarte mit Bild, Prüfen, Rückmeldung
    ========================================================================== */
-function geruest(b, o) {
+function geruest(b) {
 	const kopf = KI.el("div", "leiste"); b.appendChild(kopf);
 	const chips = KI.el("div", "chips"); kopf.appendChild(chips);
 	const status = KI.el("div", "status"); status.style.marginLeft = "auto"; kopf.appendChild(status);
@@ -3354,44 +3597,32 @@ function geruest(b, o) {
 	const karte = KI.el("div", ""); karte.style.cssText = "border:2px solid #C9D6D9;border-radius:3mm;padding:0.5rem;background:#fff;margin:0.4rem 0";
 	b.appendChild(karte);
 	const buehne = KI.el("div", ""); buehne.style.cssText = "position:relative;max-width:560px;margin:0 auto;"; karte.appendChild(buehne);
-	const extra = KI.el("div", ""); karte.appendChild(extra);
 	const steuer = KI.el("div", "leiste"); steuer.style.justifyContent = "center"; karte.appendChild(steuer);
 	const pruef = KI.hauptKnopf("pruefen", "Prüfen"); steuer.appendChild(pruef);
 	const weiterK = KI.hauptKnopf("weiter", "Weiter"); weiterK.hidden = true; steuer.appendChild(weiterK);
 	const rueck = KI.el("div", ""); karte.appendChild(rueck);
 	const ende = KI.el("div", ""); b.appendChild(ende);
-	return { kopf, chips, status, titel, auftrag, hinweis, karte, buehne, extra, steuer, pruef, weiterK, rueck, ende };
-}
-/* Polfeld (N, S, leer) als Knopf auf dem Bild */
-function polKnopf(buehne, x, y, wert, gesperrt, farbeRand, setze) {
-	const f = KI.el("button", "", wert || "?");
-	const farbe = wert === "N" ? F.N : wert === "S" ? F.Sd : "#999";
-	f.style.cssText = "position:absolute;left:" + (x / W * 100) + "%;top:" + (y / H * 100) + "%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:2mm;font:inherit;font-weight:bold;font-size:1.2rem;cursor:pointer;background:#fff;color:" + farbe + ";border:" + (farbeRand ? "3px solid " + farbeRand : "2px " + (wert ? "solid " : "dashed ") + farbe) + ";padding:0";
-	if (gesperrt) f.style.cursor = "default";
-	f.title = "Pol eintragen: antippen";
-	f.addEventListener("click", () => { if (!gesperrt) setze(wert === "" ? "N" : wert === "N" ? "S" : ""); });
-	buehne.appendChild(f);
-	return f;
+	return { kopf, chips, status, titel, auftrag, hinweis, karte, buehne, steuer, pruef, weiterK, rueck, ende };
 }
 
 /* ==========================================================================
    Kompassnadeln einstellen
    ========================================================================== */
 const KOMPASS = [
-	{ name: "Spule", text: "Spule im Längsschnitt", erzeuge: () => ({ typ: "spule", o: { obenPunkt: Math.random() < 0.5 } }),
-		erkl: () => "Rechte-Faust-Regel an jedem Draht, dann überlagern: Innen zeigt das Feld vom Süd- zum Nordpol und ist nahezu homogen. Außen läuft es zurück: Über und unter der Spule zeigen die Nadeln entgegengesetzt zur Nadel im Innern." },
 	{ name: "Zwei Magnete", text: "Zwei Stabmagnete", erzeuge: () => ({ typ: "zwei", o: { art: KI.mischen(["NN", "SS", "NS", "SN"])[0] } }),
-		erkl: a => a.o.art[0] === a.o.art[1] ? "Gleichnamige Pole: Die Feldlinien weichen einander aus. In der Mitte zwischen den Magneten heben sich die Felder auf (feldfreier Punkt), darüber und darunter zeigen sie vom Spalt weg bzw. zu ihm hin." : "Ungleichnamige Pole: Die Feldlinien laufen vom Nordpol des einen zum Südpol des anderen Magneten. Im Spalt ist das Feld stark und nahezu homogen." }
+		erkl: a => a.o.art[0] === a.o.art[1] ? "Gleichnamige Pole: Die Feldlinien weichen einander aus. In der Mitte zwischen den Magneten heben sich die Felder auf, darüber und darunter zeigen sie vom Spalt weg bzw. zu ihm hin." : "Ungleichnamige Pole: Die Feldlinien laufen vom Nordpol des einen zum Südpol des anderen Magneten. Im Spalt ist das Feld stark und nahezu homogen." },
+	{ name: "Spule", text: "Spule im Längsschnitt", erzeuge: () => ({ typ: "spule", o: { obenPunkt: Math.random() < 0.5 } }),
+		erkl: () => "Rechte-Faust-Regel an jedem Draht, dann überlagern: Innen zeigt das Feld vom Süd- zum Nordpol und ist nahezu homogen. Außen läuft es zurück: Über und unter der Spule zeigen die Nadeln entgegengesetzt zur Nadel im Innern." }
 ];
 function kompassAufgabe(st) {
 	const a = KOMPASS[st].erzeuge();
 	const sz = SZ[a.typ](a.o);
-	a.orte = waehleOrte(sz.kand.filter(([x, y]) => !imKoerper(sz, x, y, 18)), 5);
+	a.orte = waehleOrte(kompassOrte(sz), 5);
 	return a;
 }
 BAU.kompass = function (b) {
 	const g = geruest(b);
-	const SERIE = KI.serie("kompass"), ANZ = 3;
+	const SERIE = KI.serie("kompass2"), ANZ = 3;
 	let st = 0, runde, stand, aufg, sz, eintrag, geprueft;
 	const knoepfe = KOMPASS.map((k, i) => { const kn = KI.el("button", "", k.name); kn.addEventListener("click", () => starte(i)); g.chips.appendChild(kn); return kn; });
 	KI.chipsBeschraenken(g.chips, knoepfe);
@@ -3399,17 +3630,17 @@ BAU.kompass = function (b) {
 		{ art: "bild", quelle: await svgCanvas(gitter(stand.verlauf.map((v, i) => ({ titel: (i + 1) + ". Situation " + (v.ok ? "✓" : "✗"), farbe: v.ok ? F.gut : F.falsch, inhalt: loesungsInhalt(v.aufg, v.eintrag) }))), 1640) },
 		{ art: "text", teile: [{ t: KOMPASS[st].erkl(stand.verlauf[stand.verlauf.length - 1].aufg) }] }]) : KI.blattBild([{ art: "titel", t: "Kompassnadeln im Feld" }, { art: "text", teile: [{ t: "Noch keine Situation geprüft." }] }]), "Kompassnadeln");
 	heft.hidden = true;
+	function richtig(s, a, ein, i) { const [x, y] = a.orte[i]; return ein[i] !== null && ein[i] === stellung(feldWinkel(s, x, y)); }
 	function loesungsInhalt(a, ein) {
 		const s = SZ[a.typ](a.o);
-		let t = szeneInhalt(s, { linien: linien(s), deckung: 0.55 });
+		let t = szeneInhalt(s, { linien: linien(s), deckung: 0.6 });
 		a.orte.forEach(([x, y], i) => {
-			const soll = feldWinkel(s, x, y), ist = ein[i] === null ? null : ein[i] * Math.PI / 4, ok = ist !== null && winkelDiff(ist, soll) <= 30 * GRAD;
-			t += ok ? nadel(x, y, ist, { ring: F.gut }) : nadel(x, y, soll, { ring: F.falsch });
+			t += richtig(s, a, ein, i) ? nadel(x, y, ein[i] * ACHTEL, { ring: F.gut }) : nadel(x, y, feldWinkel(s, x, y), { ring: F.falsch });
 		});
 		return t;
 	}
 	function starte(i) {
-		st = i; runde = KI.runde("kompass", i);
+		st = i; runde = KI.runde("kompass2", i);
 		knoepfe.forEach((k, j) => k.classList.toggle("aktiv", i === j));
 		stand = runde.stand || { nr: 0, ergebnisse: [], fehler: 0, verlauf: [], eintrag: null, geprueft: false };
 		g.hinweis.innerHTML = KI.rundenHinweis(runde, "Drei Situationen. Jede Nadel wird nach dem Prüfen bewertet.");
@@ -3422,30 +3653,26 @@ BAU.kompass = function (b) {
 		sz = SZ[aufg.typ](aufg.o);
 		eintrag = stand.eintrag || aufg.orte.map(() => null); geprueft = stand.geprueft;
 		g.titel.textContent = KOMPASS[st].text + ": Situation " + (stand.nr + 1) + " von " + ANZ;
-		g.auftrag.innerHTML = (aufg.typ === "erde" ? "Die Nadeln sind frei drehbar gelagert, nicht nur waagrecht. " : "") +
-			"Stellen Sie jede Kompassnadel so ein, wie sie sich im Magnetfeld ausrichtet: Ziehen Sie das <b style=\"color:" + F.N + "\">rote Ende</b> (Nordpol der Nadel) in die passende Richtung oder tippen Sie die Nadel an, dann dreht sie sich um 45°. Dann prüfen.";
+		g.auftrag.innerHTML = "Stellen Sie jede Kompassnadel so ein, wie sie sich im Magnetfeld ausrichtet: Ziehen Sie das <b style=\"color:" + F.N + "\">rote Ende</b> (Nordpol der Nadel) in die passende Richtung oder tippen Sie die Nadel an, dann dreht sie sich um 45°. Dann prüfen.";
 		g.pruef.hidden = geprueft; g.pruef.disabled = false; g.weiterK.hidden = !geprueft;
 		g.rueck.innerHTML = geprueft ? auswertungHtml() : "";
 		zeichne(); zeigeStatus();
 	}
 	function zeigeStatus() { g.status.innerHTML = KI.kreise(stand.ergebnisse, ANZ, stand.nr); }
 	function zeichne() {
-		let inhalt;
-		if (geprueft) inhalt = loesungsInhalt(aufg, eintrag);
-		else inhalt = szeneInhalt(sz);
-		g.buehne.innerHTML = flexibel(huelleSzene(inhalt, W));
+		g.buehne.innerHTML = flexibel(huelleSzene(geprueft ? loesungsInhalt(aufg, eintrag) : szeneInhalt(sz), W));
 		if (geprueft) return;
 		aufg.orte.forEach(([x, y], i) => {
 			const d = KI.el("div", "");
 			d.style.cssText = "position:absolute;left:" + (x / W * 100) + "%;top:" + (y / H * 100) + "%;width:" + (56 / W * 100) + "%;aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;cursor:grab;";
 			d.title = "Nadel einstellen: ziehen oder antippen";
-			const male = () => { d.innerHTML = '<svg viewBox="-28 -28 56 56" width="100%" height="100%" style="display:block;overflow:visible">' + nadel(0, 0, eintrag[i] === null ? null : eintrag[i] * Math.PI / 4, { r: 19 }) + "</svg>"; };
+			const male = () => { d.innerHTML = '<svg viewBox="-28 -28 56 56" width="100%" height="100%" style="display:block;overflow:visible">' + nadel(0, 0, eintrag[i] === null ? null : eintrag[i] * ACHTEL, { r: 19 }) + "</svg>"; };
 			male();
 			let aktiv = false, bewegt = false, sx = 0, sy = 0;
 			const richte = (e) => {
 				const r = d.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
 				if (Math.hypot(dx, dy) < r.width * 0.2) return false;
-				eintrag[i] = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; male(); return true;
+				eintrag[i] = stellung(Math.atan2(dy, dx)); male(); return true;
 			};
 			d.addEventListener("pointerdown", (e) => { aktiv = true; bewegt = false; sx = e.clientX; sy = e.clientY; d.setPointerCapture(e.pointerId); e.preventDefault(); });
 			d.addEventListener("pointermove", (e) => { if (!aktiv) return; if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { bewegt = true; richte(e); } });
@@ -3458,7 +3685,7 @@ BAU.kompass = function (b) {
 			g.buehne.appendChild(d);
 		});
 	}
-	function bewertung() { return aufg.orte.map(([x, y], i) => eintrag[i] !== null && winkelDiff(eintrag[i] * Math.PI / 4, feldWinkel(sz, x, y)) <= 30 * GRAD); }
+	function bewertung() { return aufg.orte.map((_, i) => richtig(sz, aufg, eintrag, i)); }
 	function auswertungHtml() {
 		const ok = bewertung(), n = ok.filter(Boolean).length;
 		return '<p class="rueck ' + (n === ok.length ? "gut" : "schlecht") + '">' + (n === ok.length ? "Alle Nadeln richtig!" : n + " von " + ok.length + " Nadeln richtig. Rot umrandet: So stellt sich die Nadel wirklich ein.") + '</p><div class="erkl">' + KOMPASS[st].erkl(aufg) + "</div>";
@@ -3479,8 +3706,8 @@ BAU.kompass = function (b) {
 		const s = runde.sterne(stand.fehler <= 1 ? 3 : stand.fehler <= 3 ? 2 : stand.fehler <= 6 ? 1 : 0);
 		SERIE.loesche(st);
 		g.titel.textContent = KOMPASS[st].text + ": geschafft"; g.pruef.hidden = true; g.weiterK.hidden = true;
-		const richtig = stand.ergebnisse.filter(Boolean).length;
-		g.rueck.innerHTML = '<p class="rueck ' + (s ? "gut" : "schlecht") + '">' + richtig + " von " + ANZ + " Situationen fehlerfrei, " + (stand.fehler === 0 ? "keine Nadel falsch. " : stand.fehler === 1 ? "eine Nadel falsch. " : stand.fehler + " Nadeln falsch. ") + KI.sterneHtml(s) + KI.durchgangHtml(runde) + "</p>";
+		const richtigAnz = stand.ergebnisse.filter(Boolean).length;
+		g.rueck.innerHTML = '<p class="rueck ' + (s ? "gut" : "schlecht") + '">' + richtigAnz + " von " + ANZ + " Situationen fehlerfrei, " + (stand.fehler === 0 ? "keine Nadel falsch. " : stand.fehler === 1 ? "eine Nadel falsch. " : stand.fehler + " Nadeln falsch. ") + KI.sterneHtml(s) + KI.durchgangHtml(runde) + "</p>";
 		KI.bestwert("kompass", s); if (s) KI.funken(g.rueck, 18);
 		const l = KI.el("div", "leiste"); l.style.justifyContent = "center";
 		const n = KI.naechsteStufe(st, KOMPASS.length);
@@ -3494,166 +3721,13 @@ BAU.kompass = function (b) {
 	starte(KI.startStufe(KOMPASS.length));
 };
 
-/* ==========================================================================
-   Knobeleien
-   ========================================================================== */
-const gegen = p => p === "N" ? "S" : "N";
-function polFarbe(p) { return p === "N" ? F.N : F.Sd; }
-function kompassRose(x, y, r) {
-	return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#FAFAF5" stroke="#666" stroke-width="2"/>' +
-		[["N", 0, -1], ["O", 1, 0], ["S", 0, 1], ["W", -1, 0]].map(([t, dx, dy]) => '<text x="' + fx(x + dx * (r - 12)) + '" y="' + fx(y + dy * (r - 12) + 5) + '" font-size="14" font-weight="bold" text-anchor="middle" fill="#555">' + t + "</text>").join("");
-}
-const KNOBEL = [
-	{
-		name: "Zwei Spulen", titel: "Zwei Spulen nebeneinander",
-		erzeuge: () => ({ a: Math.random() < 0.5, b: Math.random() < 0.5 }),
-		auftrag: () => "Zwei Spulen im Längsschnitt liegen auf einer gemeinsamen Achse. Tragen Sie an allen vier Enden die Pole ein und entscheiden Sie, ob sich die Spulen anziehen oder abstoßen.",
-		felder: v => { const pa = v.a ? ["S", "N"] : ["N", "S"], pb = v.b ? ["S", "N"] : ["N", "S"]; return [[24, 150, pa[0]], [176, 150, pa[1]], [224, 150, pb[0]], [376, 150, pb[1]]]; },
-		wahl: v => ({ frage: "Die Spulen …", optionen: ["ziehen sich an.", "stoßen sich ab."], soll: (v.a ? "N" : "S") !== (v.b ? "S" : "N") ? 0 : 1 }),
-		bild: (v, geloest) => {
-			const sz = neueSzene(); spuleTeil(sz, 50, 150, 115, 185, v.a, { n: 4 }); spuleTeil(sz, 250, 350, 115, 185, v.b, { n: 4 });
-			let s = szeneInhalt(sz);
-			if (geloest) s += linienSvg(sz.extra.filter(L => L.innen));
-			return s;
-		},
-		erkl: v => "Rechte-Faust-Regel an den Drähten und Überlagerung: Liegt oben die Reihe mit Punkten, zeigt das Feld innen nach rechts, der Nordpol ist rechts. Hier stehen sich " + ((v.a ? "N" : "S") === (v.b ? "S" : "N") ? "gleichnamige Pole gegenüber: Die Spulen stoßen sich ab." : "ungleichnamige Pole gegenüber: Die Spulen ziehen sich an.")
-	},
-	{
-		name: "Ørsted", titel: "Der Ørsted-Versuch",
-		erzeuge: () => ({ nord: Math.random() < 0.5, ueber: Math.random() < 0.5 }),
-		auftrag: v => "Ein Draht verläuft in Nord-Süd-Richtung " + (v.ueber ? "<b>über</b>" : "<b>unter</b>") + " einer Kompassnadel (Blick von oben). Ohne Strom zeigt die Nadel nach Norden. Nun fließt der Strom in Pfeilrichtung. Wohin schlägt der Nordpol der Nadel aus?",
-		felder: () => [],
-		wahl: v => ({ frage: "Der Nordpol der Nadel schlägt aus nach …", optionen: ["Westen.", "Osten.", "gar nicht."], soll: (v.nord ? 1 : -1) * (v.ueber ? 1 : -1) > 0 ? 0 : 1 }),
-		bild: (v, geloest) => {
-			const draht = '<rect x="194" y="14" width="12" height="252" fill="' + F.kupfer + '" stroke="#7A4A1F" stroke-width="1"' + (v.ueber ? ' opacity="0.92"' : "") + "/>";
-			let s = (v.ueber ? "" : draht) + kompassRose(200, 140, 82);
-			const westen = (v.nord ? 1 : -1) * (v.ueber ? 1 : -1) > 0;
-			const w = geloest ? (-90 + (westen ? -55 : 55)) * GRAD : -90 * GRAD;
-			s += nadel(200, 140, w, { r: 58 });
-			if (v.ueber) s += draht;
-			/* Strompfeile auf den sichtbaren Drahtenden über und unter der Kompassrose */
-			for (const [ya, yb] of [[54, 16], [264, 226]]) s += v.nord ? S.pfeil(222, ya, 222, yb, F.I, 3) : S.pfeil(222, yb, 222, ya, F.I, 3);
-			s += '<text x="232" y="44" font-size="20" font-style="italic" font-weight="bold" fill="' + F.I + '">I</text>';
-			s += '<text x="392" y="26" font-size="15" text-anchor="end" fill="#333">Draht ' + (v.ueber ? "über" : "unter") + " der Nadel</text>";
-			return s;
-		},
-		erkl: v => "Rechte-Faust-Regel: Der Daumen zeigt in Stromrichtung, die Finger umlaufen den Draht. Unter dem Draht zeigt das Feld in die eine, über dem Draht in die andere Richtung. Hier zeigt es an der Nadel nach " + ((v.nord ? 1 : -1) * (v.ueber ? 1 : -1) > 0 ? "Westen" : "Osten") + ", der Nordpol der Nadel dreht sich dorthin (Ørsted 1820)."
-	},
-	{
-		name: "Erde", titel: "Die Erde als Magnet",
-		erzeuge: () => ({ ort: Math.random() < 0.5 ? "nord" : "sued" }),
-		auftrag: v => "Tragen Sie ein, welcher magnetische Pol jeweils in der Nähe der geographischen Pole liegt. Eine frei drehbare Magnetnadel befindet sich direkt über dem geographischen " + (v.ort === "nord" ? "Nordpol" : "Südpol") + ". Wohin zeigt ihr Nordpol?",
-		felder: () => [[200, 100, "S"], [200, 180, "N"]],
-		wahl: v => ({ frage: "Der Nordpol der Nadel zeigt …", optionen: ["zur Erde hin.", "von der Erde weg.", "waagrecht."], soll: v.ort === "nord" ? 0 : 1 }),
-		bild: (v, geloest) => {
-			const sz = neueSzene(); erdeTeil(sz, 200, 140, 70);
-			let s = geloest ? szeneInhalt(sz, { linien: linien(sz), deckung: 0.5 }) : szeneInhalt(sz);
-			const y = v.ort === "nord" ? 40 : 240;
-			s += geloest ? nadel(200, y, feldWinkel(sz, 200, y), { r: 19 }) : nadel(200, y, null, { r: 19 });
-			return s;
-		},
-		erkl: v => "Im geographischen Norden liegt ein magnetischer Südpol. Außen laufen die Feldlinien von Süden nach Norden und treten im Norden steil in die Erde ein. Die Nadel zeigt mit ihrem Nordpol in Feldrichtung, " + (v.ort === "nord" ? "über dem Nordpol also zur Erde hin" : "über dem Südpol also von der Erde weg") + " (Inklination)."
-	}
-];
-BAU.knobeln = function (b) {
-	const g = geruest(b); g.chips.hidden = true;
-	const SERIE = KI.serie("knobeln"), ANZ = KNOBEL.length;
-	const runde = KI.runde("knobeln", 0);
-	const stand = runde.stand || { nr: 0, ergebnisse: [], verlauf: [], eintrag: null, wahl: null, geprueft: false };
-	g.hinweis.innerHTML = KI.rundenHinweis(runde, "Drei Knobeleien, jeweils ein Versuch.");
-	const heft = KI.heftleiste(b, async () => !stand.verlauf.length ? KI.blattBild([{ art: "titel", t: "Knobeleien zum Magnetfeld" }, { art: "text", teile: [{ t: "Noch keine Knobelei geprüft." }] }]) : KI.blattBild([{ art: "titel", t: "Knobeleien zum Magnetfeld" + KI.durchgangTitel(runde) },
-		{ art: "bild", quelle: await svgCanvas(gitter(stand.verlauf.map(v => ({ titel: KNOBEL[v.k].titel + (v.ok ? " ✓" : " ✗"), farbe: v.ok ? F.gut : F.falsch, inhalt: loesungsBild(v.k, v.v) }))), 1640) },
-		{ art: "kasten", rand: F.B, hg: "#fff", groesse: 20, teile: [{ t: "Pole einer Spule und Feld um einen Draht: Rechte-Faust-Regel. Über und unter einem Draht zeigt sein Feld in entgegengesetzte Richtungen. Der Nordpol einer Kompassnadel zeigt in Feldrichtung. Im geographischen Norden liegt ein magnetischer Südpol, die Feldlinien treten dort steil in die Erde ein." }] }]), "Knobeleien_Magnetfeld");
-	heft.hidden = true;
-	let k, v, felder, wahl, eintrag;
-	function loesungsBild(ki, vv) {
-		const kn = KNOBEL[ki], fe = kn.felder(vv);
-		let s = '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + kn.bild(vv, true);
-		fe.forEach(([x, y, p]) => { s += '<rect x="' + (x - 17) + '" y="' + (y - 17) + '" width="34" height="34" rx="5" fill="#fff" stroke="' + polFarbe(p) + '" stroke-width="2.4"/><text x="' + x + '" y="' + (y + 7) + '" font-size="20" font-weight="bold" text-anchor="middle" fill="' + polFarbe(p) + '">' + p + "</text>"; });
-		const w = kn.wahl && kn.wahl(vv);
-		if (w) s += '<rect x="6" y="' + (H - 30) + '" width="' + (W - 12) + '" height="24" rx="4" fill="#E8F5E9"/><text x="14" y="' + (H - 13) + '" font-size="15" fill="' + F.gut + '">' + w.frage.replace(" …", "") + " " + w.optionen[w.soll] + "</text>";
-		return s;
-	}
-	function zeigeStatus() { g.status.innerHTML = KI.kreise(stand.ergebnisse, ANZ, stand.nr); }
-	function situation() {
-		if (stand.nr >= ANZ) return fertig();
-		k = stand.nr; const kn = KNOBEL[k];
-		v = SERIE.aufgabe(0, k, kn.erzeuge);
-		felder = kn.felder(v); wahl = kn.wahl ? kn.wahl(v) : null;
-		eintrag = stand.eintrag || { pole: felder.map(() => ""), wahl: null };
-		g.titel.textContent = (k + 1) + " von " + ANZ + ": " + kn.titel;
-		g.auftrag.innerHTML = kn.auftrag(v);
-		g.pruef.hidden = stand.geprueft; g.weiterK.hidden = !stand.geprueft;
-		g.rueck.innerHTML = stand.geprueft ? rueckHtml() : "";
-		zeichne(); zeigeStatus();
-	}
-	function bewertung() {
-		const pole = felder.map(([, , p], i) => eintrag.pole[i] === p);
-		return { pole, wahl: !wahl || eintrag.wahl === wahl.soll, alle: pole.every(Boolean) && (!wahl || eintrag.wahl === wahl.soll) };
-	}
-	function rueckHtml() {
-		const bw = bewertung();
-		return '<p class="rueck ' + (bw.alle ? "gut" : "schlecht") + '">' + (bw.alle ? "Richtig!" : "Nicht ganz. Die Lösung steht jetzt im Bild.") + '</p><div class="erkl">' + KNOBEL[k].erkl(v) + "</div>";
-	}
-	function zeichne() {
-		const kn = KNOBEL[k], gp = stand.geprueft;
-		g.buehne.innerHTML = flexibel(huelleSzene(gp ? loesungsBild(k, v) : '<rect width="' + W + '" height="' + H + '" fill="#fff"/>' + kn.bild(v, false), W));
-		if (gp) {
-			const bw = bewertung();
-			felder.forEach(([x, y], i) => { const m = KI.el("div", "", bw.pole[i] ? "✓" : "✗"); m.style.cssText = "position:absolute;left:" + ((x + 19) / W * 100) + "%;top:" + ((y - 19) / H * 100) + "%;transform:translate(-50%,-50%);font-weight:bold;font-size:1.1rem;color:" + (bw.pole[i] ? F.gut : F.falsch); g.buehne.appendChild(m); });
-		} else felder.forEach(([x, y], i) => polKnopf(g.buehne, x, y, eintrag.pole[i], false, null, (w) => { eintrag.pole[i] = w; stand.eintrag = eintrag; runde.merke(stand); g.rueck.innerHTML = ""; zeichne(); }));
-		g.extra.innerHTML = "";
-		if (wahl) {
-			const box = KI.el("div", ""); box.style.cssText = "margin:0.5rem 0 0;display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;justify-content:center";
-			box.appendChild(KI.el("span", "", "<b>" + wahl.frage + "</b>"));
-			wahl.optionen.forEach((t, j) => {
-				const kn2 = KI.el("button", "", t);
-				const an = eintrag.wahl === j;
-				let rand = an ? "#1F3A93" : "#bbb", hg = an ? "#E8EDFB" : "#fff";
-				if (gp) { if (j === wahl.soll) { rand = F.gut; hg = "#E8F5E9"; } else if (an) { rand = F.falsch; hg = "#FDECEA"; } }
-				kn2.style.cssText = "font:inherit;padding:0.35rem 0.7rem;border-radius:2mm;cursor:" + (gp ? "default" : "pointer") + ";border:2px solid " + rand + ";background:" + hg;
-				kn2.addEventListener("click", () => { if (gp) return; eintrag.wahl = j; stand.eintrag = eintrag; runde.merke(stand); g.rueck.innerHTML = ""; zeichne(); });
-				box.appendChild(kn2);
-			});
-			g.extra.appendChild(box);
-		}
-	}
-	g.pruef.addEventListener("click", () => {
-		if (eintrag.pole.some(p => !p)) { g.rueck.innerHTML = '<p class="rueck schlecht">Tragen Sie zuerst alle Pole ein.</p>'; return; }
-		if (wahl && eintrag.wahl === null) { g.rueck.innerHTML = '<p class="rueck schlecht">Wählen Sie noch eine Antwort.</p>'; return; }
-		const bw = bewertung();
-		stand.geprueft = true; stand.eintrag = eintrag; stand.ergebnisse.push(bw.alle); stand.verlauf.push({ k, v, ok: bw.alle });
-		runde.merke(stand);
-		g.pruef.hidden = true; g.weiterK.hidden = false; g.rueck.innerHTML = rueckHtml(); if (bw.alle) KI.funken(g.rueck, 10);
-		zeichne(); zeigeStatus();
-	});
-	g.weiterK.addEventListener("click", () => { stand.nr++; stand.eintrag = null; stand.geprueft = false; runde.merke(stand); situation(); });
-	function fertig() {
-		const r = stand.ergebnisse.filter(Boolean).length;
-		const s = runde.sterne(r);
-		SERIE.loesche(0);
-		g.titel.textContent = "Geschafft"; g.auftrag.innerHTML = "Hier sind alle Lösungen. Kopieren Sie das Ergebnisbild ins Heft."; g.pruef.hidden = true; g.weiterK.hidden = true; g.hinweis.innerHTML = "";
-		g.buehne.style.maxWidth = "820px"; g.extra.innerHTML = "";
-		g.buehne.innerHTML = flexibel(gitter(stand.verlauf.map(vv => ({ titel: KNOBEL[vv.k].titel + (vv.ok ? " ✓" : " ✗"), farbe: vv.ok ? F.gut : F.falsch, inhalt: loesungsBild(vv.k, vv.v) }))));
-		g.rueck.innerHTML = '<p class="rueck ' + (s ? "gut" : "schlecht") + '">' + r + " von " + ANZ + " Knobeleien gelöst. " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + "</p>";
-		const l = KI.el("div", "leiste"); l.style.justifyContent = "center";
-		l.appendChild(KI.symbolKnopf("zurueck", "Neuer Durchgang", () => location.reload()));
-		g.rueck.appendChild(l);
-		KI.bestwert("knobeln", s); if (s) KI.funken(g.rueck, 18);
-		zeigeStatus(); heft.hidden = false; b.appendChild(heft);
-	}
-	situation();
-};
-
 /* ---------- Seite ---------- */
 const ICON_KOMPASS = '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><polygon points="12,3.5 15,12 9,12" fill="#D32F2F"/><polygon points="12,20.5 15,12 9,12" fill="#2E7D32"/>';
-const ICON_KNOBELN = '<path d="M8 8a4 4 0 1 1 6 3.5c-1.4.8-2 1.6-2 3V16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/>';
 KI.seite({
 	klasse: 12, kapitel: "A.5.1 Magnetische Flussdichte",
 	modi: [
 		{ id: "luecken", name: "Lückentext", titel: "Lückentext: Das magnetische Feld", bau: BAU.luecken },
-		{ id: "kompass", name: "Kompass", titel: "Kompassnadeln einstellen", bau: BAU.kompass, icon: ICON_KOMPASS },
-		{ id: "knobeln", name: "Knobeleien", titel: "Knobeleien zum Magnetfeld", bau: BAU.knobeln, icon: ICON_KNOBELN }
+		{ id: "kompass", name: "Kompass", titel: "Kompassnadeln einstellen", bau: BAU.kompass, icon: ICON_KOMPASS }
 	]
 });
 </script>
