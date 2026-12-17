@@ -1532,8 +1532,13 @@ function linie(pkte, farbe, breite, strich) {
 	g.beginPath(); pkte.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])));
 	g.strokeStyle = farbe; g.lineWidth = breite; g.lineJoin = "round"; g.lineCap = "round"; g.setLineDash(strich || []); g.stroke(); g.setLineDash([]);
 }
-function pfeil(x1, y1, x2, y2, farbe, breite) {
+function pfeil(x1, y1, x2, y2, farbe, breite, saum) {
 	const a = X(x1), b = Y(y1), c = X(x2), d = Y(y2), w = Math.atan2(d - b, c - a), k = 11;
+	if (saum) {   /* weißer Saum, damit der Pfeil auf der roten Magnetplatte lesbar bleibt (Kast 2026-12-17) */
+		g.strokeStyle = "#fff"; g.lineWidth = (breite || 2.6) + 3; g.lineJoin = "round";
+		g.beginPath(); g.moveTo(a, b); g.lineTo(c - k * 0.8 * Math.cos(w), d - k * 0.8 * Math.sin(w)); g.stroke();
+		g.lineWidth = 3; g.beginPath(); g.moveTo(c, d); g.lineTo(c - k * Math.cos(w - 0.4), d - k * Math.sin(w - 0.4)); g.lineTo(c - k * Math.cos(w + 0.4), d - k * Math.sin(w + 0.4)); g.closePath(); g.stroke();
+	}
 	g.strokeStyle = farbe; g.fillStyle = farbe; g.lineWidth = breite || 2.6; g.lineCap = "butt";
 	g.beginPath(); g.moveTo(a, b); g.lineTo(c - k * 0.8 * Math.cos(w), d - k * 0.8 * Math.sin(w)); g.stroke();
 	g.beginPath(); g.moveTo(c, d); g.lineTo(c - k * Math.cos(w - 0.4), d - k * Math.sin(w - 0.4)); g.lineTo(c - k * Math.cos(w + 0.4), d - k * Math.sin(w + 0.4)); g.closePath(); g.fill();
@@ -1624,13 +1629,14 @@ function zeichne() {
 	// Neodym-U-Magnet vorne: Joch, Nordpolplatte; verdeckter Bügelteil gestrichelt
 	rechteck(m0, 1.12, m0 + 2.8, 1.5, "#A1A6AD", FARBE.kante, 0.7);
 	poly([M(2.8, 0.38), M(2.95, 0.53), M(2.95, 2.43), M(2.8, 2.28)], "#AB2020", FARBE.kante, 0.7);
-	poly([M(0, 2.28), M(2.8, 2.28), M(2.95, 2.43), M(0.15, 2.43)], "#E67E7E", FARBE.kante, 0.7);
-	rechteck(m0, 1.5, m0 + 2.8, 3.4, "#EFADAD", FARBE.kante, 0.7);
+	poly([M(0, 2.28), M(2.8, 2.28), M(2.95, 2.43), M(0.15, 2.43)], "#E26E6E", FARBE.kante, 0.7);
+	rechteck(m0, 1.5, m0 + 2.8, 3.4, "#D62828", FARBE.kante, 0.7);   /* kräftig rot wie die Südpolplatte grün (Kast 2026-12-17) */
 	g.save(); g.beginPath(); g.rect(X(m0), Y(3.55), 2.95 * s, 2.05 * s); g.clip();
-	buegelGrenzen().forEach(bb => linie([[bb[0], 3.6], [bb[0], BUEGEL_Y], [bb[1], BUEGEL_Y], [bb[1], 3.6]], "#8F5A26", 1.8, [5, 3]));
+	buegelGrenzen().forEach(bb => linie([[bb[0], 3.6], [bb[0], BUEGEL_Y], [bb[1], BUEGEL_Y], [bb[1], 3.6]], "#E8B98C", 1.8, [5, 3]));
 	g.restore();
-	text("N", m0 + 0.28, 1.12 + 0.66, "#AB2020", "center", 13, true);
+	text("N", m0 + 0.28, 1.12 + 0.66, "#fff", "center", 13, true);
 	[mx - 0.6, mx + 0.6].forEach(x => [1.95, 3.1].forEach(y => feldEin(x, y)));
+	rundRechteck(mx + 0.42, 2.27, mx + 0.78, 2.78, 3, "#fff");
 	vektor("B", "", mx + 0.6, 2.5, FARBE.B);   /* zwischen den rechten Feldmarken: die Mitte bleibt frei für die Kraftpfeile */
 	// Netzgerät (Buchsen links, rechts) und Strommesser auf dem Tisch
 	const ng = [1.2, 0.8], ngl = [1.55, 0.4], ngr = [2.15, 0.4];
@@ -1689,7 +1695,7 @@ function zeichne() {
 		pfeil(bl - 0.2, ab ? 5.2 : 4.5, bl - 0.2, ab ? 4.5 : 5.2, FARBE.I, 2.4);
 		vektor("I", "", bl - 0.35, 4.87, FARBE.I, "right");
 		const y0 = BUEGEL_Y + 0.08 * r, y1 = BUEGEL_Y + r * lang;
-		pfeil(mx, y0, mx, y1, FARBE.F, 3);
+		pfeil(mx, y0, mx, y1, FARBE.F, 3, true);
 		if (r > 0) vektor("F", "L", mx, Math.max(y1 + 0.32, 4.3), FARBE.F, "center");
 		else vektor("F", "L", mx - 0.12, BUEGEL_Y - lang / 2 - 0.1, FARBE.F, "right");
 		/* Gegenkraft auf den Magneten, links neben dem Magneten über der Waage; Beschriftung links davon, beim 10-mm-Bügel (Kabel links) darüber */
