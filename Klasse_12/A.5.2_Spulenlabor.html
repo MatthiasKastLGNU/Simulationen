@@ -626,6 +626,11 @@ table.mess tr.neu td { background: #F1F8F4; }
 	table.mess { font-size: 0.85rem; }
 	table.mess th, table.mess td { padding: 0.2rem 0.25rem; }
 }
+/* Spulenlabor 2026-12-18: Stromstärke I mit Querstrichen (Serifen) wie auf dem Blatt */
+i.strom { font-family: Georgia, "Times New Roman", "STIX Two Text", serif !important; font-style: italic; letter-spacing: 0.02em; }
+.spulenkarte .izeile { color: #6A3D9A; font-weight: 600; }
+button.nullknopf { display: inline-flex; align-items: center; justify-content: center; min-width: 3.2rem; min-height: 2.3rem; padding: 0.2rem 0.6rem; border: 1px solid #B8BCC4; border-radius: 6px; background: #fff; color: #00838F; cursor: pointer; }
+button.nullknopf:hover { background: #EEF8F9; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -3369,7 +3374,8 @@ window.KI = (function () {
 <script>
 /* ==========================================================================
    Klasse 12, A.5.2 Magnetfeld einer Spule: Spulenlabor
-   Modi: labor (Flussdichte in der Spulenmitte messen, Querschnittsfläche prüfen), duell (Spulen-Duell: welche Spule, welcher Faktor?)
+   Modi: labor (Kasts Versuch wie im Blattbild: Rohr, Hall-Sonde, Teslameter; B(I, N, ℓ) messen, gedachte Spulen für den Durchmesser),
+         duell (Spulen-Duell: welche Spule, welcher Faktor?)
    Farben wie auf dem Blatt: B petrol, I violett, Spulendraht kupfer, Eisenkern grau
    ========================================================================== */
 "use strict";
@@ -3436,13 +3442,32 @@ function wertkarte(titel, betont) {
 	k.appendChild(KI.el("div", "wk-titel", titel)); const w = KI.el("div", "wk-wert", "·"); k.appendChild(w);
 	return { karte: k, setze: (t) => { w.innerHTML = t; } };
 }
+/* Stromstärke I immer mit Querstrichen (Serifen-I wie auf dem Blatt, Kast 2026-12-18): HTML mit SI, Canvas mit ftext(…, "I") */
+const SERIF = "Georgia, 'Times New Roman', 'STIX Two Text', serif";
+const SI = '<i class="strom">I</i>', SIV = '<i class="strom gI">I</i>';
+const IH = "\u{1D43C}";   /* mathematisches kursives I (Serifen) für Texte im Heftbild */
+/* Formel im Canvas: teile = [[text, art, farbe]], art "" aufrecht, "k" kursiv, "I" Stromstärke mit Serifen */
+function ftext(c, teile, x, y, g, farbe = "#222", ausr = "center", fett = "") {
+	const font = a => a === "I" ? "italic " + fett + " " + Math.round(g * 1.08) + "px " + SERIF : (a === "k" ? "italic " : "") + fett + " " + Math.round(g) + "px " + KI.SCHRIFT;
+	let b = 0; teile.forEach(([t, a]) => { c.font = font(a); b += c.measureText(t).width; });
+	let xx = ausr === "center" ? x - b / 2 : ausr === "right" ? x - b : x;
+	c.textAlign = "left"; c.textBaseline = "middle";
+	teile.forEach(([t, a, f]) => { c.font = font(a); c.fillStyle = f || farbe; c.fillText(t, xx, y); xx += c.measureText(t).width; });
+	return b;
+}
 /* Piktogramme für die Knöpfe */
 function symSpule(n) {   /* kleine Spule mit n Windungen */
 	let p = "";
 	for (let i = 0; i < n; i++) { const x = 4 + i * (16 / Math.max(1, n - 1)); p += '<ellipse cx="' + x.toFixed(1) + '" cy="12" rx="1.6" ry="7" fill="none" stroke="' + F.kupfer + '" stroke-width="1.5"/>'; }
 	return '<svg width="26" height="24" viewBox="0 0 26 24">' + p + "</svg>";
 }
-function symKreis(r) { return '<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="' + r + '" fill="#FBEFE4" stroke="' + F.kupfer + '" stroke-width="2"/></svg>'; }
+function symKreis(r, gedacht) { return '<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="' + r + '" fill="' + (gedacht ? "#fff" : "#EEF1F4") + '" stroke="' + (gedacht ? "#888" : "#555") + '" stroke-width="1.6"' + (gedacht ? ' stroke-dasharray="2.5 2"' : "") + "/></svg>"; }
+function symRohr(n) {   /* n zusammengesteckte Rohre */
+	let p = "";
+	for (let i = 0; i < n; i++) p += '<rect x="' + (2 + i * 15) + '" y="7" width="14" height="10" rx="1.5" fill="#E9ECEF" stroke="#666" stroke-width="1.2"/>' + '<path d="M' + (5 + i * 15) + " 7v10M" + (9 + i * 15) + " 7v10M" + (13 + i * 15) + ' 7v10" stroke="' + F.kupfer + '" stroke-width="1.3"/>';
+	return '<svg width="' + (4 + n * 15) + '" height="24" viewBox="0 0 ' + (4 + n * 15) + ' 24">' + p + "</svg>";
+}
+const SYM_NULL = '<svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><path d="M2 10h7M6 6.5 9.5 10 6 13.5M32 10h-7M28 6.5 24.5 10 28 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="17" y="15" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">0</text></svg>';
 
 /* ==========================================================================
    Spule zeichnen (Seitenansicht, durchgehender Draht wie auf dem Blatt):
@@ -3465,7 +3490,7 @@ function spuleVorne(c, x0, ym, L, R, n, zuleitung = 10) {
 		for (let t = 180; t <= 360; t += 10) { const a = t * Math.PI / 180, x = x0 + (k + t / 360) * L / n - e * Math.sin(a), y = ym - R * Math.cos(a); t > 180 ? c.lineTo(x, y) : c.moveTo(x, y); }
 		c.stroke();
 	}
-	c.beginPath(); c.moveTo(x0, ym + R); c.lineTo(x0, ym + R + zuleitung); c.moveTo(x0 + L, ym + R); c.lineTo(x0 + L, ym + R + zuleitung); c.stroke();
+	if (zuleitung > 0) { c.beginPath(); c.moveTo(x0, ym + R); c.lineTo(x0, ym + R + zuleitung); c.moveTo(x0 + L, ym + R); c.lineTo(x0 + L, ym + R + zuleitung); c.stroke(); }
 	c.lineCap = "butt";
 }
 function eisenkern(c, x0, ym, L, R) {
@@ -3475,42 +3500,99 @@ function eisenkern(c, x0, ym, L, R) {
 	c.strokeStyle = "#555"; c.lineWidth = 1; c.strokeRect(x0 - 10, ym - h, L + 20, 2 * h);
 }
 function buchse(c, x, y, farbe) { c.fillStyle = "#fff"; c.strokeStyle = "#222"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 4.5, 0, 2 * Math.PI); c.fill(); c.stroke(); if (farbe) { c.fillStyle = farbe; c.beginPath(); c.arc(x, y, 2, 0, 2 * Math.PI); c.fill(); } }
+/* Kabel mit runden Ecken; Stecker an beiden Enden (Steckerkörper in Kabelfarbe) */
+function kabel(c, punkte, farbe, dicke = 2.4) {
+	c.save(); c.lineJoin = "round"; c.lineCap = "round";
+	c.strokeStyle = "rgba(0,0,0,0.18)"; c.lineWidth = dicke + 1.6; c.beginPath(); punkte.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+	c.strokeStyle = farbe; c.lineWidth = dicke; c.beginPath(); punkte.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+	c.restore();
+}
+function stecker(c, x, y, farbe, nachUnten = true, g = 1) {   /* Steckerkörper, steckt von unten (bzw. oben) in der Buchse bei (x, y) */
+	const b = 6 * g, h = 11 * g, y0 = nachUnten ? y + 2 * g : y - 2 * g - h;
+	const gr = c.createLinearGradient(x - b / 2, 0, x + b / 2, 0); gr.addColorStop(0, farbe); gr.addColorStop(0.45, "rgba(255,255,255,0.35)"); gr.addColorStop(1, farbe);
+	c.fillStyle = farbe; c.fillRect(x - b / 2, y0, b, h); c.fillStyle = gr; c.fillRect(x - b / 2, y0, b, h);
+	c.strokeStyle = "rgba(0,0,0,0.55)"; c.lineWidth = 0.8; c.strokeRect(x - b / 2, y0, b, h);
+}
+function hinweisLinie(c, px, py, tx, ty, text, ausr, g) {   /* Beschriftung mit Hinweislinie und Punkt am Bauteil (wie im Blatt) */
+	c.strokeStyle = "#777"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(px, py); c.lineTo(tx, ty); c.stroke();
+	c.fillStyle = "#777"; c.beginPath(); c.arc(px, py, 2, 0, 7); c.fill();
+	KI.text(c, text, tx + (ausr === "left" ? 3 : ausr === "right" ? -3 : 0), ty + (ausr === "center" ? -8 : 0), g, "#222", ausr);
+}
+function klammer(c, x1, x2, y, h = 6) {   /* geschweifte Klammer über einer Strecke, Spitze nach oben */
+	const m = (x1 + x2) / 2;
+	c.strokeStyle = "#222"; c.lineWidth = 1.1; c.beginPath();
+	c.moveTo(x1, y); c.quadraticCurveTo(x1, y - h, x1 + h, y - h); c.lineTo(m - h, y - h); c.quadraticCurveTo(m, y - h, m, y - 2 * h);
+	c.quadraticCurveTo(m, y - h, m + h, y - h); c.lineTo(x2 - h, y - h); c.quadraticCurveTo(x2, y - h, x2, y); c.stroke();
+}
 
 /* ==========================================================================
-   Modus "labor": Spule mit Abgriffen (N), ausziehbar (l), drei Durchmesser, Hall-Sonde in der Mitte
-   B in der Mitte einer Spule endlicher Länge: B = μ0·N·I/l · 1/√(1 + d²/l²)
+   Modus "labor": Kasts Versuch (Regel GE-04, Blattbild A.5.2 erste Box)
+   Rohr mit fester Spule, ℓ = 30 cm, je Rohr 60 + 60 Windungen (N = 60 oder 120);
+   zwei Rohre zusammengesteckt: ℓ = 60 cm bei gleicher Windungsdichte (N = 120 oder 240).
+   Hall-Sonde axial auf dem Stativ, tritt rechts ins Rohr ein, misst in der Spulenmitte; Teslameter in mT, Nullabgleich.
+   Durchmesser 10 cm und 20 cm: gedachte Spulen mit derselben Wicklung (Aufgabe Querschnittsfläche).
+   B in der Mitte einer Spule endlicher Länge: B = μ0·N·I/√(ℓ² + d²)
    ========================================================================== */
-function bMitte(N, I, lcm, dcm, mur = 1) { const l = lcm / 100, d = dcm / 100; return mur * MU0 * N * I / l / Math.sqrt(1 + d * d / (l * l)); }
+const LABOR = {
+	R60: 3.2, RLeitung: 0.05,   /* Ω je 60 Windungen, Ω Zuleitungen: 2,00 A gibt 6,5 V wie im Blattbild */
+	Umax: 30,                   /* V, Netzgerät */
+	dRohr: 5,                   /* cm, unser Rohr */
+	erde: 0.024                 /* mT, Anteil des Erdmagnetfelds längs der Sonde (Nullabgleich) */
+};
+function bMitte(N, I, lcm, dcm) { const l = lcm / 100, d = dcm / 100; return MU0 * N * I / Math.sqrt(l * l + d * d); }   /* in T */
+function streu(...w) {   /* fester Messfehler je Einstellung, −1 … 1 (Anzeige zappelt nicht, Werte liegen nicht exakt auf der Geraden) */
+	let h = 2166136261; for (const ch of w.join("|")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+	return ((h >>> 0) % 2001) / 1000 - 1;
+}
 function BAU_LABOR(b) {
-	b.appendChild(KI.el("p", "hinweis", "Die Hall-Sonde misst die Flussdichte in der Spulenmitte. Stellen Sie Stromstärke, Windungszahl (Abgriffe), Länge (Spule auseinanderziehen) und Durchmesser ein und notieren Sie Messwerte."));
+	b.appendChild(KI.el("p", "auftrag", "Machen Sie zuerst ohne Strom den Nullabgleich am Teslameter. Stellen Sie dann Stromstärke, Windungszahl, Länge und Durchmesser ein und notieren Sie jeweils die Flussdichte in der Spulenmitte."));
 	const rahmen = KI.el("div", "bildrahmen"); b.appendChild(rahmen);
 	const cv = KI.el("canvas", "sim"); rahmen.appendChild(cv);
-	const karten = KI.el("div", "wertkarten"); b.appendChild(karten);
-	const kB = wertkarte("Teslameter: Flussdichte in der Mitte", true), kI = wertkarte("Strommesser");
-	karten.appendChild(kB.karte); karten.appendChild(kI.karte);
-	let I = 2.0, N = 120, l = 60, d = 8;
-	const startwerte = () => { I = 2.0; N = 120; l = 60; d = 8; };
-	/* Bedienleiste */
-	const rI = KI.el("input"); rI.type = "range"; rI.min = 0; rI.max = 4; rI.step = 0.1; rI.setAttribute("aria-label", "Stromstärke");
+	const urteil = KI.el("p", "urteil neutral"); urteil.hidden = true;
+	let I = 0, rohre = 1, dicht = 1, d = LABOR.dRohr, pr = 1, animation = null;
+	let nullWert = KI.speicher.lies("labor_null", null), nullMitStrom = KI.speicher.lies("labor_null_strom", false);
+	const N = () => 60 * rohre * dicht, lcm = () => 30 * rohre;
+	const widerstand = () => LABOR.R60 * rohre * dicht + LABOR.RLeitung;
+	const iMax = () => Math.min(5, Math.floor(LABOR.Umax / widerstand() * 10) / 10);
+	const bWahr = () => bMitte(N(), I, lcm(), d) * 1000 * (1 + 0.012 * streu(N(), rohre, d, I.toFixed(2)));   /* mT */
+	const anzeige = () => { const v = Math.round((bWahr() + LABOR.erde - (nullWert || 0)) * 100) / 100; return Math.abs(v) < 0.005 ? 0 : v; };
+	/* Bedienleiste: Regler und Knöpfe beim Bauteil gruppiert */
+	const rI = KI.el("input"); rI.type = "range"; rI.id = "regler-I"; rI.min = 0; rI.max = 5; rI.step = 0.1; rI.value = 0; rI.setAttribute("aria-label", "Stromstärke"); rI.dataset.groesse = "I";
 	const wI = KI.el("span", "wert"); const gI = KI.el("div", "regler"); gI.appendChild(rI); gI.appendChild(wI);
-	rI.addEventListener("input", () => { I = parseFloat(rI.value); zeichne(); });
-	const rL = KI.el("input"); rL.type = "range"; rL.min = 20; rL.max = 60; rL.step = 1; rL.setAttribute("aria-label", "Länge der Spule");
-	const wL = KI.el("span", "wert"); const gL = KI.el("div", "regler"); gL.appendChild(rL); gL.appendChild(wL);
-	rL.addEventListener("input", () => { l = parseFloat(rL.value); zeichne(); });
-	const nKnoepfe = [40, 80, 120].map((n, i) => wahlKnopf(symSpule(3 + 2 * i) + '<span class="zahl">' + n + "</span>", "Windungszahl " + n, () => { N = n; zeichne(); }));
-	const dKnoepfe = [4, 8, 16].map((dd, i) => wahlKnopf(symKreis(4 + 3.5 * i) + '<span class="zahl">' + dd + " cm</span>", "Durchmesser " + dd + " cm", () => { d = dd; zeichne(); }));
+	rI.addEventListener("input", () => { I = Math.min(parseFloat(rI.value), iMax()); zeichne(); });
+	const rKnoepfe = [1, 2].map(n => wahlKnopf(symRohr(n) + '<span class="zahl">' + (30 * n) + " cm</span>", n === 1 ? "Ein Rohr: Länge 30 cm" : "Zwei Rohre zusammengesteckt: Länge 60 cm", () => setzeRohre(n)));
+	const nKnoepfe = [1, 2].map(k => wahlKnopf(symSpule(k === 1 ? 4 : 8) + '<span class="zahl">60</span>', "", () => { dicht = k; grenze(); zeichne(); }));
+	const dKnoepfe = [5, 10, 20].map((dd, i) => wahlKnopf(symKreis(4 + 3.5 * i, i > 0) + '<span class="zahl">' + dd + " cm</span>", i ? "Gedachte Spule mit " + dd + " cm Durchmesser (gleiche Wicklung)" : "Unser Rohr: Durchmesser 5 cm", () => { d = dd; zeichne(); }));
+	const nullKnopf = KI.el("button", "nullknopf", SYM_NULL); nullKnopf.type = "button";
+	nullKnopf.title = "Nullabgleich (ohne Strom)"; nullKnopf.setAttribute("aria-label", "Nullabgleich am Teslameter (ohne Strom)");
+	nullKnopf.addEventListener("click", () => {
+		nullWert = Math.round((bWahr() + LABOR.erde) * 1000) / 1000; nullMitStrom = I > 0;
+		KI.speicher.schreib("labor_null", nullWert); KI.speicher.schreib("labor_null_strom", nullMitStrom);
+		KI.meldung(nullMitStrom ? "Abgeglichen, aber bei eingeschaltetem Strom" : "Nullabgleich: Teslameter zeigt 0,00 mT"); zeichne();
+	});
 	const leiste = KI.el("div", "bedienleiste");
-	leiste.appendChild(gruppe("Stromstärke " + "<i>I</i>", gI));
+	leiste.appendChild(gruppe("Netzgerät: Stromstärke " + SI, gI));
+	leiste.appendChild(gruppe("Länge <i>ℓ</i>", ...rKnoepfe));
 	leiste.appendChild(gruppe("Windungszahl <i>N</i>", ...nKnoepfe));
-	leiste.appendChild(gruppe("Länge <i>l</i>", gL));
 	leiste.appendChild(gruppe("Durchmesser <i>d</i>", ...dKnoepfe));
-	b.appendChild(leiste);
-	const notieren = KI.hauptKnopf("pruefen", "Messwert notieren", "messknopf"); b.appendChild(notieren);
+	leiste.appendChild(gruppe("Teslameter", nullKnopf));
+	const notieren = KI.hauptKnopf("pruefen", "Messwert notieren", "messknopf");
+	const fuss = KI.el("p", "fussnote", "");
+	function grenze() {   /* Netzgerät liefert höchstens 30 V: größte Stromstärke je Schaltung (nur max ändert sich, Schrittweite bleibt) */
+		rI.max = iMax(); if (I > iMax()) I = iMax();
+	}
+	function setzeRohre(n) {
+		if (n === rohre && !animation) return;
+		const von = pr, t0 = performance.now(); rohre = n; grenze();
+		cancelAnimationFrame(animation);
+		const schritt = (t) => { const f = Math.min(1, (t - t0) / 450); pr = von + (n - von) * (1 - Math.pow(1 - f, 3)); zeichne(); animation = f < 1 ? requestAnimationFrame(schritt) : null; };
+		animation = requestAnimationFrame(schritt);
+	}
 	/* Messwerttabelle */
-	const tabRahmen = KI.el("div", "tabrahmen"); b.appendChild(tabRahmen);
+	const tabRahmen = KI.el("div", "tabrahmen");
 	const tab = KI.el("table", "mess"); tabRahmen.appendChild(tab);
-	let werte = KI.speicher.lies("labor_werte", []);
-/* einzelnen Messwert entfernen (Kast 2026-11-04): × am Zeilenende, entfernen(i) mit i = Nummer der Datenzeile */
+	let werte = KI.speicher.lies("labor_werte2", []);
+	/* einzelnen Messwert entfernen (Kast 2026-11-04): × am Zeilenende, entfernen(i) mit i = Nummer der Datenzeile */
 	function wegKnoepfe(koerper, entfernen) {
 		if (!document.getElementById("stil-zeile-weg")) {
 			const st = document.createElement("style"); st.id = "stil-zeile-weg";
@@ -3524,80 +3606,195 @@ function BAU_LABOR(b) {
 		daten().forEach(tr => {
 			if (tr.querySelector("td.weg")) return;
 			const td = document.createElement("td"); td.className = "weg";
-			const b = document.createElement("button"); b.type = "button"; b.className = "zeile-weg"; b.textContent = "\u00d7";
-			b.title = "Diesen Messwert entfernen"; b.setAttribute("aria-label", "Diesen Messwert entfernen");
-			b.addEventListener("click", () => entfernen(daten().indexOf(tr)));
-			td.appendChild(b); tr.appendChild(td);
+			const k = document.createElement("button"); k.type = "button"; k.className = "zeile-weg"; k.textContent = "×";
+			k.title = "Diesen Messwert entfernen"; k.setAttribute("aria-label", "Diesen Messwert entfernen");
+			k.addEventListener("click", () => entfernen(daten().indexOf(tr)));
+			td.appendChild(k); tr.appendChild(td);
 		});
 	}
 	function tabelle(neu) {
-		tab.innerHTML = "<tr><th>Nr.</th><th><i>I</i> in A</th><th><i>N</i></th><th><i>l</i> in cm</th><th><i>d</i> in cm</th><th><i>B</i> in mT</th></tr>" +
-			werte.map((w, i) => '<tr' + (neu && i === werte.length - 1 ? ' class="neu"' : "") + "><td>" + (i + 1) + "</td><td>" + de(w.I, 1) + "</td><td>" + w.N + "</td><td>" + w.l + "</td><td>" + w.d + "</td><td>" + de(w.B, 3) + "</td></tr>").join("");
+		tab.innerHTML = "<tr><th>Nr.</th><th>" + SI + " in A</th><th><i>N</i></th><th><i>ℓ</i> in m</th><th><i>d</i> in cm</th><th><i>B</i> in mT</th></tr>" +
+			werte.map((w, i) => '<tr' + (neu && i === werte.length - 1 ? ' class="neu"' : "") + "><td>" + (i + 1) + "</td><td>" + de(w.I, 1) + "</td><td>" + w.N + "</td><td>" + de(w.l / 100, 2) + "</td><td>" + w.d + (w.d !== LABOR.dRohr ? "*" : "") + "</td><td>" + de(w.B, 2) + "</td></tr>").join("");
 		tabRahmen.hidden = werte.length === 0;
-		wegKnoepfe(tab, i => { werte.splice(i, 1); KI.speicher.schreib("labor_werte", werte); tabelle(); });
+		wegKnoepfe(tab, i => { werte.splice(i, 1); KI.speicher.schreib("labor_werte2", werte); tabelle(); });
 	}
 	notieren.addEventListener("click", () => {
-		werte.push({ I, N, l, d, B: bMitte(N, I, l, d) * 1000 });
+		werte.push({ I, N: N(), l: lcm(), d, B: anzeige() });
 		if (werte.length > 30) werte.shift();
-		KI.speicher.schreib("labor_werte", werte); tabelle(true);
+		KI.speicher.schreib("labor_werte2", werte); tabelle(true);
 	});
-	const loesch = KI.symbolKnopf("kreuz", "Tabelle löschen", () => { werte = []; KI.speicher.schreib("labor_werte", werte); tabelle(); });
+	/* Maße des Bildes: fester Maßstab für Länge und Durchmesser (Platz für zwei Rohre und d = 20 cm, Bild springt nie) */
+	function masse(W) {
+		const klein = W < 560;
+		const s = klein ? (W - 60) / 66 : Math.min(8.4, (W - 56 - 232) / 65);
+		const xR = klein ? W - 48 : 56 + 65 * s;          /* rechtes Rohrende (Sonde tritt hier ein) */
+		const Rmax = 10 * s + 2;
+		const ym = (klein ? 40 : 46) + Rmax;
+		const yBrett = ym + Rmax + 12, yTisch = yBrett + 10;
+		const gD = klein ? 12 : 16;                         /* Ziffernhöhe Netzgerät/Strommesser */
+		const gH = gg => 1.64 * gg + Math.max(0.62 * gg, Math.max(10, Math.round(gg * 0.42)) * 1.45) + 0.3 * gg + 0.75 * gg;
+		const yGeraet = yTisch + (klein ? 28 : 34), yKabel = yGeraet + gH(gD) + 10;
+		const gT = klein ? 14 : 20, yTesla = yKabel + 14;   /* Teslameter: am Handy in eigener Reihe unten rechts */
+		const H = klein ? yTesla + gH(gT) - 0.75 * gT + 8 : yKabel + 14;
+		return { klein, s, xR, Rmax, ym, yBrett, yTisch, gD, yGeraet, yKabel, gT, yTesla, H };
+	}
+	function zeichne() {
+		const { ctx: c, B: W } = KI.leinwand(cv, w => masse(w).H);
+		const m = masse(W), { klein, s, xR, ym, yBrett, yTisch } = m;
+		c.fillStyle = "#fff"; c.fillRect(0, 0, W, m.H);
+		c.lineJoin = "round"; c.lineCap = "round";
+		const f = pr - 1;                                    /* 0: ein Rohr, 1: zwei Rohre (gleitend) */
+		const gedacht = d !== LABOR.dRohr, Rc = d / 2 * s;
+		const rohrL = [[xR - 32 * s, xR]]; if (f > 0.001) rohrL.push([xR - 64 * s - 14 * s * (1 - f), xR - 32 * s - 14 * s * (1 - f)]);
+		const xCR = xR - s, xCL = xR - 31 * s - 32 * s * f, xMitte = (xCL + xCR) / 2;
+		const nRohr = 15 * dicht;                            /* gezeichnete Windungen je Rohr (ein Viertel) */
+		/* Tisch, Spulenbrett, Stützen */
+		const xBL = Math.min(...rohrL.map(r => r[0])) - 0.6 * s, xBR = xR + 0.6 * s;
+		c.fillStyle = "rgba(0,0,0,0.10)"; c.fillRect(xBL - 4, yTisch, xBR - xBL + 8, 4);
+		const gb = c.createLinearGradient(0, yBrett, 0, yTisch); gb.addColorStop(0, "#B9BDC2"); gb.addColorStop(1, "#8F959B");
+		c.fillStyle = gb; c.strokeStyle = "#3d3d3d"; c.lineWidth = 0.8;
+		c.beginPath(); c.roundRect ? c.roundRect(xBL, yBrett, xBR - xBL, yTisch - yBrett, 2) : c.rect(xBL, yBrett, xBR - xBL, yTisch - yBrett); c.fill(); c.stroke();
+		rohrL.forEach(([a, e], i) => {
+			c.globalAlpha = i ? f : 1;
+			[a + 3 * s, e - 3 * s].forEach(x => {
+				const gs = c.createLinearGradient(x - 0.8 * s, 0, x + 0.8 * s, 0); gs.addColorStop(0, "#C9CDD1"); gs.addColorStop(0.5, "#E6E8EA"); gs.addColorStop(1, "#AEB3B8");
+				c.fillStyle = gs; c.fillRect(x - 0.8 * s, ym + Rc, 1.6 * s, yBrett - ym - Rc); c.strokeStyle = "#555"; c.lineWidth = 0.7; c.strokeRect(x - 0.8 * s, ym + Rc, 1.6 * s, yBrett - ym - Rc);
+			});
+			c.globalAlpha = 1;
+		});
+		/* Stativ mit Hall-Sonde (axial), Sonde zuerst: im Rohr liegt sie hinter der Rohrwand */
+		const xs = xR + (klein ? 22 : 34), hs = klein ? 2.4 : 3.2;
+		const xGriff = xs + (klein ? 6 : 8), bGriff = klein ? 14 : 24;
+		const sonde = (abX) => {
+			c.save(); c.beginPath(); c.rect(abX, 0, W, m.H); c.clip();
+			const gr = c.createLinearGradient(0, ym - hs, 0, ym + hs); gr.addColorStop(0, "#C8CDD2"); gr.addColorStop(0.5, "#FFFFFF"); gr.addColorStop(1, "#8A9097");
+			c.fillStyle = gr; c.fillRect(xMitte, ym - hs, xGriff - xMitte, 2 * hs); c.strokeStyle = "#555"; c.lineWidth = 0.7; c.strokeRect(xMitte, ym - hs, xGriff - xMitte, 2 * hs);
+			c.fillStyle = "#F0C080"; c.strokeStyle = "#8a5a2a"; c.fillRect(xMitte - 1.5, ym - hs * 1.9, 3, hs * 3.8); c.strokeRect(xMitte - 1.5, ym - hs * 1.9, 3, hs * 3.8);   /* Hall-Plättchen an der Spitze */
+			c.restore();
+		};
+		sonde(0);
+		/* Rohr(e): durchscheinend; gedachte Spule gestrichelt */
+		rohrL.forEach(([a, e], i) => {
+			c.save(); c.globalAlpha = (i ? f : 1) * (gedacht ? 0.55 : 0.75);
+			const gr = c.createLinearGradient(0, ym - Rc, 0, ym + Rc); gr.addColorStop(0, "rgba(200,205,210,0.45)"); gr.addColorStop(0.45, "rgba(250,251,252,0.25)"); gr.addColorStop(1, "rgba(150,156,162,0.55)");
+			c.fillStyle = gr; c.fillRect(a, ym - Rc, e - a, 2 * Rc);
+			c.globalAlpha = i ? f : 1;
+			c.strokeStyle = gedacht ? "#8a8a8a" : "#666"; c.lineWidth = 0.8; if (gedacht) c.setLineDash([5, 4]);
+			c.beginPath(); c.moveTo(a, ym - Rc); c.lineTo(e, ym - Rc); c.moveTo(a, ym + Rc); c.lineTo(e, ym + Rc); c.stroke();
+			if (a === Math.min(...rohrL.map(r => r[0]))) { c.beginPath(); c.ellipse(a, ym, Math.max(2, Rc * 0.17), Rc, 0, Math.PI / 2, 3 * Math.PI / 2); c.stroke(); }
+			c.setLineDash([]); c.restore();
+		});
+		if (f > 0.001) { const xj = xR - 32 * s - 14 * s * (1 - f); c.save(); c.globalAlpha = f; c.fillStyle = "rgba(120,126,132,0.35)"; c.fillRect(xj - 0.6 * s, ym - Rc - 1.5, 1.2 * s, 2 * Rc + 3); c.restore(); }   /* Steckverbindung */
+		/* Spule(n): hintere Drahthälften, Feld innen, vordere Drahthälften */
+		const abschnitte = rohrL.map(([a, e], i) => ({ x: a + s, L: e - a - 2 * s, alpha: i ? f : 1 }));
+		abschnitte.forEach(q => { c.globalAlpha = q.alpha; spuleHinten(c, q.x, ym, q.L, Rc + 0.6, nRohr); c.globalAlpha = 1; });
+		const bJetzt = bMitte(N(), I, lcm(), d);
+		if (I > 0 && bJetzt > 0) [-0.55, 0.55].forEach(fy => KI.pfeil(c, xCL + 1.2 * s, ym + fy * Rc, xCR - 1.2 * s, ym + fy * Rc, "rgba(0,131,143,0.85)", klein ? 1.1 : 1.4));
+		abschnitte.forEach(q => { c.globalAlpha = q.alpha; spuleVorne(c, q.x, ym, q.L, Rc + 0.6, nRohr, 0); c.globalAlpha = 1; });
+		/* Rohrende rechts mit Öffnung, Sonde davor (tritt in der Öffnung ein) */
+		c.save(); if (gedacht) c.setLineDash([5, 4]);
+		c.fillStyle = gedacht ? "rgba(235,236,238,0.7)" : "#DADDE0"; c.strokeStyle = gedacht ? "#8a8a8a" : "#666"; c.lineWidth = 0.8;
+		c.beginPath(); c.ellipse(xR, ym, Math.max(2, Rc * 0.17), Rc, 0, 0, 2 * Math.PI); c.fill(); c.stroke(); c.setLineDash([]);
+		c.fillStyle = gedacht ? "rgba(200,203,206,0.6)" : "#9EA3A8"; c.beginPath(); c.ellipse(xR, ym, Math.max(1.5, Rc * 0.12), Rc * 0.84, 0, 0, 2 * Math.PI); c.fill();
+		c.restore();
+		sonde(xR);
+		/* Zuleitungen zu den Buchsen auf dem Brett */
+		const yBu = yBrett + 4.5;
+		c.strokeStyle = F.kupfer; c.lineWidth = klein ? 1.6 : 2; c.beginPath(); c.moveTo(xCL, ym + Rc + 0.6); c.lineTo(xCL, yBu); c.moveTo(xCR, ym + Rc + 0.6); c.lineTo(xCR, yBu); c.stroke();
+		buchse(c, xCL, yBu); buchse(c, xCR, yBu);
+		/* Stativ */
+		c.fillStyle = "rgba(0,0,0,0.10)"; c.fillRect(xs - (klein ? 13 : 20), yTisch, klein ? 26 : 40, 4);
+		c.fillStyle = "#8F959B"; c.strokeStyle = "#333"; c.lineWidth = 0.7; c.fillRect(xs - (klein ? 12 : 18), yTisch - 4, klein ? 24 : 36, 4); c.strokeRect(xs - (klein ? 12 : 18), yTisch - 4, klein ? 24 : 36, 4);
+		const gst = c.createLinearGradient(xs - 2.5, 0, xs + 2.5, 0); gst.addColorStop(0, "#9AA0A6"); gst.addColorStop(0.5, "#F4F5F6"); gst.addColorStop(1, "#7D838A");
+		c.fillStyle = gst; c.fillRect(xs - 2.5, ym, 5, yTisch - 4 - ym); c.strokeRect(xs - 2.5, ym, 5, yTisch - 4 - ym);
+		c.fillStyle = "#5A6068"; c.fillRect(xs - 6, ym - 6, 12, 12); c.strokeRect(xs - 6, ym - 6, 12, 12);   /* Klemme */
+		c.fillStyle = "#3C4043"; c.beginPath(); c.roundRect ? c.roundRect(xGriff, ym - hs * 1.6, bGriff, hs * 3.2, 2) : c.rect(xGriff, ym - hs * 1.6, bGriff, hs * 3.2); c.fill();   /* Griff der Sonde */
+		/* Teslameter */
+		const tText = de(anzeige(), 2);
+		const tesla = klein
+			? KastMessgeraet.digital(c, W - 6, m.yTesla, { text: tText, einheit: "mT", titel: "Teslameter", farbe: F.B, groesse: m.gT, stellen: 4, anker: "rechts", oben: true })
+			: KastMessgeraet.digital(c, W - 8, ym + 4, { text: tText, einheit: "mT", titel: "Teslameter", farbe: F.B, groesse: m.gT, stellen: 4, anker: "rechts" });
+		/* Sondenkabel */
+		const xk = xGriff + bGriff;
+		c.strokeStyle = "#222"; c.lineWidth = klein ? 1.6 : 2; c.beginPath(); c.moveTo(xk, ym);
+		if (klein) { const xe = W - 4 - 8, ye = m.yTesla; c.bezierCurveTo(xe + 6, ym, xe, ym + 30, xe, ye); }
+		else { const xe = tesla.x, ye = tesla.y + tesla.h * 0.62; c.bezierCurveTo(xk + 22, ym, xe - 26, ye, xe, ye); }
+		c.stroke();
+		/* Netzgerät (links) und Strommesser (rechts) vorne auf dem Tisch, Kabel ohne Kreuzung außen herum */
+		const xM = xR - 16 * s, gD = m.gD;
+		const strom = KastMessgeraet.digital(c, xM + (klein ? 4 : 6), m.yGeraet, { text: de(I, 2), einheit: "A", titel: "Strommesser", farbe: F.I, groesse: gD, stellen: 4, buchsen: true, anker: "links", oben: true });
+		const byS = strom.lcd.y + strom.lcd.h + gD * 0.48, xCom = strom.x + strom.b * 0.3, xA = strom.x + strom.b * 0.7;
+		[[xCom, "#1A1A1A"], [xA, "#C62828"]].forEach(([x, fa]) => { c.fillStyle = fa; c.beginPath(); c.arc(x, byS, gD * 0.2, 0, 7); c.fill(); c.fillStyle = "#0B0B0B"; c.beginPath(); c.arc(x, byS, gD * 0.08, 0, 7); c.fill(); });   /* wie im Blatt: COM links, A rechts */
+		const nB = klein ? 66 : 104, nH = strom.h, nx = xM - (klein ? 4 : 6) - nB, ny = m.yGeraet;
+		c.save(); c.shadowColor = "rgba(0,0,0,0.22)"; c.shadowBlur = 5; c.shadowOffsetY = 1.5;
+		const gn = c.createLinearGradient(0, ny, 0, ny + nH); gn.addColorStop(0, "#F1F2F4"); gn.addColorStop(1, "#D4D8DC");
+		c.fillStyle = gn; c.beginPath(); c.roundRect ? c.roundRect(nx, ny, nB, nH, 4) : c.rect(nx, ny, nB, nH); c.fill(); c.restore();
+		c.strokeStyle = "#7a7a7a"; c.lineWidth = 0.8; c.beginPath(); c.roundRect ? c.roundRect(nx, ny, nB, nH, 4) : c.rect(nx, ny, nB, nH); c.stroke();
+		KI.text(c, "Netzgerät", nx + 6, ny + (klein ? 8 : 10), klein ? 10 : 11, "#333", "left");
+		const U = I * widerstand();
+		KastMessgeraet.digital(c, nx + 5, ny + (klein ? 15 : 19), { text: de(U, 1), einheit: "V", groesse: klein ? 9 : 12, stellen: 3, ohneGehaeuse: true, anker: "links", oben: true });
+		const kx = nx + nB - (klein ? 11 : 17), ky = ny + (klein ? 22 : 29), kr = klein ? 6 : 9;
+		const gk = c.createRadialGradient(kx - kr * 0.3, ky - kr * 0.3, 1, kx, ky, kr); gk.addColorStop(0, "#9A9EA3"); gk.addColorStop(1, "#3E4246");
+		c.fillStyle = gk; c.beginPath(); c.arc(kx, ky, kr, 0, 7); c.fill();
+		const wk = -2.4 + 4.8 * (I / 5); c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(kx, ky); c.lineTo(kx + kr * 0.8 * Math.sin(wk), ky - kr * 0.8 * Math.cos(wk)); c.stroke();
+		const byN = byS, xPlus = nx + nB * 0.58, xMinus = nx + nB * 0.82;
+		[[xPlus, "#C62828"], [xMinus, "#2B50C8"]].forEach(([x, fa]) => { c.fillStyle = "#fff"; c.strokeStyle = "#333"; c.lineWidth = 1; c.beginPath(); c.arc(x, byN, gD * 0.26, 0, 7); c.fill(); c.stroke(); c.fillStyle = fa; c.beginPath(); c.arc(x, byN, gD * 0.16, 0, 7); c.fill(); });
+		/* Kabel: Buchse links → Netzgerät +, Netzgerät − → COM, A → Buchse rechts */
+		const yU = yTisch + (klein ? 9 : 11), yK = m.yKabel, dk = klein ? 2 : 2.6, sg = klein ? 0.75 : 1;
+		const xLinks = Math.min(xCL, nx - 9), xRechts = Math.max(xCR, strom.x + strom.b + 9);
+		kabel(c, [[xCL, yBu]].concat(xLinks < xCL ? [[xCL, yU], [xLinks, yU]] : []).concat([[xLinks, yK], [xPlus, yK], [xPlus, byN]]), "#C62828", dk);
+		kabel(c, [[xMinus, byN], [xMinus, yK], [xCom, yK], [xCom, byS]], "#1A1A1A", dk);
+		kabel(c, [[xA, byS], [xA, yK], [xRechts, yK]].concat(xRechts > xCR ? [[xRechts, yU], [xCR, yU]] : []).concat([[xCR, yBu]]), "#C62828", dk);
+		stecker(c, xPlus, byN, "#C62828", true, sg); stecker(c, xMinus, byN, "#1A1A1A", true, sg); stecker(c, xCom, byS, "#1A1A1A", true, sg); stecker(c, xA, byS, "#C62828", true, sg);
+		stecker(c, xCL, yBu, "#C62828", true, sg); stecker(c, xCR, yBu, "#C62828", true, sg);
+		/* Klammer mit Länge, Windungszahl, Durchmesser */
+		const yKl = ym - m.Rmax - 4, gS = klein ? 12 : 14;
+		klammer(c, xCL, xCR, yKl, klein ? 5 : 6);
+		const teile = [["ℓ", "k"], [" = " + de(lcm() / 100, 2) + " m,  "], ["N", "k"], [" = " + N() + ",  "], ["d", "k"], [" = " + d + " cm" + (gedacht ? " (gedacht)" : "")]];
+		c.font = gS + "px " + KI.SCHRIFT; const bt = c.measureText(teile.map(t => t[0]).join("")).width;
+		ftext(c, teile, Math.max(bt / 2 + 6, Math.min(W - bt / 2 - 6, xMitte)), yKl - (klein ? 18 : 22), gS, "#222");
+		/* Beschriftungen mit Hinweislinie und Punkt am Bauteil */
+		const gL = klein ? 11 : 13;
+		if (!klein) {
+			hinweisLinie(c, xGriff + bGriff * 0.5, ym - hs * 1.6, xGriff + bGriff * 0.5 + 12, ym - m.Rmax * 0.55, "Hall-Sonde", "left", gL);
+			hinweisLinie(c, xs + 2.5, (ym + yTisch) / 2 + 6, xs + 22, yTisch + 26, "Stativ", "left", gL);
+			const xRo = Math.min(...rohrL.map(r => r[0]));
+			hinweisLinie(c, xRo + 2, ym - Rc * 0.6, xRo - 12, ym - m.Rmax * 0.55, "Rohr", "right", gL);
+		}
+		/* Bedienung nachführen */
+		rI.value = I; wI.innerHTML = de(I, 1) + "&nbsp;A";
+		rKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", rohre === i + 1));
+		nKnoepfe.forEach((k, i) => { const n = 60 * rohre * (i + 1); k.querySelector(".zahl").textContent = n; k.title = "Windungszahl " + n; k.setAttribute("aria-label", "Windungszahl " + n); k.classList.toggle("aktiv", dicht === i + 1); });
+		dKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", d === [5, 10, 20][i]));
+		/* Hinweise unter dem Bild */
+		if (nullMitStrom) { urteil.hidden = false; urteil.className = "urteil schlecht"; urteil.textContent = "Der Nullabgleich war bei eingeschaltetem Strom: Das Feld der Spule wurde mit abgezogen. Stellen Sie 0 A ein und gleichen Sie neu ab."; }
+		else if (nullWert === null) { urteil.hidden = false; urteil.className = "urteil neutral"; urteil.textContent = "Das Teslameter zeigt ohne Strom noch das Erdmagnetfeld an: Nullabgleich fehlt."; }
+		else urteil.hidden = true;
+		fuss.innerHTML = (gedacht ? "* Gedachte Spule: gleiche Wicklung, aber " + d + " cm Durchmesser. Unser Rohr hat 5 cm. " : "") +
+			(iMax() < 5 ? "Das Netzgerät liefert höchstens " + LABOR.Umax + " V, bei " + N() + " Windungen also höchstens " + de(iMax(), 1) + " A." : "");
+		fuss.hidden = !fuss.innerHTML;
+	}
+	const zurueck = KI.symbolKnopf("zurueck", "Startwerte", () => { I = 0; dicht = 1; d = LABOR.dRohr; setzeRohre(1); grenze(); zeichne(); });
+	bildLeiste(rahmen, () => heftbild(), () => "Spulenlabor_N" + N() + "_l" + lcm() + "cm_d" + d + "cm_I" + de(I, 1) + "A", [zurueck]);
+	b.appendChild(urteil);
+	b.appendChild(leiste);
+	b.appendChild(notieren);
+	b.appendChild(fuss);
+	b.appendChild(tabRahmen);
+	const loesch = KI.symbolKnopf("kreuz", "Tabelle löschen", () => { werte = []; KI.speicher.schreib("labor_werte2", werte); tabelle(); });
 	bildLeiste(tabRahmen, () => heftbild(), () => "Spulenlabor_Messwerte", [loesch]);
 	tabRahmen.insertBefore(tabRahmen.lastChild, tab);
 	tabelle();
-	function zeichne() {
-		const klein = (cv.clientWidth || 600) < 560;
-		const rand = klein ? 16 : 30, rechts = klein ? 58 : 120;
-		const sVon = w => (w - rand - rechts) / 62;   /* Pixel pro cm, gleicher Maßstab für Länge und Durchmesser */
-		const { ctx: c, B, H } = KI.leinwand(cv, w => 16 * sVon(w) + 112);   /* Platz für den dicksten Durchmesser: Bild springt nicht */
-		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H);
-		const s = sVon(B);
-		const L = l * s, R = d / 2 * s, x0 = rand + (60 - l) * s / 2 + s, ym = 44 + 8 * s;
-		const n = Math.round(N / 4);
-		/* Feldlinien im Innern (homogen), dann Spule */
-		spuleHinten(c, x0, ym, L, R, n);
-		c.strokeStyle = "rgba(0,131,143,0.75)"; c.lineWidth = 1.4;
-		[-0.5, 0.5].forEach(f => { const y = ym + f * R; KI.pfeil(c, x0 + 6, y, x0 + L - 4, y, "rgba(0,131,143,0.8)", 1.4); });
-		/* Hall-Sonde von rechts bis zur Mitte, Kabel zum Rand */
-		const xs = x0 + L / 2, xe = B - 8;
-		const gs = c.createLinearGradient(0, ym - 4, 0, ym + 4); gs.addColorStop(0, "#C8CDD2"); gs.addColorStop(0.5, "#FFFFFF"); gs.addColorStop(1, "#8A9097");
-		c.fillStyle = gs; c.fillRect(xs, ym - 3.5, xe - 30 - xs, 7); c.strokeStyle = "#555"; c.lineWidth = 0.8; c.strokeRect(xs, ym - 3.5, xe - 30 - xs, 7);
-		c.fillStyle = "#F6C894"; c.strokeStyle = "#8a5a2a"; c.fillRect(xs - 2, ym - 8, 4, 16); c.strokeRect(xs - 2, ym - 8, 4, 16);
-		c.fillStyle = F.geraet; c.fillRect(xe - 30, ym - 6, 26, 12);
-		c.strokeStyle = "#333"; c.lineWidth = 2; c.beginPath(); c.moveTo(xe - 4, ym); c.quadraticCurveTo(xe + 4, ym, xe + 4, ym + 20); c.stroke();
-		spuleVorne(c, x0, ym, L, R, n, 18);
-		/* Zuleitungen zu den Buchsen, Maßlinie l */
-		const yb = ym + R + 30;
-		c.strokeStyle = "#222"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, ym + R + 18); c.lineTo(x0, yb); c.lineTo(x0 + L / 2 - 14, yb); c.moveTo(x0 + L, ym + R + 18); c.lineTo(x0 + L, yb); c.lineTo(x0 + L / 2 + 14, yb); c.stroke();
-		buchse(c, x0 + L / 2 - 14, yb, F.plus); buchse(c, x0 + L / 2 + 14, yb, F.minus);
-		KI.text(c, "I = " + de(I, 1) + " A", x0 + L / 2, yb + 17, klein ? 12 : 13, F.I, "center", "bold");
-		const yl = ym - R - 22;
-		c.strokeStyle = "#555"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0, yl); c.lineTo(x0 + L, yl); c.moveTo(x0, yl - 5); c.lineTo(x0, yl + 5); c.moveTo(x0 + L, yl - 5); c.lineTo(x0 + L, yl + 5); c.stroke();
-		KI.text(c, "l = " + l + " cm,  N = " + N, x0 + L / 2, yl - 12, klein ? 12 : 13, "#333");
-		/* Durchmesser als Maßlinie links */
-		c.beginPath(); c.moveTo(x0 - 8, ym - R); c.lineTo(x0 - 8, ym + R); c.stroke();
-		if (!klein || R > 18) KI.text(c, "d", x0 - 15, ym, 13, "#333", "center", "italic");
-		/* Werte */
-		const Bm = bMitte(N, I, l, d) * 1000;
-		kB.setze("<i>B</i> = " + de(Bm, 3) + " mT");
-		kI.setze("<i>I</i> = " + de(I, 2) + " A");
-		rI.value = I; wI.innerHTML = de(I, 1) + "&nbsp;A"; rL.value = l; wL.innerHTML = l + "&nbsp;cm";
-		nKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", N === [40, 80, 120][i]));
-		dKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", d === [4, 8, 16][i]));
-	}
-	const zurueck = KI.symbolKnopf("zurueck", "Startwerte", () => { startwerte(); zeichne(); });
-	bildLeiste(rahmen, () => heftbild(), () => "Spulenlabor_N" + N + "_l" + l + "cm_d" + d + "cm_I" + de(I, 1) + "A", [zurueck]);
 	function heftbild() {
-		const t = [{ art: "titel", t: "Spulenlabor: Flussdichte in der Spulenmitte" }, { art: "bild", quelle: weissKopie(cv) },
-			{ art: "text", groesse: 22, teile: [{ t: "B = " + de(bMitte(N, I, l, d) * 1000, 3) + " mT  (I = " + de(I, 1) + " A, N = " + N + ", l = " + l + " cm, d = " + d + " cm)", farbe: "#0000BF" }] }];
+		const t = [{ art: "titel", t: "Spulenlabor: Flussdichte in der Spulenmitte" }, { art: "bild", quelle: weissKopie(cv) }];
 		if (werte.length) {
-			t.push({ art: "abstand", h: 8 }, { art: "text", groesse: 20, teile: [{ t: "Messwerte (I in A, N, l in cm, d in cm, B in mT):", fett: true }] });
-			werte.forEach((w, i) => t.push({ art: "text", groesse: 20, teile: [{ t: (i + 1) + ".   I = " + de(w.I, 1) + "   N = " + w.N + "   l = " + w.l + "   d = " + w.d + "   B = " + de(w.B, 3) }] }));
+			t.push({ art: "abstand", h: 8 }, { art: "text", groesse: 20, teile: [{ t: "Messwerte (" + IH + " in A, N, ℓ in m, d in cm, B in mT):", fett: true }] });
+			werte.forEach((w, i) => t.push({ art: "text", groesse: 20, teile: [{ t: (i + 1) + ".   " + IH + " = " + de(w.I, 1) + "   N = " + w.N + "   ℓ = " + de(w.l / 100, 2) + "   d = " + w.d + (w.d !== LABOR.dRohr ? " (gedacht)" : "") + "   B = " + de(w.B, 2) }] }));
 		}
 		return KI.blattBild(t);
 	}
 	window.addEventListener("resize", zeichne);
-	setTimeout(zeichne, 0);
+	setTimeout(() => { grenze(); zeichne(); }, 0);
 }
 
 /* ==========================================================================
@@ -3630,37 +3827,55 @@ function loesungVon(p) {
 	return { wahl: ba > bb ? "A" : "B", faktor: q, ba, bb };
 }
 function zeilenVon(s) {
-	return ["<i>N</i> = " + s.N + " Windungen", "<i>l</i> = " + zahl(s.l) + " cm", "<i>d</i> = " + zahl(s.d) + " cm", "<i>I</i> = " + de(s.I, 1) + " A", s.mur > 1 ? "Eisenkern, " + MU + "<sub>r</sub> = " + s.mur : "Luft (kein Kern)"];
+	return ["<i>N</i> = " + s.N + " Windungen", "<i>ℓ</i> = " + zahl(s.l) + " cm", "<i>d</i> = " + zahl(s.d) + " cm", '<span class="izeile">' + SIV + " = " + de(s.I, 1) + "&nbsp;A</span>", s.mur > 1 ? "Eisenkern, " + MU + "<sub>r</sub> = " + s.mur : "Luft (kein Kern)"];
 }
 function erklaerung(p, l) {
 	const t = s => (s.mur > 1 ? s.mur + " · " : "") + s.N + " · " + de(s.I, 1) + " A / " + zahl(s.l / 100, 2) + " m";
 	const w = s => s.mur * s.N * s.I / (s.l / 100);
-	const z = [MU + "<sub>0</sub> ist für beide gleich: Es genügt, " + MU + "<sub>r</sub> · <i>N</i> · <i>I</i> / <i>l</i> zu vergleichen. Der Durchmesser spielt bei langen Spulen keine Rolle.",
+	const z = [MU + "<sub>0</sub> ist für beide gleich: Es genügt, " + MU + "<sub>r</sub> · <i>N</i> · " + SI + " / <i>ℓ</i> zu vergleichen. Der Durchmesser spielt bei langen Spulen keine Rolle.",
 		"Spule A: " + t(p[0]) + " = " + tausend(w(p[0])) + " A/m",
 		"Spule B: " + t(p[1]) + " = " + tausend(w(p[1])) + " A/m"];
 	z.push(l.wahl === "gleich" ? "Beide Werte sind gleich: Die Felder sind gleich stark." : "Spule " + l.wahl + " hat das stärkere Feld, Faktor " + tausend(Math.max(w(p[0]), w(p[1]))) + " / " + tausend(Math.min(w(p[0]), w(p[1]))) + " = " + zahl(l.faktor) + ".");
 	return z;
 }
-function zeichneDuell(cv, p, aufgedeckt) {
+/* Spulen-Duell: beide Spulen im selben Maßstab; die Stromstärke zeigt je ein gleich großes Netzgerät mit Stromanzeige
+   (Kast 2026-12-18: „Die Visualisierung … von I ist nicht ganz glücklich“). Stromrichtung als Pfeil gleicher Größe am Kabel,
+   keine Strichdicke nach I (wäre nicht ablesbar und verzerrt den Vergleich). */
+function zeichneDuell(cv, p) {
 	const klein = (cv.clientWidth || 600) < 560;
-	const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? 330 : 190);
+	const PH = klein ? 208 : 220;
+	const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? 2 * PH : PH);
 	c.fillStyle = "#fff"; c.fillRect(0, 0, B, H);
-	const panels = klein ? [[0, 0, B, H / 2], [0, H / 2, B, H / 2]] : [[0, 0, B / 2, H], [B / 2, 0, B / 2, H]];
-	const lmax = Math.max(...p.map(s => s.l)), dmax = Math.max(...p.map(s => s.d));
+	c.lineJoin = "round"; c.lineCap = "round";
+	const panels = klein ? [[0, 0, B, PH], [0, PH, B, PH]] : [[0, 0, B / 2, PH], [B / 2, 0, B / 2, PH]];
+	const lmax = Math.max(80, ...p.map(s => s.l)), RMAX = 6 + 8 * 3.5;
 	panels.forEach(([px, py, pw, ph], i) => {
-		const s = p[i], sx = (pw - 70) / Math.max(80, lmax), L = s.l * sx, R = Math.min(ph * 0.27, 10 + s.d * 7);
-		const x0 = px + 40 + (pw - 70 - L) / 2, ym = py + ph * 0.48;
+		const s = p[i], sx = (pw - 80) / lmax, L = s.l * sx, R = 6 + s.d * 3.5;
+		const cx = px + pw / 2 + 10, x0 = cx - L / 2, ym = py + 36 + RMAX;
 		const n = Math.max(4, Math.min(36, Math.round(s.N / 25)));
 		if (i === 1) { c.strokeStyle = "#ddd"; c.lineWidth = 1; c.beginPath(); klein ? (c.moveTo(10, py), c.lineTo(B - 10, py)) : (c.moveTo(px, 12), c.lineTo(px, ph - 12)); c.stroke(); }
 		KI.text(c, i === 0 ? "A" : "B", px + 18, py + 22, 22, "#0000BF", "center", "bold");
+		ftext(c, [["N", "k"], [" = " + s.N + ",  "], ["ℓ", "k"], [" = " + zahl(s.l) + " cm"]], cx, py + 20, 14, "#333");
 		spuleHinten(c, x0, ym, L, R, n);
 		if (s.mur > 1) { eisenkern(c, x0, ym, L, R); KI.text(c, "Fe", x0 + L / 2, ym, 12, "#333", "center", "bold"); }
-		spuleVorne(c, x0, ym, L, R, n, 8);
-		/* Stromstärke als Pfeil an der Zuleitung, Dicke nach I */
-		KI.pfeil(c, x0 - 26, ym + R + 8, x0 - 4, ym + R + 8, F.I, 1 + s.I);
-		KI.text(c, de(s.I, 1) + " A", x0 - 30, ym + R + 8, 12, F.I, "right", "bold");
-		KI.text(c, "N = " + s.N + ",  l = " + zahl(s.l) + " cm", x0 + L / 2, ym - R - 13, 12, "#333");
-		if (aufgedeckt) KI.text(c, "B = " + gueltig(bLang(s) * 1000) + " mT", x0 + L / 2, ym + R + 22, 13, F.B, "center", "bold");
+		spuleVorne(c, x0, ym, L, R, n, 6);
+		/* Netzgerät mit Stromanzeige: beide gleich groß, an derselben Stelle */
+		const gD = klein ? 20 : 22, yD = ym + RMAX + 20;
+		const g = KastMessgeraet.digital(c, cx, yD, { text: de(s.I, 1), einheit: "A", titel: "Netzgerät", farbe: F.I, groesse: gD, stellen: 3, buchsen: true, oben: true });
+		const by = g.lcd.y + g.lcd.h + gD * 0.48, xPlus = g.x + g.b * 0.3, xMinus = g.x + g.b * 0.7;
+		const yA = ym + R + 6, yZw = ym + RMAX + 9, yK = g.y + g.h + 8;
+		const xL = Math.min(x0, g.x - 9), xR = Math.max(x0 + L, g.x + g.b + 9);
+		const weg = (xs, xd, xb) => [[xs, yA]].concat(xd !== xs ? [[xs, yZw], [xd, yZw]] : []).concat([[xd, yK], [xb, yK], [xb, by]]);
+		kabel(c, weg(x0, xL, xPlus), "#C62828", 2.2);
+		kabel(c, weg(x0 + L, xR, xMinus), "#1A1A1A", 2.2);
+		stecker(c, xPlus, by, "#C62828", true, 0.85); stecker(c, xMinus, by, "#1A1A1A", true, 0.85);
+		/* Stromrichtung (technisch): vom Pluspol zur Spule; Pfeil gleicher Größe neben dem Kabel */
+		const xp = xL - 8, y1 = xL !== x0 ? yK - 4 : yK - 6, y2 = xL !== x0 ? yZw + 4 : yA + 4;
+		if (y1 - y2 > 16) {
+			const ym2 = (y1 + y2) / 2;
+			KI.pfeil(c, xp, ym2 + 9, xp, ym2 - 9, F.I, 2);
+			ftext(c, [["I", "I"]], xp - 15, ym2, 17, F.I, "center", "bold");
+		}
 	});
 }
 function BAU_DUELL(behaelter) {
@@ -3701,8 +3916,8 @@ function BAU_DUELL(behaelter) {
 		return KI.blattBild(b);
 	}, "Spulen_Duell");
 	heft.hidden = true;
-	function kurz(s) { return "N = " + s.N + ", l = " + zahl(s.l) + " cm, d = " + zahl(s.d) + " cm, I = " + de(s.I, 1) + " A" + (s.mur > 1 ? ", Eisen (μr = " + s.mur + ")" : ""); }
-	function textVon(h) { const d = document.createElement("div"); d.innerHTML = h.replace(/<sub>(.*?)<\/sub>/g, "$1"); return d.textContent; }
+	function kurz(s) { return "N = " + s.N + ", ℓ = " + zahl(s.l) + " cm, d = " + zahl(s.d) + " cm, " + IH + " = " + de(s.I, 1) + " A" + (s.mur > 1 ? ", Eisen (μr = " + s.mur + ")" : ""); }
+	function textVon(h) { const d = document.createElement("div"); d.innerHTML = h.replace(/<i class="strom[^"]*">I<\/i>/g, IH).replace(/<sub>(.*?)<\/sub>/g, "$1"); return d.textContent; }
 	function zeigeStatus() { status.innerHTML = KI.kreise(ergebnisse, RUNDEN, nr); }
 	function karteFuellen(el, s, name, auf) {
 		el.innerHTML = '<div class="kname">Spule ' + name + "</div>" + zeilenVon(s).join("<br>") + (auf ? '<div class="bwert"><i>B</i> = ' + gueltig(bLang(s) * 1000) + " mT</div>" : "");
@@ -3712,7 +3927,7 @@ function BAU_DUELL(behaelter) {
 		gewaehlt = w;
 		[[wA, "A"], [wG, "gleich"], [wB, "B"]].forEach(([k, n]) => k.classList.toggle("aktiv", n === w));
 		kA.classList.toggle("gewaehlt", w === "A"); kB.classList.toggle("gewaehlt", w === "B");
-		if (w === "gleich") { eingabe.value = "1"; eingabe.disabled = true; } else { if (eingabe.disabled) eingabe.value = ""; eingabe.disabled = false; eingabe.focus({ preventScroll: true }); }
+		if (w === "gleich") { eingabe.value = "1"; eingabe.disabled = true; pruefKnopf.focus({ preventScroll: true }); } else { if (eingabe.disabled) eingabe.value = ""; eingabe.disabled = false; eingabe.focus({ preventScroll: true }); }
 	}
 	function starte(neuStart) {
 		ende.innerHTML = ""; heft.hidden = true; karte.hidden = false;
