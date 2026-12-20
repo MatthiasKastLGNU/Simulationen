@@ -1034,11 +1034,22 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-title">Orbitale überlagern</div>
 		<div class="tcb-body">
 			<div class="gruppen" style="margin-top:0">
+				<div class="gr"><div class="gt">Ansicht</div><div class="kn" id="u-ansicht">
+					<button data-wert="selbst" title="Zwei Bausteine selbst überlagern" aria-label="Zwei Bausteine selbst überlagern">Selbst überlagern</button>
+					<button data-wert="zerlegen" title="Einen Zustand wählen und sehen, wie man ihn bauen kann" aria-label="Zustand zerlegen">Zustand zerlegen</button>
+				</div></div>
 				<div class="gr"><div class="gt">Hauptquantenzahl <i class="gr">n</i></div><div class="kn" id="u-n-knoepfe"></div></div>
 				<div class="gr"><div class="gt">Nebenquantenzahl <i class="gr">l</i></div><div class="kn" id="u-l-knoepfe"></div></div>
-				<div class="gr breit"><div class="gt">Beispiele</div><div class="kn" id="u-beispiele"></div></div>
+				<div class="gr breit nur-selbst"><div class="gt">Beispiele</div><div class="kn" id="u-beispiele"></div></div>
 			</div>
-			<div class="bildtitel" style="margin-top:0.8rem"><b>Überlagerung</b>: Schnitt durch den Kern in der <span id="u-ebene-text">x-z-Ebene</span>, gleiche Farbstärke in allen drei Bildern</div>
+			<!-- Ansicht „Zustand zerlegen“ (Kast 2026-12-20: alle Zustände wählbar, Wege aus mehreren anzeigen; nur vorhandene Bausteine) -->
+			<div class="nur-zerlegen">
+				<div class="gruppen"><div class="gr"><div class="gt">Zustand</div><div class="kn" id="u-z-knoepfe"></div></div></div>
+				<div class="bildtitel" style="margin-top:0.8rem"><b>Wege zu diesem Zustand</b>: Schnitt durch den Kern in der <span class="u-ebene-text">x-z-Ebene</span>, je Zeile gleiche Farbstärke</div>
+				<div class="leinwand" id="u-z-leinwand"><canvas id="u-z-canvas" class="sim"></canvas></div>
+			</div>
+			<div class="nur-selbst">
+			<div class="bildtitel" style="margin-top:0.8rem"><b>Überlagerung</b>: Schnitt durch den Kern in der <span class="u-ebene-text">x-z-Ebene</span>, gleiche Farbstärke in allen drei Bildern</div>
 			<div class="leinwand" id="u-s-leinwand"><canvas id="u-s-canvas" class="sim"></canvas></div>
 			<div class="bausteine">
 				<div class="baustein">
@@ -1052,14 +1063,15 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<div class="regler"><span class="nowrap">Anteil <i class="gr">b</i></span><input type="range" id="u-b" min="-1" max="1" step="0.01" value="0" data-groesse="-" aria-label="Anteil b"><span class="wert" id="u-b-wert"></span></div>
 				</div>
 			</div>
+			</div>
 			<div class="zweispaltig" style="margin-top:0.8rem">
 				<div>
-					<div class="bildtitel"><b>Elektronenwolke</b> der Überlagerung</div>
+					<div class="bildtitel"><b>Elektronenwolke</b> <span id="u-w-titel">der Überlagerung</span></div>
 					<div class="leinwand" id="u-w-leinwand"><canvas id="u-w-canvas" class="sim zieh"></canvas>
 						<div class="drehhinweis"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#999" d="M12 6v3l4-4-4-4v3a8 8 0 0 0-6.93 12l1.46-1.46A6 6 0 0 1 12 6zm6.93 2-1.46 1.46A6 6 0 0 1 12 18v-3l-4 4 4 4v-3a8 8 0 0 0 6.93-12z"/></svg>ziehen zum Drehen</div></div>
 				</div>
 				<div class="u-karten">
-					<div class="wertkarte welle betont breit"><div class="wk-titel">Überlagerung, zerlegt in die Grundorbitale</div><div class="wk-wert" id="u-formel"></div></div>
+					<div class="wertkarte welle betont breit"><div class="wk-titel" id="u-formel-titel">Überlagerung, zerlegt in die Grundorbitale</div><div class="wk-wert" id="u-formel"></div></div>
 					<div class="wertkarte grau breit"><div class="wk-titel">Form</div><div class="wk-wert" id="u-form"></div></div>
 					<div class="wertkarte energie"><div class="wk-titel">Energie (wie jeder Baustein)</div><div class="wk-wert" id="u-E"></div></div>
 				</div>
@@ -1886,9 +1898,10 @@ function gedreht(f, achse, g) {
 	if (achse === "x") return (x, y, z) => f(x, c * y + s * z, -s * y + c * z);
 	return (x, y, z) => f(c * x - s * z, y, s * x + c * z);
 }
-const uz = { n: 3, l: 2, A: 1, B: 2, a: 1, b: 0, ebene: "xz", knoten: true, lupe: true, vorz: true, alpha: -0.62, beta: 0.32, o: null, wolke: null, teile: null };
+const uz = { ansicht: "selbst", Z: 0, n: 3, l: 2, A: 1, B: 2, a: 1, b: 0, ebene: "xz", knoten: true, lupe: true, vorz: true, alpha: -0.62, beta: 0.32, o: null, wolke: null, teile: null };
 const cUS = document.getElementById("u-s-canvas"), ctxUS = cUS.getContext("2d");
 const cUW = document.getElementById("u-w-canvas"), ctxUW = cUW.getContext("2d");
+const cUZ = document.getElementById("u-z-canvas"), ctxUZ = cUZ.getContext("2d");
 let WUS = 600, HUS = 240, WUW = 400, HUW = 400;
 const U_SPEICHER = "kast_ueberlagern:" + location.pathname;
 /* Orbitalobjekt mit eigenem Winkelteil fw (Radialteil von n, l) */
@@ -1915,14 +1928,19 @@ function stueckeBreite(ctx, st, g) { return stueckeZeichnen({ set fillStyle(v) {
 function zahlKoef(c) { return de(Math.abs(c), 2); }
 
 function uBerechnen() {
-	const l = uz.l, fa = BN[l][uz.A], fb = BN[l][uz.B], a = uz.a, b = uz.b;
-	const summe = (x, y, z) => a * fa(x, y, z) + b * fb(x, y, z);
-	const fn = normiert(summe);
-	uz.teile = {
-		A: mischOrbital(uz.n, l, a === 0 ? null : (x, y, z) => a * fa(x, y, z)),
-		B: mischOrbital(uz.n, l, b === 0 ? null : (x, y, z) => b * fb(x, y, z)),
-		S: mischOrbital(uz.n, l, fn ? summe : null)
-	};
+	const l = uz.l;
+	let fn;
+	if (uz.ansicht === "zerlegen") { fn = BN[l][uz.Z]; uz.teile = null; uz.wege = wegeFinden(); }
+	else {
+		const fa = BN[l][uz.A], fb = BN[l][uz.B], a = uz.a, b = uz.b;
+		const summe = (x, y, z) => a * fa(x, y, z) + b * fb(x, y, z);
+		fn = normiert(summe);
+		uz.teile = {
+			A: mischOrbital(uz.n, l, a === 0 ? null : (x, y, z) => a * fa(x, y, z)),
+			B: mischOrbital(uz.n, l, b === 0 ? null : (x, y, z) => b * fb(x, y, z)),
+			S: mischOrbital(uz.n, l, fn ? summe : null)
+		};
+	}
 	uz.null = !fn;
 	uz.o = mischOrbital(uz.n, l, fn);
 	uz.wolke = fn ? wolkeZiehen(uz.o, WUW < 400 ? 6000 : 9000, saatZufall(20261220)) : null;
@@ -2011,7 +2029,70 @@ function zeichneSumme(ctx = ctxUS, W = WUS, H = HUS) {
 	ctx.fillText("+", rand + p + op / 2, cy); ctx.fillText("=", rand + 2 * p + 1.5 * op, cy);
 	/* Maßstab nur, wenn das Bild groß genug ist (bei Handybreite würde er das Summenbild verdecken) */
 	if (W >= 560) massstab(ctx, W, H, R, h, rand + 2 * (p + op) + 10, cy + h - 8);
-	document.getElementById("u-ebene-text").textContent = EBENEN[uz.ebene].text;
+	document.querySelectorAll(".u-ebene-text").forEach(e => e.textContent = EBENEN[uz.ebene].text);
+}
+/* --- Ansicht „Zustand zerlegen“: alle Wege, den gewählten Zustand aus den vorhandenen Bausteinen zu bauen ---
+   Weg 1: Projektion auf die Grundorbitale (orthonormal, eindeutig).
+   Weitere Wege: je zwei andere Bausteine (mindestens einer abhängig), Koeffizienten aus den Normalgleichungen
+   c_i + g·c_j = <Z, f_i>, g·c_i + c_j = <Z, f_j> mit g = <f_i, f_j>; nur wenn der Rest |Z − c_i f_i − c_j f_j|² verschwindet. */
+function wegeFinden() {
+	const l = uz.l, Z = uz.Z, ziel = BN[l][Z], bs = BAUSTEINE[l];
+	const grund = [];
+	bs.forEach((b, k) => { if (b.abh) return; const c = skalar(ziel, BN[l][k]); if (Math.abs(c) > 0.005) grund.push({ k, c }); });
+	const paare = [];
+	for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+		if (i === Z || j === Z || (!bs[i].abh && !bs[j].abh)) continue;
+		const g = skalar(BN[l][i], BN[l][j]), bi = skalar(ziel, BN[l][i]), bj = skalar(ziel, BN[l][j]), det = 1 - g * g;
+		if (det < 1e-6) continue;
+		const ci = (bi - g * bj) / det, cj = (bj - g * bi) / det;
+		if (1 - ci * bi - cj * bj > 1e-6 || Math.abs(ci) < 0.005 || Math.abs(cj) < 0.005) continue;
+		paare.push({ terme: [{ k: i, c: ci }, { k: j, c: cj }], abh: (bs[i].abh ? 1 : 0) + (bs[j].abh ? 1 : 0), gross: Math.round(100 * Math.max(Math.abs(ci), Math.abs(cj))) });
+	}
+	/* einfachste Wege zuerst: kleinste Anteile, bei Gleichstand die aus zwei abhängigen Bausteinen */
+	paare.sort((p, q) => p.gross - q.gross || q.abh - p.abh);
+	return { grund, paare };
+}
+function zeichneZerlegung() {
+	const dpr = window.devicePixelRatio || 1, W = cUZ.clientWidth || cUZ.parentElement.clientWidth || 600, x = ctxUZ;
+	const l = uz.l, w = uz.wege, zielName = bausteinName(l, uz.Z), schmal = W < 560;
+	const g = schmal ? 12 : 14, gT = schmal ? 13 : 15, op = schmal ? 18 : 30, rand = 4;
+	const istGrund = !BAUSTEINE[l][uz.Z].abh;
+	/* Zeilen: Weg aus den Grundorbitalen (nur, wenn es mehr als ein Glied gibt), dann die anderen Wege */
+	const zeilen = [];
+	if (!istGrund) zeilen.push({ titel: "Aus den Grundorbitalen (eindeutig):", terme: w.grund });
+	const ZEIGEN = 4;
+	w.paare.slice(0, ZEIGEN).forEach((p, i) => zeilen.push({ titel: (i === 0 ? "Aus zwei anderen Bausteinen" : "Oder") + ":", terme: p.terme }));
+	const texte = [], ende = [];
+	if (istGrund) texte.push([{ t: "Ein Grundorbital: In den Grundorbitalen ist es einfach " }, { o: zielName }, { t: " selbst." }]);
+	if (!w.paare.length) texte.push([{ t: "Aus den anderen Bausteinen lässt es sich nicht bauen, es ist von ihnen unabhängig." }]);
+	const rest = w.paare.length - ZEIGEN;
+	if (rest > 0) ende.push([{ t: "… und " + rest + (rest === 1 ? " weiteres Paar" : " weitere Paare") + " aus zwei anderen Bausteinen." }]);
+	const p = Math.min(schmal ? 999 : 190, (W - 2 * op - 2 * rand) / 3), zh = 24 + p + 30, th = 26;
+	const H = Math.max(60, zeilen.length * zh + (texte.length + ende.length) * th + 8);
+	cUZ.style.height = H + "px"; cUZ.width = Math.round(W * dpr); cUZ.height = Math.round(H * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+	x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+	const ziel = mischOrbital(uz.n, l, BN[l][uz.Z]), R = Math.min(R_FEST, Math.max(4, ziel.r99 * 1.08));
+	let y = 4;
+	texte.forEach(st => { let gg = gT; while (gg > 10 && stueckeBreite(x, st, gg) > W - 8) gg--; stueckeZeichnen(x, st, rand, y + 18, gg, "#333"); y += th; });
+	zeilen.forEach(z => {
+		x.fillStyle = "#555"; x.font = "bold " + gT + "px " + SCHRIFT; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillText(z.titel, rand, y + 17);
+		const bilder = z.terme.map(t => ({ o: mischOrbital(uz.n, l, (a, b, c) => t.c * BN[l][t.k](a, b, c)), st: [{ t: (t.c < 0 ? "−" : "") + zahlKoef(t.c) + " · " }, { o: bausteinName(l, t.k) }], farbe: BLAUDUNKEL }));
+		bilder.push({ o: ziel, st: [{ o: zielName }], farbe: "#111" });
+		const mx = Math.max(1e-30, ...bilder.map(b => psiMax2(b.o, uz.ebene, R))), n = bilder.length;
+		const pp = Math.min(p, (W - (n - 1) * op - 2 * rand) / n), h = pp / 2, cy = y + 24 + h;
+		bilder.forEach((b, i) => {
+			const cx = rand + h + i * (pp + op);
+			const erg = zeichneSchnitt(x, b.o, uz.ebene, R, cx, cy, h - 1, { vorzeichen: true, knoten: uz.knoten, mx, dick: schmal ? 1.2 : 1.6, kern: 2.2 });
+			x.strokeStyle = "#999"; x.lineWidth = 1; x.strokeRect(cx - h + 1, cy - h + 1, 2 * h - 2, 2 * h - 2);
+			if (erg.leer) { x.fillStyle = "#888"; x.font = g + "px " + SCHRIFT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("hier ψ = 0", cx, cy - 12); }
+			let gg = g; while (gg > 9 && stueckeBreite(x, b.st, gg) > pp - 4) gg--;
+			stueckeZeichnen(x, b.st, cx - stueckeBreite(x, b.st, gg) / 2, cy + h + gg + 6, gg, b.farbe);
+			if (i < n - 1) { x.fillStyle = "#333"; x.font = "bold " + (schmal ? 20 : 28) + "px " + SCHRIFT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(i === n - 2 ? "=" : "+", cx + h + op / 2, cy); }
+		});
+		y += zh;
+	});
+	ende.forEach(st => { stueckeZeichnen(x, st, rand, y + 18, gT - 1, "#666"); y += th; });
+	document.querySelectorAll(".u-ebene-text").forEach(e => e.textContent = EBENEN[uz.ebene].text);
 }
 function zeichneWolkeU() {
 	if (uz.null || !uz.wolke) { ctxUW.fillStyle = "#fff"; ctxUW.fillRect(0, 0, WUW, HUW); ctxUW.fillStyle = "#888"; ctxUW.font = schrift(WUW, 14); ctxUW.textAlign = "center"; ctxUW.textBaseline = "middle"; ctxUW.fillText("Beide Anteile null: kein Zustand", WUW / 2, HUW / 2); return; }
@@ -2029,7 +2110,7 @@ function uNeu() {
 	/* Bild sofort, Formerkennung (rechenintensiver) beim Ziehen leicht verzögert */
 	cancelAnimationFrame(uNeu.bild); clearTimeout(uUhr);
 	uNeu.bild = requestAnimationFrame(() => {
-		uBerechnen(); zeichneSumme(); zeichneWolkeU();
+		uBerechnen(); if (uz.ansicht === "zerlegen") zeichneZerlegung(); else zeichneSumme(); zeichneWolkeU();
 		uz.form = [{ t: "…" }]; kartenU(); uSichern();
 		uUhr = setTimeout(() => { uz.form = uz.fn ? formErkennen(uz.fn) : [{ t: "Beide Anteile sind null." }]; kartenU(); }, 140);
 	});
@@ -2058,12 +2139,27 @@ function uKnoepfe() {
 			b.onclick = () => { uz[welcher] = k; uKnoepfe(); uNeu(); }; kn.appendChild(b);
 		});
 	});
+	/* Ansicht „Zustand zerlegen“: alle Zustände dieser n, l wählbar */
+	const zk = document.getElementById("u-z-knoepfe"); zk.innerHTML = "";
+	BAUSTEINE[uz.l].forEach((bs, k) => {
+		const b = document.createElement("button"); b.className = "orb" + (bs.abh ? " abh" : "") + (k === uz.Z ? " aktiv" : "");
+		b.innerHTML = '<span class="on">' + BUCHSTABE[uz.l] + "<sub>" + bs.i + "</sub></span>";
+		b.title = (bs.abh ? "kein Grundorbital: " + bs.titel : "Grundorbital " + uz.n + BUCHSTABE[uz.l] + " " + bs.i);
+		b.setAttribute("aria-label", "Zustand: " + b.title);
+		b.onclick = () => { uz.Z = k; uKnoepfe(); uNeu(); }; zk.appendChild(b);
+	});
+	const zer = uz.ansicht === "zerlegen";
+	document.querySelectorAll("#u-ansicht button").forEach(b => b.classList.toggle("aktiv", b.dataset.wert === uz.ansicht));
+	document.querySelectorAll(".tcb[data-modus=ueberlagern] .nur-selbst").forEach(e => e.hidden = zer);
+	document.querySelectorAll(".tcb[data-modus=ueberlagern] .nur-zerlegen").forEach(e => e.hidden = !zer);
+	document.getElementById("u-w-titel").textContent = zer ? "des gewählten Zustands" : "der Überlagerung";
+	document.getElementById("u-formel-titel").textContent = zer ? "Zustand, zerlegt in die Grundorbitale" : "Überlagerung, zerlegt in die Grundorbitale";
 	document.getElementById("u-a").value = uz.a; document.getElementById("u-b").value = uz.b;
 	["u-a", "u-b"].forEach(id => { const r = document.getElementById(id); r.style.setProperty("--anteil", ((+r.value + 1) * 50).toFixed(2) + "%"); });
 	document.querySelectorAll("#u-ebene-knoepfe button").forEach(x => x.classList.toggle("aktiv", x.dataset.eb === uz.ebene));
 	document.getElementById("u-knoten").checked = uz.knoten;
 }
-function uSetzeL(l) { uz.l = l; uz.A = 1; uz.B = 2; uz.a = 1; uz.b = 0; }
+function uSetzeL(l) { uz.l = l; uz.A = 1; uz.B = 2; uz.a = 1; uz.b = 0; uz.Z = 0; }
 const U_BEISPIELE = [
 	{ html: "p<sub>x</sub> + p<sub>y</sub>", n: 2, l: 1, A: 1, B: 2, a: 1, b: 1, ebene: "xy" },
 	{ html: "d<sub>xz</sub> + d<sub>yz</sub>", n: 3, l: 2, A: 1, B: 2, a: 1, b: 1, ebene: "xz" },
@@ -2078,13 +2174,14 @@ const U_BEISPIELE = [
 		b.onclick = () => { Object.assign(uz, { n: bsp.n, l: bsp.l, A: bsp.A, B: bsp.B, a: bsp.a, b: bsp.b, ebene: bsp.ebene }); uKnoepfe(); uNeu(); };
 		bk.appendChild(b);
 	});
+	document.querySelectorAll("#u-ansicht button").forEach(b => b.addEventListener("click", () => { uz.ansicht = b.dataset.wert; uKnoepfe(); uNeu(); }));
 	["a", "b"].forEach(w => document.getElementById("u-" + w).addEventListener("input", e => { uz[w] = Math.round(+e.target.value * 100) / 100; kartenU(); uNeu(); }));
 	const ek3 = document.getElementById("u-ebene-knoepfe");
 	["xz", "xy", "yz"].forEach(eb => {
 		const b = document.createElement("button"); b.dataset.eb = eb; b.className = eb === uz.ebene ? "aktiv" : "";
 		b.innerHTML = '<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">' + EBENEN_SYMBOL[eb] + "</svg>" + '<span style="font-style:italic">' + eb + "</span>";
 		b.title = EBENEN[eb].text; b.setAttribute("aria-label", EBENEN[eb].text);
-		b.onclick = () => { uz.ebene = eb; uKnoepfe(); zeichneSumme(); zeichneWolkeU(); uSichern(); };
+		b.onclick = () => { uz.ebene = eb; uKnoepfe(); uNeu(); };
 		ek3.appendChild(b);
 	});
 	const bl = document.getElementById("u-blick-knoepfe");
@@ -2092,7 +2189,7 @@ const U_BEISPIELE = [
 		const b = document.createElement("button"); b.innerHTML = document.querySelectorAll("#blick-knoepfe button")[i].innerHTML; b.title = t; b.setAttribute("aria-label", t);
 		b.onclick = () => { uz.alpha = a; uz.beta = b2; zeichneWolkeU(); uSichern(); }; bl.appendChild(b);
 	});
-	document.getElementById("u-knoten").onchange = e => { uz.knoten = e.target.checked; zeichneSumme(); uSichern(); };
+	document.getElementById("u-knoten").onchange = e => { uz.knoten = e.target.checked; uNeu(); };
 	/* Wolke drehen */
 	let zieht = null, offen = false;
 	cUW.addEventListener("pointerdown", e => { zieht = { x: e.clientX, y: e.clientY }; cUW.setPointerCapture(e.pointerId); });
@@ -2107,11 +2204,11 @@ const U_BEISPIELE = [
 	/* „Zuletzt gewählt“ für diesen Modus (eigener Speicher, Knöpfe werden neu gebaut) */
 	try {
 		const z = JSON.parse(sessionStorage.getItem(U_SPEICHER) || "null");
-		if (z && BAUSTEINE[z.l] && z.l < z.n && z.n >= 2 && z.n <= 4 && BAUSTEINE[z.l][z.A] && BAUSTEINE[z.l][z.B]) Object.assign(uz, z);
+		if (z && BAUSTEINE[z.l] && z.l < z.n && z.n >= 2 && z.n <= 4 && BAUSTEINE[z.l][z.A] && BAUSTEINE[z.l][z.B] && BAUSTEINE[z.l][z.Z || 0]) Object.assign(uz, z, { ansicht: z.ansicht === "zerlegen" ? "zerlegen" : "selbst", Z: z.Z || 0 });
 	} catch (e) { /* frisch */ }
 })();
 function uSichern() {
-	try { const { n, l, A, B, a, b, ebene, knoten, alpha, beta } = uz; sessionStorage.setItem(U_SPEICHER, JSON.stringify({ n, l, A, B, a, b, ebene, knoten, alpha, beta })); } catch (e) { /* ohne Speicher */ }
+	try { const { ansicht, Z, n, l, A, B, a, b, ebene, knoten, alpha, beta } = uz; sessionStorage.setItem(U_SPEICHER, JSON.stringify({ ansicht, Z, n, l, A, B, a, b, ebene, knoten, alpha, beta })); } catch (e) { /* ohne Speicher */ }
 }
 /* Heftbild: Formel und Form unter dem Bild */
 const uUnten = () => ({ hoehe: 58, zeichne: (x, y0, d, breite) => {
@@ -2125,6 +2222,7 @@ const uUnten = () => ({ hoehe: 58, zeichne: (x, y0, d, breite) => {
 } });
 bildLeiste(document.getElementById("u-s-leinwand"), () => mitKast(cUS, uUnten()), () => "B.5.2 Ueberlagerung, Schnitt " + uz.ebene, [], "unten");
 bildLeiste(document.getElementById("u-w-leinwand"), () => mitKast(cUW, uUnten()), () => "B.5.2 Ueberlagerung, Wolke");
+bildLeiste(document.getElementById("u-z-leinwand"), () => mitKast(cUZ), () => "B.5.2 Zerlegung " + orbitalDatei(bausteinName(uz.l, uz.Z)) + ", Schnitt " + uz.ebene, [], "unten");
 
 /* ==========================================================================
    Hinweise, Modi, Bildleisten, Layout
@@ -2132,7 +2230,7 @@ bildLeiste(document.getElementById("u-w-leinwand"), () => mitKast(cUW, uUnten())
 const HINWEIS = {
 	erkunden: ["Orbitale erkunden", "Wählen Sie <i class=\"gr\">n</i>, <i class=\"gr\">l</i> und das Orbital. Drehen Sie die Wolke und vergleichen Sie sie mit dem Schnittbild. Zählen Sie die Knotenflächen: Kreise um den Kern und Geraden durch den Kern."],
 	bestimmen: ["Orbitale bestimmen", "Zählen Sie im Schnittbild die kugelförmigen Knotenflächen (Kreise um den Kern) und die ebenen oder kegelförmigen (Geraden durch den Kern). Bestimmen Sie daraus <i class=\"gr\">n</i> und <i class=\"gr\">l</i>. Sie haben je Orbital einen Versuch."],
-	ueberlagern: ["Orbitale überlagern", "<ol><li>Wählen Sie ein Beispiel oder zwei Bausteine und ihre Anteile.</li><li>Beobachten Sie im Schnitt, wo sich Blau und Orange verstärken oder auslöschen.</li><li>Lesen Sie an den Karten ab, ob ein bekanntes Orbital entsteht, vielleicht gedreht.</li></ol>"]
+	ueberlagern: ["Orbitale überlagern", "<ol><li>Wählen Sie ein Beispiel oder zwei Bausteine und ihre Anteile.</li><li>Beobachten Sie im Schnitt, wo sich Blau und Orange verstärken oder auslöschen.</li><li>Lesen Sie an den Karten ab, ob ein bekanntes Orbital entsteht, vielleicht gedreht.</li><li>Unter „Zustand zerlegen“: Wählen Sie einen Zustand und vergleichen Sie die Wege, ihn zu bauen.</li></ol>"]
 };
 let modus = "erkunden";
 function setzeModus(m) {
