@@ -586,6 +586,10 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .rpzeit { font-size: 3.2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .rpklein { color: #555; font-size: 0.95rem; }
 .filmstreifen.ruht, .ruht .filmwahlreihe { opacity: 0.45; pointer-events: none; }
+/* Lesezeit nach einem Fehler (Sortieren, Fachsprache) */
+.lesesperre { opacity: 0.6; pointer-events: none; transition: opacity 0.2s; }
+.lesezeit { margin: 0.4rem 0 0; color: #555; font-size: 0.95rem; }
+.stapel.lesesperre .karte > * { visibility: hidden; }   /* nächste Karte erst nach dem Lesen zeigen, sonst wäre schnelles Antworten danach kein Zeichen fürs Raten */
 /* A.2.3 Elektromotor: Zusätze zu kast_interaktiv.css */
 .antwortknoepfe { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin: 0.5rem 0 0.3rem; }
 .antwortknoepfe button { font: inherit; font-size: 1rem; padding: 0.4rem 0.75rem; border: 2px solid #bbb; border-radius: 2mm; background: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
@@ -1534,6 +1538,20 @@ window.KI = (function () {
 		const l = el("div", "leiste"), k = KI.hauptKnopf("weiter", wort || "Neu beginnen");
 		k.addEventListener("click", () => { if (!KI.raten.aktiv()) aktion(); }); l.appendChild(k); ziel.append(p, l);
 		KI.raten.strafe();
+	};
+	/* Lesezeit nach einem Fehler (Kast 2026-12-22: „das mit der Zeit zum Erklärung lesen ist gut!!“): 2 bis 6 s je nach Länge */
+	KI.leseDauer = html => Math.min(6, Math.max(2, KI.reinText(html || "").length / 30));
+	/* Sperrt die Flächen, solange die Erklärung gelesen wird, und zählt unter ihr herunter. danach() läuft am Ende (dort wach.start(),
+	   sonst gälte jede Antwort nach der Sperre als langsam). Bricht ab, wenn die Erklärung inzwischen weg ist (Neustart, Stufenwechsel). */
+	KI.lesezeit = function (ziel, html, flaechen, danach) {
+		const ende = Date.now() + 1000 * KI.leseDauer(html), z = el("p", "lesezeit"); ziel.appendChild(z);
+		flaechen.forEach(f => f.classList.add("lesesperre"));
+		const uhr = setInterval(tick, 200); tick();
+		function tick() {
+			const r = Math.ceil((ende - Date.now()) / 1000);
+			if (r > 0 && z.isConnected) { z.textContent = KI.du("Lies kurz die Erklärung. ", "Lesen Sie kurz die Erklärung. ") + "Weiter in " + r + " s"; return; }
+			clearInterval(uhr); z.remove(); flaechen.forEach(f => f.classList.remove("lesesperre")); danach();
+		}
 	};
 	/* Angefangene Serie merken (Kast 2026-10-27): Neuladen, Stufenwechsel oder Neubeginn mitten in der Serie löschen keine Fehlschläge.
 	   stand = beliebiges Objekt (z. B. { nr, treffer, tipps }), nach dem Ende der Serie loeschen().
@@ -2761,7 +2779,7 @@ window.KI = (function () {
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
 		const erkl = el("div", ""); behaelter.appendChild(erkl);
 		const grp = "sort_" + cfg.id;
-		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [], verloren = false;
+		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [], verloren = false, liest = false;
 		const wach = KI.waechter(), pool = cfg.dinge.length, ziehen = Math.min(pool, cfg.ziehen || Math.max(8, Math.round(pool * 0.8)));
 		/* Raterschutz (Kast 2026-12-22): etwa vier Fünftel der Karten je Runde; drei schnelle Fehler: von vorn mit anderen Karten */
 		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(fehler)),
@@ -2778,7 +2796,7 @@ window.KI = (function () {
 			gelegt.push([cfg.dinge.indexOf(q._d), ok]);
 		}
 		KI.ziehGruppe(grp, ".korb, .stapel", (q, z) => {
-			if (verloren || KI.raten.aktiv() || q.dataset.gesperrt || !z.classList.contains("korb")) return;
+			if (verloren || liest || KI.raten.aktiv() || q.dataset.gesperrt || !z.classList.contains("korb")) return;
 			const d = q._d, ok = d.korb === z._k, geraten = wach.antwort(ok, KI.leseGrenze(d.text) + 0.8);
 			lege(q, ok);
 			if (ok) { rueck.className = "rueck gut"; rueck.textContent = "Richtig!"; erkl.innerHTML = ""; KI.funken(q, 6); }
@@ -2793,7 +2811,9 @@ window.KI = (function () {
 				stapel.innerHTML = ""; koerbe.forEach(k => k.querySelectorAll(".karte").forEach(x => x.remove()));
 				KI.rundeVerloren(erkl, starte); return;
 			}
-			if (!offen) fertig(); else runde.merke({ reihe, gelegt });
+			if (!offen) { fertig(); return; }
+			runde.merke({ reihe, gelegt });
+			if (!ok && d.warum) { liest = true; KI.lesezeit(erkl, d.warum, [stapel, ...koerbe], () => { liest = false; wach.start(); }); }
 		});
 		function starte() {
 			runde = KI.runde(cfg.id, 0); fehler = 0; ergebnisse = []; gelegt = []; verloren = false; wach.neu();
@@ -2924,7 +2944,7 @@ window.KI = (function () {
 				}
 				/* Weiter erst nach kurzer Lesezeit: Die Erklärung soll gelesen werden (2 bis 6 s) */
 				const w = KI.hauptKnopf("weiter", "Weiter"); w.style.marginTop = "0.4rem"; w.disabled = true;
-				setTimeout(() => { w.disabled = false; }, 1000 * Math.min(6, Math.max(2, KI.reinText(k.erkl || "").length / 30)));
+				setTimeout(() => { w.disabled = false; }, 1000 * KI.leseDauer(k.erkl));
 				w.addEventListener("click", () => { wartet = false; weiter(); });
 				const p = el("div", "leiste"); p.style.justifyContent = "center"; p.appendChild(w); rueck.appendChild(p);
 			}
@@ -3092,7 +3112,8 @@ window.KI = (function () {
 		}, id);
 		heft.hidden = true;
 		/* Raterschutz (Kast 2026-12-22): drei schnelle Fehler hintereinander, dann von vorn mit anderen Stellen */
-		const wach = KI.waechter(); let verloren = false;
+		const wach = KI.waechter(); let verloren = false, liest = false, nachLesen = false;   /* nachLesen: Wer in der Lesezeit schon weitergedacht hat, darf danach zügig tippen */
+		function lies(html) { liest = true; KI.lesezeit(rueck, html, [text], () => { liest = false; nachLesen = true; wach.start(); }); }
 		function vonVorn() {
 			verloren = true; runde.verloren(); aktiv = null; kasten.hidden = true; text.innerHTML = ""; hinweis.innerHTML = ""; tippKnopf.disabled = true; status();
 			ende.innerHTML = ""; KI.rundeVerloren(ende, () => starte(nr), "Neuer Text");
@@ -3141,19 +3162,20 @@ window.KI = (function () {
 			if (alt && erledigt === anzahl) fertig();
 		}
 		function tippe(sp) {
-			if (verloren || KI.raten.aktiv() || erledigt === anzahl) return;
+			if (verloren || liest || KI.raten.aktiv() || erledigt === anzahl) return;
 			if (sp._stelle) { oeffne(sp); return; }
 			if (sp.classList.contains("daneben")) return;
 			sp.classList.add("daneben"); daneben++; status();
-			const geraten = wach.antwort(false, 2);
+			const geraten = wach.antwort(false, nachLesen ? 0.7 : 2); nachLesen = false;
 			if (aktiv) { aktiv.classList.remove("aktiv"); aktiv = null; kasten.hidden = true; }
 			rueck.innerHTML = '<p class="rueck schlecht">Das ist richtig so. Fehlgriff!</p>' + (sp._erkl ? '<div class="erkl">' + KI.icon("tipp", 15) + " " + sp._erkl + "</div>" : "");
-			if (geraten) vonVorn(); else merke();
+			if (geraten) { vonVorn(); return; }
+			merke(); if (sp._erkl) lies(sp._erkl);
 		}
 		function oeffne(s) {
 			if (s._fertig) return;
 			if (aktiv) aktiv.classList.remove("aktiv");
-			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = ""; wach.start();
+			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = ""; nachLesen = false; wach.start();
 			const t = s._stelle;
 			kasten.innerHTML = '<div class="wtitel">' + KI.du("Ersetze", "Ersetzen Sie") + " <s>" + t.f + "</s> durch:</div>";
 			const reihe = el("div", "wahlreihe"); kasten.appendChild(reihe);
@@ -3179,7 +3201,8 @@ window.KI = (function () {
 			rueck.innerHTML = ok ? '<p class="rueck gut">Richtig!</p>' + erkl : '<p class="rueck schlecht">Leider falsch. Richtig ist: ' + t.r + "</p>" + erkl;
 			kasten.hidden = true; status();
 			if (geraten) { vonVorn(); return; }
-			if (erledigt === anzahl) fertig(); else merke();
+			if (erledigt === anzahl) { fertig(); return; }
+			merke(); if (!ok) lies(t.e);
 		}
 		function tipp() {
 			const s = stellen.find(x => !x._fertig);
