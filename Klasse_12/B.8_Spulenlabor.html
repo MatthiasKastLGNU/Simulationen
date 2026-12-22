@@ -552,6 +552,31 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 0.12em; }
 .bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.08em; }
 .bruch > span:last-child { padding: 0.08em 0.3em 0; }
+
+/* Formel aus Bausteinen bauen (KI.formelbau, 2026-12-22) */
+.pkt { position: relative; display: inline-block; line-height: 1; }
+.pkt::after { content: ""; position: absolute; left: 58%; top: -0.12em; width: 0.15em; height: 0.15em; margin-left: -0.075em; border-radius: 50%; background: currentColor; }
+.fbzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; font-size: 1.25rem; margin: 0.9rem 0; }
+.fbtext { white-space: nowrap; }
+.fbfeld { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem; min-width: 8.5rem; min-height: 3.1rem; padding: 0.2rem 0.4rem; box-sizing: border-box; border: 2px dashed #9A9AC0; border-radius: 2mm; background: #F7F7FC; }
+.fbfeld.ueber, .fbweg.ueber { background: #E3E3FF; border-color: var(--blue-frame); }
+.fbbruch { display: inline-flex; flex-direction: column; align-items: stretch; }
+.fbz, .fbn { display: flex; justify-content: center; padding: 0.25rem 0.3rem; }
+.fbz { border-bottom: 2px solid #222; }
+.fbz > .fbfeld, .fbn > .fbfeld { flex: 1; }
+.fbstein { display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 2.6rem; padding: 0 0.4rem; box-sizing: border-box; font-size: 1.25rem; background: #fff; border: 2px solid var(--karte-rand); border-radius: 2mm; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fbfeld .fbstein + .fbstein { margin-left: 0.55rem; position: relative; }
+.fbfeld .fbstein + .fbstein::before { content: "·"; position: absolute; left: -0.62rem; font-weight: bold; }
+.fbstein.gewaehlt { border-color: var(--blue-frame); box-shadow: 0 0 0 3px rgba(0,0,191,0.25); }
+.fbstein.zieht { opacity: 0.35; }
+.fbstein.tipp { border-color: var(--gold); background: #FFF8E1; cursor: default; }
+.fbvorrat { background: #F4F4F6; border-radius: 2mm; padding: 0.4rem 0.5rem 0.5rem; }
+.fbvorrat > .titel { font-size: 0.8rem; color: #777; margin-bottom: 0.3rem; }
+.fbreihe { display: flex; align-items: center; gap: 0.6rem; }
+.fbsteine { flex: 1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fbweg { flex: 0 0 auto; width: 3rem; height: 3rem; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px dashed #B5B5BD; border-radius: 2mm; color: #777; }
+.fbzeile.fertig { border: 2px solid var(--gut); background: var(--gut-hg); border-radius: 2mm; padding: 0.6rem; }
+@media (max-width: 560px) { .fbzeile { font-size: 1.12rem; gap: 0.3rem 0.25rem; } .fbfeld { min-width: 7.4rem; } }
 /* Kast-Lernpfad (2026-11-11): Stationen, Prüfsteine, Ideenfragen, Übersicht. Knöpfe, Karten und Rückmeldungen kommen aus kast_design.css. */
 [hidden] { display: none !important; }
 .lp-kopf { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 0.8rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
@@ -1614,6 +1639,7 @@ window.KI = (function () {
 		teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
 		speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
 		pruefen: '<path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+		muell: '<path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
 		kreuz: '<path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
 		tipp: '<path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/>',
 		auge: '<path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
@@ -1862,6 +1888,7 @@ window.KI = (function () {
 					aus.push(Object.assign({}, stil, { t: "", bruch: { z: teilVon(k.children[0]), n: teilVon(k.children[1]) } }));
 					continue;
 				}
+				if (k.classList && k.classList.contains("pkt")) { const vor = aus.length; lauf(k, s); if (aus.length > vor) aus[aus.length - 1].t += "\u0307"; continue; }   /* Ableitungspunkt (KI.punkt) */
 				if (n === "i" || n === "em") s.kursiv = true;
 				if (n === "b" || n === "strong") s.fett = true;
 				if (n === "sub") s.tief = true;
@@ -3091,6 +3118,116 @@ window.KI = (function () {
 	};
 
 	/* ==========================================================================
+	   Baustein: Formel aus Bausteinen bauen (2026-12-22, Kast: „Mit Bauteilkasten Formeln und Formelbuchstaben ziehen?“).
+	   Ziehen oder antippen; jeder Baustein lässt sich beliebig oft nehmen, der Vorrat verrät also nicht, was doppelt vorkommt.
+	   cfg: { id, aufgaben:[{ name, titel, auftrag, zeile, bausteine, loesung, ergebnis }], fertig?, ohneNeu?, ohneHeft? }
+	   zeile:     [ "HTML" | { f: "z" } | { bruch: [[…], […]] } ]   { f } = Feld für beliebig viele Faktoren
+	   bausteine: { N: "<i>N</i>", … }   richtige und falsche, Schlüssel frei
+	   loesung:   { z: ["N","N","A"], n: ["l"] }   Reihenfolge im Feld egal, Anzahl zählt
+	   ergebnis:  HTML der fertigen Formel (erscheint nach dem Lösen und im Heftbild)
+	   Regeln wie beim Ordnen (SU-04, SU-06): Prüfen nennt nur die Zahl der Fehler, Fehlversuch 1 und 2 leeren die Felder,
+	   danach bleibt alles liegen, nach dem zweiten ein Tipp; die Lösung wird nie aufgedeckt.
+	   ========================================================================== */
+	/* Ableitungspunkt über einem Formelzeichen (HTML und Ergebnisbild) */
+	KI.punkt = z => '<span class="pkt">' + z + "</span>";
+	KI.formelbau = function (behaelter, cfg) {
+		const MAX = 6, grp = "formel_" + cfg.id;
+		const kopf = kopfzeile(behaelter, cfg.aufgaben, cfg.id, starte);
+		const auftrag = el("div", "auftrag"), blatt = el("div", "fbzeile"), vorrat = el("div", "fbvorrat");
+		const steuer = el("div", "leiste"), pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen"), tippKnopf = KI.tippKnopf(() => tipp());
+		tippKnopf.title = "Ein Baustein wird an seinen Platz gesetzt (nur einmal)";
+		const neuKnopf = KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(nr)), rueck = el("p", "rueck");
+		steuer.append(pruefKnopf, tippKnopf, neuKnopf); behaelter.append(auftrag, blatt, vorrat, steuer, rueck);
+		let nr = 0, a, runde, felder = {}, fertig = false, bilanz = null;
+		const heft = cfg.ohneHeft ? null : KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: a.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "kasten", teile: [{ t: a.ergebnis }], groesse: 30 }])), cfg.id);
+		const soll = () => Object.keys(a.loesung).flatMap(f => a.loesung[f].map(k => [f, k]));
+		const inhalt = f => [...felder[f].querySelectorAll(".fbstein")].map(s => s._k);
+		const stand = () => { const o = {}; for (const f in felder) o[f] = inhalt(f); return o; };
+		/* Fehler eines Felds: fehlende oder überzählige Bausteine; ein falscher statt eines richtigen zählt einmal */
+		function fehler(f) {
+			const rest = a.loesung[f].slice(); let zuviel = 0;
+			for (const k of inhalt(f)) { const i = rest.indexOf(k); if (i < 0) zuviel++; else rest.splice(i, 1); }
+			return Math.max(rest.length, zuviel);
+		}
+		function stein(k) { const s = el("div", "fbstein", a.bausteine[k]); s._k = k; KI.ziehbar(s, grp); return s; }
+		KI.ziehGruppe(grp, ".fbfeld, .fbweg", (q, z) => {
+			if (fertig || q.dataset.gesperrt || !behaelter.contains(z)) return;
+			const quelle = q.parentElement.classList.contains("fbsteine");
+			if (z.classList.contains("fbweg")) { if (!quelle) q.remove(); }
+			else {
+				if (q.parentElement !== z && z.querySelectorAll(".fbstein").length >= MAX) { KI.meldung("In dieses Feld passt nichts mehr"); return; }
+				z.appendChild(quelle ? stein(q._k) : q);
+			}
+			rueck.textContent = ""; runde.merke(stand());
+		});
+		function status() { kopf.status.innerHTML = fertig ? "" : KI.versuchsStatus(runde.fehlversuche); tippKnopf.hidden = fertig || !KI.ordnenTippErlaubt(runde); }
+		function festsetzen(j) {
+			const [f, k] = soll()[j], frei = [...felder[f].querySelectorAll(".fbstein")].find(s => s._k === k), s = frei || stein(k);
+			s.dataset.gesperrt = "1"; s.classList.add("tipp"); if (!frei) felder[f].prepend(s);
+		}
+		function tipp() {
+			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
+			KI.auswahlWeg(grp);
+			const da = stand(), offen = [];
+			soll().forEach(([f, k], j) => { const i = da[f].indexOf(k); if (i < 0) offen.push(j); else da[f].splice(i, 1); });
+			if (!offen.length) return;
+			const j = offen[Math.floor(Math.random() * offen.length)];
+			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; runde.merke(stand()); status();
+		}
+		function leeren() { KI.auswahlWeg(grp); for (const f in felder) felder[f].querySelectorAll(".fbstein").forEach(s => { if (!s.dataset.gesperrt) s.remove(); }); }
+		function baue(ziel, teile) {
+			for (const t of teile) {
+				if (typeof t === "string") ziel.appendChild(el("span", "fbtext", t));
+				else if (t.bruch) { const b = el("span", "fbbruch"), z = el("span", "fbz"), n = el("span", "fbn"); baue(z, t.bruch[0]); baue(n, t.bruch[1]); b.append(z, n); ziel.appendChild(b); }
+				else ziel.appendChild(felder[t.f] = el("span", "fbfeld"));
+			}
+		}
+		function starte(i) {
+			nr = i; a = cfg.aufgaben[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null; felder = {}; kopf.markiere(i);
+			const v = runde.fehlversuche;
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + a.auftrag + "</p>" + (v ? KI.ordnenHinweis(runde, "Bausteine")
+				: KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur die Zahl der Fehler. Dann sind die Felder wieder leer.", "Beim Prüfen erfahren Sie nur die Zahl der Fehler. Dann sind die Felder wieder leer.")));
+			blatt.innerHTML = ""; blatt.className = "fbzeile"; baue(blatt, a.zeile);
+			vorrat.hidden = false; vorrat.innerHTML = '<div class="titel">Bausteine (ziehen oder antippen, auch mehrmals)</div>';
+			const steine = el("div", "fbsteine"); for (const k of KI.mischen(Object.keys(a.bausteine))) steine.appendChild(stein(k));
+			const weg = el("div", "fbweg", KI.icon("muell", 20)); weg.title = "Baustein aus einem Feld hierher ziehen, um ihn zu entfernen"; weg.setAttribute("aria-label", weg.title);
+			const reihe = el("div", "fbreihe"); reihe.append(steine, weg); vorrat.appendChild(reihe);
+			rueck.className = "rueck"; rueck.textContent = ""; pruefKnopf.hidden = false; neuKnopf.hidden = true; if (heft) heft.hidden = true;
+			const alt = runde.stand || {};
+			for (const f in felder) for (const k of alt[f] || []) if (a.bausteine[k]) felder[f].appendChild(stein(k));
+			if (runde.tipp !== null) festsetzen(runde.tipp);
+			status();
+		}
+		pruefKnopf.addEventListener("click", () => {
+			if (fertig) return;
+			KI.auswahlWeg(grp);
+			const leer = Object.keys(felder).filter(f => !inhalt(f).length).length;
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Ein Feld ist noch leer." : leer + " Felder sind noch leer."; return; }
+			const n = Object.keys(felder).reduce((s, f) => s + fehler(f), 0);
+			if (n) {
+				const v = runde.fehlversuch();
+				if (!KI.ordnenLiegenLassen(v)) leeren();
+				runde.merke(stand());
+				rueck.className = "rueck schlecht";
+				rueck.textContent = (n === 1 ? "Noch 1 Fehler." : "Noch " + n + " Fehler.") + (KI.ordnenLiegenLassen(v) ? "" : " Die Felder sind wieder leer.");
+				const h = auftrag.querySelector(".rundenhinweis"); if (h) h.remove();
+				status(); return;
+			}
+			const v = runde.fehlversuche, mitTipp = runde.tipp !== null;
+			bilanz = KI.ordnenBilanz(v, mitTipp);
+			const s = runde.sterne(KI.sterneNachFehlversuchen(v)); fertig = true;
+			rueck.className = "rueck gut"; rueck.innerHTML = "Die Formel stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
+			blatt.classList.add("fertig"); blatt.innerHTML = a.ergebnis; vorrat.hidden = true; pruefKnopf.hidden = true; neuKnopf.hidden = !!cfg.ohneNeu;
+			KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
+			KI.bestwert(cfg.id, s); kopf.markiere(nr); if (s) KI.funken(rueck, 18);
+			if (heft) heft.hidden = false;
+			status();
+			if (cfg.fertig) cfg.fertig({ fehlversuche: v, tipp: mitTipp, sterne: s, nr });
+		});
+		starte(KI.startStufe(cfg.aufgaben.length));
+	};
+
+	/* ==========================================================================
 	   Baustein: Rechenfehler. Eine Herleitung oder Rechnung steht Zeile für Zeile da, genau eine Zeile ist falsch:
 	   antippen und durch das richtige Kärtchen ersetzen (Kast 2026-12-22, erste Nutzung Kl. 12 B.7.2).
 	   cfg: { id, merksatz?, runden? (Standard 3), aufgaben:[{ name, titel, wer, angabe?, merksatz?, zeilen:[…] }] }
@@ -3867,7 +4004,7 @@ window.LP = (function () {
 <script>
 /* ==========================================================================
    Klasse 12 gA, B.8 Selbstinduktion: Spulenlabor (Maschine: kast_lernpfad.js)
-   Diese Datei: Werte, Physik, Zeichnen. Danach je Station eine Datei (einschalten, ausschalten, spitze), B.8_seite.js mit der Kausalkette.
+   Diese Datei: Werte, Physik, Zeichnen. Danach je Station eine Datei (einschalten, herleitung, ausschalten, spitze mit den Modi diode und spitze), B.8_seite.js mit der Kausalkette.
    Festlegungen: Arbeitsplan_B.8_Selbstinduktion.md (10 V, L = 2,0 H, 25 Ω, 0,40 A, 80 V, 250 Ω / 500 Ω; U_Ind = -L·dI/dt).
    Keine Differentialgleichung und keine Zeitkonstante (kommen erst im eA-Blatt).
    Einheiten im Code: V, A, Ω, H, J, Zeiten in ms (nur in den Formeln der Physik in s).
@@ -3925,7 +4062,7 @@ function ftext(c, teile, x, y, g, farbe = F.text, ausr = "left", saum = false) {
 		let xx = x0;
 		teile.forEach((tt, i) => {
 			c.font = schrift(tt, g); const yy = y + (tt.tief ? g * 0.28 : 0), xt = xx + (tt.tief ? 1 : 0);
-			if (lauf) { c.fillStyle = tt.f || farbe; c.fillText(tt.t, xt, yy); } else { c.strokeStyle = "#fff"; c.lineWidth = 5; c.strokeText(tt.t, xt, yy); }
+			if (lauf) { c.fillStyle = tt.f || farbe; c.fillText(tt.t, xt, yy); if (tt.punkt) { c.beginPath(); c.arc(xt + br[i] * 0.58, yy - g * 0.6, g * 0.08, 0, 7); c.fill(); } } else { c.strokeStyle = "#fff"; c.lineWidth = 5; c.strokeText(tt.t, xt, yy); }
 			xx += br[i];
 		});
 	}
@@ -3991,27 +4128,28 @@ function diode(c, x, y, links) {
 }
 /* Spule: eine Schraubenlinie, beide Drahtenden unten auf der Leitung (y = ym + R); Strom vorne nach unten, also B innen nach rechts */
 const SP = { l: 110, R: 30 };
-function spule(c, x0, ym, n, vorne) {
-	const e = Math.min(0.42 * SP.l / n, 7);
-	c.strokeStyle = vorne ? F.kupfer : F.kupferHell; c.lineWidth = Math.max(1.6, Math.min(3.4, 0.36 * SP.l / n)); c.lineCap = "round"; c.setLineDash([]);
+function spule(c, x0, ym, n, vorne, G = SP, farbe) {   /* G = { l, R }; farbe(k, vorne): eigene Farbe je Windung */
+	const e = Math.min(0.42 * G.l / n, 7);
+	c.lineWidth = Math.max(1.6, Math.min(3.4, 0.36 * G.l / n)); c.lineCap = "round"; c.setLineDash([]);
 	for (let k = 0; k < n; k++) {
-		c.beginPath();
-		for (let w = vorne ? 180 : 0; w <= (vorne ? 360 : 180); w += 9) { const a = w * Math.PI / 180, x = x0 + (k + w / 360) * SP.l / n + e * Math.sin(a) * -1, y = ym + SP.R * Math.cos(a); w > (vorne ? 180 : 0) ? c.lineTo(x, y) : c.moveTo(x, y); }
+		c.strokeStyle = farbe ? farbe(k, vorne) : vorne ? F.kupfer : F.kupferHell; c.beginPath();
+		for (let w = vorne ? 180 : 0; w <= (vorne ? 360 : 180); w += 9) { const a = w * Math.PI / 180, x = x0 + (k + w / 360) * G.l / n + e * Math.sin(a) * -1, y = ym + G.R * Math.cos(a); w > (vorne ? 180 : 0) ? c.lineTo(x, y) : c.moveTo(x, y); }
 		c.stroke();
 	}
 }
 /* Magnetfeld: zwei Strombeläge, Höhenlinien der Flussfunktion ψ in gleichen Flussschritten (Dichte ~ B); staerke 1 = 0,40 A bei 10 Windungen */
-const FELD = (() => {
+function feldRechnen(G) {
 	const h = 2.5, nx = 121, ny = 73, X0 = -150, Y0 = -90, P = new Float64Array(nx * ny);   /* relativ zur Spulenmitte */
-	const bahn = (yb, s, x, y) => { let d = y - yb; if (Math.abs(d) < 1e-6) d = 1e-6; const G = u => 0.5 * (u * Math.log(u * u + d * d) - 2 * u + 2 * d * Math.atan(u / d)); return -s * (G(SP.l / 2 - x) - G(-SP.l / 2 - x)); };
-	const psi = (x, y) => bahn(-SP.R, 1, x, y) + bahn(SP.R, -1, x, y);
+	const bahn = (yb, s, x, y) => { let d = y - yb; if (Math.abs(d) < 1e-6) d = 1e-6; const stamm = u => 0.5 * (u * Math.log(u * u + d * d) - 2 * u + 2 * d * Math.atan(u / d)); return -s * (stamm(G.l / 2 - x) - stamm(-G.l / 2 - x)); };
+	const psi = (x, y) => bahn(-G.R, 1, x, y) + bahn(G.R, -1, x, y);
 	for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) P[j * nx + i] = psi(X0 + i * h, Y0 + j * h);
-	const max = Math.abs(psi(0, SP.R));
-	return { h, nx, ny, X0, Y0, P, psi, max };
-})();
-function feldlinien(c, xm, ym, staerke, rx, ry, spitzen) {   /* Ausschnitt: ±rx, ±ry um die Spulenmitte; spitzen = true: nur die Pfeilspitzen (nach der vorderen Spulenhälfte zeichnen) */
+	const max = Math.abs(psi(0, G.R));
+	return { h, nx, ny, X0, Y0, P, psi, max, R: G.R };
+}
+const FELD = feldRechnen(SP);
+function feldlinien(c, xm, ym, staerke, rx, ry, spitzen, feld = FELD, abstand) {   /* Ausschnitt: ±rx, ±ry um die Spulenmitte; spitzen = true: nur die Pfeilspitzen (nach der vorderen Spulenhälfte zeichnen) */
 	if (staerke < 0.02) return;
-	const { h, nx, ny, X0, Y0, P, psi, max } = FELD, schritt = max / (3.5 * staerke);
+	const { h, nx, ny, X0, Y0, P, psi, max } = feld, schritt = abstand ? 2 * Math.PI * abstand / staerke : max / (3.5 * staerke);   /* abstand: Linienabstand (langes Spuleninneres) bei Stärke 1 */
 	c.save(); c.beginPath(); c.rect(xm - rx, ym - ry, 2 * rx, 2 * ry); c.clip();
 	c.strokeStyle = F.B; c.lineWidth = 1.3; c.lineCap = "round"; c.setLineDash([]); c.beginPath();
 	const stufen = []; for (let k = 0.5; k * schritt < max * 1.0; k++) stufen.push(k * schritt, -k * schritt);
@@ -4032,7 +4170,7 @@ function feldlinien(c, xm, ym, staerke, rx, ry, spitzen) {   /* Ausschnitt: ±rx
 		let alt = psi(0, -ry);
 		for (let y = -ry + 1; y <= ry; y++) {
 			const p = psi(0, y);
-			if ((alt > S) !== (p > S)) { const yy = ym + y - 1 + (S - alt) / (p - alt), v = Math.abs(yy - ym) < SP.R ? 1 : -1, d = staerke > 1.2 ? 3.4 : 4.6; c.beginPath(); c.moveTo(xm + v * d, yy); c.lineTo(xm - v * d, yy - d * 0.7); c.lineTo(xm - v * d, yy + d * 0.7); c.fill(); }
+			if ((alt > S) !== (p > S)) { const yy = ym + y - 1 + (S - alt) / (p - alt), v = Math.abs(yy - ym) < feld.R ? 1 : -1, d = staerke > 1.2 ? 3.4 : 4.6; c.beginPath(); c.moveTo(xm + v * d, yy); c.lineTo(xm - v * d, yy - d * 0.7); c.lineTo(xm - v * d, yy + d * 0.7); c.fill(); }
 			alt = p;
 		}
 	}
@@ -4290,7 +4428,248 @@ const PFAD_EIN = (() => {
 			{ id: "einschalten", datei: "B.8_Einschalten", titel: "Selbstinduktion beim Einschalten", variante: () => ({ ix: IX[Math.floor(Math.random() * IX.length)] }), stationen, uebersicht },
 			"<p>Spule mit " + nb(Z.L + " = 2,0 H") + " und 25 Ω Drahtwiderstand. Der Widerstand der Lämpchen ist vernachlässigt, ihre Helligkeit richtet sich nach der Leistung.</p><p>" + Z.UI + " lässt sich hier nicht direkt messen: Zwischen den Enden des Zweigs liegen immer die 10 V der Quelle.</p><p>Je dichter die Feldlinien, desto größer ist " + Z.B + ".</p>") };
 })();
-/* ---------- Station 2: Ausschalten mit Glimmlampe ---------- */
+/* ---------- Station 2: Woher kommt das Quadrat? messen, Faktor 4 trennen, Formel aus Bausteinen, L vergleichen ---------- */
+const PFAD_HER = (() => {
+	const MU0 = 4e-7 * Math.PI, T0 = -3, T = 20, DAUER = 4.6, KH = 344;
+	/* N, l in m, A in m², r = Änderungsrate der Stromstärke in A/s */
+	const GRUND = { N: 500, l: 0.5, A: 20e-4, r: 100 };
+	const REIHE = ["N", "l", "A", "r"], FALL = { N: { ...GRUND, N: 1000 }, l: { ...GRUND, l: 1 }, A: { ...GRUND, A: 40e-4 }, r: { ...GRUND, r: 200 } };
+	const SOLL = { N: 4, l: 0.5, A: 2, r: 2 };
+	const L = p => MU0 * p.N * p.N * p.A / p.l, U = p => L(p) * p.r;   /* U = |U_Ind| in V, bei konstanter Änderungsrate konstant */
+	const strom = p => t => t < 0 ? 0 : p.r * t / 1000, spannung = p => t => t < 0 ? 0 : -U(p);
+	const zN = '<i class="gr">N</i>', zA = '<i class="gr">A</i>', zl = '<i class="gr">ℓ</i>', zmu0 = nb('<i class="gr">μ</i><sub>0</sub>'), zmur = nb('<i class="gr">μ</i><sub>r</sub>');
+	const Ip = KI.punkt(Z.I), Php = KI.punkt(Z.Phi), UB = nb("|" + Z.U + "<sub>Ind</sub>|"), AS = bruch("A", "s");
+	const NAME = { N: "doppeltes " + zN, l: "doppeltes " + zl, A: "doppeltes " + zA, r: "doppeltes " + Ip };
+	const werte = p => [nb(zN + " = " + p.N), nb(zl + " = " + de(p.l) + " m"), nb(zA + " = " + de(p.A * 1e4, 0) + " cm²"), nb(Ip + " = " + p.r + " " + AS)].join(", ");
+	/* Zeichenmaß: Länge 120 oder 240, Radius 22 mal Wurzel aus dem Flächenverhältnis (nicht maßstäblich, Verhältnisse stimmen) */
+	const FELDER = {};
+	const form = p => { const G = { l: 240 * p.l, R: 22 * Math.sqrt(p.A / GRUND.A) }, k = G.l + "_" + G.R; G.feld = FELDER[k] || (FELDER[k] = feldRechnen(G)); return G; };
+	const staerke = (p, i) => (p.N / p.l) / (GRUND.N / GRUND.l) * i / 2;   /* ~ B; 1 bei 2 A in der Grundspule */
+	const UIND = [{ t: "|" }, { t: "U", i: 1 }, { t: "Ind", tief: 1 }, { t: "|" }];
+
+	function schaltbild(c, t, p) {
+		const xl = 14, xr = 326, y1 = 122, y2 = 204, y3 = 276, G = form(p), xs = 170 - G.l / 2, ym = y1 - G.R, n = p.N / 50, i = Math.max(0, strom(p)(t)), an = t >= 0, s = staerke(p, i);
+		ftext(c, [{ t: "N", i: 1 }, { t: " = " + p.N }], 70, 13, 14, F.text, "center"); ftext(c, [{ t: "A", i: 1 }, { t: " = " + de(p.A * 1e4, 0) + " cm²" }], 258, 13, 14, F.text, "center");
+		feldlinien(c, 170, ym, s, 150, Math.min(ym - 24, 72), false, G.feld, 11);
+		spule(c, xs, ym, n, false, G);
+		zug(c, [[xs, y1], [xl, y1], [xl, y3], [xr, y3], [xr, y1], [xs + G.l, y1]]); strich(c, xl, y2, xr, y2);
+		spule(c, xs, ym, n, true, G); feldlinien(c, 170, ym, s, 150, Math.min(ym - 24, 72), true, G.feld, 11);
+		for (const x of [xl, xr]) { c.fillStyle = F.draht; c.beginPath(); c.arc(x, y2, 3, 0, 7); c.fill(); }
+		/* Länge als Maßlinie */
+		const ya = y1 + 17; strich(c, xs, ya - 5, xs, ya + 5, F.hilfe, 1.2); strich(c, xs + G.l, ya - 5, xs + G.l, ya + 5, F.hilfe, 1.2); strich(c, xs, ya, xs + G.l, ya, F.hilfe, 1.2);
+		ftext(c, [{ t: "ℓ", i: 1 }, { t: " = " + de(p.l) + " m" }], 170, ya + 15, 14, F.text, "center", true);
+		/* Spannungsmesser */
+		c.fillStyle = "#fff"; c.strokeStyle = F.draht; c.lineWidth = 1.8; c.beginPath(); c.arc(170, y2, 15, 0, 7); c.fill(); c.stroke(); ftext(c, "V", 170, y2 + 1, 16, F.text, "center");
+		ftext(c, [...UIND, { t: " = " + de(an ? U(p) : 0, 3) + " V", fett: 1 }], 170, y2 + 30, 15, F.text, "center");
+		/* Quelle mit gleichmäßig steigender Stromstärke */
+		strich(c, 157, y3, 183, y3, "#fff", 4); for (const v of [-1, 1]) { c.fillStyle = "#fff"; c.strokeStyle = F.draht; c.lineWidth = 1.6; c.beginPath(); c.arc(170 + v * 13, y3, 3.6, 0, 7); c.fill(); c.stroke(); }
+		ftext(c, [{ t: "+", fett: 1 }], 157, y3 - 13, 15, F.plus, "center"); ftext(c, [{ t: "−", fett: 1 }], 183, y3 - 13, 15, F.minus, "center");
+		stromPfeil(c, 82, y3, -i, 60, 4); ftext(c, [...TI(), { t: " = " + de(i, 2) + " A", f: F.I }], 82, y3 + 20, 14, F.I, "center");
+		ftext(c, [...TI(), { t: " steigt um " + p.r + " A je Sekunde", f: F.I }], 170, y3 + 44, 14, F.I, "center");
+	}
+	/* o: { t, an, p, vergleich, kurveBis, ohneMarke } */
+	function bild(c, B, H, o) {
+		const A = aufteilung(B, KH), tx = [0, 5, 10, 15, 20];
+		c.save(); c.translate(A.kx, 0); c.scale(A.s, A.s); schaltbild(c, o.an ? o.t : -1, o.p); c.restore();
+		const dI = achsen(c, A.d1, { x0: T0, x1: T, tx, y0: 0, y1: 4.5, ty: [1, 2, 3, 4], titel: [...TI(), { t: " in A" }] }, A.g);
+		const dU = achsen(c, A.d2, { x0: T0, x1: T, tx, y0: -0.6, y1: 0.1, ty: [-0.6, -0.4, -0.2, 0], st: 1, titel: [...TU("Ind"), { t: " in V" }] }, A.g);
+		if (o.an && !o.ohneMarke) zeitLinie(c, A, dI.X(o.t));
+		if (o.vergleich) { kurve(c, dI, strom(GRUND), T0, T, F.grau, 2); kurve(c, dU, spannung(GRUND), T0, T, F.grau, 2); ftext(c, "grau: Grundversuch", dI.X(0) + 10, A.d1.y + 11, 12.5, "#6A7178", "left", true); }
+		if (o.an) {
+			kurve(c, dI, strom(o.p), T0, o.kurveBis, F.I); kurve(c, dU, spannung(o.p), T0, o.kurveBis, F.text);
+			if (!o.ohneMarke) { punktMarke(c, dI.X(o.t), dI.Y(strom(o.p)(o.t)), F.I); punktMarke(c, dU.X(o.t), dU.Y(spannung(o.p)(o.t)), F.text); ftext(c, [{ t: "t", i: 1 }, { t: " = " + de(o.t, 1) + " ms" }], A.d1.x + A.d1.b, A.d1.y - 13, 14, F.text, "right"); }
+		}
+		return A;
+	}
+	/* Ergebnis des letzten Versuchs bleibt stehen, bis die nächste Vorhersage abgegeben ist */
+	function aktuell(api) {
+		const D = api.S.daten;
+		if (api.S.station === 0) for (const k of [...REIHE].reverse()) if (D["m" + k]) return { schl: "m" + k, p: FALL[k], k };
+		return { schl: "m0", p: GRUND };
+	}
+	const zeichne = (c, B, H, api, dt) => {
+		laufWeiter(api, dt);
+		const a = aktuell(api), an = !!api.S.daten[a.schl], laufend = !!api.lokal.lauf;
+		if (api.lokal.fuer !== a.schl) { api.lokal.fuer = a.schl; if (!laufend) api.lokal.t = undefined; }
+		const t = !an ? T0 : api.lokal.t === undefined ? T : api.lokal.t;
+		const A = bild(c, B, H, { t, an, p: a.p, vergleich: !!a.k, kurveBis: laufend ? t : T });
+		if (!an || laufend) zeitfeld(api, null, null); else zeitGriff(api, { x: A.d1.x, y: A.d1.y, b: A.d1.b, h: A.d2.y + A.d2.h - A.d1.y }, T0, T);
+	};
+	const BILD = { hoehe: B => aufteilung(B, KH).H, zeichne, laeuft, nochmal(api) { const a = aktuell(api); if (api.S.daten[a.schl] === 2) starteLauf(api, a.schl, T0, T, DAUER); else KI.meldung("Erst vorhersagen, dann messen"); } };
+
+	/* ---------- Schritt 1: Faktor vorhersagen, messen ---------- */
+	const ERKL = {
+		N: "Das Vierfache, nicht das Doppelte. Woher der zweite Faktor 2 kommt, klären Sie in Schritt 2.",
+		l: "Gleich viele Windungen verteilen sich auf die doppelte Länge. Bei gleicher Stromstärke ist " + Z.B + " in der Spule nur halb so groß.",
+		A: Z.B + " ist gleich groß, aber durch jede Windung geht der doppelte Fluss.",
+		r: "Das Magnetfeld wächst doppelt so schnell, also ändert sich auch der Fluss doppelt so schnell."
+	};
+	const DIAG = { N: w => w === 2 ? "So wäre es, wenn " + zN + " nur einmal in der Formel vorkäme. " : "", l: w => w === 2 ? "Es ist umgekehrt. " : w === 1 ? "Die Windungen liegen jetzt weniger dicht. " : "", A: w => w === 4 ? "Verdoppelt ist die Fläche, nicht der Radius. " : "", r: () => "" };
+	const FRAGE = { N: "Die Spule bekommt <b>doppelt so viele Windungen</b>, die Länge bleibt gleich", l: "Die Spule wird <b>doppelt so lang</b>, die Windungszahl bleibt gleich", A: "Die Spule bekommt die <b>doppelte Querschnittsfläche</b>", r: "Die Stromstärke steigt <b>doppelt so schnell</b>" };
+	const fach = x => "das " + de(x, x < 1 ? 1 : 0) + "-Fache";
+	function faktorTeil(k) {
+		const m = "m" + k, v = "p" + k, id = "f" + k;
+		return { art: "eigen", id, pruefstein: true, fertig: api => !!api.antwort(id), bau(box, api, weiter) {
+			const D = api.S.daten;
+			box.appendChild(el("p", "auftrag", FRAGE[k] + " (" + werte(FALL[k]) + "). Auf welches Vielfache des Grundversuchs ändert sich " + UB + "? Tragen Sie den Faktor als Zahl ein."));
+			const zeile = el("div", "lp-zahlzeile", '<span class="lp-nowrap">Faktor <input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="Faktor"></span>'), feld = zeile.querySelector("input"), los = KI.hauptKnopf("play", "Messen"), aus = el("div");
+			zeile.appendChild(los); box.append(zeile, aus);
+			const stand = () => { los.disabled = isNaN(LP.liesZahl(feld.value)); };
+			function zeig() {
+				const a = api.antwort(id); los.remove(); feld.value = a.text; feld.disabled = true; feld.classList.add(a.ok ? "richtig" : "falsch");
+				aus.innerHTML = '<p class="urteil ' + (a.ok ? "gut" : "schlecht") + '">' + (a.ok ? "Richtig vorhergesagt." : "Die Messung zeigt etwas anderes. Ihr erster Wert zählt.") + '</p><div class="erkl">Gemessen: ' + nb(UB + " = " + de(U(FALL[k]), 3) + " V") + ", also " + fach(SOLL[k]) + ". " + (a.ok ? "" : DIAG[k](a.wert)) + ERKL[k] + "</div>";
+			}
+			function lauf() { feld.value = D[v].text; feld.disabled = los.disabled = true; starteLauf(api, m, T0, T, DAUER, () => { const w = D[v].wert; api.S.antw[id] = { ok: Math.abs(w - SOLL[k]) <= 0.03 * SOLL[k], wert: w, text: D[v].text }; api.geaendert(); zeig(); weiter(); }); }
+			const ab = () => { if (los.disabled || D[v]) return; D[v] = { text: feld.value.trim(), wert: LP.liesZahl(feld.value) }; lauf(); };
+			feld.addEventListener("input", stand); los.addEventListener("click", ab); feld.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ab(); } });
+			if (api.antwort(id)) zeig(); else if (D[v]) lauf(); else stand();
+		} };
+	}
+	const zeilen = api => [{ name: "Grundversuch", p: GRUND, f: 1 }].concat(REIHE.filter(k => api.antwort("f" + k)).map(k => ({ name: NAME[k], k, p: FALL[k], a: api.antwort("f" + k), f: SOLL[k] })));
+	const tabelle = api => '<div class="tabrahmen"><table class="lp-tabelle"><tr><th>Versuch</th><th>Vorhersage</th><th>' + UB + " in V</th><th>Faktor</th></tr>" + zeilen(api).map(z => '<tr><td style="text-align:left">' + z.name + '</td><td style="color:' + (!z.a || z.a.ok ? "#2E7D32" : "#C62828") + '">' + (z.a ? mz(z.a.text) : "") + "</td><td>" + de(U(z.p), 3) + "</td><td>" + (z.a ? de(z.f, z.f < 1 ? 1 : 0) : "") + "</td></tr>").join("") + "</table></div>";
+
+	/* ---------- Schritt 2: den Faktor 4 zerlegen ---------- */
+	const RH = 128, UW = U(GRUND) / GRUND.N * 1000;   /* Spannung einer Windung in mV */
+	const WAHLFARBE = "#7A2E00";
+	/* drei Zeilen: Grundspule, doppeltes B (zusätzliche Windungen nur für das Feld), alle Windungen in Reihe; zeig = Zahl der aufgedeckten Teile */
+	function trennBild(c, B, zeig) {
+		const s = Math.min(1.25, B / 340), G = form(GRUND), xs = 14, xm = xs + 60, tx = 168;
+		c.save(); c.translate((B - 340 * s) / 2, 0); c.scale(s, s);
+		const reihe = (j, kopf, n, st, farbe, texte) => {
+			const y = j * RH, ym = y + 68, y1 = ym + G.R;
+			if (j) strich(c, 0, y + 2, 340, y + 2, "#D5D9DE", 1);
+			ftext(c, kopf, 4, y + 17, 14, "#0000BF", "left");
+			feldlinien(c, xm, ym, st, 72, 34, false, G.feld, 11); spule(c, xs, ym, n, false, G, farbe); strich(c, xs - 12, y1, xs, y1); strich(c, xs + G.l, y1, xs + G.l + 12, y1); spule(c, xs, ym, n, true, G, farbe); feldlinien(c, xm, ym, st, 72, 34, true, G.feld, 11);
+			texte.forEach((q, i) => ftext(c, q, tx, y + 48 + 24 * i, 14, F.text));
+		};
+		const eine = w => [{ t: "eine Windung: " }, { t: w, fett: 1, f: WAHLFARBE }];
+		const markiert = m => (k, vorne) => k === m ? (vorne ? WAHLFARBE : "#B98A6B") : vorne ? F.kupfer : F.kupferHell;
+		const halb = (k, vorne) => k === 8 ? (vorne ? WAHLFARBE : "#B98A6B") : k % 2 ? (vorne ? "#A9AFB6" : "#D3D7DB") : vorne ? F.kupfer : F.kupferHell;
+		reihe(0, [{ t: "Grundspule, " }, { t: "N", i: 1 }, { t: " = 500" }], 10, 1, markiert(4), [eine(zeig > 0 ? de(UW, 3) + " mV" : "?"), "500 Windungen in Reihe:", [{ t: de(U(GRUND), 3) + " V", fett: 1 }]]);
+		if (zeig > 1) reihe(1, [{ t: "Doppeltes " }, { t: "B", i: 1, f: F.B }, { t: ", noch 500 Windungen gezählt" }], 20, 2, halb, [eine(de(2 * UW, 3) + " mV"), "500 Windungen in Reihe:", [{ t: de(2 * U(GRUND), 3) + " V", fett: 1 }, { t: "   (mal 2)" }]]);
+		if (zeig > 2) reihe(2, "Alle 1000 Windungen in Reihe", 20, 2, markiert(8), [eine(de(2 * UW, 3) + " mV"), "1000 Windungen in Reihe:", [{ t: de(4 * U(GRUND), 3) + " V", fett: 1 }, { t: "   (mal 2 mal 2)" }]]);
+		c.restore();
+	}
+	const offen = api => api.antwort("zweite") ? 3 : api.antwort("fluss") ? 2 : api.antwort("windung") ? 1 : 0;
+	const TRENN = { hoehe: (B, api) => Math.round(RH * Math.max(1, offen(api)) * Math.min(1.25, B / 340)) + 4, zeichne: (c, B, H, api) => { zeitfeld(api, null, null); trennBild(c, B, offen(api)); } };
+
+	/* ---------- Schritt 3: Formel aus Bausteinen ---------- */
+	const ST = { N: zN, A: zA, l: zl, I: Z.I, Ip, B: Z.B, Phi: Z.Phi, R: Z.R, t: Z.t, Np: KI.punkt(zN), Ap: KI.punkt(zA), lp: KI.punkt(zl) };
+	const nimm = (...k) => Object.fromEntries(k.map(x => [x, ST[x]]));
+	const MU = zmu0 + " · " + zmur + " ·";
+	const zeileHtml = t => "<span>" + t + "</span>";
+	const F_PHI = Z.Phi + " = " + Z.B + " · " + zA, F_B = Z.B + " = " + MU + " " + bruch(zN + " · " + Z.I, zl), F_PP = Php + " = " + MU + " " + bruch(zN + " · " + zA + " · " + Ip, zl);
+	const F_L = Z.L + " = " + MU + " " + bruch(zN + "<sup>2</sup> · " + zA, zl), F_U = Z.UI + " = −" + Z.L + " · " + Ip;
+	const BAU = [
+		{ id: "b1", titel: "Der Fluss durch eine Windung", auftrag: "Das Induktionsgesetz lautet " + nb(Z.UI + " = −" + zN + " · " + Php) + ". Ersetzen Sie zuerst den Fluss: Das Feld steht senkrecht auf der Querschnittsfläche.",
+			zeile: [Z.Phi + " =", { f: "z" }], bausteine: nimm("B", "A", "N", "I", "l", "t", "R"), loesung: { z: ["B", "A"] }, ergebnis: zeileHtml(F_PHI) },
+		{ id: "b2", titel: "Die Flussdichte in der langen Spule", auftrag: "Ersetzen Sie nun " + Z.B + ". Welche Größen gehören in den Zähler, welche in den Nenner?",
+			zeile: [Z.B + " = " + MU, { bruch: [[{ f: "z" }], [{ f: "n" }]] }], bausteine: nimm("N", "I", "l", "A", "Phi", "t", "R"), loesung: { z: ["N", "I"], n: ["l"] }, ergebnis: zeileHtml(F_B) },
+		{ id: "b3", titel: "Was ändert sich?", auftrag: "Setzen Sie " + Z.B + " in " + nb(F_PHI) + " ein und bilden Sie die Ableitung nach der Zeit. Ein Punkt steht nur über einer Größe, die sich ändert.",
+			zeile: [Php + " = " + MU, { bruch: [[{ f: "z" }], [{ f: "n" }]] }], bausteine: nimm("N", "Np", "A", "Ap", "I", "Ip", "l", "lp"), loesung: { z: ["N", "A", "Ip"], n: ["l"] }, ergebnis: zeileHtml(F_PP) },
+		{ id: "b4", titel: "Die Selbstinduktionsspannung", auftrag: "Setzen Sie alles in " + nb(Z.UI + " = −" + zN + " · " + Php) + " ein. Füllen Sie den Bruch.",
+			zeile: [Z.UI + " = −" + MU, { bruch: [[{ f: "z" }], [{ f: "n" }]] }, "· " + Ip], bausteine: nimm("N", "A", "l", "I", "Ip", "t", "R"), loesung: { z: ["N", "N", "A"], n: ["l"] },
+			ergebnis: zeileHtml(Z.UI + " = −" + MU + " " + bruch(zN + " · " + zN + " · " + zA, zl) + " · " + Ip) }
+	];
+	function bauTeil(a) {
+		const text = x => x.v === 0 ? "Auf Anhieb richtig." : "Richtig gebaut (" + x.v + (x.v === 1 ? " Fehlversuch" : " Fehlversuche") + (x.tipp ? ", 1 Tipp" : "") + ").";
+		return { art: "eigen", id: a.id, pruefstein: true, fertig: api => !!api.antwort(a.id), bau(box, api, weiter) {
+			const x = api.antwort(a.id);
+			if (x) { box.appendChild(el("p", "auftrag", a.auftrag)); box.appendChild(el("div", "fbzeile fertig", a.ergebnis)); box.appendChild(el("p", "urteil " + (x.ok ? "gut" : "schlecht"), text(x))); return; }
+			KI.formelbau(box, { id: "herleitung_" + a.id + "_" + api.S.durchgang, ohneNeu: true, ohneHeft: true, aufgaben: [Object.assign({ name: "" }, a)],
+				fertig(e) { api.S.antw[a.id] = { ok: e.fehlversuche <= 1, v: e.fehlversuche, tipp: e.tipp }; api.geaendert(); weiter(); } });
+		} };
+	}
+
+	/* ---------- Lernpfad ---------- */
+	const Lg = L(GRUND) * 1000;   /* mH */
+	const nah = (w, s) => Math.abs(w - s) < 0.03 * Math.abs(s);
+	const EINHEIT_MU = bruch("V · s", "A · m");
+	const stationen = [
+		{ name: "Messen", titel: "Doppelt so viel wovon?", bild: BILD, teile: [
+			{ art: "text", html: "<p>Durch eine lange Spule ohne Kern fließt ein Strom, dessen Stärke gleichmäßig steigt. Grundversuch: " + werte(GRUND) + ". Dabei ist " + Ip + " die Änderungsrate der Stromstärke.</p>" },
+			schaltTeil("m0", "Starten Sie den Grundversuch. Achten Sie auf das Magnetfeld und auf " + Z.UI + ".", "Messen", [T0, T, DAUER], () => "<p>" + Z.I + " steigt gleichmäßig, also ist " + Z.UI + " konstant: " + nb(UB + " = " + de(U(GRUND), 3) + " V") + ". Verändert wird ab jetzt immer nur eine Größe.</p>"),
+			...REIHE.map(faktorTeil),
+			{ art: "text", html: tabelle }
+		] },
+		{ name: "Faktor 4 trennen", titel: "Doppeltes " + zN + ", vierfache Spannung: Woher kommt der Faktor 4?", bild: TRENN, teile: [
+			{ art: "zahl", id: "windung", vor: "Eine Windung:", einheit: "mV", tol: 0.03, frage: "In der Grundspule liegen 500 Windungen in Reihe, zusammen " + nb(de(U(GRUND), 4) + " V") + ". Welche Spannung wird in einer einzelnen Windung induziert (Betrag)?",
+				soll: () => UW, diagnose: (w, s) => nah(w, s / 1000) ? "Das ist der Wert in Volt, gefragt sind Millivolt." : nah(w, U(GRUND) * GRUND.N) || nah(w, U(GRUND) * GRUND.N * 1000) ? "Die Spannungen aller Windungen addieren sich zur Gesamtspannung. Teilen Sie also durch die Windungszahl." : "",
+				erkl: formel(bruch(de(U(GRUND), 4) + " V", "500") + " = " + de(UW / 1000, 6) + " V = " + de(UW, 3) + " mV") },
+			{ art: "wahl", id: "fluss", frage: "Jetzt 1000 Windungen auf derselben Länge, " + Z.I + " steigt genauso schnell wie vorher. Was geschieht in <b>einer einzelnen</b> Windung?", optionen: [
+				{ t: Z.B + " wächst doppelt so schnell, also auch der Fluss. Die Spannung dieser Windung ist doppelt so groß.", ok: true },
+				{ t: Z.B + " wächst genauso schnell wie vorher. Die Spannung dieser Windung bleibt gleich." },
+				{ t: Z.B + " wächst viermal so schnell, also auch der Fluss. Die Spannung dieser Windung ist viermal so groß." },
+				{ t: "Der Fluss verteilt sich auf doppelt so viele Windungen. Die Spannung dieser Windung ist halb so groß." }],
+				erkl: "Alle Windungen erzeugen das Feld gemeinsam. Liegen sie doppelt so dicht, ist " + Z.B + " bei gleichem " + Z.I + " doppelt so groß. Das ist der erste Faktor 2. Im Bild sind die zusätzlichen Windungen grau: Sie liefern hier nur ihr Feld, ihre eigene Spannung ist noch nicht mitgezählt." },
+			{ art: "wahl", id: "zweite", frage: "Damit wären es erst " + nb(de(2 * U(GRUND), 3) + " V") + ". Woher kommt der zweite Faktor 2?", optionen: [
+				{ t: "Es liegen doppelt so viele Windungen in Reihe, und ihre Spannungen addieren sich.", ok: true },
+				{ t: "Die Stromstärke in der Spule ist wegen der zusätzlichen Windungen doppelt so groß." },
+				{ t: "Der Fluss durch jede einzelne Windung verdoppelt sich noch ein zweites Mal." },
+				{ t: "Der Draht ist doppelt so lang, dadurch verdoppelt sich sein Widerstand." }],
+				erkl: "Jede Windung wirkt also zweimal mit: Sie verstärkt das Feld für alle, und sie trägt selbst eine Teilspannung bei. Deshalb wird " + zN + " in der Formel zweimal vorkommen." }
+		] },
+		{ name: "Formel bauen", titel: "Vom Induktionsgesetz zur Formel", teile: [
+			...BAU.map(bauTeil),
+			{ art: "text", html: "<p>Fasst man alles vor " + Ip + " zur <b>Induktivität</b> " + Z.L + " der Spule zusammen, bleibt:</p>" + formel(F_U) + formel(F_L) + "<p>Leiten Sie die Formel jetzt auf dem Blatt von Hand her und begründen Sie jeden Schritt.</p>" }
+		] },
+		{ name: "Vergleichen", titel: "Stimmt die Formel mit der Messung überein?", bild: BILD, teile: [
+			{ art: "zahl", id: "ind", vor: Z.L + " =", einheit: "mH", tol: 0.03, frage: "Berechnen Sie die Induktivität der Grundspule aus der Formel (" + [nb(zN + " = 500"), nb(zl + " = 0,50 m"), nb(zA + " = 20 cm²")].join(", ") + ", ohne Kern: " + nb(zmur + " = 1") + ").",
+				soll: () => Lg, diagnose: (w, s) => nah(w, s / 1000) ? "Das ist der Wert in Henry, gefragt sind Millihenry." : nah(w, s / 500) || nah(w, s / 5e5) ? "Die Windungszahl geht quadratisch ein." : [1e4, 1e2, 10, 1e-1, 1e-2].some(q => nah(w, s * q)) ? "Prüfen Sie die Umrechnung der Fläche: 20 cm² = 0,0020 m²." : "",
+				erkl: formel(F_L) + formel("= 1,257 · 10<sup>−6</sup> " + EINHEIT_MU + " · " + bruch("500<sup>2</sup> · 0,0020 m²", "0,50 m")) + formel("= 1,257 · 10<sup>−3</sup> H = 1,26 mH") },
+			{ art: "text", html: "<p>Aus der Messung folgt dasselbe:</p>" + formel(Z.L + " = " + bruch(UB, Ip) + " = " + bruch("0,126 V", "100 A/s") + " = 1,26 mH") }
+		] }
+	];
+
+	/* ---------- Heftbild: Messreihe und Endformel (die Zwischenschritte schreiben die Schüler selbst) ---------- */
+	function tabellenBild(api) {
+		const z = zeilen(api), B = 928, zk = 62, zh = 38, H = zk + zh * 5;
+		return api.bild(B, H + 4, c => {
+			const x = [2, 188, 278, 378, 488, 598, 728, 840, 926], g = 18, m = j => (x[j] + x[j + 1]) / 2, y = i => i === 0 ? 2 + zk / 2 : 2 + zk + zh * (i - 0.5);
+			c.fillStyle = "#F2F3F5"; c.fillRect(x[0], 2, x[8] - x[0], zk);
+			[[{ t: "Versuch" }], [{ t: "N", i: 1 }], [{ t: "ℓ", i: 1 }, { t: " in m" }], [{ t: "A", i: 1 }, { t: " in cm²" }], null, [{ t: "Vorhersage" }], [...UIND, { t: " in V" }], [{ t: "Faktor" }]].forEach((t, j) => { if (t) ftext(c, t, m(j), y(0), g, "#333", "center"); });
+			mitBruch(c, [[{ t: "I", i: 1, s: 1, f: F.I, punkt: 1 }, { t: " in " }], { z: [{ t: "A" }], n: [{ t: "s" }] }], m(4), y(0), g, "center");
+			z.forEach((r, i) => {
+				const pt = { N: [{ t: "N", i: 1 }], l: [{ t: "ℓ", i: 1 }], A: [{ t: "A", i: 1 }], r: [{ t: "I", i: 1, s: 1, f: F.I, punkt: 1 }] };
+				ftext(c, r.k ? [{ t: "doppeltes " }, ...pt[r.k]] : r.name, x[0] + 8, y(i + 1), g);
+				[String(r.p.N), de(r.p.l), de(r.p.A * 1e4, 0), String(r.p.r), r.a ? mz(r.a.text) : "", de(U(r.p), 3), r.a ? de(r.f, r.f < 1 ? 1 : 0) : ""].forEach((t, j) => ftext(c, t, m(j + 1), y(i + 1), g, j === 4 && r.a ? (r.a.ok ? "#2E7D32" : "#C62828") : F.text, "center"));
+			});
+			for (let i = 0; i <= 5; i++) strich(c, x[0], 2 + (i ? zk + zh * (i - 1) : 0), x[8], 2 + (i ? zk + zh * (i - 1) : 0), "#B8BEC5", 1);
+			strich(c, x[0], H + 2, x[8], H + 2, "#B8BEC5", 1); x.forEach(v => strich(c, v, 2, v, H + 2, "#B8BEC5", 1));
+		});
+	}
+	/* Zeile aus Textteilen und Brüchen; { z, n } = Bruch */
+	function mitBruch(c, teile, x, y, g, ausr) {
+		const breit = q => ftextBreite(c, q, g), b = teile.map(t => Array.isArray(t) ? breit(t) : Math.max(breit(t.z), breit(t.n)) + g * 0.5);
+		let xx = ausr === "center" ? x - b.reduce((s, v) => s + v, 0) / 2 : x;
+		teile.forEach((t, i) => {
+			if (Array.isArray(t)) ftext(c, t, xx, y, g);
+			else { ftext(c, t.z, xx + b[i] / 2, y - g * 0.72, g, F.text, "center"); ftext(c, t.n, xx + b[i] / 2, y + g * 0.74, g, F.text, "center"); strich(c, xx + g * 0.1, y, xx + b[i] - g * 0.1, y, F.text, Math.max(1.2, g * 0.06)); }
+			xx += b[i];
+		});
+	}
+	function ftextBreite(c, teile, g) { return teile.reduce((s, tt) => { c.font = schrift(tt, g); return s + c.measureText(tt.t).width + (tt.tief ? 1 : 0); }, 0); }
+	const IP = { t: "I", i: 1, s: 1, f: F.I, punkt: 1 }, MUT = [{ t: "μ", i: 1 }, { t: "0", tief: 1 }, { t: " · " }, { t: "μ", i: 1 }, { t: "r", tief: 1 }, { t: " · " }];
+	const formelBild = api => api.bild(928, 92, c => {
+		c.strokeStyle = "#0000BF"; c.lineWidth = 2; c.strokeRect(2, 2, 924, 88);
+		mitBruch(c, [[...TU("Ind"), { t: " = −" }, { t: "L", i: 1 }, { t: " · " }, IP, { t: "      mit      " }, { t: "L", i: 1 }, { t: " = " }, ...MUT], { z: [{ t: "N", i: 1 }, { t: "\u200a² · " }, { t: "A", i: 1 }], n: [{ t: "ℓ", i: 1 }] }], 464, 46, 27, "center");
+	});
+	function uebersicht(api) {
+		if (api.S.daten.m0 !== 2) return [UE.offen("Messreihe")];
+		const bl = [UE.kopf("Messreihe", "lange Spule ohne Kern")], a = api.antwort("ind"), k = api.antwort("fN") ? "N" : null;
+		bl.push(UE.bild(api, (c, B, H) => bild(c, B, H, { t: 14, an: true, p: k ? FALL.N : GRUND, vergleich: !!k, kurveBis: T }), 760, aufteilung(760, KH).H));
+		bl.push({ art: "abstand", h: 4 }); bl.push({ art: "bild", quelle: tabellenBild(api) });
+		if (api.fertig(1)) bl.push(UE.zeile("Doppeltes <i>N</i>, vierfache Spannung: Jede Windung verstärkt das Feld für alle und trägt selbst eine Teilspannung bei."));
+		if (api.fertig(2)) { bl.push(UE.kopf("Formel")); bl.push({ art: "bild", quelle: formelBild(api) }); }
+		if (a) bl.push(UE.zeile("Grundspule: <i>L</i> = 1,26 mH aus der Formel" + ' <span style="color:' + (a.ok ? "#2E7D32" : "#C62828") + '">(mein Wert: ' + mz(a.text) + " mH)</span> und aus der Messung."));
+		return bl;
+	}
+	return { id: "herleitung", name: "Herleitung", titel: "Station 2: Woher kommt das Quadrat?", icon: '<rect x="2" y="3" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="9" height="8" rx="1.5" fill="currentColor"/><path d="M2 14h20" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="16.5" width="9" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+		bau: b => station(b, "Sagen Sie bei jedem Versuch vorher, wie sich die Spannung ändert, und messen Sie dann. Bauen Sie danach die Formel, die alle Ergebnisse erklärt.",
+			{ id: "herleitung", datei: "B.8_Herleitung", titel: "Selbstinduktion: Woher kommt das Quadrat?", variante: () => ({}), stationen, uebersicht },
+			"<p>Der Widerstand des Spulendrahts ist vernachlässigt, deshalb zeigt das Messgerät den Betrag von " + Z.UI + ". In Wirklichkeit käme die Spannung am Draht hinzu.</p><p>Die Spulen sind verkürzt und mit weniger Windungen gezeichnet: Ein Bogen steht für 50 Windungen. Gerechnet wird mit der Formel für lange Spulen. Je dichter die Feldlinien, desto größer ist " + Z.B + ".</p>") };
+})();
+/* ---------- Station 3: Ausschalten mit Glimmlampe ---------- */
 const PFAD_AUS = (() => {
 	const T0 = -2, T = 14, DAUER = 12.8, KH = 386, V = oeffnen({ L: L0, I0, r: GLIMM.r, ub: GLIMM.ub });
 	const R = d => '<svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path fill="currentColor" d="' + (d > 0 ? "M1 6h16V1l12 7-12 7v-5H1z" : "M29 6H13V1L1 8l12 7v-5h16z") + '"/></svg>';
@@ -4378,13 +4757,14 @@ const PFAD_AUS = (() => {
 		bl.push({ art: "liste", titel: "Was geschieht beim Öffnen?", groesse: 22, punkte: p });
 		return bl;
 	}
-	return { id: "ausschalten", name: "Ausschalten", titel: "Station 2: Ausschalten", icon: '<circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/><path d="M5 15 16 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+	return { id: "ausschalten", name: "Ausschalten", titel: "Station 3: Ausschalten", icon: '<circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/><path d="M5 15 16 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
 		bau: b => station(b, "Sagen Sie vorher, was beim Öffnen des Schalters geschieht. Öffnen Sie ihn dann und klären Sie, woher Spannung und Energie kommen.",
 			{ id: "ausschalten", datei: "B.8_Ausschalten", titel: "Selbstinduktion beim Ausschalten", variante: () => ({ t1: [4, 5, 6, 8][Math.floor(Math.random() * 4)] }), stationen, uebersicht },
 			"<p>" + Z.U + " ist die Spannung an der Glimmlampe, positiv wie vor dem Öffnen. Die Induktionsspannung " + Z.UI + " ist etwas größer als der Betrag von " + Z.U + ", weil ein Teil für den Draht der Spule (25 Ω) nötig ist.</p><p>Nach dem Öffnen steigt der Betrag von " + Z.U + " in Mikrosekunden auf 80 V, das Diagramm zeigt das als senkrechten Strich. Danach leitet das Gas, die Spannung sinkt bis auf 60 V, dann erlischt die Lampe. Diese Kennlinie ist ein vereinfachtes Modell.</p>") };
 })();
-/* ---------- Station 3: Wie hoch wird die Spitze? Widerstand R, dann Freilaufdiode ---------- */
-const PFAD_SPITZE = (() => {
+/* ---------- Zwei Modi mit demselben Schaltbild: diode (Station 4: Grundversuch, Freilaufdiode) und spitze (Grundversuch, „Doppelt so viel wovon?“; gehört zum Blatt B.8_eA2, ohne Stationsnummer) ---------- */
+const [PFAD_DIODE, PFAD_SPITZE] = ["diode", "spitze"].map(ART => {
+	const SCHUTZ = ART === "diode";
 	const T0 = -6, T = 60, DAUER = 8.25, D0 = -25, DT = 250, DDAUER = 11, KH = 372;
 	const GRUND = { L: 2, R: 250, I0: 0.4 };
 	const FALL = { L: { L: 4, R: 250, I0: 0.4 }, R: { L: 2, R: 500, I0: 0.4 }, I: { L: 2, R: 250, I0: 0.8 } };
@@ -4408,7 +4788,7 @@ const PFAD_SPITZE = (() => {
 		else { diode(c, 170, y2, true); ftext(c, "Freilaufdiode", 170, y2 + 26, 14, F.text, "center"); if (offen) stromPfeil(c, 266, y2, -i, 60, 0.8); }
 		if (i / I0 > 0.12) ftext(c, [{ t: "B", i: 1, f: F.B }], 243, ym - 4, 16, F.B, "center", true);
 		const e = v.energie(auf ? t : -1);
-		energieBalken(c, 20, 322, 300, 0.64, [{ name: "Magnetfeld", wert: e.feld, f: F.bFeld, rand: F.B }, { name: "Draht", wert: e.draht, f: F.kupferHell, rand: F.kupfer }, { name: mit === "R" ? "Widerstand" : "Diode", wert: e.teil, f: F.licht, rand: F.lichtRand }]);
+		energieBalken(c, 20, 322, 300, SCHUTZ ? 0.16 : 0.64, [{ name: "Magnetfeld", wert: e.feld, f: F.bFeld, rand: F.B }, { name: "Draht", wert: e.draht, f: F.kupferHell, rand: F.kupfer }, { name: mit === "R" ? "Widerstand" : "Diode", wert: e.teil, f: F.licht, rand: F.lichtRand }]);
 	}
 	/* o: { t, auf, p, v, mit, vergleich (Vorgang grau), kurveBis } */
 	function bild(c, B, H, o) {
@@ -4431,11 +4811,11 @@ const PFAD_SPITZE = (() => {
 		return A;
 	}
 	/* Versuche in der Reihenfolge des Lernpfads; das Ergebnis bleibt stehen, bis die nächste Vorhersage abgegeben ist */
-	const versuche = api => [{ schl: "v0", p: GRUND }, ...api.V.reihe.map((k, j) => ({ schl: "v" + (j + 1), p: FALL[k], k })), { schl: "v4", p: api.V.tr }];
+	const versuche = api => SCHUTZ ? [{ schl: "v0", p: GRUND }] : [{ schl: "v0", p: GRUND }, ...api.V.reihe.map((k, j) => ({ schl: "v" + (j + 1), p: FALL[k], k })), { schl: "v4", p: api.V.tr }];
 	function aktuell(api) {
 		const s = api.S.station, D = api.S.daten, alle = versuche(api);
 		if (s === 0) return alle[0];
-		if (s === 2) return api.antwort("diode") ? { schl: "vd", p: GRUND, dio: true } : alle[0];
+		if (SCHUTZ) return api.antwort("diode") ? { schl: "vd", p: GRUND, dio: true } : alle[0];
 		const n = alle.findIndex((x, i) => i && D[x.schl] !== 2);
 		return n < 0 ? alle[4] : api.antwort(n === 4 ? "transfer" : "c" + n) ? alle[n] : alle[n - 1];
 	}
@@ -4473,9 +4853,9 @@ const PFAD_SPITZE = (() => {
 	const DSVG = l => '<svg width="58" height="30" viewBox="0 0 58 30" aria-hidden="true"><path d="M2 15H56" stroke="#222" stroke-width="2"/><path d="' + (l ? "M39 4 19 15l20 11z" : "M19 4l20 11-20 11z") + '" fill="#fff" stroke="#222" stroke-width="2" stroke-linejoin="round"/><path d="' + (l ? "M19 4v22" : "M39 4v22") + '" stroke="#222" stroke-width="2.6"/></svg>';
 	const dk = (l, t) => '<span class="diodenzeile">' + DSVG(l) + "<span>" + t + "</span></span>";
 	const D_GUT = "Bei geschlossenem Schalter sperrt sie, nach dem Öffnen leitet sie.", D_FALSCH = "Bei geschlossenem Schalter leitet sie, nach dem Öffnen sperrt sie.";
-	const stationen = [
+	const schritte = [
 		{ name: "Grundversuch", titel: "Ein Widerstand neben der Spule", bild: BILD, teile: [
-			{ art: "text", html: "<p>Statt der Glimmlampe liegt jetzt ein Widerstand mit " + nb(Z.R + " = 250 Ω") + " neben der Spule. Vor dem Öffnen fließen " + nb(Z.I0 + " = 0,40 A") + " durch die Spule.</p>" },
+			{ art: "text", html: (SCHUTZ ? "<p>Statt der Glimmlampe liegt jetzt ein" : "<p>Neben der Spule liegt ein") + " Widerstand mit " + nb(Z.R + " = 250 Ω") + (SCHUTZ ? " neben der Spule" : "") + ". Vor dem Öffnen fließen " + nb(Z.I0 + " = 0,40 A") + " durch die Spule.</p>" },
 			zahlTeil("z0", () => GRUND, "Welchen Höchstbetrag erreicht die Spannung am Widerstand direkt nach dem Öffnen? Überlegen Sie, welcher Strom dann durch den Widerstand fließen muss.",
 				"Die Stromstärke in der Spule kann nicht springen. Direkt nach dem Öffnen fließen dort immer noch 0,40 A, und der einzige Weg führt durch den Widerstand:" + rechnung(GRUND)),
 			schaltTeil("v0", "Öffnen Sie den Schalter und prüfen Sie Ihren Wert.", "Öffnen", [T0, T, DAUER], "<p>Aus 10 V werden für einen Augenblick 100 V, in umgekehrter Richtung. Die Zeitlupe ist 125-fach.</p>")
@@ -4501,6 +4881,7 @@ const PFAD_SPITZE = (() => {
 				"<p>An der leitenden Diode liegen nur 0,7 V: Die Spitze ist weg. Der Preis dafür: Der Strom klingt viel langsamer ab, erst nach etwa 0,2 s ist er null. Die Energie des Magnetfelds erwärmt fast ganz den Draht der Spule.</p>")
 		] }
 	];
+	const stationen = SCHUTZ ? [schritte[0], schritte[2]] : [schritte[0], schritte[1]];
 	function tabellenBild(api) {
 		const z = zeilen(api), B = 928, zh = 38;
 		return api.bild(B, zh * (z.length + 1) + 6, c => {
@@ -4521,22 +4902,29 @@ const PFAD_SPITZE = (() => {
 		if (D.v0 !== 2) return [UE.offen("Spannungsspitze beim Ausschalten")];
 		const letzte = D.v1 === 2 ? versuche(api).slice(1, 4).filter(v => D[v.schl] === 2) : [], zeig = letzte.find(v => v.k === "R") || letzte[0];
 		if (!dio) bl.push(UE.bild(api, (c, B, H) => bild(c, B, H, { t: 1, auf: true, immer: true, p: zeig ? zeig.p : GRUND, v: V(zeig ? zeig.p : GRUND), mit: "R", vergleich: zeig ? V(GRUND) : null, kurveBis: T }), 760, aufteilung(760, KH).H));
-		bl.push(UE.kopf("Was bestimmt die Spitze?")); bl.push({ art: "bild", quelle: tabellenBild(api) });
-		if (api.fertig(1)) bl.push(UE.zeile("Höchstwert am Widerstand: <b>|<i>U</i>|<sub>max</sub> = " + Z.I + '<sub style="color:' + F.I + '">0</sub> · <i>R</i></b>, unabhängig von <i>L</i>. <i>L</i> bestimmt, wie lange der Vorgang dauert und wie viel Energie frei wird.'));
+		if (SCHUTZ) bl.push(UE.zeile("Mit Widerstand: <b>|<i>U</i>|<sub>max</sub> = " + Z.I + '<sub style="color:' + F.I + '">0</sub> · <i>R</i></b> = 0,40 A · 250 Ω = 100 V' + UE.wert(api.antwort("z0"))));
+		else { bl.push(UE.kopf("Was bestimmt die Spitze?")); bl.push({ art: "bild", quelle: tabellenBild(api) }); }
+		if (!SCHUTZ && api.fertig(1)) bl.push(UE.zeile("Höchstwert am Widerstand: <b>|<i>U</i>|<sub>max</sub> = " + Z.I + '<sub style="color:' + F.I + '">0</sub> · <i>R</i></b>, unabhängig von <i>L</i>. <i>L</i> bestimmt, wie lange der Vorgang dauert und wie viel Energie frei wird.'));
 		if (dio) {
-			bl.push(UE.kopf("Schutz durch die Freilaufdiode", "Zeitachse bis 250 ms"));
+			bl.push(UE.kopf("Mit Diode", "Zeitachse bis 250 ms"));
 			bl.push(UE.bild(api, (c, B, H) => bild(c, B, H, { t: 20, auf: true, immer: true, p: GRUND, v: VD, mit: "D", vergleich: V(GRUND), kurveBis: DT }), 760, aufteilung(760, KH).H));
 			bl.push(UE.zeile("Bei geschlossenem Schalter sperrt die Diode. Nach dem Öffnen leitet sie den Strom der Spule: 0,7 V statt 100 V, dafür klingt der Strom langsamer ab."));
 		}
 		return bl;
 	}
-	return { id: "spitze", name: "Spannungsspitze", titel: "Station 3: Spannungsspitze", icon: '<path d="M2 8h6v13l3-9c1-3 4-4 11-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
-		bau: b => station(b, "Sagen Sie den Höchstwert der Spannung jedes Mal als Zahl vorher, bevor Sie den Schalter öffnen. Bauen Sie zum Schluss einen Schutz ein.",
-			{ id: "spitze", datei: "B.8_Spannungsspitze", titel: "Wie hoch wird die Spannungsspitze?", variante: () => ({ reihe: KI.mischen(["L", "R", "I"]), tr: TRANSFER[Math.floor(Math.random() * TRANSFER.length)] }), stationen, uebersicht },
-			"<p>Alle Spulen haben 25 Ω Drahtwiderstand. " + Z.U + " ist die Spannung am Widerstand bzw. an der Diode, positiv wie vor dem Öffnen. Die Induktionsspannung ist etwas größer, weil ein Teil für den Draht nötig ist.</p><p>Der Schalter öffnet ohne Funken. An der leitenden Diode liegen immer 0,7 V.</p>") };
-})();
+	const DATEN = SCHUTZ ? {
+		name: "Freilaufdiode", titel: "Station 4: Schutz durch die Freilaufdiode", icon: '<path d="M1 12h6M17 12h6M17 5v14" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7 5l10 7-10 7z" fill="currentColor"/>',
+		auftrag: "Sagen Sie den Höchstwert der Spannung als Zahl vorher, bevor Sie den Schalter öffnen. Bauen Sie danach einen Schutz ein.", datei: "B.8_Freilaufdiode", heft: "Schutz durch die Freilaufdiode", variante: () => ({})
+	} : {
+		name: "Höchstspannung", titel: "Höchstspannung untersuchen", icon: '<path d="M2 8h6v13l3-9c1-3 4-4 11-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+		auftrag: "Sagen Sie den Höchstwert der Spannung jedes Mal als Zahl vorher, bevor Sie den Schalter öffnen.", datei: "B.8_Hoechstspannung", heft: "Wie hoch wird die Spannungsspitze?", variante: () => ({ reihe: KI.mischen(["L", "R", "I"]), tr: TRANSFER[Math.floor(Math.random() * TRANSFER.length)] })
+	};
+	return { id: ART, name: DATEN.name, titel: DATEN.titel, icon: DATEN.icon,
+		bau: b => station(b, DATEN.auftrag, { id: ART, version: 2, datei: DATEN.datei, titel: DATEN.heft, variante: DATEN.variante, stationen, uebersicht },
+			"<p>" + (SCHUTZ ? "Die Spule hat" : "Alle Spulen haben") + " 25 Ω Drahtwiderstand. " + Z.U + " ist die Spannung am Widerstand" + (SCHUTZ ? " bzw. an der Diode" : "") + ", positiv wie vor dem Öffnen. Die Induktionsspannung ist etwas größer, weil ein Teil für den Draht nötig ist.</p><p>Der Schalter öffnet ohne Funken." + (SCHUTZ ? " An der leitenden Diode liegen immer 0,7 V." : "") + "</p>") };
+});
 /* ---------- Kausalkette Einschalten und Seite ---------- */
-const PFAD_KETTE = { id: "kette", name: "Kausalkette", titel: "Station 1: Kausalkette zum Einschalten", icon: '<path d="M9 7H6a4.5 4.5 0 0 0 0 9h3M15 7h3a4.5 4.5 0 0 1 0 9h-3M8 11.5h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+const PFAD_KETTE = { id: "kette", name: "Kausalkette", titel: "Kausalkette zum Einschalten", icon: '<path d="M9 7H6a4.5 4.5 0 0 0 0 9h3M15 7h3a4.5 4.5 0 0 1 0 9h-3M8 11.5h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 	bau: b => KI.kette(b, { id: "kette", ketten: [{ name: "", titel: "Kausalkette: Selbstinduktion beim Einschalten",
 		auftrag: "Warum leuchtet das Lämpchen hinter der Spule erst nach und nach auf? Ordnen Sie die Kette von Ursache zu Wirkung. Zwei Bausteine sind falsch.",
 		schritte: [
@@ -4547,7 +4935,7 @@ const PFAD_KETTE = { id: "kette", name: "Kausalkette", titel: "Station 1: Kausal
 			"Die Stromstärke " + Z.I + " erreicht ihren Endwert nur allmählich."
 		],
 		falsche: ["Die Induktionsspannung wirkt der Stromstärke " + Z.I + " entgegen und hebt sie am Ende auf.", "Der Widerstand des Spulendrahts nimmt allmählich ab."] }] }) };
-KI.seite({ klasse: "12", kapitel: "B.8 Selbstinduktion", modi: [PFAD_EIN, PFAD_KETTE, PFAD_AUS, PFAD_SPITZE] });
+KI.seite({ klasse: "12", kapitel: "B.8 Selbstinduktion", modi: [PFAD_EIN, PFAD_KETTE, PFAD_HER, PFAD_AUS, PFAD_DIODE, PFAD_SPITZE] });
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
