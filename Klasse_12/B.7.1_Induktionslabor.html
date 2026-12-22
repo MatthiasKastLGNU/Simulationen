@@ -529,10 +529,54 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .status span { white-space: nowrap; }
 @media (max-width: 560px) { .wahlreihe { grid-template-columns: 1fr; } .fstext { font-size: 1rem; padding: 0.5rem 0.6rem; } }
 
+/* Baustein Rechenfehler (KI.rechenfehler): Rechnung Zeile für Zeile, alle Zeilen beim Überfahren gleich */
+.rfangabe { margin: 0.5rem 0; padding: 0.4rem 0.8rem; background: #F4F5F8; border-radius: 2mm; line-height: 1.6; }
+.rfblatt { border: 2px solid var(--karte-rand); border-radius: 2mm; background: #FFFEF8; padding: 0.3rem 0.4rem; margin: 0.5rem 0; }
+.rfzeile { font: inherit; color: inherit; display: grid; grid-template-columns: 11.5rem 1fr; gap: 0 0.8rem; align-items: center; width: 100%; min-height: 2.7rem; text-align: left; padding: 0.25rem 0.6rem; border: 0; border-radius: 1.5mm; background: none; cursor: pointer; }
+.rfzeile + .rfzeile { border-top: 1px solid #ECE9DC; }
+.rfzeile .rfk { font-size: 0.88rem; color: #666; line-height: 1.25; }
+.rfzeile .rff { font-size: 1.08rem; line-height: 1.5; }
+.rfzeile:hover:not(:disabled):not(.aktiv) { background: #E6E6F8; }
+.rfzeile:disabled { cursor: default; opacity: 1; color: inherit; }
+.rfzeile.aktiv { background: #FFF3B0; box-shadow: 0 0 0 2px #E0B000; }
+.rfzeile.daneben .rff { text-decoration: underline wavy #999; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+.rfzeile.richtig { background: var(--gut-hg); }
+.rfzeile.richtig .rff { color: var(--gut); font-weight: bold; }
+.rfzeile.falsch { background: #FFF0DD; }
+.rfzeile.falsch s { color: var(--falsch); display: block; }
+.rfzeile.falsch .rfneu { color: #8A4500; font-weight: bold; }
+.rfwahl .wahlkarte { min-height: 3rem; }
+@media (max-width: 560px) { .rfzeile { grid-template-columns: 1fr; padding: 0.3rem 0.4rem; } .rfzeile .rff { font-size: 1rem; } }
+
 /* Brüche in Texten und Rückmeldungen (KI.bruch; Kast 2026-11-12: „Brüche und so weiter statt geteilt“) */
 .bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 0.12em; }
 .bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.08em; }
 .bruch > span:last-child { padding: 0.08em 0.3em 0; }
+
+/* Formel aus Bausteinen bauen (KI.formelbau, 2026-12-22) */
+.pkt { position: relative; display: inline-block; line-height: 1; }
+.pkt::after { content: ""; position: absolute; left: 58%; top: -0.12em; width: 0.15em; height: 0.15em; margin-left: -0.075em; border-radius: 50%; background: currentColor; }
+.fbzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; font-size: 1.25rem; margin: 0.9rem 0; }
+.fbtext { white-space: nowrap; }
+.fbfeld { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem; min-width: 8.5rem; min-height: 3.1rem; padding: 0.2rem 0.4rem; box-sizing: border-box; border: 2px dashed #9A9AC0; border-radius: 2mm; background: #F7F7FC; }
+.fbfeld.ueber, .fbweg.ueber { background: #E3E3FF; border-color: var(--blue-frame); }
+.fbbruch { display: inline-flex; flex-direction: column; align-items: stretch; }
+.fbz, .fbn { display: flex; justify-content: center; padding: 0.25rem 0.3rem; }
+.fbz { border-bottom: 2px solid #222; }
+.fbz > .fbfeld, .fbn > .fbfeld { flex: 1; }
+.fbstein { display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 2.6rem; padding: 0 0.4rem; box-sizing: border-box; font-size: 1.25rem; background: #fff; border: 2px solid var(--karte-rand); border-radius: 2mm; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fbfeld .fbstein + .fbstein { margin-left: 0.55rem; position: relative; }
+.fbfeld .fbstein + .fbstein::before { content: "·"; position: absolute; left: -0.62rem; font-weight: bold; }
+.fbstein.gewaehlt { border-color: var(--blue-frame); box-shadow: 0 0 0 3px rgba(0,0,191,0.25); }
+.fbstein.zieht { opacity: 0.35; }
+.fbstein.tipp { border-color: var(--gold); background: #FFF8E1; cursor: default; }
+.fbvorrat { background: #F4F4F6; border-radius: 2mm; padding: 0.4rem 0.5rem 0.5rem; }
+.fbvorrat > .titel { font-size: 0.8rem; color: #777; margin-bottom: 0.3rem; }
+.fbreihe { display: flex; align-items: center; gap: 0.6rem; }
+.fbsteine { flex: 1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fbweg { flex: 0 0 auto; width: 3rem; height: 3rem; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px dashed #B5B5BD; border-radius: 2mm; color: #777; }
+.fbzeile.fertig { border: 2px solid var(--gut); background: var(--gut-hg); border-radius: 2mm; padding: 0.6rem; }
+@media (max-width: 560px) { .fbzeile { font-size: 1.12rem; gap: 0.3rem 0.25rem; } .fbfeld { min-width: 7.4rem; } }
 /* B.7.1 Induktionslabor */
 [hidden] { display: none !important; }
 canvas.sim { display: block; width: 100%; height: auto; touch-action: pan-y; border: 1px solid #ddd; border-radius: 1mm; background: #fff; }
@@ -1301,7 +1345,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 /* ==========================================================================
    Kast-Interaktiv: Bausteine für interaktive Übungen (Bibliothek, nicht für GitHub)
    Vanilla JS, keine Abhängigkeiten. Alles unter window.KI.
-   Bausteine: paare, kette, luecken, sortieren, wischen, markieren, filmleiste
+   Bausteine: paare, kette, luecken, sortieren, wischen, markieren, fachsprache, rechenfehler, filmleiste
    Seite:     seite (Kopf, Modusleiste, Abschnitte, ?modus=…), MODUS_ICON
    Hilfen:    ziehen (Ziehen und Tippen), heftleiste (Kopieren, Teilen, Speichern),
               blattBild (Ergebnis als PNG), svg (Piktogramme), sterne, funken
@@ -1539,6 +1583,7 @@ window.KI = (function () {
 		teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
 		speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
 		pruefen: '<path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+		muell: '<path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
 		kreuz: '<path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
 		tipp: '<path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/>',
 		auge: '<path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
@@ -1787,6 +1832,7 @@ window.KI = (function () {
 					aus.push(Object.assign({}, stil, { t: "", bruch: { z: teilVon(k.children[0]), n: teilVon(k.children[1]) } }));
 					continue;
 				}
+				if (k.classList && k.classList.contains("pkt")) { const vor = aus.length; lauf(k, s); if (aus.length > vor) aus[aus.length - 1].t += "\u0307"; continue; }   /* Ableitungspunkt (KI.punkt) */
 				if (n === "i" || n === "em") s.kursiv = true;
 				if (n === "b" || n === "strong") s.fett = true;
 				if (n === "sub") s.tief = true;
@@ -2970,7 +3016,7 @@ window.KI = (function () {
 			if (aktiv) aktiv.classList.remove("aktiv");
 			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = "";
 			const t = s._stelle;
-			kasten.innerHTML = '<div class="wtitel">Ersetze <s>' + t.f + "</s> durch:</div>";
+			kasten.innerHTML = '<div class="wtitel">' + KI.du("Ersetze", "Ersetzen Sie") + " <s>" + t.f + "</s> durch:</div>";
 			const reihe = el("div", "wahlreihe"); kasten.appendChild(reihe);
 			mischen([{ t: t.r, ok: true }].concat(t.w.map(x => ({ t: x, ok: false })))).forEach(k => {
 				const knopf = el("button", "wahlkarte", k.t);
@@ -3013,6 +3059,226 @@ window.KI = (function () {
 			heft.hidden = false;
 		}
 		starte(KI.startStufe(texte.length));
+	};
+
+	/* ==========================================================================
+	   Baustein: Formel aus Bausteinen bauen (2026-12-22, Kast: „Mit Bauteilkasten Formeln und Formelbuchstaben ziehen?“).
+	   Ziehen oder antippen; jeder Baustein lässt sich beliebig oft nehmen, der Vorrat verrät also nicht, was doppelt vorkommt.
+	   cfg: { id, aufgaben:[{ name, titel, auftrag, zeile, bausteine, loesung, ergebnis }], fertig?, ohneNeu?, ohneHeft? }
+	   zeile:     [ "HTML" | { f: "z" } | { bruch: [[…], […]] } ]   { f } = Feld für beliebig viele Faktoren
+	   bausteine: { N: "<i>N</i>", … }   richtige und falsche, Schlüssel frei
+	   loesung:   { z: ["N","N","A"], n: ["l"] }   Reihenfolge im Feld egal, Anzahl zählt
+	   ergebnis:  HTML der fertigen Formel (erscheint nach dem Lösen und im Heftbild)
+	   Regeln wie beim Ordnen (SU-04, SU-06): Prüfen nennt nur die Zahl der Fehler, Fehlversuch 1 und 2 leeren die Felder,
+	   danach bleibt alles liegen, nach dem zweiten ein Tipp; die Lösung wird nie aufgedeckt.
+	   ========================================================================== */
+	/* Ableitungspunkt über einem Formelzeichen (HTML und Ergebnisbild) */
+	KI.punkt = z => '<span class="pkt">' + z + "</span>";
+	KI.formelbau = function (behaelter, cfg) {
+		const MAX = 6, grp = "formel_" + cfg.id;
+		const kopf = kopfzeile(behaelter, cfg.aufgaben, cfg.id, starte);
+		const auftrag = el("div", "auftrag"), blatt = el("div", "fbzeile"), vorrat = el("div", "fbvorrat");
+		const steuer = el("div", "leiste"), pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen"), tippKnopf = KI.tippKnopf(() => tipp());
+		tippKnopf.title = "Ein Baustein wird an seinen Platz gesetzt (nur einmal)";
+		const neuKnopf = KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(nr)), rueck = el("p", "rueck");
+		steuer.append(pruefKnopf, tippKnopf, neuKnopf); behaelter.append(auftrag, blatt, vorrat, steuer, rueck);
+		let nr = 0, a, runde, felder = {}, fertig = false, bilanz = null;
+		const heft = cfg.ohneHeft ? null : KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: a.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "kasten", teile: [{ t: a.ergebnis }], groesse: 30 }])), cfg.id);
+		const soll = () => Object.keys(a.loesung).flatMap(f => a.loesung[f].map(k => [f, k]));
+		const inhalt = f => [...felder[f].querySelectorAll(".fbstein")].map(s => s._k);
+		const stand = () => { const o = {}; for (const f in felder) o[f] = inhalt(f); return o; };
+		/* Fehler eines Felds: fehlende oder überzählige Bausteine; ein falscher statt eines richtigen zählt einmal */
+		function fehler(f) {
+			const rest = a.loesung[f].slice(); let zuviel = 0;
+			for (const k of inhalt(f)) { const i = rest.indexOf(k); if (i < 0) zuviel++; else rest.splice(i, 1); }
+			return Math.max(rest.length, zuviel);
+		}
+		function stein(k) { const s = el("div", "fbstein", a.bausteine[k]); s._k = k; KI.ziehbar(s, grp); return s; }
+		KI.ziehGruppe(grp, ".fbfeld, .fbweg", (q, z) => {
+			if (fertig || q.dataset.gesperrt || !behaelter.contains(z)) return;
+			const quelle = q.parentElement.classList.contains("fbsteine");
+			if (z.classList.contains("fbweg")) { if (!quelle) q.remove(); }
+			else {
+				if (q.parentElement !== z && z.querySelectorAll(".fbstein").length >= MAX) { KI.meldung("In dieses Feld passt nichts mehr"); return; }
+				z.appendChild(quelle ? stein(q._k) : q);
+			}
+			rueck.textContent = ""; runde.merke(stand());
+		});
+		function status() { kopf.status.innerHTML = fertig ? "" : KI.versuchsStatus(runde.fehlversuche); tippKnopf.hidden = fertig || !KI.ordnenTippErlaubt(runde); }
+		function festsetzen(j) {
+			const [f, k] = soll()[j], frei = [...felder[f].querySelectorAll(".fbstein")].find(s => s._k === k), s = frei || stein(k);
+			s.dataset.gesperrt = "1"; s.classList.add("tipp"); if (!frei) felder[f].prepend(s);
+		}
+		function tipp() {
+			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
+			KI.auswahlWeg(grp);
+			const da = stand(), offen = [];
+			soll().forEach(([f, k], j) => { const i = da[f].indexOf(k); if (i < 0) offen.push(j); else da[f].splice(i, 1); });
+			if (!offen.length) return;
+			const j = offen[Math.floor(Math.random() * offen.length)];
+			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; runde.merke(stand()); status();
+		}
+		function leeren() { KI.auswahlWeg(grp); for (const f in felder) felder[f].querySelectorAll(".fbstein").forEach(s => { if (!s.dataset.gesperrt) s.remove(); }); }
+		function baue(ziel, teile) {
+			for (const t of teile) {
+				if (typeof t === "string") ziel.appendChild(el("span", "fbtext", t));
+				else if (t.bruch) { const b = el("span", "fbbruch"), z = el("span", "fbz"), n = el("span", "fbn"); baue(z, t.bruch[0]); baue(n, t.bruch[1]); b.append(z, n); ziel.appendChild(b); }
+				else ziel.appendChild(felder[t.f] = el("span", "fbfeld"));
+			}
+		}
+		function starte(i) {
+			nr = i; a = cfg.aufgaben[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null; felder = {}; kopf.markiere(i);
+			const v = runde.fehlversuche;
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + a.auftrag + "</p>" + (v ? KI.ordnenHinweis(runde, "Bausteine")
+				: KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur die Zahl der Fehler. Dann sind die Felder wieder leer.", "Beim Prüfen erfahren Sie nur die Zahl der Fehler. Dann sind die Felder wieder leer.")));
+			blatt.innerHTML = ""; blatt.className = "fbzeile"; baue(blatt, a.zeile);
+			vorrat.hidden = false; vorrat.innerHTML = '<div class="titel">Bausteine (ziehen oder antippen, auch mehrmals)</div>';
+			const steine = el("div", "fbsteine"); for (const k of KI.mischen(Object.keys(a.bausteine))) steine.appendChild(stein(k));
+			const weg = el("div", "fbweg", KI.icon("muell", 20)); weg.title = "Baustein aus einem Feld hierher ziehen, um ihn zu entfernen"; weg.setAttribute("aria-label", weg.title);
+			const reihe = el("div", "fbreihe"); reihe.append(steine, weg); vorrat.appendChild(reihe);
+			rueck.className = "rueck"; rueck.textContent = ""; pruefKnopf.hidden = false; neuKnopf.hidden = true; if (heft) heft.hidden = true;
+			const alt = runde.stand || {};
+			for (const f in felder) for (const k of alt[f] || []) if (a.bausteine[k]) felder[f].appendChild(stein(k));
+			if (runde.tipp !== null) festsetzen(runde.tipp);
+			status();
+		}
+		pruefKnopf.addEventListener("click", () => {
+			if (fertig) return;
+			KI.auswahlWeg(grp);
+			const leer = Object.keys(felder).filter(f => !inhalt(f).length).length;
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Ein Feld ist noch leer." : leer + " Felder sind noch leer."; return; }
+			const n = Object.keys(felder).reduce((s, f) => s + fehler(f), 0);
+			if (n) {
+				const v = runde.fehlversuch();
+				if (!KI.ordnenLiegenLassen(v)) leeren();
+				runde.merke(stand());
+				rueck.className = "rueck schlecht";
+				rueck.textContent = (n === 1 ? "Noch 1 Fehler." : "Noch " + n + " Fehler.") + (KI.ordnenLiegenLassen(v) ? "" : " Die Felder sind wieder leer.");
+				const h = auftrag.querySelector(".rundenhinweis"); if (h) h.remove();
+				status(); return;
+			}
+			const v = runde.fehlversuche, mitTipp = runde.tipp !== null;
+			bilanz = KI.ordnenBilanz(v, mitTipp);
+			const s = runde.sterne(KI.sterneNachFehlversuchen(v)); fertig = true;
+			rueck.className = "rueck gut"; rueck.innerHTML = "Die Formel stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
+			blatt.classList.add("fertig"); blatt.innerHTML = a.ergebnis; vorrat.hidden = true; pruefKnopf.hidden = true; neuKnopf.hidden = !!cfg.ohneNeu;
+			KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
+			KI.bestwert(cfg.id, s); kopf.markiere(nr); if (s) KI.funken(rueck, 18);
+			if (heft) heft.hidden = false;
+			status();
+			if (cfg.fertig) cfg.fertig({ fehlversuche: v, tipp: mitTipp, sterne: s, nr });
+		});
+		starte(KI.startStufe(cfg.aufgaben.length));
+	};
+
+	/* ==========================================================================
+	   Baustein: Rechenfehler. Eine Herleitung oder Rechnung steht Zeile für Zeile da, genau eine Zeile ist falsch:
+	   antippen und durch das richtige Kärtchen ersetzen (Kast 2026-12-22, erste Nutzung Kl. 12 B.7.2).
+	   cfg: { id, merksatz?, runden? (Standard 3), aufgaben:[{ name, titel, wer, angabe?, merksatz?, zeilen:[…] }] }
+	     name   = Name der Stufe (Chip), titel = Überschrift im Heftbild, wer = „Cyprians Rechnung“ (im Auftrag)
+	     zeilen = { k?, r, e, f?:[{ t, w:[falsch, falsch], e }] }
+	              k = kurzer Kommentar über der Zeile (immer richtig), r = richtige Zeile (HTML, Brüche mit KI.bruch),
+	              e = warum sie stimmt (kommt beim Fehlgriff), f = mögliche Fehler: t = falsche Zeile, w = zwei
+	              Ablenkkärtchen, e = Erklärung. Zeilen ohne f sind nie falsch (sparsam, sonst verraten sie sich).
+	   Die übrigen Zeilen stimmen immer, es gibt also keine Folgefehler; das steht im Auftrag.
+	   Schummelschutz: je Durchgang runden verschiedene Fehlerzeilen, im nächsten Durchgang möglichst andere; Stand und
+	   Fehlgriffe überstehen Neuladen und Reiterwechsel; alle Zeilen beim Überfahren gleich; nach zwei Fehlgriffen wird
+	   aufgelöst; ein Versuch beim Ersetzen. ?modus=id-1 zeigt nur Aufgabe 1.
+	   ========================================================================== */
+	KI.rechenfehler = function (behaelter, cfg) {
+		const aufgaben = cfg.aufgaben, id = cfg.id, RUHE = 250, MAXGRIFFE = 2;
+		const kopf = kopfzeile(behaelter, aufgaben, id, i => starte(i));
+		const auftrag = el("p", "auftrag"); behaelter.appendChild(auftrag);
+		const hinweis = el("div", ""); behaelter.appendChild(hinweis);
+		const angabe = el("div", "rfangabe"); behaelter.appendChild(angabe);
+		const blatt = el("div", "rfblatt"); behaelter.appendChild(blatt);
+		const kasten = el("div", "wahlkasten"); kasten.hidden = true; behaelter.appendChild(kasten);
+		const rueck = el("div", ""); behaelter.appendChild(rueck);
+		const steuer = el("div", "leiste"); behaelter.appendChild(steuer);
+		const weiter = KI.hauptKnopf("weiter", "Nächster Fehler"); weiter.addEventListener("click", naechste); steuer.appendChild(weiter);
+		const neuKnopf = KI.symbolKnopf("zurueck", "Neuer Durchgang (andere Zeilen sind falsch)", () => starte(nr)); steuer.appendChild(neuKnopf);
+		const ende = el("div", ""); behaelter.appendChild(ende);
+		let nr = 0, au = null, runde = null, S = null, fertigJa = false, zuletzt = 0;
+		const merke = () => runde.merke(S), fehler = () => { const [z, f] = S.folge[S.k]; return { z, f: au.zeilen[z].f[f] }; };
+		const birne = t => '<div class="erkl">' + KI.icon("tipp", 15) + " " + t + "</div>";
+		const heft = KI.heftleiste(behaelter, () => {
+			const waren = S.folge.map(x => x[0]), bl = [{ art: "titel", t: au.titel + KI.durchgangTitel(runde) }];
+			if (au.angabe) bl.push({ art: "text", groesse: 22, teile: [{ t: au.angabe, farbe: "#555" }] });
+			au.zeilen.forEach((z, i) => bl.push({ art: "text", groesse: 24, teile: (z.k ? [{ t: z.k + ": ", farbe: "#555" }] : []).concat([Object.assign({ t: z.r }, waren.includes(i) ? { farbe: "#2E7D32", fett: true } : {})]) }));
+			bl.push({ art: "text", groesse: 20, teile: [{ t: "Grün: Hier steckte ein Fehler." + (au.merksatz || cfg.merksatz ? " " + (au.merksatz || cfg.merksatz) : ""), farbe: "#555", kursiv: true }] });
+			return KI.blattBild(bl);
+		}, id);
+		/* neue Fehlerzeilen: im Durchgang alle verschieden, möglichst keine aus dem letzten Durchgang */
+		function neueFolge() {
+			const n = cfg.runden || 3, alt = KI.speicher.lies("rfletzte_" + id + "_" + nr, []);
+			const alle = mischen(au.zeilen.map((z, i) => z.f && z.f.length ? i : -1).filter(i => i >= 0));
+			const f = alle.filter(i => !alt.includes(i)).concat(alle.filter(i => alt.includes(i))).slice(0, n);
+			KI.speicher.schreib("rfletzte_" + id + "_" + nr, f);
+			return f.map(i => [i, Math.floor(Math.random() * au.zeilen[i].f.length)]);
+		}
+		function starte(i) {
+			nr = i; au = aufgaben[i]; runde = KI.runde(id, i); fertigJa = false;
+			S = runde.stand || { folge: neueFolge(), k: 0, erg: [], griffe: [], alle: 0, wahl: null };
+			merke(); ende.innerHTML = ""; heft.hidden = true; neuKnopf.hidden = true;
+			auftrag.innerHTML = "In " + au.wer + " ist <b>genau eine Zeile falsch</b>, alle anderen stimmen. " + KI.du("Tippe sie an und ersetze sie durch das richtige Kärtchen. Du hast beim Ersetzen <b>einen Versuch</b>.", "Tippen Sie sie an und ersetzen Sie sie durch das richtige Kärtchen. Sie haben beim Ersetzen <b>einen Versuch</b>.") + " Nach zwei Fehlgriffen wird aufgelöst.";
+			hinweis.innerHTML = KI.rundenHinweis(runde);
+			angabe.innerHTML = au.angabe || ""; angabe.hidden = !au.angabe;
+			kopf.markiere(nr); zeige();
+		}
+		function status() { kopf.status.innerHTML = KI.kreise(S.erg, S.folge.length, S.k) + "<span>Fehlgriffe: " + S.alle + "</span>"; }
+		function zeige() {
+			const { z, f } = fehler(), offen = S.wahl === null;
+			blatt.innerHTML = ""; kasten.hidden = true; rueck.innerHTML = "";
+			au.zeilen.forEach((q, i) => {
+				const k = el("button", "rfzeile"), daneben = S.griffe.includes(i); k.type = "button";
+				const inhalt = i !== z ? q.r : offen ? f.t : S.wahl === true ? q.r : "<s>" + f.t + "</s>" + '<span class="rfneu">' + q.r + "</span>";
+				k.innerHTML = (q.k ? '<span class="rfk">' + q.k + "</span>" : "") + '<span class="rff">' + inhalt + "</span>";
+				if (daneben) k.classList.add("daneben");
+				if (!offen) { k.disabled = true; if (i === z) k.classList.add(S.wahl === true ? "richtig" : "falsch"); }
+				else k.addEventListener("click", () => tippe(i, k));
+				blatt.appendChild(k);
+			});
+			weiter.hidden = offen || S.k === S.folge.length - 1; status();
+			if (!offen) { rueck.innerHTML = (S.wahl === true ? '<p class="rueck gut">Richtig!</p>' : '<p class="rueck schlecht">' + (S.wahl === "griffe" ? "Zwei Fehlgriffe: Hier wäre der Fehler gewesen." : "Leider das falsche Kärtchen. Die richtige Zeile steht jetzt da.") + "</p>") + birne(f.e); if (S.k === S.folge.length - 1) fertig(); }
+		}
+		function tippe(i, k) {
+			if (S.wahl !== null) return;
+			const { z, f } = fehler();
+			if (i === z) {
+				blatt.querySelectorAll(".aktiv").forEach(x => x.classList.remove("aktiv")); k.classList.add("aktiv"); rueck.innerHTML = "";
+				kasten.innerHTML = '<div class="wtitel">' + KI.du("Hier steckt der Fehler. Ersetze die Zeile durch:", "Hier steckt der Fehler. Ersetzen Sie die Zeile durch:") + "</div>";
+				const reihe = el("div", "wahlreihe rfwahl"); kasten.appendChild(reihe);
+				mischen([[au.zeilen[z].r, true]].concat(f.w.map(x => [x, false]))).forEach(([t, ok]) => { const b = el("button", "wahlkarte", t); b.type = "button"; b.addEventListener("click", () => loese(ok)); reihe.appendChild(b); });
+				kasten.hidden = false; kasten.scrollIntoView({ block: "nearest", behavior: "smooth" }); return;
+			}
+			if (S.griffe.includes(i)) return;
+			S.griffe.push(i); S.alle++;
+			if (S.griffe.length >= MAXGRIFFE) { loese("griffe"); return; }
+			merke(); k.classList.add("daneben"); status(); kasten.hidden = true; blatt.querySelectorAll(".aktiv").forEach(x => x.classList.remove("aktiv"));
+			rueck.innerHTML = '<p class="rueck schlecht">Diese Zeile stimmt. Fehlgriff!</p>' + (au.zeilen[i].e ? birne(au.zeilen[i].e) : "");
+			rueck.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function loese(w) {
+			if (S.wahl !== null) return;
+			S.wahl = w; S.erg[S.k] = w === true; zuletzt = Date.now(); merke(); zeige();
+			if (w === true) KI.funken(blatt.querySelector(".richtig"), 8);
+			(ende.firstChild || rueck).scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function naechste() {
+			if (Date.now() - zuletzt < RUHE || S.wahl === null || S.k >= S.folge.length - 1) return;
+			S.k++; S.wahl = null; S.griffe = []; merke(); zeige(); blatt.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function fertig() {
+			if (fertigJa) return; fertigJa = true;
+			const n = S.folge.length, r = S.erg.filter(Boolean).length, s = runde.sterne(r === n && S.alle === 0 ? 3 : r >= n - 1 && S.alle <= 2 ? 2 : r >= n / 2 && S.alle <= 4 ? 1 : 0);
+			const p = el("p", "rueck " + (s ? "gut" : "schlecht"), r + " von " + n + " Fehlern gefunden und verbessert, " + S.alle + " Fehlgriff" + (S.alle === 1 ? "" : "e") + ". " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
+			hinweis.innerHTML = ""; ende.innerHTML = ""; ende.appendChild(p); if (s) KI.funken(p, 18);
+			KI.speicher.schreib("sterne_" + id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + id + "_" + nr, 0))); KI.bestwert(id, s); kopf.markiere(nr);
+			const folge = KI.naechsteStufe(nr, aufgaben.length);
+			if (folge >= 0) { const l = el("div", "leiste"), k = KI.hauptKnopf("weiter", "Weiter: " + aufgaben[folge].name); k.addEventListener("click", () => { if (Date.now() - zuletzt >= RUHE) starte(folge); }); l.appendChild(k); ende.appendChild(l); }
+			neuKnopf.hidden = false; heft.hidden = false;
+		}
+		starte(KI.startStufe(aufgaben.length));
 	};
 
 	/* ==========================================================================
@@ -3422,17 +3688,17 @@ window.KI = (function () {
    Modus messen (Reihen einzeln: ?modus=messen-1, messen-2, messen-3)
    Ruhende Induktionsspule im homogenen Feld zweier Feldspulen, Funktionsgenerator mit Dreieckverlauf.
    Reihe 1: Verlauf B(t), Reihe 2: Windungszahl N, Reihe 3: Querschnittsfläche A. Jeweils nur eine Größe veränderlich.
-   Startwerte = Versuch auf dem Blatt: N = 10 000, r = 1,8 cm, ΔB = 1,41 mT, Δt = 2,35 s
+   Startwerte = Versuch auf dem Blatt: N = 10 000, mittlerer Radius r = 2,0 cm, ΔB = 1,2 mT, Δt = 1,5 s (Messreihe Kast: 10 mV)
    ========================================================================== */
 "use strict";
 const F = { B: "#00838F", BHell: "#8CC7CC", kupfer: "#B87333", kupferDunkel: "#6E421A", kupferHell: "#E3BC97", kupferHinten: "#C9A27F", plus: "#C62828", minus: "#1A1A1A", ui: "#0000BF" };
 
 /* ---------- Physik (SI in den Funktionen, Einstellungen in mT, s, cm) ---------- */
-const DB = [0.47, 0.94, 1.41, 1.88];           /* mT */
-const DT = [1.20, 1.60, 2.35, 3.40, 4.70];     /* s */
+const DB = [0.4, 0.8, 1.2, 1.6];               /* mT */
+const DT = [1.0, 1.5, 2.0, 3.0, 4.5];     /* s */
 const NW = [2500, 5000, 10000, 15000];         /* Windungen */
-const RA = [1.2, 1.8, 2.4, 3.0];               /* cm */
-const START = { dB: 2, dt: 2, n: 2, r: 1 };
+const RA = [1.2, 1.6, 2.0, 2.4];               /* cm */
+const START = { dB: 2, dt: 1, n: 2, r: 2 };
 const TMAX = 12;                               /* s, Zeitfenster des Diagramms */
 const flaeche = r => Math.PI * r * r;          /* cm² */
 function streu(...w) {   /* fester Messfehler je Einstellung, -1 … 1 */
@@ -3776,7 +4042,7 @@ function BAU_MESSEN(b) {
 	const ACHSE = [
 		{ id: "dB", titel: K.dB, max: 2, teil: 0.5, st: 1, wert: m => m.dB }, { id: "dt", titel: K.dt, max: 5, teil: 1, st: 0, wert: m => m.dt },
 		{ id: "rate", titel: K.rate, max: 1.8, teil: 0.2, st: 1, wert: m => m.dB / m.dt }];
-	const ACHSE_N = { titel: K.N, max: 16000, teil: 2000, st: 0, wert: m => m.N }, ACHSE_A = { titel: K.A, max: 30, teil: 5, st: 0, wert: m => m.A };
+	const ACHSE_N = { titel: K.N, max: 16000, teil: 2000, st: 0, wert: m => m.N }, ACHSE_A = { titel: K.A, max: 20, teil: 5, st: 0, wert: m => m.A };
 	let achse = 0;
 	const achsK = [html(T_DB), html(T_DT), html(T_RATE)].map((h, i) => wahlKnopf(nw(h), "Waagrechte Achse: " + ["Änderung der Flussdichte", "Zeitspanne", "Quotient aus beiden"][i], () => { achse = i; zeichneAuswertung(); }));
 	achsK.forEach(k => achsR.appendChild(k)); achsen.appendChild(KI.el("div", "gt", '<span class="fest">Waagrechte Achse</span>')); achsen.appendChild(achsR);
@@ -3914,7 +4180,7 @@ function BAU_MESSEN(b) {
 	function zeichneAuswertung() {
 		const { ctx: c, B, H } = KI.leinwand(av, w => Math.round(Math.max(250, Math.min(380, w * 0.52))));
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H);
-		const a = achseJetzt(), um = z.reihe === 1 ? 10 : 20, ut = z.reihe === 1 ? 2 : 5, bruchTitel = a === ACHSE[2];
+		const a = achseJetzt(), um = z.reihe === 0 ? 25 : 20, ut = 5, bruchTitel = a === ACHSE[2];
 		ad = { x: 44, y: 36, b: B - 44 - 24, h: H - 36 - (bruchTitel ? 62 : 48) };
 		const X = v => ad.x + v / a.max * ad.b, Y = v => ad.y + ad.h * (1 - v / um);
 		for (let i = 0; i <= Math.round(a.max / a.teil) * 2; i++) { const v = i * a.teil / 2; if (v > a.max + 1e-9) break; c.strokeStyle = i % 2 ? "#EDEFF2" : "#D5DADF"; c.lineWidth = 0.8; c.beginPath(); c.moveTo(X(v), ad.y); c.lineTo(X(v), ad.y + ad.h); c.stroke(); }
