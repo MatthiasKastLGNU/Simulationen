@@ -389,7 +389,7 @@ function zeigen() {
 				blatt = blattNeu;
 				const box = document.createElement('section');
 				box.className = 'abschnitt';
-				box.innerHTML = '<div class="titel">' + (s.ab ? esc(s.ab) + ' ' + markiere(kn[s.ab] || '', woerter) : 'Ohne Zuordnung') + '</div>';
+				box.innerHTML = s.ab && s.ab === s.abs ? '' : '<div class="titel">' + (s.ab ? esc(s.ab) + ' ' + markiere(kn[s.ab] || '', woerter) : 'Ohne Zuordnung') + '</div>';
 				raster = document.createElement('div');
 				raster.className = 'raster';
 				box.appendChild(raster);
