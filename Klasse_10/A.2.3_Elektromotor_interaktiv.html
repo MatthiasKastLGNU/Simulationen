@@ -1385,19 +1385,13 @@ window.KI = (function () {
 	KI.runde = function (id, nr) {
 		const kd = "durchgang_" + id + "_" + nr, kv = "fehlversuche_" + id + "_" + nr, ks = "stand_" + id + "_" + nr, kt = "tipp_" + id + "_" + nr, ka = "anlauf_" + id + "_" + nr;
 		const fertige = KI.speicher.lies(kd, 0);
-		const anl = KI.speicher.lies(ka, null) || { verloren: 0, ruhig: 0, geraten: 0, zuletztGeraten: false };
+		const anl = KI.speicher.lies(ka, null) || { verloren: 0 };
 		const r = {
 			durchgang: fertige + 1,
-			/* Raterschutz (Kast 2026-12-22): verlorene Runden innerhalb eines Durchgangs, ruhig verloren oder geraten */
+			/* Raterschutz (Kast 2026-12-22): durch schnelles Raten verlorene Runden innerhalb eines Durchgangs */
 			get anlauf() { return anl.verloren + 1; },
-			get geraten() { return anl.geraten; },
-			get tippFaellig() { return anl.ruhig >= 2 && !anl.zuletztGeraten; },
-			verloren(geraten) {
-				anl.verloren++; if (geraten) anl.geraten++; else anl.ruhig++;
-				anl.zuletztGeraten = !!geraten; KI.speicher.schreib(ka, anl); KI.speicher.schreib(ks, null);
-			},
-			notiereRaten() { anl.geraten++; KI.speicher.schreib(ka, anl); },
-			/* jeder verlorene Anlauf kostet einen Stern, wer es am Ende schafft, bekommt mindestens einen */
+			verloren() { anl.verloren++; KI.speicher.schreib(ka, anl); KI.speicher.schreib(ks, null); },
+			/* jeder verlorene Anlauf kostet einen Stern, einer bleibt aber möglich */
 			deckel(s) { return Math.min(s, Math.max(1, 3 - anl.verloren)); },
 			stand: KI.speicher.lies(ks, null),
 			get fehlversuche() { return KI.speicher.lies(kv, 0); },
@@ -1439,15 +1433,15 @@ window.KI = (function () {
 		return b;
 	};
 	/* Ordnen: dreimal nach unter 5 s wieder falsch geprüft = herumprobiert. Dann alles zurück (raeume) und Pause (Kast 2026-12-22) */
-	KI.ordnenRaten = function (wach, runde, raeume) {
+	KI.ordnenRaten = function (wach, raeume) {
 		if (!wach.antwort(false, 5)) return false;
-		runde.notiereRaten(); raeume(); KI.raten.strafe(); return true;
+		raeume(); KI.raten.strafe(); return true;
 	};
 	KI.GERATEN_ORDNEN = "Geraten! Alles liegt wieder gemischt da.";
 	/* Zeile fürs Heftbild: Fehlversuche und Tipp, damit der Lehrer sieht, wie es gelöst wurde */
-	KI.ordnenBilanz = function (v, tipp, geraten) {
+	KI.ordnenBilanz = function (v, tipp) {
 		const f = v === 0 ? "Auf Anhieb richtig" : v === 1 ? "1 Fehlversuch" : v + " Fehlversuche";
-		return { art: "text", teile: [{ t: f + (v < 2 ? "" : tipp ? ", 1 Tipp" : ", ohne Tipp") + (geraten ? ", " + geraten + "-mal geraten" : ""), farbe: "#555" }], groesse: 22 };
+		return { art: "text", teile: [{ t: f + (v < 2 ? "" : tipp ? ", 1 Tipp" : ", ohne Tipp"), farbe: "#555" }], groesse: 22 };
 	};
 	/* Hinweis unter dem Auftrag, wie die Runde zählt */
 	KI.rundenHinweis = function (r, text) {
@@ -1528,18 +1522,18 @@ window.KI = (function () {
 		KI.speicher.schreib(k, best);
 		return mischen(best);
 	};
-	/* Zeile fürs Heftbild: Anlauf, Fehler und erwischtes Raten, damit der Lehrer sieht, wie es gelöst wurde */
-	KI.rundenBilanz = function (r, text) {
-		const t = (r.anlauf > 1 ? [r.anlauf + ". Anlauf"] : []).concat([text], r.geraten ? [r.geraten + "-mal geraten"] : []);
-		return { art: "text", teile: [{ t: t.join(", "), farbe: "#555" }], groesse: 22 };
-	};
+	/* Zeile fürs Heftbild: nur das Ergebnis. Raten und Anläufe stehen dort nicht (Kast 2026-12-22: „Würde ich weglassen“) */
+	KI.rundenBilanz = text => ({ art: "text", teile: [{ t: text, farbe: "#555" }], groesse: 22 });
 	KI.fehlerWort = n => n === 0 ? "ohne Fehler" : n + " Fehler";
-	/* Runde verloren: Meldung und Knopf für den nächsten Anlauf (eine Erklärung daneben bleibt lesbar) */
-	KI.rundeVerloren = function (ziel, geraten, aktion, wort) {
-		const p = el("p", "rueck schlecht", geraten ? "Geraten! Es geht von vorn los." : "Zu viele Fehler. Es geht von vorn los.");
+	/* Von vorn geht es NUR nach schnellem Raten, nie nach einer Fehlerzahl (Kast 2026-12-22: „Es geht zu schnell von vorne los.
+	   Ich würde das eher bei schnellen Fehlern hintereinander machen“). Langsame Fehler kosten Sterne. */
+	KI.VON_VORN = "Dreimal schnell falsch getippt: Es geht von vorn los.";
+	/* Runde verloren: Meldung, Pause und Knopf für den nächsten Anlauf (eine Erklärung daneben bleibt lesbar) */
+	KI.rundeVerloren = function (ziel, aktion, wort) {
+		const p = el("p", "rueck schlecht", "Geraten! Es geht von vorn los.");
 		const l = el("div", "leiste"), k = KI.hauptKnopf("weiter", wort || "Neu beginnen");
 		k.addEventListener("click", () => { if (!KI.raten.aktiv()) aktion(); }); l.appendChild(k); ziel.append(p, l);
-		if (geraten) KI.raten.strafe();
+		KI.raten.strafe();
 	};
 	/* Angefangene Serie merken (Kast 2026-10-27): Neuladen, Stufenwechsel oder Neubeginn mitten in der Serie löschen keine Fehlschläge.
 	   stand = beliebiges Objekt (z. B. { nr, treffer, tipps }), nach dem Ende der Serie loeschen().
@@ -2241,38 +2235,33 @@ window.KI = (function () {
 		nochmal.appendChild(KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(stufeNr)));
 		behaelter.appendChild(nochmal);
 		const hinweis = el("div", ""); auftrag.after(hinweis);
-		let stufeNr = 0, gewaehlt = [], fehler = 0, start = 0, uhr = 0, gefunden = [], gefundenNr = [], groesse = 2, offen = 0, runde, auswahlNr = [], reihe = [], budget = 3, gesperrt = false, wartet = 0, tippNr = null;
+		let stufeNr = 0, gewaehlt = [], fehler = 0, start = 0, uhr = 0, gefunden = [], gefundenNr = [], groesse = 2, offen = 0, runde, auswahlNr = [], reihe = [], gesperrt = false, wartet = 0;
 		const wach = KI.waechter();
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: (cfg.stufen[stufeNr].titel || cfg.stufen[stufeNr].name) + KI.durchgangTitel(runde) }, KI.rundenBilanz(runde, KI.fehlerWort(fehler) + (tippNr === null ? "" : ", 1 Tipp"))]
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: (cfg.stufen[stufeNr].titel || cfg.stufen[stufeNr].name) + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(fehler))]
 			.concat(gefunden.map(g => ({ art: "reihe", elemente: g.map(k => k.svg ? { svg: k.svg } : { text: k.text }) })))), cfg.id);
 		heft.hidden = true;
 		function zeigeStatus() {
 			const t = start ? Math.floor((Date.now() - start) / 1000) : 0;
-			kopf.status.innerHTML = "<span>⏱ " + t + " s</span><span>Fehler: " + fehler + " von " + budget + "</span>";
+			kopf.status.innerHTML = "<span>⏱ " + t + " s</span><span>Fehler: " + fehler + "</span>";
 		}
-		/* Raterschutz (Kast 2026-12-22): Fehlerbudget je Runde. Darüber hinaus kommt alles zurück, neu gemischt und mit anderen
+		/* Raterschutz (Kast 2026-12-22): Drei schnelle Fehler (unter den letzten sechs Antworten), dann kommt alles zurück, neu gemischt und mit anderen
 		   Karten (gruppen deshalb größer anlegen als anzahl). Gruppen mit gleichen Karten kommen nie zusammen vor, der Vorrat
-		   darf also z. B. mehrere Karten mit derselben Lösung enthalten; weitere Ausschlüsse mit nie: [[0, 3], …].
-		   Nach zwei ruhig verlorenen Runden liegt eine Gruppe als Tipp schon da. */
-		function budgetFuer(n, g) { return g > 2 ? (n >= 5 ? 4 : 3) : n >= 7 ? 4 : n >= 6 ? 3 : 2; }
+		   darf also z. B. mehrere Karten mit derselben Lösung enthalten; weitere Ausschlüsse mit nie: [[0, 3], …]. */
 		function vertraeglich(st) {
 			const gleich = (a, b) => (a.svg || a.text) === (b.svg || b.text);
 			return (i, j) => !st.gruppen[i].some(a => st.gruppen[j].some(b => gleich(a, b))) && !(st.nie || []).some(p => p.includes(i) && p.includes(j));
 		}
-		/* liefert true, wenn die Runde damit verloren ist */
 		function fehlgriff() {
 			fehler++; zeigeStatus();
-			const geraten = wach.antwort(false, 2);
-			if (!geraten && fehler <= budget) { merke(); return false; }
-			gesperrt = true; clearInterval(uhr); runde.verloren(geraten); gewaehlt = [];
-			rueck.className = "rueck schlecht"; rueck.textContent = geraten ? "Geraten! Alles kommt zurück." : "Zu viele Fehler. Alles kommt zurück.";
-			if (geraten) KI.raten.strafe();
+			if (!wach.antwort(false, 2)) { merke(); return; }
+			gesperrt = true; clearInterval(uhr); runde.verloren(); gewaehlt = [];
+			rueck.className = "rueck schlecht"; rueck.textContent = "Geraten! Alles kommt zurück.";
+			KI.raten.strafe();
 			const i = stufeNr; clearTimeout(wartet);
-			wartet = setTimeout(() => { starte(i); hinweis.innerHTML = '<p class="rundenhinweis"><b>' + runde.anlauf + ". Anlauf.</b> Die Karten sind neu gemischt." + (tippNr === null ? "" : KI.du(" Als Tipp liegt eine Gruppe schon da.", " Als Tipp liegt eine Gruppe schon da.")) + "</p>"; }, 1500);
-			return true;
+			wartet = setTimeout(() => { starte(i); hinweis.innerHTML = '<p class="rundenhinweis"><b>' + runde.anlauf + ". Anlauf.</b> Die Karten sind neu gemischt.</p>"; }, 1500);
 		}
 		/* angefangene Runde merken (Kast 2026-10-27): Neuladen oder Stufenwechsel setzen sie fort, Fehler bleiben */
-		function merke() { runde.merke({ auswahlNr, reihe, fehler, gefundenNr, tippNr, zeit: start ? (Date.now() - start) / 1000 : 0 }); }
+		function merke() { runde.merke({ auswahlNr, reihe, fehler, gefundenNr, zeit: start ? (Date.now() - start) / 1000 : 0 }); }
 		function starte(i) {
 			clearTimeout(wartet); gesperrt = false; wach.neu();
 			stufeNr = i; const st = cfg.stufen[i]; runde = KI.runde(cfg.id, i);
@@ -2281,10 +2270,9 @@ window.KI = (function () {
 			nochmal.hidden = true;   /* kein Neustart mitten in der Runde */
 			groesse = st.gruppen[0].length;
 			let alt = runde.stand;
-			if (alt && (alt.auswahlNr.some(j => j >= st.gruppen.length) || alt.fehler > budgetFuer(alt.auswahlNr.length, groesse))) alt = null;   /* Stand von vor dem Raterschutz */
+			if (alt && alt.auswahlNr.some(j => j >= st.gruppen.length)) alt = null;   /* Stand aus einer älteren Fassung */
 			auswahlNr = alt ? alt.auswahlNr : KI.zieheKarten(cfg.id + "_" + i, st.gruppen.length, st.anzahl || st.gruppen.length, vertraeglich(st));
-			budget = budgetFuer(auswahlNr.length, groesse);
-			hinweis.innerHTML = KI.rundenHinweis(runde, "Nach mehr als " + budget + " Fehlern kommt alles zurück.");
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.VON_VORN);
 			const auswahl = auswahlNr.map(j => st.gruppen[j]);
 			if (alt) reihe = alt.reihe;
 			else { reihe = []; auswahl.forEach((g, gi) => g.forEach((_, ki) => reihe.push([gi, ki]))); reihe = mischen(reihe); }
@@ -2309,9 +2297,7 @@ window.KI = (function () {
 			});
 			pinKarten = pin ? karten : [];
 			if (pin) verteile();
-			tippNr = alt ? (alt.tippNr === undefined ? null : alt.tippNr) : runde.tippFaellig ? Math.floor(Math.random() * auswahl.length) : null;
-			(alt ? alt.gefundenNr : tippNr === null ? [] : [tippNr]).forEach(gi => gefundenZeigen(karten.filter(d => d._g === gi), false));
-			if (tippNr !== null && !alt) merke();
+			if (alt) alt.gefundenNr.forEach(gi => gefundenZeigen(karten.filter(d => d._g === gi), false));
 		}
 		/* ---------- Pinnwand: Karten kreuz und quer, teils übereinander ---------- */
 		let pin = false, pinKarten = [], oben = 10, pinBreite = 0;
@@ -2469,7 +2455,7 @@ window.KI = (function () {
 			clearInterval(uhr); zeigeStatus();
 			if (pin) feld.classList.add("leer");   /* leere Pinnwand weg, Ergebnisliste rückt hoch */
 			const t = Math.round((Date.now() - start) / 1000);
-			const s = runde.sterne(runde.deckel(fehler <= 1 ? 3 : 2)); KI.raten.geschafft();
+			const s = runde.sterne(runde.deckel(fehler <= 1 ? 3 : fehler <= 4 ? 2 : fehler <= 8 ? 1 : 0)); if (s) KI.raten.geschafft();   /* wahlloses Antippen kostet */
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
 			rueck.innerHTML = "Geschafft in " + t + " s mit " + fehler + " Fehler" + (fehler === 1 ? "" : "n") + "! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			nochmal.hidden = false; hinweis.innerHTML = "";
@@ -2594,7 +2580,7 @@ window.KI = (function () {
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
 			if (falsch === 0) {
 				const v = runde.fehlversuche;
-				bilanz = KI.ordnenBilanz(v, runde.tipp !== null, runde.geraten);
+				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
@@ -2613,7 +2599,7 @@ window.KI = (function () {
 			const v = runde.fehlversuch();
 			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, runde, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -2734,7 +2720,7 @@ window.KI = (function () {
 			const f = luecken.filter(z => z.textContent !== z._loesung).length;
 			if (!f) {
 				const v = runde.fehlversuche;
-				bilanz = KI.ordnenBilanz(v, runde.tipp !== null, runde.geraten);
+				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				luecken.forEach(z => z.classList.add("richtig"));
@@ -2748,7 +2734,7 @@ window.KI = (function () {
 			const v = runde.fehlversuch();
 			if (!KI.ordnenLiegenLassen(v)) wortbank(); else KI.auswahlWeg(grp);
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, runde, wortbank) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (f === 1 ? "Ein Wort passt" : f + " Wörter passen") + " nicht.");
+			rueck.innerHTML = KI.ordnenRaten(wach, wortbank) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (f === 1 ? "Ein Wort passt" : f + " Wörter passen") + " nicht.");
 			hinweis.innerHTML = ""; versuchsStatus();
 		});
 		starte();
@@ -2775,11 +2761,10 @@ window.KI = (function () {
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
 		const erkl = el("div", ""); behaelter.appendChild(erkl);
 		const grp = "sort_" + cfg.id;
-		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [], budget = 2, verloren = false;
+		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [], verloren = false;
 		const wach = KI.waechter(), pool = cfg.dinge.length, ziehen = Math.min(pool, cfg.ziehen || Math.max(8, Math.round(pool * 0.8)));
-		/* Raterschutz (Kast 2026-12-22: „Härter!“): etwa vier Fünftel der Karten je Runde, höchstens ein Fünftel falsch (ab drei Körben ein Viertel, dort trifft Raten seltener), sonst von vorn */
-		const budgetFuer = n => Math.max(1, Math.floor(n * (cfg.koerbe.length > 2 ? 0.25 : 0.2)));
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(runde, KI.fehlerWort(fehler)),
+		/* Raterschutz (Kast 2026-12-22): etwa vier Fünftel der Karten je Runde; drei schnelle Fehler: von vorn mit anderen Karten */
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(fehler)),
 			{ art: "spalten", spalten: cfg.koerbe.map((k, i) => ({ titel: k.name, farbe: farbe(k, i), zeilen: cfg.dinge.filter((d, j) => d.korb === i && reihe.includes(j)).map(d => d.text) })) }]), cfg.id);
 		heft.hidden = true;
 		/* Schummelschutz (Kast 2026-10-27): Jede Karte wird beim Ablegen sofort bewertet und bleibt liegen, ein Versuch pro Karte.
@@ -2803,10 +2788,10 @@ window.KI = (function () {
 				q.classList.add("wackeln"); setTimeout(() => q.classList.remove("wackeln"), 450);
 			}
 			zeigeStatus();
-			if (geraten || fehler > budget) {
-				verloren = true; runde.verloren(geraten); hinweis.innerHTML = "";
+			if (geraten) {
+				verloren = true; runde.verloren(); hinweis.innerHTML = "";
 				stapel.innerHTML = ""; koerbe.forEach(k => k.querySelectorAll(".karte").forEach(x => x.remove()));
-				KI.rundeVerloren(erkl, geraten, starte); return;
+				KI.rundeVerloren(erkl, starte); return;
 			}
 			if (!offen) fertig(); else runde.merke({ reihe, gelegt });
 		});
@@ -2815,10 +2800,10 @@ window.KI = (function () {
 			stapel.innerHTML = ""; koerbe.forEach(k => k.querySelectorAll(".karte").forEach(x => x.remove()));
 			rueck.textContent = ""; rueck.className = "rueck"; erkl.innerHTML = ""; heft.hidden = true; neuKnopf.hidden = true;
 			let alt = runde.stand;
-			if (alt && (alt.reihe.some(j => j >= pool) || alt.gelegt.filter(g => !g[1]).length > budgetFuer(alt.reihe.length))) alt = null;
+			if (alt && alt.reihe.some(j => j >= pool)) alt = null;
 			reihe = alt ? alt.reihe : KI.zieheKarten(cfg.id, pool, ziehen);
-			offen = reihe.length; budget = budgetFuer(offen);
-			hinweis.innerHTML = KI.rundenHinweis(runde, KI.du("Du hast pro Karte einen Versuch. Bei mehr als ", "Sie haben pro Karte einen Versuch. Bei mehr als ") + (budget === 1 ? "einem Fehler" : budget + " Fehlern") + " geht es von vorn los.");
+			offen = reihe.length;
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.du("Du hast pro Karte einen Versuch. ", "Sie haben pro Karte einen Versuch. ") + KI.VON_VORN);
 			const karten = reihe.map(j => {
 				const d = cfg.dinge[j], k = el("div", "karte ding", (d.svg || "") + "<div>" + d.text + "</div>");
 				k._d = d;
@@ -2831,7 +2816,7 @@ window.KI = (function () {
 			if (alt && !offen) fertig();
 		}
 		function fertig() {
-			const s = runde.sterne(runde.deckel(fehler === 0 ? 3 : fehler === 1 ? 2 : 1)); KI.raten.geschafft();
+			const s = runde.sterne(runde.deckel(fehler === 0 ? 3 : fehler === 1 ? 2 : fehler <= 3 ? 1 : 0)); if (s) KI.raten.geschafft();
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
 			rueck.innerHTML = "Fertig sortiert, " + (fehler === 0 ? "ohne Fehler! " : fehler === 1 ? "eine Karte lag zuerst falsch. " : fehler + " Karten lagen zuerst falsch. ") + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			neuKnopf.hidden = false; hinweis.innerHTML = "";
@@ -2861,10 +2846,10 @@ window.KI = (function () {
 		const hinweis = el("div", ""); buehne.before(hinweis);
 		const pool = cfg.karten.length;
 		const ziehen = Math.min(pool, cfg.ziehen || Math.max(8, Math.floor(pool / 2)));
-		let stapel = [], reihe = [], i = 0, punkte = 0, serie = 0, besteSerie = 0, wartet = false, antworten = [], runde, budget = 2;
-		/* Raterschutz (Kast 2026-12-22): höchstens ein Viertel falsch, sonst neuer Stapel; drei falsche Antworten, schneller als man lesen kann: Pause */
-		const wach = KI.waechter(), budgetFuer = n => Math.max(1, Math.floor(n * 0.25));
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(runde, punkte + " von " + stapel.length + " richtig")].concat(stapel.map(k => ({
+		let stapel = [], reihe = [], i = 0, punkte = 0, serie = 0, besteSerie = 0, wartet = false, antworten = [], runde;
+		/* Raterschutz (Kast 2026-12-22): drei falsche Antworten, schneller als man lesen kann: Pause und neuer Stapel */
+		const wach = KI.waechter();
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(punkte + " von " + stapel.length + " richtig")].concat(stapel.map(k => ({
 			art: "kasten", groesse: 22, rand: k.ja ? "#2E7D32" : "#C62828", hg: "#fff",
 			teile: [{ t: (k.ja ? "✓ " : "✗ ") , fett: true, farbe: k.ja ? "#2E7D32" : "#C62828" }, { t: k.t }].concat(k.ja ? [] : [{ t: "  " }, { t: k.erkl, farbe: "#555", kursiv: true }])
 		})))), cfg.id);
@@ -2874,13 +2859,13 @@ window.KI = (function () {
 		function starte() {
 			runde = KI.runde(cfg.id, 0);
 			let alt = runde.stand;
-			if (alt && (alt.reihe.some(j => j >= pool) || alt.antworten.filter(a => !a).length > budgetFuer(alt.reihe.length))) alt = null;
-			reihe = alt ? alt.reihe : KI.zieheKarten(cfg.id, pool, ziehen); budget = budgetFuer(reihe.length); wach.neu();
+			if (alt && alt.reihe.some(j => j >= pool)) alt = null;
+			reihe = alt ? alt.reihe : KI.zieheKarten(cfg.id, pool, ziehen); wach.neu();
 			stapel = reihe.map(j => cfg.karten[j]);
 			i = alt ? alt.i : 0; punkte = alt ? alt.punkte : 0; serie = alt ? alt.serie : 0; besteSerie = alt ? alt.besteSerie : 0; antworten = alt ? alt.antworten : [];
 			wartet = false;
 			rueck.innerHTML = ""; heft.hidden = true; knoepfe.hidden = false;
-			hinweis.innerHTML = KI.rundenHinweis(runde, "Bei mehr als " + budget + " Fehlern kommt ein neuer Stapel.");
+			hinweis.innerHTML = KI.rundenHinweis(runde, "Dreimal schnell falsch getippt: Es kommt ein neuer Stapel.");
 			steuer.hidden = true;   /* kein Neustart mitten im Stapel (Kast 2026-10-27) */
 			if (i >= stapel.length) { i--; weiter(); return; }
 			zeichne(); zeigeStatus();
@@ -2917,7 +2902,7 @@ window.KI = (function () {
 			const k = stapel[i], d = buehne.lastChild;
 			const ok = antwortJa === k.ja;
 			antworten.push(ok); wartet = true;   /* bis die nächste Karte liegt */
-			const geraten = wach.antwort(ok, KI.leseGrenze(k.t)), aus = geraten || antworten.filter(a => !a).length > budget;
+			const geraten = wach.antwort(ok, KI.leseGrenze(k.t));
 			d.style.transition = "transform 0.35s, opacity 0.35s";
 			d.querySelector(antwortJa ? ".stempel.ja" : ".stempel.nein").style.opacity = 1;
 			if (ok) {
@@ -2933,9 +2918,9 @@ window.KI = (function () {
 				d.querySelector("div").innerHTML = "<b>" + (k.ja ? "Stimmt doch!" : "Stimmt nicht!") + "</b><br>" + k.t + '<div class="erkl" style="margin-top:0.6rem;text-align:left">' + k.erkl + "</div>";
 				d.style.fontSize = "0.98rem"; d.style.cursor = "default";
 				rueck.innerHTML = "";
-				if (aus) {
-					zeigeStatus(); runde.verloren(geraten); hinweis.innerHTML = ""; knoepfe.hidden = true;
-					KI.rundeVerloren(rueck, geraten, starte, "Neuer Stapel"); return;
+				if (geraten) {
+					zeigeStatus(); runde.verloren(); hinweis.innerHTML = ""; knoepfe.hidden = true;
+					KI.rundeVerloren(rueck, starte, "Neuer Stapel"); return;
 				}
 				/* Weiter erst nach kurzer Lesezeit: Die Erklärung soll gelesen werden (2 bis 6 s) */
 				const w = KI.hauptKnopf("weiter", "Weiter"); w.style.marginTop = "0.4rem"; w.disabled = true;
@@ -2950,7 +2935,7 @@ window.KI = (function () {
 			i++; rueck.innerHTML = "";
 			if (i >= stapel.length) {
 				buehne.innerHTML = ""; knoepfe.hidden = true;
-				const s = runde.sterne(runde.deckel(stapel.length - punkte <= 1 ? 3 : 2)); KI.raten.geschafft();
+				const anteil = punkte / stapel.length, s = runde.sterne(runde.deckel(anteil >= 0.87 ? 3 : anteil >= 0.75 ? 2 : anteil >= 0.6 ? 1 : 0)); if (s) KI.raten.geschafft();
 				const p = el("p", "rueck " + (s ? "gut" : "schlecht"), punkte + " von " + stapel.length + " richtig, beste Serie: " + besteSerie + " " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
 				rueck.appendChild(p); if (s) KI.funken(p, 20); KI.bestwert(cfg.id, s); heft.hidden = false;
 				steuer.hidden = false; hinweis.innerHTML = "";
@@ -2982,9 +2967,9 @@ window.KI = (function () {
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
 		/* Raterschutz (Kast 2026-12-22): In jeder Runde ist nur ein zufälliger Teil der Stellen falsch, die übrigen stehen richtig da.
-		   Jedes Wort ist einzeln antippbar, auch in mehrwortigen Stellen (nichts leuchtet als Block auf). Mehr als 3 Fehlgriffe:
-		   von vorn mit anderen Fehlern. */
-		const BUDGET = 3, wach = KI.waechter();
+		   Jedes Wort ist einzeln antippbar, auch in mehrwortigen Stellen (nichts leuchtet als Block auf). Drei schnelle
+		   Fehlgriffe hintereinander: von vorn mit anderen Fehlern. */
+		const wach = KI.waechter();
 		const teileRoh = cfg.text.split(/(\{[^}]+\})/), anzahlStellen = teileRoh.filter(t => t.startsWith("{")).length, anzahl = cfg.falsch || Math.ceil(anzahlStellen * 0.6);
 		let fehler = [], woerter = [], falschNr = [], gefunden = 0, daneben = 0, tipps = 0, runde, verloren = false;
 		/* angefangene Runde merken (Kast 2026-10-27): Neuladen setzt fort, Fehlgriffe und Tipps bleiben */
@@ -2995,10 +2980,10 @@ window.KI = (function () {
 				if (t.startsWith("{")) { n++; const r = t.slice(1, -1).split("|")[1]; teile.push(falschNr.includes(n) ? { t: r, farbe: "#2E7D32", fett: true } : { t: r }); }
 				else if (t) teile.push({ t });
 			});
-			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(runde, KI.fehlerWort(daneben) + (tipps ? ", " + tipps + (tipps === 1 ? " Tipp" : " Tipps") : "")), { art: "text", teile }]);
+			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(daneben) + (tipps ? ", " + tipps + (tipps === 1 ? " Tipp" : " Tipps") : "")), { art: "text", teile }]);
 		}, cfg.id);
 		heft.hidden = true;
-		function status() { kopf.status.innerHTML = "<span>Gefunden: " + gefunden + " / " + fehler.length + "</span><span>Daneben: " + daneben + " von " + BUDGET + "</span>"; }
+		function status() { kopf.status.innerHTML = "<span>Gefunden: " + gefunden + " / " + fehler.length + "</span><span>Daneben: " + daneben + "</span>"; }
 		/* Wörter einzeln, Satzzeichen nicht antippbar; g = falsche Stelle, zu der die Wörter gehören */
 		function schreibe(t, g) {
 			t.split(/(\s+)/).forEach(w => {
@@ -3022,18 +3007,17 @@ window.KI = (function () {
 		function daneb(sp) {
 			if (verloren || KI.raten.aktiv() || sp.classList.contains("daneben") || gefunden === fehler.length) return;
 			sp.classList.add("daneben"); daneben++; status();
-			const geraten = wach.antwort(false, 1.2);
-			if (!geraten && daneben <= BUDGET) { merke(); return; }
-			verloren = true; runde.verloren(geraten); hinweis.innerHTML = ""; text.innerHTML = ""; tippKnopf.disabled = true;
-			ende.innerHTML = ""; KI.rundeVerloren(ende, geraten, starte, "Neuer Text");
+			if (!wach.antwort(false, 2)) { merke(); return; }
+			verloren = true; runde.verloren(); hinweis.innerHTML = ""; text.innerHTML = ""; tippKnopf.disabled = true;
+			ende.innerHTML = ""; KI.rundeVerloren(ende, starte, "Neuer Text");
 		}
 		const ende = el("div", ""); behaelter.insertBefore(ende, heft);
 		function starte() {
 			text.innerHTML = ""; ende.innerHTML = ""; fehler = []; woerter = []; gefunden = 0; daneben = 0; tipps = 0; verloren = false; rueck.textContent = ""; heft.hidden = true; wach.neu();
 			runde = KI.runde(cfg.id, 0); neuKnopf.hidden = true; tippKnopf.disabled = false;
-			let alt = runde.stand; if (alt && (!alt.falschNr || alt.daneben.length > BUDGET)) alt = null;   /* Stand von vor dem Raterschutz */
+			let alt = runde.stand; if (alt && !alt.falschNr) alt = null;   /* Stand von vor dem Raterschutz */
 			falschNr = alt ? alt.falschNr : KI.zieheKarten(cfg.id, anzahlStellen, anzahl);
-			hinweis.innerHTML = KI.rundenHinweis(runde, "In jeder Runde stecken andere Fehler im Text. Nach mehr als " + BUDGET + " Fehlgriffen geht es von vorn los.");
+			hinweis.innerHTML = KI.rundenHinweis(runde, "In jeder Runde stecken andere Fehler im Text. " + KI.VON_VORN);
 			let n = -1;
 			teileRoh.forEach(t => {
 				if (!t.startsWith("{")) { schreibe(t, null); return; }
@@ -3055,7 +3039,7 @@ window.KI = (function () {
 			g.worte.forEach(w => { w.style.transition = "background 0.3s"; w.style.background = "#FFF3B0"; setTimeout(() => { w.style.background = ""; }, 900); });
 		}
 		function fertig() {
-			const s = runde.sterne(runde.deckel(daneben + tipps <= 1 ? 3 : daneben + tipps <= 3 ? 2 : 1)); KI.raten.geschafft();
+			const s = runde.sterne(runde.deckel(daneben + tipps <= 1 ? 3 : daneben + tipps <= 3 ? 2 : daneben + tipps <= 6 ? 1 : 0)); if (s) KI.raten.geschafft();
 			rueck.className = "rueck gut"; rueck.innerHTML = "Alle Fehler gefunden! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			KI.bestwert(cfg.id, s); KI.funken(rueck, 18); heft.hidden = false;
 			neuKnopf.hidden = false; hinweis.innerHTML = ""; tippKnopf.disabled = true;
@@ -3102,18 +3086,16 @@ window.KI = (function () {
 				else if (falschIdx.has(i)) teile.push({ t: t.r, farbe: "#2E7D32", fett: true });
 				else teile.push({ t: t.r });
 			});
-			const bl = [{ art: "titel", t: tx.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(runde, richtig + " von " + anzahl + " richtig ersetzt, " + daneben + (daneben === 1 ? " Fehlgriff" : " Fehlgriffe")), { art: "text", groesse: 24, teile }, { art: "abstand", h: 8 }];
+			const bl = [{ art: "titel", t: tx.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(richtig + " von " + anzahl + " richtig ersetzt, " + daneben + (daneben === 1 ? " Fehlgriff" : " Fehlgriffe")), { art: "text", groesse: 24, teile }, { art: "abstand", h: 8 }];
 			bl.push({ art: "text", groesse: 20, teile: [{ t: "Grün: verbesserte Stellen." + (cfg.merksatz ? " " + cfg.merksatz : ""), farbe: "#555", kursiv: true }] });
 			return KI.blattBild(bl);
 		}, id);
 		heft.hidden = true;
-		/* Raterschutz (Kast 2026-12-22: „Härter!“): höchstens ein Viertel falsch ersetzt und höchstens 3 Fehlgriffe, sonst von vorn mit anderen Stellen */
-		const wach = KI.waechter(), GRIFFE = 3; let verloren = false;
-		const falschErlaubt = n => Math.max(1, Math.floor(n * 0.25));
-		function pruefeVerloren(geraten) {
-			if (!geraten && daneben <= GRIFFE && ergebnisse.filter(x => !x).length <= falschErlaubt(anzahl)) return false;
-			verloren = true; runde.verloren(geraten); aktiv = null; kasten.hidden = true; text.innerHTML = ""; hinweis.innerHTML = ""; tippKnopf.disabled = true; status();
-			ende.innerHTML = ""; KI.rundeVerloren(ende, geraten, () => starte(nr), "Neuer Text"); return true;
+		/* Raterschutz (Kast 2026-12-22): drei schnelle Fehler hintereinander, dann von vorn mit anderen Stellen */
+		const wach = KI.waechter(); let verloren = false;
+		function vonVorn() {
+			verloren = true; runde.verloren(); aktiv = null; kasten.hidden = true; text.innerHTML = ""; hinweis.innerHTML = ""; tippKnopf.disabled = true; status();
+			ende.innerHTML = ""; KI.rundeVerloren(ende, () => starte(nr), "Neuer Text");
 		}
 		function status() { kopf.status.innerHTML = KI.kreise(ergebnisse, anzahl, erledigt) + "<span>Fehlgriffe: " + daneben + "</span>"; }
 		/* ein Wort als antippbare Stelle; Satzzeichen davor und danach sind nicht antippbar */
@@ -3132,12 +3114,11 @@ window.KI = (function () {
 			kasten.hidden = true; rueck.innerHTML = ""; ende.innerHTML = ""; heft.hidden = true; tippKnopf.disabled = false;
 			runde = KI.runde(id, i); neuKnopf.hidden = true; verloren = false; wach.neu();
 			let alt = runde.stand;
-			if (alt && (alt.daneben.length > GRIFFE || alt.erg.filter(x => !x[1]).length > falschErlaubt(alt.falsch.length))) alt = null;
 			const kandidaten = tx.teile.map((t, j) => (typeof t !== "string" && t.f) ? j : -1).filter(j => j >= 0);
 			falschIdx = new Set(alt ? alt.falsch : KI.zieheKarten(id + "_" + i, kandidaten.length, tx.falsch || kandidaten.length).map(j => kandidaten[j]));
 			anzahl = falschIdx.size;
 			auftrag.innerHTML = "In " + tx.wer + " sind <b>" + anzahl + " Wörter</b> physikalisch falsch. " + KI.du("Tippe ein falsches Wort an und ersetze es durch das richtige Kärtchen. Du hast pro Stelle <b>einen Versuch</b>.", "Tippen Sie ein falsches Wort an und ersetzen Sie es durch das richtige Kärtchen. Sie haben pro Stelle <b>einen Versuch</b>.") + " Daneben getippte Wörter zählen als Fehlgriff, auch richtig verwendete Fachwörter.";
-			hinweis.innerHTML = KI.rundenHinweis(runde, "Nach mehr als " + GRIFFE + " Fehlgriffen oder mehr als " + (falschErlaubt(anzahl) === 1 ? "einem falschen Kärtchen" : falschErlaubt(anzahl) + " falschen Kärtchen") + " geht es von vorn los.");
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.VON_VORN);
 			tx.teile.forEach((t, j) => {
 				if (typeof t !== "string") {
 					if (t.t) wort(t.t, { _erkl: t.e });
@@ -3164,10 +3145,10 @@ window.KI = (function () {
 			if (sp._stelle) { oeffne(sp); return; }
 			if (sp.classList.contains("daneben")) return;
 			sp.classList.add("daneben"); daneben++; status();
-			const geraten = wach.antwort(false, 1.2);
+			const geraten = wach.antwort(false, 2);
 			if (aktiv) { aktiv.classList.remove("aktiv"); aktiv = null; kasten.hidden = true; }
 			rueck.innerHTML = '<p class="rueck schlecht">Das ist richtig so. Fehlgriff!</p>' + (sp._erkl ? '<div class="erkl">' + KI.icon("tipp", 15) + " " + sp._erkl + "</div>" : "");
-			if (!pruefeVerloren(geraten)) merke();
+			if (geraten) vonVorn(); else merke();
 		}
 		function oeffne(s) {
 			if (s._fertig) return;
@@ -3197,7 +3178,7 @@ window.KI = (function () {
 			const erkl = '<div class="erkl">' + KI.icon("tipp", 15) + " " + t.e + "</div>";
 			rueck.innerHTML = ok ? '<p class="rueck gut">Richtig!</p>' + erkl : '<p class="rueck schlecht">Leider falsch. Richtig ist: ' + t.r + "</p>" + erkl;
 			kasten.hidden = true; status();
-			if (!ok && pruefeVerloren(geraten)) return;
+			if (geraten) { vonVorn(); return; }
 			if (erledigt === anzahl) fertig(); else merke();
 		}
 		function tipp() {
@@ -3208,7 +3189,7 @@ window.KI = (function () {
 		}
 		function fertig() {
 			const abzug = daneben + tipps;
-			const s = runde.sterne(runde.deckel(richtig === anzahl && abzug <= 1 ? 3 : richtig >= anzahl - 1 && abzug <= 3 ? 2 : 1)); KI.raten.geschafft();
+			const s = runde.sterne(runde.deckel(richtig === anzahl && abzug <= 1 ? 3 : richtig >= anzahl - 1 && abzug <= 3 ? 2 : richtig >= anzahl / 2 && abzug <= 6 ? 1 : 0)); if (s) KI.raten.geschafft();
 			neuKnopf.hidden = false; hinweis.innerHTML = ""; tippKnopf.disabled = true;
 			const p = el("p", "rueck " + (s ? "gut" : "schlecht"), richtig + " von " + anzahl + " Wörtern richtig ersetzt, " + daneben + " Fehlgriff" + (daneben === 1 ? "" : "e") + (tipps ? ", " + tipps + " Tipp" + (tipps === 1 ? "" : "s") : "") + ". " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
 			ende.innerHTML = ""; ende.appendChild(p); if (s) KI.funken(p, 18);
@@ -3311,7 +3292,7 @@ window.KI = (function () {
 			if (n) {
 				const v = runde.fehlversuch();
 				if (!KI.ordnenLiegenLassen(v)) leeren();
-				const geraten = KI.ordnenRaten(wach, runde, leeren);
+				const geraten = KI.ordnenRaten(wach, leeren);
 				runde.merke(stand());
 				rueck.className = "rueck schlecht";
 				rueck.textContent = geraten ? "Geraten! Die Felder sind wieder leer." : KI.ordnenLiegenLassen(v) ? KI.ordnenFehler(v, "") : (n === 1 ? "Noch 1 Fehler." : "Noch " + n + " Fehler.") + " Die Felder sind wieder leer.";
@@ -3319,7 +3300,7 @@ window.KI = (function () {
 				status(); return;
 			}
 			const v = runde.fehlversuche, mitTipp = runde.tipp !== null;
-			bilanz = KI.ordnenBilanz(v, mitTipp, runde.geraten);
+			bilanz = KI.ordnenBilanz(v, mitTipp);
 			const s = runde.sterne(KI.sterneNachFehlversuchen(v)); fertig = true;
 			rueck.className = "rueck gut"; rueck.innerHTML = "Die Formel stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			blatt.classList.add("fertig"); blatt.innerHTML = a.ergebnis; vorrat.hidden = true; pruefKnopf.hidden = true; neuKnopf.hidden = !!cfg.ohneNeu;
@@ -3501,7 +3482,7 @@ window.KI = (function () {
 		function geschafft(text) {
 			fertigB = true; pruefKnopf.hidden = true; spielKnopf.hidden = false; neuKnopf.hidden = false; tippKnopf.hidden = true; hinweis.innerHTML = "";
 			const v = runde.fehlversuche;
-			bilanz = st.art === "ordnen" ? KI.ordnenBilanz(v, runde.tipp !== null, runde.geraten) : KI.rundenBilanz(runde, v === 0 ? "auf Anhieb richtig" : v === 1 ? "1 Fehlgriff" : v + " Fehlgriffe");
+			bilanz = st.art === "ordnen" ? KI.ordnenBilanz(v, runde.tipp !== null) : KI.rundenBilanz(v === 0 ? "auf Anhieb richtig" : v === 1 ? "1 Fehlgriff" : v + " Fehlgriffe");
 			const s = runde.sterne(st.art === "ordnen" ? KI.sterneNachFehlversuchen(v) : sterne(fehler));
 			kopf.status.innerHTML = "";
 			rueck.innerHTML = "";
@@ -3637,7 +3618,7 @@ window.KI = (function () {
 				felder.forEach(f => f.classList.toggle("voll", !!f.querySelector(".filmkarte")));
 			};
 			if (!KI.ordnenLiegenLassen(v)) raeume();
-			rueck.innerHTML = '<p class="rueck schlecht">' + (KI.ordnenRaten(wach, runde, raeume) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Bild steht" : falsch + " Bilder stehen") + " an der falschen Stelle.")) + "</p>";
+			rueck.innerHTML = '<p class="rueck schlecht">' + (KI.ordnenRaten(wach, raeume) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Bild steht" : falsch + " Bilder stehen") + " an der falschen Stelle.")) + "</p>";
 			hinweis.innerHTML = "";
 			kopf.status.innerHTML = KI.versuchsStatus(v);
 			tippStatus();
