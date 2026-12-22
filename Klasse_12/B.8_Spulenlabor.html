@@ -4150,7 +4150,7 @@ function station(b, auftrag, cfg, modell) {
 /* ---------- Station 1: Einschalten (Vorhersage I(t), Zeitlupe, Induktionsspannung) ---------- */
 const PFAD_EIN = (() => {
 	const T = 500, DAUER = 10, N = 100, KH = 332;
-	/* Schaltbild: oben Quelle und Schalter, darunter Zweig mit Widerstand, darunter Zweig mit Spule */
+	/* Lämpchen wie auf dem Blatt: L1 hinter der Spule, L2 hinter dem Widerstand. Schaltbild: oben Quelle und Schalter, darunter Zweig mit Widerstand, darunter Zweig mit Spule */
 	function schaltbild(c, t, an) {
 		const xl = 20, xr = 320, y0 = 40, y1 = 112, ym = 222, y2 = ym + SP.R, xs = 78, xL = 280;
 		const i = an ? einI(t) : 0, iR = an ? I0 : 0;
@@ -4163,7 +4163,7 @@ const PFAD_EIN = (() => {
 		buchsen(c, 100, y0, U0); schalter(c, 232, y0, an);
 		widerstand(c, 133, y1); ftext(c, [{ t: "R", i: 1 }, { t: " = 25 Ω" }], 133, y1 - 20, 14, F.text, "center");
 		lampe(c, xL, y1, iR ? 1 : 0); lampe(c, xL, y2, (i / I0) ** 2);
-		ftext(c, "1", xL, y1 - 25, 14, F.text, "center"); ftext(c, "2", xL, y2 - 25, 14, F.text, "center");
+		ftext(c, [{ t: "L" }, { t: "2", tief: 1 }], xL, y1 - 25, 14, F.text, "center"); ftext(c, [{ t: "L" }, { t: "1", tief: 1 }], xL, y2 - 25, 14, F.text, "center");
 		stromPfeil(c, 64, y1, iR); stromPfeil(c, 224, y2, i, 40);
 		if (an) { ftext(c, [...TI("R"), { t: " = " + de(iR, 2) + " A", f: F.I }], 243, y1 + 18, 13, F.I, "right", true); ftext(c, [...TI(), { t: " = " + de(i, 2) + " A", f: F.I }], 243, y2 + 19, 13, F.I, "right", true); }
 		ftext(c, "Spule, Draht: 25 Ω", xs + SP.l / 2, ym + 95, 14, F.text, "center");
@@ -4248,7 +4248,7 @@ const PFAD_EIN = (() => {
 	const IX = [0.10, 0.16, 0.24, 0.28, 0.32];
 	const stationen = [
 		{ name: "Vorhersage", titel: "Wie steigt die Stromstärke in der Spule?", bild: BILD, teile: [
-			{ art: "text", html: "<p>Zwei Zweige liegen an 10 V, beide haben 25 Ω. Lämpchen 1 leuchtet sofort. Im Zweig von Lämpchen 2 sitzt eine Spule.</p>" },
+			{ art: "text", html: "<p>Zwei Zweige liegen an 10 V, beide haben 25 Ω. Lämpchen " + nb("L<sub>2</sub>") + " leuchtet sofort. Im Zweig von Lämpchen " + nb("L<sub>1</sub>") + " sitzt eine Spule.</p>" },
 			vorhersage,
 			{ art: "text", html: "<p>Der Vorgang dauerte in Wirklichkeit eine halbe Sekunde, die Zeitlupe zeigt ihn 20-fach verlangsamt. Ziehen Sie im Diagramm nach links und rechts: Lämpchen und Magnetfeld gehen mit.</p>" },
 			{ art: "wahl", id: "wann", frage: "Wann ist der Betrag der Induktionsspannung " + Z.UI + " am größten, und warum?", optionen: [
