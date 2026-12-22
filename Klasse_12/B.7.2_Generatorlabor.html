@@ -552,34 +552,50 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 0.12em; }
 .bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.08em; }
 .bruch > span:last-child { padding: 0.08em 0.3em 0; }
+
+/* Formel aus Bausteinen bauen (KI.formelbau, 2026-12-22) */
+.pkt { position: relative; display: inline-block; line-height: 1; }
+.pkt::after { content: ""; position: absolute; left: 58%; top: -0.12em; width: 0.15em; height: 0.15em; margin-left: -0.075em; border-radius: 50%; background: currentColor; }
+.fbzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; font-size: 1.25rem; margin: 0.9rem 0; }
+.fbtext { white-space: nowrap; }
+.fbfeld { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem; min-width: 8.5rem; min-height: 3.1rem; padding: 0.2rem 0.4rem; box-sizing: border-box; border: 2px dashed #9A9AC0; border-radius: 2mm; background: #F7F7FC; }
+.fbfeld.ueber, .fbweg.ueber { background: #E3E3FF; border-color: var(--blue-frame); }
+.fbbruch { display: inline-flex; flex-direction: column; align-items: stretch; }
+.fbz, .fbn { display: flex; justify-content: center; padding: 0.25rem 0.3rem; }
+.fbz { border-bottom: 2px solid #222; }
+.fbz > .fbfeld, .fbn > .fbfeld { flex: 1; }
+.fbstein { display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 2.6rem; padding: 0 0.4rem; box-sizing: border-box; font-size: 1.25rem; background: #fff; border: 2px solid var(--karte-rand); border-radius: 2mm; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fbfeld .fbstein + .fbstein { margin-left: 0.55rem; position: relative; }
+.fbfeld .fbstein + .fbstein::before { content: "·"; position: absolute; left: -0.62rem; font-weight: bold; }
+.fbstein.gewaehlt { border-color: var(--blue-frame); box-shadow: 0 0 0 3px rgba(0,0,191,0.25); }
+.fbstein.zieht { opacity: 0.35; }
+.fbstein.tipp { border-color: var(--gold); background: #FFF8E1; cursor: default; }
+.fbvorrat { background: #F4F4F6; border-radius: 2mm; padding: 0.4rem 0.5rem 0.5rem; }
+.fbvorrat > .titel { font-size: 0.8rem; color: #777; margin-bottom: 0.3rem; }
+.fbreihe { display: flex; align-items: center; gap: 0.6rem; }
+.fbsteine { flex: 1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fbweg { flex: 0 0 auto; width: 3rem; height: 3rem; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px dashed #B5B5BD; border-radius: 2mm; color: #777; }
+.fbzeile.fertig { border: 2px solid var(--gut); background: var(--gut-hg); border-radius: 2mm; padding: 0.6rem; }
+@media (max-width: 560px) { .fbzeile { font-size: 1.12rem; gap: 0.3rem 0.25rem; } .fbfeld { min-width: 7.4rem; } }
+
+/* Raterschutz (Kast 2026-12-22): Pause über der ganzen Seite, wenn geraten wurde; Lesepause in der Filmleiste */
+.ratepause { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(40,40,40,0.72); outline: none; }
+.rpkasten { max-width: 26rem; background: #fff; border: 2px solid var(--red-frame, #BF0000); border-radius: 2mm; padding: 1.1rem 1.4rem; text-align: center; font-size: 1.1rem; line-height: 1.4; }
+.rptitel { font-size: 1.45rem; font-weight: bold; color: var(--red-frame, #BF0000); }
+.rpkasten p { margin: 0.6rem 0; }
+.rpzeit { font-size: 3.2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rpklein { color: #555; font-size: 0.95rem; }
+.filmstreifen.ruht, .ruht .filmwahlreihe { opacity: 0.45; pointer-events: none; }
 /* B.7.2 Generatorlabor */
 .bildrahmen { position: relative; }
 canvas.sim { display: block; width: 100%; height: auto; border: 1px solid #ddd; border-radius: 1mm; background: #fff; touch-action: manipulation; }
 .wahl { font: inherit; font-size: 0.9rem; cursor: pointer; }
-.wahl .zahl { font-variant-numeric: tabular-nums; }
 .lage { min-height: 3.1em; }
 html.kd p.urteil.lage { font-weight: 600; }
-.regler { display: flex; align-items: center; gap: 0.5rem; }
-.regler input[type=range] { width: 11rem; }
-.eingabezeile { display: flex; align-items: center; gap: 0.5rem 1.2rem; flex-wrap: wrap; margin-top: 0.8rem; }
 .feld { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .feld input { width: 5.6em; }
-.ergebnis { border: 2px solid #0000BF; border-radius: 2mm; padding: 0.55rem 0.8rem 0.7rem; margin-top: 0.8rem; background: #F7F8FF; }
-.ergebnis > .etitel { font-weight: bold; color: #0000BF; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
-.ergebnis .eingabezeile { margin-top: 0.4rem; }
-.tabrahmen { margin-top: 0.9rem; }
-table.mess { width: 100%; border-collapse: collapse; table-layout: fixed; }
-table.mess th, table.mess td { padding: 0.3rem 0.35rem; text-align: center; white-space: nowrap; }
-table.mess td.blau > span { display: block; height: 1.5rem; border-radius: 3px; background: #E6ECFA; }
-table.mess td.erste { position: relative; }
-button.zeile-weg { min-width: 0; width: 1.6rem; height: 1.6rem; padding: 0; margin-left: 0.4rem; border: 1px solid #ccc; border-radius: 50%; background: #fff; color: #777; font-size: 1rem; line-height: 1; cursor: pointer; }
-details.loesungsweg { margin-top: 0.6rem; padding: 0.45rem 0.7rem; border-left: 3px solid #0000BF; background: #F3F5FF; border-radius: 0 6px 6px 0; color: #222; }
-details.loesungsweg summary { cursor: pointer; font-weight: 600; color: #0000BF; }
-.formelzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.1rem 0.35em; font-size: 1.05rem; margin: 0.4rem 0; }
-.formelzeile > span { white-space: nowrap; }
 .nw { white-space: nowrap; }
 .rueckbox { margin-top: 0.7rem; }
-html.kd button.schalter { font: inherit; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.3rem; padding: 0.25rem 0.8rem; border: 1px solid #C9CDD6; border-radius: 6px; background: #fff; cursor: pointer; }
 .rueckbox .erkl { margin: 0.4rem 0; }
 .frage { font-weight: 600; margin: 0.9rem 0 0.35rem; }
 .kurven { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
@@ -587,17 +603,10 @@ html.kd button.schalter { font: inherit; font-size: 0.9rem; display: inline-flex
 .kurven button { font: inherit; padding: 0.25rem; border: 2px solid #C9CDD6; border-radius: 2mm; background: #fff; cursor: pointer; }
 .kurven button canvas { display: block; width: 100%; }
 .kurven button.gewaehlt { border-color: #0000BF; box-shadow: inset 0 0 0 1px #0000BF; background: #F7F8FF; }
-.kurven button.stimmt { border-color: #2E7D32; background: #EEF7EE; }
 .kurven button.stimmtnicht { border-color: #C62828; background: #FDF0F0; }
 .kurven button:disabled { cursor: default; }
 @media (max-width: 560px) {
 	.kurven.vier { grid-template-columns: repeat(2, 1fr); }
-	.regler input[type=range] { width: 9rem; }
-	table.mess { font-size: 0.82rem; }
-	table.mess th, table.mess td { padding: 0.25rem 0.1rem; }
-	table.mess th { font-size: 0.72rem; }
-	table.mess th:nth-child(1) { width: 21%; } table.mess th:nth-child(2) { width: 17%; } table.mess th:nth-child(3) { width: 23%; } table.mess th:nth-child(4) { width: 18%; }
-	button.zeile-weg { margin-left: 0.15rem; }
 	.lage { min-height: 4.6em; }
 }
 </style>
@@ -1386,10 +1395,16 @@ window.KI = (function () {
 	   steht aber fett bei den Sternen und im Heftbild („2. Durchgang“). Eine angefangene Runde (stand, Fehlversuche) übersteht
 	   Neuladen und Stufenwechsel; erst ein Neustart nach dem Ende beginnt den nächsten Durchgang. */
 	KI.runde = function (id, nr) {
-		const kd = "durchgang_" + id + "_" + nr, kv = "fehlversuche_" + id + "_" + nr, ks = "stand_" + id + "_" + nr, kt = "tipp_" + id + "_" + nr;
+		const kd = "durchgang_" + id + "_" + nr, kv = "fehlversuche_" + id + "_" + nr, ks = "stand_" + id + "_" + nr, kt = "tipp_" + id + "_" + nr, ka = "anlauf_" + id + "_" + nr;
 		const fertige = KI.speicher.lies(kd, 0);
+		const anl = KI.speicher.lies(ka, null) || { verloren: 0 };
 		const r = {
 			durchgang: fertige + 1,
+			/* Raterschutz (Kast 2026-12-22): durch schnelles Raten verlorene Runden innerhalb eines Durchgangs */
+			get anlauf() { return anl.verloren + 1; },
+			verloren() { anl.verloren++; KI.speicher.schreib(ka, anl); KI.speicher.schreib(ks, null); },
+			/* jeder verlorene Anlauf kostet einen Stern, einer bleibt aber möglich */
+			deckel(s) { return Math.min(s, Math.max(1, 3 - anl.verloren)); },
 			stand: KI.speicher.lies(ks, null),
 			get fehlversuche() { return KI.speicher.lies(kv, 0); },
 			fehlversuch() { const v = r.fehlversuche + 1; KI.speicher.schreib(kv, v); return v; },
@@ -1399,11 +1414,11 @@ window.KI = (function () {
 			merke(st) { KI.speicher.schreib(ks, st); },
 			beginne() { },
 			/* Sterne am Ende der Runde; der Durchgang ist abgeschlossen, der nächste Start ist Durchgang + 1 */
-			sterne(s) { KI.speicher.schreib(kv, 0); KI.speicher.schreib(ks, null); KI.speicher.schreib(kt, null); KI.speicher.schreib(kd, fertige + 1); return s; }
+			sterne(s) { KI.speicher.schreib(kv, 0); KI.speicher.schreib(ks, null); KI.speicher.schreib(kt, null); KI.speicher.schreib(ka, null); KI.speicher.schreib(kd, fertige + 1); return s; }
 		};
 		return r;
 	};
-	KI.durchgangHtml = r => r && r.durchgang > 1 ? ' <b class="durchgang">' + r.durchgang + ". Durchgang</b>" : "";
+	KI.durchgangHtml = r => (r && r.durchgang > 1 ? ' <b class="durchgang">' + r.durchgang + ". Durchgang</b>" : "") + (r && r.anlauf > 1 ? ' <b class="durchgang">' + r.anlauf + ". Anlauf</b>" : "");
 	KI.durchgangTitel = r => r && r.durchgang > 1 ? " (" + r.durchgang + ". Durchgang)" : "";
 	/* Ordnen (Kette, Lückentext, Filmleiste): Sterne nach Fehlversuchen, Status und Hinweis (Kast 2026-10-27: keine Grenze bei
 	   der Zahl der Versuche, „Es wird ja nicht mehr angezeigt, was richtig war. Das reicht schon“) */
@@ -1414,8 +1429,9 @@ window.KI = (function () {
 		if (v) return '<p class="rundenhinweis">' + KI.du("Bisher " + v + (v === 1 ? " Fehlversuch" : " Fehlversuche") + ". ", "Bisher " + v + (v === 1 ? " Fehlversuch" : " Fehlversuche") + ". ") + "</p>";
 		return KI.rundenHinweis(r, KI.du("Beim Prüfen erfährst du nur, wie viele " + was + " falsch sind. Dann liegt alles wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele " + was + " falsch sind. Dann liegt alles wieder gemischt da."));
 	};
+	/* Ab dem dritten Fehlversuch bleibt alles liegen, dafür ohne Fehlerzahl: Sonst tauscht man, bis sie sinkt (Kast 2026-12-22) */
 	KI.ordnenFehler = function (v, anzahlText) {
-		return anzahlText + (KI.ordnenLiegenLassen(v) ? "" : " Alles liegt wieder gemischt da.");
+		return KI.ordnenLiegenLassen(v) ? "Das stimmt noch nicht." + (v === 3 ? " Ab jetzt bleibt alles liegen." : "") : anzahlText + " Alles liegt wieder gemischt da.";
 	};
 	/* Ordnen (Kast 2026-10-28): Nach Fehlversuch 1 und 2 liegt alles gemischt da, ab dem dritten (dann ohne Sterne) bleibt die
 	   Zuordnung liegen, damit man nicht alles neu ziehen muss. Nach dem zweiten Fehlversuch EIN Tipp, einmal je Runde, ohne
@@ -1428,6 +1444,12 @@ window.KI = (function () {
 		b.addEventListener("click", aktion);
 		return b;
 	};
+	/* Ordnen: dreimal nach unter 5 s wieder falsch geprüft = herumprobiert. Dann alles zurück (raeume) und Pause (Kast 2026-12-22) */
+	KI.ordnenRaten = function (wach, raeume) {
+		if (!wach.antwort(false, 5)) return false;
+		raeume(); KI.raten.strafe(); return true;
+	};
+	KI.GERATEN_ORDNEN = "Geraten! Alles liegt wieder gemischt da.";
 	/* Zeile fürs Heftbild: Fehlversuche und Tipp, damit der Lehrer sieht, wie es gelöst wurde */
 	KI.ordnenBilanz = function (v, tipp) {
 		const f = v === 0 ? "Auf Anhieb richtig" : v === 1 ? "1 Fehlversuch" : v + " Fehlversuche";
@@ -1435,9 +1457,95 @@ window.KI = (function () {
 	};
 	/* Hinweis unter dem Auftrag, wie die Runde zählt */
 	KI.rundenHinweis = function (r, text) {
-		const d = r.durchgang > 1 ? "<b>" + r.durchgang + ". Durchgang.</b> " : "";
+		const d = (r.durchgang > 1 ? "<b>" + r.durchgang + ". Durchgang.</b> " : "") + (r.anlauf > 1 ? "<b>" + r.anlauf + ". Anlauf.</b> " : "");
 		const weiter = r.stand ? KI.du("Deine angefangene Runde geht weiter. ", "Ihre angefangene Runde geht weiter. ") : "";
 		return d || weiter || text ? '<p class="rundenhinweis">' + d + weiter + (text || "") + "</p>" : "";
+	};
+	/* ==========================================================================
+	   Raterschutz (Kast 2026-12-22: „Die Bestrafung muss kumulieren. Es soll nur keinen Unschuldigen treffen. Aber Rater hart bestrafen“)
+	   KI.waechter():  erkennt Raten. antwort(ok, grenze) meldet true, wenn unter den letzten 6 Antworten 3 falsch UND
+	                   schneller als grenze Sekunden waren. Wer langsam oder richtig antwortet, löst nie etwas aus.
+	   KI.raten:       strafe() sperrt die ganze Seite, jedes Mal länger (PAUSEN). Die Zeit läuft nur, solange die Seite sichtbar
+	                   ist, und übersteht Neuladen. geschafft() senkt die Stufe um eins, nach 12 Stunden ist alles vergessen.
+	   KI.zieheKarten: andere Karten als in der letzten Runde (höchstens ein Drittel Wiederholung), soweit der Vorrat reicht.
+	   ========================================================================== */
+	KI.waechter = function () {
+		let zuletzt = Date.now(), liste = [];
+		document.addEventListener("ki-pause-ende", () => { zuletzt = Date.now(); });   /* wer nach der Pause sofort weitertippt, gilt wieder als schnell */
+		return {
+			start() { zuletzt = Date.now(); },
+			neu() { liste = []; zuletzt = Date.now(); },
+			antwort(ok, grenze) {
+				const schnell = (Date.now() - zuletzt) / 1000 < grenze; zuletzt = Date.now();
+				liste.push(!ok && schnell); if (liste.length > 6) liste.shift();
+				const geraten = liste.filter(Boolean).length >= 3; if (geraten) liste = [];
+				return geraten;
+			}
+		};
+	};
+	/* kürzeste Zeit in Sekunden, in der man einen Text überhaupt gelesen haben kann (50 Zeichen je Sekunde, doppeltes Lesetempo) */
+	KI.leseGrenze = html => Math.max(1.2, KI.reinText(html || "").length * 0.02);
+	KI.raten = (function () {
+		const PAUSEN = [10, 30, 60, 120, 300], K = "raten", VERGESSEN = 12 * 3600 * 1000;
+		let rest = 0, kasten = null, uhr = 0, still = [];
+		function lies() { const o = KI.speicher.lies(K, null); return o && Date.now() - o.zeit < VERGESSEN ? o : { stufe: 0, rest: 0 }; }
+		function schreib(stufe) { KI.speicher.schreib(K, { stufe, rest, zeit: Date.now() }); }
+		const dauer = stufe => PAUSEN[Math.min(stufe, PAUSEN.length) - 1];
+		const worte = s => s < 60 ? s + " Sekunden" : s === 60 ? "eine Minute" : s / 60 + " Minuten";
+		function zeige() {
+			const st = lies().stufe;
+			if (!kasten) {
+				kasten = el("div", "ratepause"); kasten.setAttribute("role", "alertdialog"); kasten.setAttribute("aria-label", "Pause"); kasten.tabIndex = -1;
+				still = [...document.body.children].filter(x => !x.inert && x.tagName !== "SCRIPT"); still.forEach(x => { x.inert = true; });
+				document.body.appendChild(kasten); kasten.focus();
+			}
+			kasten.innerHTML = '<div class="rpkasten"><div class="rptitel">Das war geraten</div>' +
+				"<p>" + KI.du("Schnell getippt und dreimal falsch. Nutze die Pause und lies auf dem Arbeitsblatt nach.", "Schnell getippt und dreimal falsch. Nutzen Sie die Pause und lesen Sie auf dem Arbeitsblatt nach.") + '</p><div class="rpzeit"></div>' +
+				'<p class="rpklein">Die nächste Pause dauert ' + worte(dauer(st + 1)) + ".</p></div>";
+			tick(true);
+			clearInterval(uhr); uhr = setInterval(() => tick(false), 1000);
+		}
+		function tick(nurZeigen) {
+			if (!nurZeigen && !document.hidden) { rest--; schreib(lies().stufe); }
+			if (rest <= 0) { ende(); return; }
+			kasten.querySelector(".rpzeit").textContent = Math.floor(rest / 60) + ":" + String(rest % 60).padStart(2, "0");
+		}
+		function ende() {
+			clearInterval(uhr); rest = 0; if (kasten) kasten.remove(); kasten = null;
+			still.forEach(x => { x.inert = false; }); still = []; document.dispatchEvent(new CustomEvent("ki-pause-ende"));
+		}
+		return {
+			aktiv: () => rest > 0,
+			strafe() { const st = lies().stufe + 1; rest = dauer(st); schreib(st); zeige(); },
+			geschafft() { const o = lies(); if (o.stufe) schreib(o.stufe - 1); },
+			fortsetzen() { const o = lies(); if (o.rest > 0 && !rest) { rest = o.rest; zeige(); } }
+		};
+	})();
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => KI.raten.fortsetzen()); else setTimeout(() => KI.raten.fortsetzen(), 0);
+	KI.zieheKarten = function (schluessel, pool, anzahl, vertraeglich) {
+		const k = "zuletzt_" + schluessel, alt = KI.speicher.lies(k, []).filter(j => j < pool);
+		const alle = Array.from({ length: pool }, (_, j) => j);
+		let best = [];
+		for (let versuch = 0; versuch < 40 && best.length < anzahl; versuch++) {
+			const a = mischen(alt), neu = mischen(alle.filter(j => !alt.includes(j))), wieder = Math.floor(Math.random() * (Math.floor(anzahl / 3) + 1)), w = [];
+			for (const j of a.slice(0, wieder).concat(neu, a.slice(wieder))) if (w.length < anzahl && (!vertraeglich || w.every(x => vertraeglich(x, j)))) w.push(j);
+			if (w.length > best.length) best = w;
+		}
+		KI.speicher.schreib(k, best);
+		return mischen(best);
+	};
+	/* Zeile fürs Heftbild: nur das Ergebnis. Raten und Anläufe stehen dort nicht (Kast 2026-12-22: „Würde ich weglassen“) */
+	KI.rundenBilanz = text => ({ art: "text", teile: [{ t: text, farbe: "#555" }], groesse: 22 });
+	KI.fehlerWort = n => n === 0 ? "ohne Fehler" : n + " Fehler";
+	/* Von vorn geht es NUR nach schnellem Raten, nie nach einer Fehlerzahl (Kast 2026-12-22: „Es geht zu schnell von vorne los.
+	   Ich würde das eher bei schnellen Fehlern hintereinander machen“). Langsame Fehler kosten Sterne. */
+	KI.VON_VORN = "Dreimal schnell falsch getippt: Es geht von vorn los.";
+	/* Runde verloren: Meldung, Pause und Knopf für den nächsten Anlauf (eine Erklärung daneben bleibt lesbar) */
+	KI.rundeVerloren = function (ziel, aktion, wort) {
+		const p = el("p", "rueck schlecht", "Geraten! Es geht von vorn los.");
+		const l = el("div", "leiste"), k = KI.hauptKnopf("weiter", wort || "Neu beginnen");
+		k.addEventListener("click", () => { if (!KI.raten.aktiv()) aktion(); }); l.appendChild(k); ziel.append(p, l);
+		KI.raten.strafe();
 	};
 	/* Angefangene Serie merken (Kast 2026-10-27): Neuladen, Stufenwechsel oder Neubeginn mitten in der Serie löschen keine Fehlschläge.
 	   stand = beliebiges Objekt (z. B. { nr, treffer, tipps }), nach dem Ende der Serie loeschen().
@@ -1564,6 +1672,7 @@ window.KI = (function () {
 		teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
 		speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
 		pruefen: '<path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>',
+		muell: '<path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
 		kreuz: '<path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>',
 		tipp: '<path fill="currentColor" d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/>',
 		auge: '<path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
@@ -1812,6 +1921,7 @@ window.KI = (function () {
 					aus.push(Object.assign({}, stil, { t: "", bruch: { z: teilVon(k.children[0]), n: teilVon(k.children[1]) } }));
 					continue;
 				}
+				if (k.classList && k.classList.contains("pkt")) { const vor = aus.length; lauf(k, s); if (aus.length > vor) aus[aus.length - 1].t += "\u0307"; continue; }   /* Ableitungspunkt (KI.punkt) */
 				if (n === "i" || n === "em") s.kursiv = true;
 				if (n === "b" || n === "strong") s.fett = true;
 				if (n === "sub") s.tief = true;
@@ -2137,24 +2247,44 @@ window.KI = (function () {
 		nochmal.appendChild(KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(stufeNr)));
 		behaelter.appendChild(nochmal);
 		const hinweis = el("div", ""); auftrag.after(hinweis);
-		let stufeNr = 0, gewaehlt = [], fehler = 0, start = 0, uhr = 0, gefunden = [], gefundenNr = [], groesse = 2, offen = 0, runde, auswahlNr = [], reihe = [];
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: (cfg.stufen[stufeNr].titel || cfg.stufen[stufeNr].name) + KI.durchgangTitel(runde) }]
+		let stufeNr = 0, gewaehlt = [], fehler = 0, start = 0, uhr = 0, gefunden = [], gefundenNr = [], groesse = 2, offen = 0, runde, auswahlNr = [], reihe = [], gesperrt = false, wartet = 0;
+		const wach = KI.waechter();
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: (cfg.stufen[stufeNr].titel || cfg.stufen[stufeNr].name) + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(fehler))]
 			.concat(gefunden.map(g => ({ art: "reihe", elemente: g.map(k => k.svg ? { svg: k.svg } : { text: k.text }) })))), cfg.id);
 		heft.hidden = true;
 		function zeigeStatus() {
 			const t = start ? Math.floor((Date.now() - start) / 1000) : 0;
 			kopf.status.innerHTML = "<span>⏱ " + t + " s</span><span>Fehler: " + fehler + "</span>";
 		}
+		/* Raterschutz (Kast 2026-12-22): Drei schnelle Fehler (unter den letzten sechs Antworten), dann kommt alles zurück, neu gemischt und mit anderen
+		   Karten (gruppen deshalb größer anlegen als anzahl). Gruppen mit gleichen Karten kommen nie zusammen vor, der Vorrat
+		   darf also z. B. mehrere Karten mit derselben Lösung enthalten; weitere Ausschlüsse mit nie: [[0, 3], …]. */
+		function vertraeglich(st) {
+			const gleich = (a, b) => (a.svg || a.text) === (b.svg || b.text);
+			return (i, j) => !st.gruppen[i].some(a => st.gruppen[j].some(b => gleich(a, b))) && !(st.nie || []).some(p => p.includes(i) && p.includes(j));
+		}
+		function fehlgriff() {
+			fehler++; zeigeStatus();
+			if (!wach.antwort(false, 2)) { merke(); return; }
+			gesperrt = true; clearInterval(uhr); runde.verloren(); gewaehlt = [];
+			rueck.className = "rueck schlecht"; rueck.textContent = "Geraten! Alles kommt zurück.";
+			KI.raten.strafe();
+			const i = stufeNr; clearTimeout(wartet);
+			wartet = setTimeout(() => { starte(i); hinweis.innerHTML = '<p class="rundenhinweis"><b>' + runde.anlauf + ". Anlauf.</b> Die Karten sind neu gemischt.</p>"; }, 1500);
+		}
 		/* angefangene Runde merken (Kast 2026-10-27): Neuladen oder Stufenwechsel setzen sie fort, Fehler bleiben */
 		function merke() { runde.merke({ auswahlNr, reihe, fehler, gefundenNr, zeit: start ? (Date.now() - start) / 1000 : 0 }); }
 		function starte(i) {
+			clearTimeout(wartet); gesperrt = false; wach.neu();
 			stufeNr = i; const st = cfg.stufen[i]; runde = KI.runde(cfg.id, i);
 			kopf.markiere(i);
 			auftrag.innerHTML = st.auftrag;
-			hinweis.innerHTML = KI.rundenHinweis(runde); nochmal.hidden = true;   /* kein Neustart mitten in der Runde */
+			nochmal.hidden = true;   /* kein Neustart mitten in der Runde */
 			groesse = st.gruppen[0].length;
-			const alt = runde.stand;
-			auswahlNr = alt ? alt.auswahlNr : mischen(st.gruppen.map((_, j) => j)).slice(0, st.anzahl || st.gruppen.length);
+			let alt = runde.stand;
+			if (alt && alt.auswahlNr.some(j => j >= st.gruppen.length)) alt = null;   /* Stand aus einer älteren Fassung */
+			auswahlNr = alt ? alt.auswahlNr : KI.zieheKarten(cfg.id + "_" + i, st.gruppen.length, st.anzahl || st.gruppen.length, vertraeglich(st));
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.VON_VORN);
 			const auswahl = auswahlNr.map(j => st.gruppen[j]);
 			if (alt) reihe = alt.reihe;
 			else { reihe = []; auswahl.forEach((g, gi) => g.forEach((_, ki) => reihe.push([gi, ki]))); reihe = mischen(reihe); }
@@ -2247,7 +2377,7 @@ window.KI = (function () {
 				lauf = requestAnimationFrame(schritt);
 			}
 			d.addEventListener("pointerdown", e => {
-				if (d.classList.contains("weg") || offen === 0 || e.button > 0) return;
+				if (gesperrt || d.classList.contains("weg") || offen === 0 || e.button > 0) return;
 				p0 = { x: e.clientX + scrollX, y: e.clientY + scrollY }; letzt = { x: e.clientX, y: e.clientY };
 				x0 = d._x; y0 = d._y; zieht = false; ziel = null;
 				d.style.zIndex = ++oben;
@@ -2283,7 +2413,7 @@ window.KI = (function () {
 			if (!start) start = Date.now();
 			const menge = gewaehlt.filter(x => x !== a && x !== b).concat([a, b]);
 			if (menge.some(x => x._g !== a._g)) {
-				fehler++; zeigeStatus(); merke();
+				fehlgriff();
 				menge.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("falsch", "wackeln"); });
 				setTimeout(() => menge.forEach(x => x.classList.remove("falsch", "wackeln")), 550);
 				gewaehlt = [];
@@ -2292,7 +2422,7 @@ window.KI = (function () {
 				return;
 			}
 			if (menge.length === groesse) {
-				gewaehlt = [];
+				gewaehlt = []; wach.antwort(true, 0);
 				gefundenZeigen(menge, true);
 				if (offen === 0) fertig(); else merke();
 				return;
@@ -2315,20 +2445,20 @@ window.KI = (function () {
 			offen--;
 		}
 		function tippe(d) {
-			if (d.classList.contains("weg") || offen === 0) return;
+			if (gesperrt || KI.raten.aktiv() || d.classList.contains("weg") || offen === 0) return;
 			if (!start) start = Date.now();
 			if (gewaehlt.includes(d)) { d.classList.remove("gewaehlt"); gewaehlt = gewaehlt.filter(x => x !== d); return; }
 			gewaehlt.push(d); d.classList.add("gewaehlt");
 			if (gewaehlt.some(x => x._g !== d._g)) {
-				fehler++; zeigeStatus(); merke();
 				const falsche = gewaehlt.slice();
+				fehlgriff();
 				falsche.forEach(x => { x.classList.remove("gewaehlt"); x.classList.add("falsch", "wackeln"); });
 				setTimeout(() => falsche.forEach(x => x.classList.remove("falsch", "wackeln")), 550);
 				gewaehlt = [];
 				return;
 			}
 			if (gewaehlt.length === groesse) {
-				const paar = gewaehlt; gewaehlt = [];
+				const paar = gewaehlt; gewaehlt = []; wach.antwort(true, 0);
 				gefundenZeigen(paar, true);
 				if (offen === 0) fertig(); else merke();
 			}
@@ -2337,7 +2467,7 @@ window.KI = (function () {
 			clearInterval(uhr); zeigeStatus();
 			if (pin) feld.classList.add("leer");   /* leere Pinnwand weg, Ergebnisliste rückt hoch */
 			const t = Math.round((Date.now() - start) / 1000);
-			const s = runde.sterne(fehler <= 1 ? 3 : fehler <= 4 ? 2 : fehler <= 8 ? 1 : 0);   /* wahlloses Antippen kostet */
+			const s = runde.sterne(runde.deckel(fehler <= 1 ? 3 : fehler <= 4 ? 2 : fehler <= 8 ? 1 : 0)); if (s) KI.raten.geschafft();   /* wahlloses Antippen kostet */
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
 			rueck.innerHTML = "Geschafft in " + t + " s mit " + fehler + " Fehler" + (fehler === 1 ? "" : "n") + "! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			nochmal.hidden = false; hinweis.innerHTML = "";
@@ -2369,7 +2499,7 @@ window.KI = (function () {
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
 		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id;
+		const grp = "kette_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
@@ -2481,7 +2611,7 @@ window.KI = (function () {
 			const v = runde.fehlversuch();
 			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -2507,7 +2637,7 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		const grp = "luecken_" + cfg.id;
+		const grp = "luecken_" + cfg.id, wach = KI.waechter();
 		let luecken = [], woerter = [], runde, fertig = false, bilanz = null;
 		const heft = KI.heftleiste(behaelter, () => {
 			const teile = [];
@@ -2616,7 +2746,7 @@ window.KI = (function () {
 			const v = runde.fehlversuch();
 			if (!KI.ordnenLiegenLassen(v)) wortbank(); else KI.auswahlWeg(grp);
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenFehler(v, (f === 1 ? "Ein Wort passt" : f + " Wörter passen") + " nicht.");
+			rueck.innerHTML = KI.ordnenRaten(wach, wortbank) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (f === 1 ? "Ein Wort passt" : f + " Wörter passen") + " nicht.");
 			hinweis.innerHTML = ""; versuchsStatus();
 		});
 		starte();
@@ -2643,14 +2773,16 @@ window.KI = (function () {
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
 		const erkl = el("div", ""); behaelter.appendChild(erkl);
 		const grp = "sort_" + cfg.id;
-		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [];
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) },
-			{ art: "spalten", spalten: cfg.koerbe.map((k, i) => ({ titel: k.name, farbe: farbe(k, i), zeilen: cfg.dinge.filter(d => d.korb === i).map(d => d.text) })) }]), cfg.id);
+		let fehler = 0, offen = 0, runde, ergebnisse = [], reihe = [], gelegt = [], verloren = false;
+		const wach = KI.waechter(), pool = cfg.dinge.length, ziehen = Math.min(pool, cfg.ziehen || Math.max(8, Math.round(pool * 0.8)));
+		/* Raterschutz (Kast 2026-12-22): etwa vier Fünftel der Karten je Runde; drei schnelle Fehler: von vorn mit anderen Karten */
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(fehler)),
+			{ art: "spalten", spalten: cfg.koerbe.map((k, i) => ({ titel: k.name, farbe: farbe(k, i), zeilen: cfg.dinge.filter((d, j) => d.korb === i && reihe.includes(j)).map(d => d.text) })) }]), cfg.id);
 		heft.hidden = true;
 		/* Schummelschutz (Kast 2026-10-27): Jede Karte wird beim Ablegen sofort bewertet und bleibt liegen, ein Versuch pro Karte.
 		   Falsch abgelegte Karten wandern rot in den richtigen Korb, die Begründung erscheint sofort. Nichts lässt sich umsortieren.
 		   Der Stand übersteht Neuladen. */
-		function zeigeStatus() { kopf.status.innerHTML = KI.kreise(ergebnisse, cfg.dinge.length, ergebnisse.length); }
+		function zeigeStatus() { kopf.status.innerHTML = KI.kreise(ergebnisse, reihe.length, ergebnisse.length); }
 		function lege(q, ok) {
 			q.dataset.gesperrt = "1"; q.classList.add(ok ? "richtig" : "falsch"); ergebnisse.push(ok);
 			koerbe[q._d.korb].appendChild(q);
@@ -2658,8 +2790,8 @@ window.KI = (function () {
 			gelegt.push([cfg.dinge.indexOf(q._d), ok]);
 		}
 		KI.ziehGruppe(grp, ".korb, .stapel", (q, z) => {
-			if (q.dataset.gesperrt || !z.classList.contains("korb")) return;
-			const d = q._d, ok = d.korb === z._k;
+			if (verloren || KI.raten.aktiv() || q.dataset.gesperrt || !z.classList.contains("korb")) return;
+			const d = q._d, ok = d.korb === z._k, geraten = wach.antwort(ok, KI.leseGrenze(d.text) + 0.8);
 			lege(q, ok);
 			if (ok) { rueck.className = "rueck gut"; rueck.textContent = "Richtig!"; erkl.innerHTML = ""; KI.funken(q, 6); }
 			else {
@@ -2668,15 +2800,22 @@ window.KI = (function () {
 				q.classList.add("wackeln"); setTimeout(() => q.classList.remove("wackeln"), 450);
 			}
 			zeigeStatus();
+			if (geraten) {
+				verloren = true; runde.verloren(); hinweis.innerHTML = "";
+				stapel.innerHTML = ""; koerbe.forEach(k => k.querySelectorAll(".karte").forEach(x => x.remove()));
+				KI.rundeVerloren(erkl, starte); return;
+			}
 			if (!offen) fertig(); else runde.merke({ reihe, gelegt });
 		});
 		function starte() {
-			runde = KI.runde(cfg.id, 0); fehler = 0; offen = cfg.dinge.length; ergebnisse = []; gelegt = [];
+			runde = KI.runde(cfg.id, 0); fehler = 0; ergebnisse = []; gelegt = []; verloren = false; wach.neu();
 			stapel.innerHTML = ""; koerbe.forEach(k => k.querySelectorAll(".karte").forEach(x => x.remove()));
 			rueck.textContent = ""; rueck.className = "rueck"; erkl.innerHTML = ""; heft.hidden = true; neuKnopf.hidden = true;
-			hinweis.innerHTML = KI.rundenHinweis(runde, KI.du("Jede Karte wird sofort bewertet. Du hast pro Karte einen Versuch.", "Jede Karte wird sofort bewertet. Sie haben pro Karte einen Versuch."));
-			const alt = runde.stand;
-			reihe = alt ? alt.reihe : mischen(cfg.dinge.map((_, j) => j));
+			let alt = runde.stand;
+			if (alt && alt.reihe.some(j => j >= pool)) alt = null;
+			reihe = alt ? alt.reihe : KI.zieheKarten(cfg.id, pool, ziehen);
+			offen = reihe.length;
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.du("Du hast pro Karte einen Versuch. ", "Sie haben pro Karte einen Versuch. ") + KI.VON_VORN);
 			const karten = reihe.map(j => {
 				const d = cfg.dinge[j], k = el("div", "karte ding", (d.svg || "") + "<div>" + d.text + "</div>");
 				k._d = d;
@@ -2689,7 +2828,7 @@ window.KI = (function () {
 			if (alt && !offen) fertig();
 		}
 		function fertig() {
-			const s = runde.sterne(fehler === 0 ? 3 : fehler === 1 ? 2 : fehler <= 3 ? 1 : 0);
+			const s = runde.sterne(runde.deckel(fehler === 0 ? 3 : fehler === 1 ? 2 : fehler <= 3 ? 1 : 0)); if (s) KI.raten.geschafft();
 			rueck.className = "rueck " + (s ? "gut" : "schlecht");
 			rueck.innerHTML = "Fertig sortiert, " + (fehler === 0 ? "ohne Fehler! " : fehler === 1 ? "eine Karte lag zuerst falsch. " : fehler + " Karten lagen zuerst falsch. ") + KI.sterneHtml(s) + KI.durchgangHtml(runde);
 			neuKnopf.hidden = false; hinweis.innerHTML = "";
@@ -2702,7 +2841,7 @@ window.KI = (function () {
 	   Baustein: Wischen (stimmt / stimmt nicht)
 	   cfg: { id, titel, karten:[{ t, ja, erkl }], ziehen? }
 	   Jeder Durchgang zieht einen zufälligen Teil des Pools (Kast 2026-10-27: „immer einen Teil bekommt“): ziehen = Anzahl,
-	   ohne Angabe bei mehr als 9 Karten etwa zwei Drittel (mindestens 8), sonst alle. Pool deshalb lieber groß anlegen.
+	   ohne Angabe die Hälfte des Vorrats (mindestens 8), damit der nächste Stapel wirklich andere Karten hat. Pool deshalb lieber groß anlegen.
 	   ========================================================================== */
 	KI.wischen = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, [{ name: "" }], cfg.id, () => { });
@@ -2718,9 +2857,11 @@ window.KI = (function () {
 		behaelter.appendChild(steuer);
 		const hinweis = el("div", ""); buehne.before(hinweis);
 		const pool = cfg.karten.length;
-		const ziehen = Math.min(pool, cfg.ziehen || (pool > 9 ? Math.max(8, Math.round(pool * 2 / 3)) : pool));
+		const ziehen = Math.min(pool, cfg.ziehen || Math.max(8, Math.floor(pool / 2)));
 		let stapel = [], reihe = [], i = 0, punkte = 0, serie = 0, besteSerie = 0, wartet = false, antworten = [], runde;
-		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }].concat(stapel.map(k => ({
+		/* Raterschutz (Kast 2026-12-22): drei falsche Antworten, schneller als man lesen kann: Pause und neuer Stapel */
+		const wach = KI.waechter();
+		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(punkte + " von " + stapel.length + " richtig")].concat(stapel.map(k => ({
 			art: "kasten", groesse: 22, rand: k.ja ? "#2E7D32" : "#C62828", hg: "#fff",
 			teile: [{ t: (k.ja ? "✓ " : "✗ ") , fett: true, farbe: k.ja ? "#2E7D32" : "#C62828" }, { t: k.t }].concat(k.ja ? [] : [{ t: "  " }, { t: k.erkl, farbe: "#555", kursiv: true }])
 		})))), cfg.id);
@@ -2729,13 +2870,14 @@ window.KI = (function () {
 		function merke() { runde.merke({ reihe, i: i + 1, punkte, serie, besteSerie, antworten }); }
 		function starte() {
 			runde = KI.runde(cfg.id, 0);
-			const alt = runde.stand;
-			reihe = alt ? alt.reihe : mischen(cfg.karten.map((_, j) => j)).slice(0, ziehen);
+			let alt = runde.stand;
+			if (alt && alt.reihe.some(j => j >= pool)) alt = null;
+			reihe = alt ? alt.reihe : KI.zieheKarten(cfg.id, pool, ziehen); wach.neu();
 			stapel = reihe.map(j => cfg.karten[j]);
 			i = alt ? alt.i : 0; punkte = alt ? alt.punkte : 0; serie = alt ? alt.serie : 0; besteSerie = alt ? alt.besteSerie : 0; antworten = alt ? alt.antworten : [];
 			wartet = false;
 			rueck.innerHTML = ""; heft.hidden = true; knoepfe.hidden = false;
-			hinweis.innerHTML = KI.rundenHinweis(runde, ziehen < pool ? KI.du("Du bekommst " + ziehen + " von " + pool + " Karten, jeder Durchgang mischt neu.", "Sie bekommen " + ziehen + " von " + pool + " Karten, jeder Durchgang mischt neu.") : "");
+			hinweis.innerHTML = KI.rundenHinweis(runde, "Dreimal schnell falsch getippt: Es kommt ein neuer Stapel.");
 			steuer.hidden = true;   /* kein Neustart mitten im Stapel (Kast 2026-10-27) */
 			if (i >= stapel.length) { i--; weiter(); return; }
 			zeichne(); zeigeStatus();
@@ -2747,7 +2889,7 @@ window.KI = (function () {
 		function zeichne() {
 			buehne.innerHTML = "";
 			if (i + 1 < stapel.length) { const h = karteEl(stapel[i + 1], ""); h.classList.add("hinten"); buehne.appendChild(h); }
-			if (i < stapel.length) { const d = karteEl(stapel[i], ""); buehne.appendChild(d); wischbar(d); }
+			if (i < stapel.length) { const d = karteEl(stapel[i], ""); buehne.appendChild(d); wischbar(d); wach.start(); }
 		}
 		function wischbar(d) {
 			let sx = 0, x = 0, aktiv = false;
@@ -2768,10 +2910,11 @@ window.KI = (function () {
 			d.addEventListener("pointerup", los); d.addEventListener("pointercancel", los);
 		}
 		function entscheide(antwortJa) {
-			if (wartet || i >= stapel.length) return;
+			if (wartet || KI.raten.aktiv() || i >= stapel.length) return;
 			const k = stapel[i], d = buehne.lastChild;
 			const ok = antwortJa === k.ja;
-			antworten.push(ok);
+			antworten.push(ok); wartet = true;   /* bis die nächste Karte liegt */
+			const geraten = wach.antwort(ok, KI.leseGrenze(k.t));
 			d.style.transition = "transform 0.35s, opacity 0.35s";
 			d.querySelector(antwortJa ? ".stempel.ja" : ".stempel.nein").style.opacity = 1;
 			if (ok) {
@@ -2779,7 +2922,7 @@ window.KI = (function () {
 				d.style.transform = "translateX(" + (antwortJa ? 520 : -520) + "px) rotate(" + (antwortJa ? 25 : -25) + "deg)"; d.style.opacity = 0;
 				rueck.innerHTML = '<p class="rueck gut">Richtig!</p>';
 				if (serie > 0 && serie % 4 === 0) KI.funken(buehne, 12);
-				setTimeout(weiter, 330);
+				setTimeout(() => { wartet = false; weiter(); }, 330);
 			} else {
 				serie = 0; wartet = true;
 				d.classList.add("wackeln");
@@ -2787,7 +2930,13 @@ window.KI = (function () {
 				d.querySelector("div").innerHTML = "<b>" + (k.ja ? "Stimmt doch!" : "Stimmt nicht!") + "</b><br>" + k.t + '<div class="erkl" style="margin-top:0.6rem;text-align:left">' + k.erkl + "</div>";
 				d.style.fontSize = "0.98rem"; d.style.cursor = "default";
 				rueck.innerHTML = "";
-				const w = KI.hauptKnopf("weiter", "Weiter"); w.style.marginTop = "0.4rem";
+				if (geraten) {
+					zeigeStatus(); runde.verloren(); hinweis.innerHTML = ""; knoepfe.hidden = true;
+					KI.rundeVerloren(rueck, starte, "Neuer Stapel"); return;
+				}
+				/* Weiter erst nach kurzer Lesezeit: Die Erklärung soll gelesen werden (2 bis 6 s) */
+				const w = KI.hauptKnopf("weiter", "Weiter"); w.style.marginTop = "0.4rem"; w.disabled = true;
+				setTimeout(() => { w.disabled = false; }, 1000 * Math.min(6, Math.max(2, KI.reinText(k.erkl || "").length / 30)));
 				w.addEventListener("click", () => { wartet = false; weiter(); });
 				const p = el("div", "leiste"); p.style.justifyContent = "center"; p.appendChild(w); rueck.appendChild(p);
 			}
@@ -2798,8 +2947,7 @@ window.KI = (function () {
 			i++; rueck.innerHTML = "";
 			if (i >= stapel.length) {
 				buehne.innerHTML = ""; knoepfe.hidden = true;
-				const anteil = punkte / stapel.length;
-				const s = runde.sterne(anteil >= 0.9 ? 3 : anteil >= 0.7 ? 2 : anteil >= 0.5 ? 1 : 0);
+				const anteil = punkte / stapel.length, s = runde.sterne(runde.deckel(anteil >= 0.87 ? 3 : anteil >= 0.75 ? 2 : anteil >= 0.6 ? 1 : 0)); if (s) KI.raten.geschafft();
 				const p = el("p", "rueck " + (s ? "gut" : "schlecht"), punkte + " von " + stapel.length + " richtig, beste Serie: " + besteSerie + " " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
 				rueck.appendChild(p); if (s) KI.funken(p, 20); KI.bestwert(cfg.id, s); heft.hidden = false;
 				steuer.hidden = false; hinweis.innerHTML = "";
@@ -2830,66 +2978,82 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let fehler = [], woerter = [], gefunden = 0, daneben = 0, tipps = 0, runde;
+		/* Raterschutz (Kast 2026-12-22): In jeder Runde ist nur ein zufälliger Teil der Stellen falsch, die übrigen stehen richtig da.
+		   Jedes Wort ist einzeln antippbar, auch in mehrwortigen Stellen (nichts leuchtet als Block auf). Drei schnelle
+		   Fehlgriffe hintereinander: von vorn mit anderen Fehlern. */
+		const wach = KI.waechter();
+		const teileRoh = cfg.text.split(/(\{[^}]+\})/), anzahlStellen = teileRoh.filter(t => t.startsWith("{")).length, anzahl = cfg.falsch || Math.ceil(anzahlStellen * 0.6);
+		let fehler = [], woerter = [], falschNr = [], gefunden = 0, daneben = 0, tipps = 0, runde, verloren = false;
 		/* angefangene Runde merken (Kast 2026-10-27): Neuladen setzt fort, Fehlgriffe und Tipps bleiben */
-		function merke() { runde.merke({ gefunden: fehler.map((g, j) => g.classList.contains("gefunden") ? j : -1).filter(j => j >= 0), daneben: woerter.map((w, j) => w.classList.contains("daneben") ? j : -1).filter(j => j >= 0), tipps }); }
-		const teileRoh = cfg.text.split(/(\{[^}]+\})/);
+		function merke() { runde.merke({ falschNr, gefunden: fehler.map((g, j) => g.da ? j : -1).filter(j => j >= 0), daneben: woerter.map((w, j) => w.classList.contains("daneben") ? j : -1).filter(j => j >= 0), tipps }); }
 		const heft = KI.heftleiste(behaelter, () => {
-			const teile = [];
-			teileRoh.forEach(s => {
-				if (s.startsWith("{")) { const [f, r] = s.slice(1, -1).split("|"); teile.push({ t: r, farbe: "#2E7D32", fett: true }); }
-				else if (s) teile.push({ t: s });
+			const teile = []; let n = -1;
+			teileRoh.forEach(t => {
+				if (t.startsWith("{")) { n++; const r = t.slice(1, -1).split("|")[1]; teile.push(falschNr.includes(n) ? { t: r, farbe: "#2E7D32", fett: true } : { t: r }); }
+				else if (t) teile.push({ t });
 			});
-			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, { art: "text", teile }]);
+			return KI.blattBild([{ art: "titel", t: cfg.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(KI.fehlerWort(daneben) + (tipps ? ", " + tipps + (tipps === 1 ? " Tipp" : " Tipps") : "")), { art: "text", teile }]);
 		}, cfg.id);
 		heft.hidden = true;
 		function status() { kopf.status.innerHTML = "<span>Gefunden: " + gefunden + " / " + fehler.length + "</span><span>Daneben: " + daneben + "</span>"; }
-		function starte() {
-			text.innerHTML = ""; fehler = []; woerter = []; gefunden = 0; daneben = 0; tipps = 0; rueck.textContent = ""; heft.hidden = true;
-			runde = KI.runde(cfg.id, 0); hinweis.innerHTML = KI.rundenHinweis(runde); neuKnopf.hidden = true; tippKnopf.disabled = false;
-			teileRoh.forEach(s => {
-				if (s.startsWith("{")) {
-					const [f, r] = s.slice(1, -1).split("|");
-					const g = el("span", "w fehlerteil", f); g._r = r;
-					g._finde = (feiern) => {
-						g.classList.add("gefunden"); gefunden++;
-						const k = el("span", "korrektur", r); g.after(k);
-						if (feiern) KI.funken(g, 6);
-					};
-					g.addEventListener("click", () => {
-						if (g.classList.contains("gefunden")) return;
-						g._finde(true);
-						status(); if (gefunden === fehler.length) fertig(); else merke();
-					});
-					fehler.push(g); text.appendChild(g);
-				} else {
-					s.split(/(\s+)/).forEach(w => {
-						if (/^\s*$/.test(w)) { text.appendChild(document.createTextNode(w)); return; }
-						const sp = el("span", "w", w);
-						sp.addEventListener("click", () => { if (sp.classList.contains("daneben") || gefunden === fehler.length) return; sp.classList.add("daneben"); daneben++; status(); merke(); });
-						text.appendChild(sp); woerter.push(sp);
-					});
-				}
+		/* Wörter einzeln, Satzzeichen nicht antippbar; g = falsche Stelle, zu der die Wörter gehören */
+		function schreibe(t, g) {
+			t.split(/(\s+)/).forEach(w => {
+				const m = w.match(/^([(„"']*)(.*?)([.,;:!?)“"']*)$/);
+				if (!m || !m[2]) { text.appendChild(document.createTextNode(w)); return; }
+				if (m[1]) text.appendChild(document.createTextNode(m[1]));
+				const sp = el("span", "w"); sp.textContent = m[2]; text.appendChild(sp);
+				if (g) { g.worte.push(sp); sp.addEventListener("click", () => triff(g)); }
+				else { woerter.push(sp); sp.addEventListener("click", () => daneb(sp)); }
+				if (m[3]) text.appendChild(document.createTextNode(m[3]));
 			});
-			const alt = runde.stand;
+		}
+		function finde(g, feiern) {
+			g.da = true; gefunden++; g.worte.forEach(w => w.classList.add("fehlerteil", "gefunden"));
+			const l = g.worte[g.worte.length - 1]; l.after(el("span", "korrektur", g.r)); if (feiern) KI.funken(l, 6);
+		}
+		function triff(g) {
+			if (g.da || verloren || KI.raten.aktiv()) return;
+			wach.antwort(true, 0); finde(g, true); status(); if (gefunden === fehler.length) fertig(); else merke();
+		}
+		function daneb(sp) {
+			if (verloren || KI.raten.aktiv() || sp.classList.contains("daneben") || gefunden === fehler.length) return;
+			sp.classList.add("daneben"); daneben++; status();
+			if (!wach.antwort(false, 2)) { merke(); return; }
+			verloren = true; runde.verloren(); hinweis.innerHTML = ""; text.innerHTML = ""; tippKnopf.disabled = true;
+			ende.innerHTML = ""; KI.rundeVerloren(ende, starte, "Neuer Text");
+		}
+		const ende = el("div", ""); behaelter.insertBefore(ende, heft);
+		function starte() {
+			text.innerHTML = ""; ende.innerHTML = ""; fehler = []; woerter = []; gefunden = 0; daneben = 0; tipps = 0; verloren = false; rueck.textContent = ""; heft.hidden = true; wach.neu();
+			runde = KI.runde(cfg.id, 0); neuKnopf.hidden = true; tippKnopf.disabled = false;
+			let alt = runde.stand; if (alt && !alt.falschNr) alt = null;   /* Stand von vor dem Raterschutz */
+			falschNr = alt ? alt.falschNr : KI.zieheKarten(cfg.id, anzahlStellen, anzahl);
+			hinweis.innerHTML = KI.rundenHinweis(runde, "In jeder Runde stecken andere Fehler im Text. " + KI.VON_VORN);
+			let n = -1;
+			teileRoh.forEach(t => {
+				if (!t.startsWith("{")) { schreibe(t, null); return; }
+				n++; const [f, r] = t.slice(1, -1).split("|");
+				if (!falschNr.includes(n)) { schreibe(r, null); return; }
+				const g = { r, worte: [], da: false }; fehler.push(g); schreibe(f, g);
+			});
 			if (alt) {
-				alt.gefunden.forEach(j => fehler[j]._finde(false));
+				alt.gefunden.forEach(j => finde(fehler[j], false));
 				alt.daneben.forEach(j => { woerter[j].classList.add("daneben"); daneben++; });
 				tipps = alt.tipps; if (tipps >= 2) tippKnopf.disabled = true;
 			}
 			status();
 		}
 		function tipp() {
-			const f = fehler.find(g => !g.classList.contains("gefunden"));
-			if (!f || tipps >= 2) return;
+			const g = fehler.find(x => !x.da);
+			if (!g || tipps >= 2 || verloren) return;
 			tipps++; merke(); if (tipps >= 2) tippKnopf.disabled = true;
-			f.style.transition = "background 0.3s"; f.style.background = "#FFF3B0";
-			setTimeout(() => f.style.background = "", 900);
+			g.worte.forEach(w => { w.style.transition = "background 0.3s"; w.style.background = "#FFF3B0"; setTimeout(() => { w.style.background = ""; }, 900); });
 		}
 		function fertig() {
-			const a = daneben + tipps, s = runde.sterne(a <= 1 ? 3 : a <= 3 ? 2 : a <= 6 ? 1 : 0);   /* wahlloses Antippen kostet */
-			rueck.className = "rueck " + (s ? "gut" : "schlecht"); rueck.innerHTML = "Alle Fehler gefunden! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
-			KI.bestwert(cfg.id, s); if (s) KI.funken(rueck, 18); heft.hidden = false;
+			const s = runde.sterne(runde.deckel(daneben + tipps <= 1 ? 3 : daneben + tipps <= 3 ? 2 : daneben + tipps <= 6 ? 1 : 0)); if (s) KI.raten.geschafft();
+			rueck.className = "rueck gut"; rueck.innerHTML = "Alle Fehler gefunden! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
+			KI.bestwert(cfg.id, s); KI.funken(rueck, 18); heft.hidden = false;
 			neuKnopf.hidden = false; hinweis.innerHTML = ""; tippKnopf.disabled = true;
 		}
 		starte();
@@ -2934,11 +3098,17 @@ window.KI = (function () {
 				else if (falschIdx.has(i)) teile.push({ t: t.r, farbe: "#2E7D32", fett: true });
 				else teile.push({ t: t.r });
 			});
-			const bl = [{ art: "titel", t: tx.titel + KI.durchgangTitel(runde) }, { art: "text", groesse: 24, teile }, { art: "abstand", h: 8 }];
+			const bl = [{ art: "titel", t: tx.titel + KI.durchgangTitel(runde) }, KI.rundenBilanz(richtig + " von " + anzahl + " richtig ersetzt, " + daneben + (daneben === 1 ? " Fehlgriff" : " Fehlgriffe")), { art: "text", groesse: 24, teile }, { art: "abstand", h: 8 }];
 			bl.push({ art: "text", groesse: 20, teile: [{ t: "Grün: verbesserte Stellen." + (cfg.merksatz ? " " + cfg.merksatz : ""), farbe: "#555", kursiv: true }] });
 			return KI.blattBild(bl);
 		}, id);
 		heft.hidden = true;
+		/* Raterschutz (Kast 2026-12-22): drei schnelle Fehler hintereinander, dann von vorn mit anderen Stellen */
+		const wach = KI.waechter(); let verloren = false;
+		function vonVorn() {
+			verloren = true; runde.verloren(); aktiv = null; kasten.hidden = true; text.innerHTML = ""; hinweis.innerHTML = ""; tippKnopf.disabled = true; status();
+			ende.innerHTML = ""; KI.rundeVerloren(ende, () => starte(nr), "Neuer Text");
+		}
 		function status() { kopf.status.innerHTML = KI.kreise(ergebnisse, anzahl, erledigt) + "<span>Fehlgriffe: " + daneben + "</span>"; }
 		/* ein Wort als antippbare Stelle; Satzzeichen davor und danach sind nicht antippbar */
 		function wort(w, daten) {
@@ -2954,13 +3124,13 @@ window.KI = (function () {
 			nr = i; tx = texte[i];
 			text.innerHTML = ""; stellen = []; aktiv = null; richtig = 0; erledigt = 0; daneben = 0; tipps = 0; ergebnisse = []; woerter = []; erg = [];
 			kasten.hidden = true; rueck.innerHTML = ""; ende.innerHTML = ""; heft.hidden = true; tippKnopf.disabled = false;
-			runde = KI.runde(id, i); neuKnopf.hidden = true;
-			const alt = runde.stand;
+			runde = KI.runde(id, i); neuKnopf.hidden = true; verloren = false; wach.neu();
+			let alt = runde.stand;
 			const kandidaten = tx.teile.map((t, j) => (typeof t !== "string" && t.f) ? j : -1).filter(j => j >= 0);
-			falschIdx = new Set(alt ? alt.falsch : mischen(kandidaten).slice(0, tx.falsch || kandidaten.length));
+			falschIdx = new Set(alt ? alt.falsch : KI.zieheKarten(id + "_" + i, kandidaten.length, tx.falsch || kandidaten.length).map(j => kandidaten[j]));
 			anzahl = falschIdx.size;
 			auftrag.innerHTML = "In " + tx.wer + " sind <b>" + anzahl + " Wörter</b> physikalisch falsch. " + KI.du("Tippe ein falsches Wort an und ersetze es durch das richtige Kärtchen. Du hast pro Stelle <b>einen Versuch</b>.", "Tippen Sie ein falsches Wort an und ersetzen Sie es durch das richtige Kärtchen. Sie haben pro Stelle <b>einen Versuch</b>.") + " Daneben getippte Wörter zählen als Fehlgriff, auch richtig verwendete Fachwörter.";
-			hinweis.innerHTML = KI.rundenHinweis(runde);
+			hinweis.innerHTML = KI.rundenHinweis(runde, KI.VON_VORN);
 			tx.teile.forEach((t, j) => {
 				if (typeof t !== "string") {
 					if (t.t) wort(t.t, { _erkl: t.e });
@@ -2983,17 +3153,19 @@ window.KI = (function () {
 			if (alt && erledigt === anzahl) fertig();
 		}
 		function tippe(sp) {
-			if (erledigt === anzahl) return;
+			if (verloren || KI.raten.aktiv() || erledigt === anzahl) return;
 			if (sp._stelle) { oeffne(sp); return; }
 			if (sp.classList.contains("daneben")) return;
-			sp.classList.add("daneben"); daneben++; status(); merke();
+			sp.classList.add("daneben"); daneben++; status();
+			const geraten = wach.antwort(false, 2);
 			if (aktiv) { aktiv.classList.remove("aktiv"); aktiv = null; kasten.hidden = true; }
 			rueck.innerHTML = '<p class="rueck schlecht">Das ist richtig so. Fehlgriff!</p>' + (sp._erkl ? '<div class="erkl">' + KI.icon("tipp", 15) + " " + sp._erkl + "</div>" : "");
+			if (geraten) vonVorn(); else merke();
 		}
 		function oeffne(s) {
 			if (s._fertig) return;
 			if (aktiv) aktiv.classList.remove("aktiv");
-			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = "";
+			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = ""; wach.start();
 			const t = s._stelle;
 			kasten.innerHTML = '<div class="wtitel">' + KI.du("Ersetze", "Ersetzen Sie") + " <s>" + t.f + "</s> durch:</div>";
 			const reihe = el("div", "wahlreihe"); kasten.appendChild(reihe);
@@ -3012,22 +3184,24 @@ window.KI = (function () {
 			else { s.classList.add("falsch"); s.innerHTML = "<s>" + t.f + "</s> " + t.r; }
 		}
 		function waehle(s, ok) {
-			const t = s._stelle;
+			if (verloren || KI.raten.aktiv() || s._fertig) return;
+			const t = s._stelle, geraten = wach.antwort(ok, 1.2);
 			aktiv = null; stelleFertig(s, ok, true);
 			const erkl = '<div class="erkl">' + KI.icon("tipp", 15) + " " + t.e + "</div>";
 			rueck.innerHTML = ok ? '<p class="rueck gut">Richtig!</p>' + erkl : '<p class="rueck schlecht">Leider falsch. Richtig ist: ' + t.r + "</p>" + erkl;
 			kasten.hidden = true; status();
+			if (geraten) { vonVorn(); return; }
 			if (erledigt === anzahl) fertig(); else merke();
 		}
 		function tipp() {
 			const s = stellen.find(x => !x._fertig);
-			if (!s || tipps >= 2) return;
+			if (!s || tipps >= 2 || verloren) return;
 			tipps++; merke(); if (tipps >= 2) tippKnopf.disabled = true;
 			s.classList.add("tipp"); setTimeout(() => s.classList.remove("tipp"), 900);
 		}
 		function fertig() {
 			const abzug = daneben + tipps;
-			const s = runde.sterne(richtig === anzahl && abzug <= 1 ? 3 : richtig >= anzahl - 1 && abzug <= 3 ? 2 : richtig >= anzahl / 2 && abzug <= 6 ? 1 : 0);
+			const s = runde.sterne(runde.deckel(richtig === anzahl && abzug <= 1 ? 3 : richtig >= anzahl - 1 && abzug <= 3 ? 2 : richtig >= anzahl / 2 && abzug <= 6 ? 1 : 0)); if (s) KI.raten.geschafft();
 			neuKnopf.hidden = false; hinweis.innerHTML = ""; tippKnopf.disabled = true;
 			const p = el("p", "rueck " + (s ? "gut" : "schlecht"), richtig + " von " + anzahl + " Wörtern richtig ersetzt, " + daneben + " Fehlgriff" + (daneben === 1 ? "" : "e") + (tipps ? ", " + tipps + " Tipp" + (tipps === 1 ? "" : "s") : "") + ". " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
 			ende.innerHTML = ""; ende.appendChild(p); if (s) KI.funken(p, 18);
@@ -3038,6 +3212,117 @@ window.KI = (function () {
 			heft.hidden = false;
 		}
 		starte(KI.startStufe(texte.length));
+	};
+
+	/* ==========================================================================
+	   Baustein: Formel aus Bausteinen bauen (2026-12-22, Kast: „Mit Bauteilkasten Formeln und Formelbuchstaben ziehen?“).
+	   Ziehen oder antippen; jeder Baustein lässt sich beliebig oft nehmen, der Vorrat verrät also nicht, was doppelt vorkommt.
+	   cfg: { id, aufgaben:[{ name, titel, auftrag, zeile, bausteine, loesung, ergebnis }], fertig?, ohneNeu?, ohneHeft? }
+	   zeile:     [ "HTML" | { f: "z" } | { bruch: [[…], […]] } ]   { f } = Feld für beliebig viele Faktoren
+	   bausteine: { N: "<i>N</i>", … }   richtige und falsche, Schlüssel frei
+	   loesung:   { z: ["N","N","A"], n: ["l"] }   Reihenfolge im Feld egal, Anzahl zählt
+	   ergebnis:  HTML der fertigen Formel (erscheint nach dem Lösen und im Heftbild)
+	   Regeln wie beim Ordnen (SU-04, SU-06): Prüfen nennt nur die Zahl der Fehler, Fehlversuch 1 und 2 leeren die Felder,
+	   danach bleibt alles liegen, nach dem zweiten ein Tipp; die Lösung wird nie aufgedeckt.
+	   ========================================================================== */
+	/* Ableitungspunkt über einem Formelzeichen (HTML und Ergebnisbild) */
+	KI.punkt = z => '<span class="pkt">' + z + "</span>";
+	KI.formelbau = function (behaelter, cfg) {
+		const MAX = 6, grp = "formel_" + cfg.id, wach = KI.waechter();
+		const kopf = kopfzeile(behaelter, cfg.aufgaben, cfg.id, starte);
+		const auftrag = el("div", "auftrag"), blatt = el("div", "fbzeile"), vorrat = el("div", "fbvorrat");
+		const steuer = el("div", "leiste"), pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen"), tippKnopf = KI.tippKnopf(() => tipp());
+		tippKnopf.title = "Ein Baustein wird an seinen Platz gesetzt (nur einmal)";
+		const neuKnopf = KI.symbolKnopf("zurueck", "Neuer Durchgang", () => starte(nr)), rueck = el("p", "rueck");
+		steuer.append(pruefKnopf, tippKnopf, neuKnopf); behaelter.append(auftrag, blatt, vorrat, steuer, rueck);
+		let nr = 0, a, runde, felder = {}, fertig = false, bilanz = null;
+		const heft = cfg.ohneHeft ? null : KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: a.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "kasten", teile: [{ t: a.ergebnis }], groesse: 30 }])), cfg.id);
+		const soll = () => Object.keys(a.loesung).flatMap(f => a.loesung[f].map(k => [f, k]));
+		const inhalt = f => [...felder[f].querySelectorAll(".fbstein")].map(s => s._k);
+		const stand = () => { const o = {}; for (const f in felder) o[f] = inhalt(f); return o; };
+		/* Fehler eines Felds: fehlende oder überzählige Bausteine; ein falscher statt eines richtigen zählt einmal */
+		function fehler(f) {
+			const rest = a.loesung[f].slice(); let zuviel = 0;
+			for (const k of inhalt(f)) { const i = rest.indexOf(k); if (i < 0) zuviel++; else rest.splice(i, 1); }
+			return Math.max(rest.length, zuviel);
+		}
+		function stein(k) { const s = el("div", "fbstein", a.bausteine[k]); s._k = k; KI.ziehbar(s, grp); return s; }
+		KI.ziehGruppe(grp, ".fbfeld, .fbweg", (q, z) => {
+			if (fertig || q.dataset.gesperrt || !behaelter.contains(z)) return;
+			const quelle = q.parentElement.classList.contains("fbsteine");
+			if (z.classList.contains("fbweg")) { if (!quelle) q.remove(); }
+			else {
+				if (q.parentElement !== z && z.querySelectorAll(".fbstein").length >= MAX) { KI.meldung("In dieses Feld passt nichts mehr"); return; }
+				z.appendChild(quelle ? stein(q._k) : q);
+			}
+			rueck.textContent = ""; runde.merke(stand());
+		});
+		function status() { kopf.status.innerHTML = fertig ? "" : KI.versuchsStatus(runde.fehlversuche); tippKnopf.hidden = fertig || !KI.ordnenTippErlaubt(runde); }
+		function festsetzen(j) {
+			const [f, k] = soll()[j], frei = [...felder[f].querySelectorAll(".fbstein")].find(s => s._k === k), s = frei || stein(k);
+			s.dataset.gesperrt = "1"; s.classList.add("tipp"); if (!frei) felder[f].prepend(s);
+		}
+		function tipp() {
+			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
+			KI.auswahlWeg(grp);
+			const da = stand(), offen = [];
+			soll().forEach(([f, k], j) => { const i = da[f].indexOf(k); if (i < 0) offen.push(j); else da[f].splice(i, 1); });
+			if (!offen.length) return;
+			const j = offen[Math.floor(Math.random() * offen.length)];
+			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; runde.merke(stand()); status();
+		}
+		function leeren() { KI.auswahlWeg(grp); for (const f in felder) felder[f].querySelectorAll(".fbstein").forEach(s => { if (!s.dataset.gesperrt) s.remove(); }); }
+		function baue(ziel, teile) {
+			for (const t of teile) {
+				if (typeof t === "string") ziel.appendChild(el("span", "fbtext", t));
+				else if (t.bruch) { const b = el("span", "fbbruch"), z = el("span", "fbz"), n = el("span", "fbn"); baue(z, t.bruch[0]); baue(n, t.bruch[1]); b.append(z, n); ziel.appendChild(b); }
+				else ziel.appendChild(felder[t.f] = el("span", "fbfeld"));
+			}
+		}
+		function starte(i) {
+			nr = i; a = cfg.aufgaben[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null; felder = {}; kopf.markiere(i);
+			const v = runde.fehlversuche;
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + a.auftrag + "</p>" + (v ? KI.ordnenHinweis(runde, "Bausteine")
+				: KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur die Zahl der Fehler. Dann sind die Felder wieder leer.", "Beim Prüfen erfahren Sie nur die Zahl der Fehler. Dann sind die Felder wieder leer.")));
+			blatt.innerHTML = ""; blatt.className = "fbzeile"; baue(blatt, a.zeile);
+			vorrat.hidden = false; vorrat.innerHTML = '<div class="titel">Bausteine (ziehen oder antippen, auch mehrmals)</div>';
+			const steine = el("div", "fbsteine"); for (const k of KI.mischen(Object.keys(a.bausteine))) steine.appendChild(stein(k));
+			const weg = el("div", "fbweg", KI.icon("muell", 20)); weg.title = "Baustein aus einem Feld hierher ziehen, um ihn zu entfernen"; weg.setAttribute("aria-label", weg.title);
+			const reihe = el("div", "fbreihe"); reihe.append(steine, weg); vorrat.appendChild(reihe);
+			rueck.className = "rueck"; rueck.textContent = ""; pruefKnopf.hidden = false; neuKnopf.hidden = true; if (heft) heft.hidden = true;
+			const alt = runde.stand || {};
+			for (const f in felder) for (const k of alt[f] || []) if (a.bausteine[k]) felder[f].appendChild(stein(k));
+			if (runde.tipp !== null) festsetzen(runde.tipp);
+			status();
+		}
+		pruefKnopf.addEventListener("click", () => {
+			if (fertig) return;
+			KI.auswahlWeg(grp);
+			const leer = Object.keys(felder).filter(f => !inhalt(f).length).length;
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Ein Feld ist noch leer." : leer + " Felder sind noch leer."; return; }
+			const n = Object.keys(felder).reduce((s, f) => s + fehler(f), 0);
+			if (n) {
+				const v = runde.fehlversuch();
+				if (!KI.ordnenLiegenLassen(v)) leeren();
+				const geraten = KI.ordnenRaten(wach, leeren);
+				runde.merke(stand());
+				rueck.className = "rueck schlecht";
+				rueck.textContent = geraten ? "Geraten! Die Felder sind wieder leer." : KI.ordnenLiegenLassen(v) ? KI.ordnenFehler(v, "") : (n === 1 ? "Noch 1 Fehler." : "Noch " + n + " Fehler.") + " Die Felder sind wieder leer.";
+				const h = auftrag.querySelector(".rundenhinweis"); if (h) h.remove();
+				status(); return;
+			}
+			const v = runde.fehlversuche, mitTipp = runde.tipp !== null;
+			bilanz = KI.ordnenBilanz(v, mitTipp);
+			const s = runde.sterne(KI.sterneNachFehlversuchen(v)); fertig = true;
+			rueck.className = "rueck gut"; rueck.innerHTML = "Die Formel stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde);
+			blatt.classList.add("fertig"); blatt.innerHTML = a.ergebnis; vorrat.hidden = true; pruefKnopf.hidden = true; neuKnopf.hidden = !!cfg.ohneNeu;
+			KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
+			KI.bestwert(cfg.id, s); kopf.markiere(nr); if (s) KI.funken(rueck, 18);
+			if (heft) heft.hidden = false;
+			status();
+			if (cfg.fertig) cfg.fertig({ fehlversuche: v, tipp: mitTipp, sterne: s, nr });
+		});
+		starte(KI.startStufe(cfg.aufgaben.length));
 	};
 
 	/* ==========================================================================
@@ -3175,8 +3460,8 @@ window.KI = (function () {
 		behaelter.appendChild(steuer);
 		const rueck = el("div", ""); behaelter.appendChild(rueck);
 		const hinweis = el("div", ""); auftrag.after(hinweis);
-		const grp = "film_" + cfg.id;
-		let nr = 0, st, fehler = 0, felder = [], fertigB = false, uhr = 0, bildNr = 0, falschesBild = null, runde, karten = [], bilanz = null;
+		const grp = "film_" + cfg.id, wach = KI.waechter();
+		let nr = 0, st = null, fehler = 0, felder = [], fertigB = false, uhr = 0, bildNr = 0, falschesBild = null, runde, karten = [], bilanz = null;
 		const heft = KI.heftleiste(behaelter, () => KI.blattBild([{ art: "titel", t: st.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : [], [{ art: "film", bilder: st.bilder }])
 			.concat(st.schluss ? [{ art: "kasten", teile: [{ t: st.schluss }], groesse: 22 }] : [])), cfg.id);
 		heft.hidden = true;
@@ -3191,6 +3476,16 @@ window.KI = (function () {
 		/* Schummelschutz (Kast 2026-10-27): Ordnen wie die Kette (keine Färbung, nur die Anzahl, alles gemischt zurück, Sterne
 		   3 / 2 / 1 / 0). Lücke und Fehlerbild: jeder Fehlgriff kostet viel (3, 1, 0 Sterne), der Durchgang steht fett da. */
 		function sterne(f) { return f === 0 ? 3 : f === 1 ? 1 : 0; }
+		/* Raterschutz (Kast 2026-12-22): Nach jedem Fehlgriff eine Lesepause für die Erklärung, jedes Mal doppelt so lang */
+		let ruht = 0;
+		function lesepause(danach, uebrig) {
+			let rest = uebrig || Math.min(60, 6 * Math.pow(2, fehler - 1));
+			runde.merke({ rest });   /* übersteht Neuladen und Stufenwechsel */
+			const zeige = () => { kopf.status.innerHTML = "<span>Fehler: " + fehler + "</span><span>weiter in " + rest + " s</span>"; };
+			clearInterval(ruht); streifen.classList.add("ruht"); unten.classList.add("ruht"); zeige();
+			ruht = setInterval(() => { if (document.hidden) return; rest--; runde.merke(rest > 0 ? { rest } : null); if (rest > 0) { zeige(); return; } pauseEnde(); kopf.status.innerHTML = "<span>Fehler: " + fehler + "</span>"; if (danach) danach(); }, 1000);
+		}
+		function pauseEnde() { clearInterval(ruht); ruht = 0; streifen.classList.remove("ruht"); unten.classList.remove("ruht"); }
 		function hinweisZeigen() {
 			const v = runde.fehlversuche;
 			if (st.art !== "ordnen") { hinweis.innerHTML = KI.rundenHinweis(runde, ""); return; }
@@ -3199,7 +3494,7 @@ window.KI = (function () {
 		function geschafft(text) {
 			fertigB = true; pruefKnopf.hidden = true; spielKnopf.hidden = false; neuKnopf.hidden = false; tippKnopf.hidden = true; hinweis.innerHTML = "";
 			const v = runde.fehlversuche;
-			bilanz = st.art === "ordnen" ? KI.ordnenBilanz(v, runde.tipp !== null) : null;
+			bilanz = st.art === "ordnen" ? KI.ordnenBilanz(v, runde.tipp !== null) : KI.rundenBilanz(v === 0 ? "auf Anhieb richtig" : v === 1 ? "1 Fehlgriff" : v + " Fehlgriffe");
 			const s = runde.sterne(st.art === "ordnen" ? KI.sterneNachFehlversuchen(v) : sterne(fehler));
 			kopf.status.innerHTML = "";
 			rueck.innerHTML = "";
@@ -3241,6 +3536,8 @@ window.KI = (function () {
 			runde.setzeTipp(j); festsetzen(j); rueck.innerHTML = ""; tippStatus();
 		}
 		function starte(i) {
+			pauseEnde(); wach.neu();
+			const letztesF = st === cfg.stufen[i] ? falschesBild : null;
 			nr = i; st = cfg.stufen[i]; fertigB = false; falschesBild = null; runde = KI.runde(cfg.id, i); neuKnopf.hidden = true; bilanz = null;
 			fehler = st.art === "ordnen" ? 0 : runde.fehlversuche;   /* Fehlgriffe überstehen Neuladen (Kast 2026-10-27) */
 			stoppe(); kopf.markiere(i); kopf.status.innerHTML = "";
@@ -3271,7 +3568,7 @@ window.KI = (function () {
 				for (const w of mischen(L.wahl)) {
 					const k = el("button", "filmkarte", bildHtml(w));
 					k.addEventListener("click", () => {
-						if (fertigB || k.disabled) return;
+						if (fertigB || ruht || k.disabled) return;
 						if (w.ok) {
 							k.classList.add("richtig");
 							const f = felder[L.stelle]; f.classList.remove("frage"); f.classList.add("richtig"); f.innerHTML = bildHtml(st.bilder[L.stelle]);
@@ -3280,19 +3577,20 @@ window.KI = (function () {
 						} else {
 							fehler = runde.fehlversuch(); k.disabled = true; k.classList.add("falsch", "wackeln");
 							if (w.warum) erkl.appendChild(el("div", "erkl", KI.icon("tipp", 15) + " " + w.warum));
-							kopf.status.innerHTML = "<span>Fehler: " + fehler + "</span>";
+							lesepause();
 						}
 					});
 					reihe.appendChild(k);
 				}
 			} else {
-				const F = st.fehler[Math.floor(Math.random() * st.fehler.length)];
+				const wahlF = st.fehler.filter(x => x !== letztesF || st.fehler.length < 2), F = wahlF[Math.floor(Math.random() * wahlF.length)];
+				let griffe = 0;
 				falschesBild = F;
 				const erkl = el("div", ""); unten.appendChild(erkl);
 				felder = st.bilder.map((b, j) => {
 					const f = feld(bildHtml(j === F.stelle ? F : b), "tippbar");
 					f.addEventListener("click", () => {
-						if (fertigB || f.classList.contains("daneben")) return;
+						if (fertigB || ruht || f.classList.contains("daneben")) return;
 						if (j === F.stelle) {
 							f.classList.add("falsch");
 							setTimeout(() => { f.classList.remove("falsch"); f.classList.add("richtig"); f.innerHTML = bildHtml(st.bilder[j]); }, 700);
@@ -3301,12 +3599,15 @@ window.KI = (function () {
 						} else {
 							fehler = runde.fehlversuch(); f.classList.add("daneben", "wackeln");
 							setTimeout(() => f.classList.remove("wackeln"), 450);
-							kopf.status.innerHTML = "<span>Daneben: " + fehler + "</span>";
+							/* zweiter Fehlgriff: nach der Pause steckt der Fehler in einem anderen Bild */
+							griffe++; const jetzt = nr;
+							lesepause(griffe < 2 ? null : () => { if (nr === jetzt && !fertigB) { starte(jetzt); hinweis.innerHTML = '<p class="rundenhinweis">Jetzt steckt der Fehler in einem anderen Bild.</p>'; } });
 						}
 					});
 					return f;
 				});
 			}
+			if (st.art !== "ordnen" && runde.stand && runde.stand.rest > 0) lesepause(null, runde.stand.rest);
 		}
 		pruefKnopf.addEventListener("click", () => {
 			const leer = felder.filter(f => !f.querySelector(".filmkarte")).length;
@@ -3323,12 +3624,13 @@ window.KI = (function () {
 			}
 			const v = runde.fehlversuch();
 			KI.auswahlWeg(grp);
-			if (!KI.ordnenLiegenLassen(v)) {
+			const raeume = () => {
 				const vorrat = unten.querySelector(".filmvorrat");
 				for (const k of mischen(karten)) if (!k.dataset.gesperrt) vorrat.appendChild(k);
 				felder.forEach(f => f.classList.toggle("voll", !!f.querySelector(".filmkarte")));
-			}
-			rueck.innerHTML = '<p class="rueck schlecht">' + KI.ordnenFehler(v, (falsch === 1 ? "Ein Bild steht" : falsch + " Bilder stehen") + " an der falschen Stelle.") + "</p>";
+			};
+			if (!KI.ordnenLiegenLassen(v)) raeume();
+			rueck.innerHTML = '<p class="rueck schlecht">' + (KI.ordnenRaten(wach, raeume) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Bild steht" : falsch + " Bilder stehen") + " an der falschen Stelle.")) + "</p>";
 			hinweis.innerHTML = "";
 			kopf.status.innerHTML = KI.versuchsStatus(v);
 			tippStatus();
@@ -3456,7 +3758,6 @@ const ANKERFELD = [[[-1740,91,-1666,91,-1591,92,-1517,93,-1443,95,-1368,98,-1294
 /* ==========================================================================
    Klasse 12, B.7.2 Generatorlabor
    umdrehung  Vorhersage von Φ und U_Ind an t0 bis t4, dann Film mit Tangente
-   messen     Speicheroszilloskop: T und U_max ablesen, verborgenes B bestimmen
    polschuhe  (eA) homogenes Feld gegen Eisenkern zwischen Polschuhen, gleichmäßige und ungleichmäßige Drehung
    Vereinbarung mit dem Blatt: B nach rechts, N links, Drehung gegen den Uhrzeigersinn, α zwischen B und n,
    Φ = B·A·cos(ω·t), U_Ind = −N·dΦ/dt = N·B·A·ω·sin(ω·t). Intern: φ = Φ/Φ_max, u = U_Ind/(N·Φ_max·ω), t in T.
@@ -3465,11 +3766,9 @@ const ANKERFELD = [[[-1740,91,-1666,91,-1591,92,-1517,93,-1443,95,-1368,98,-1294
 const F = { B: "#00838F", Bzart: "rgba(0,131,143,0.32)", kupfer: "#B87333", kupferDunkel: "#7A4517", kupferHell: "#E3AD7B", nord: "#D32F2F", sued: "#1B8A4B",
 	kurve: "#22262C", gold: "#D9A200", goldDunkel: "#7A5A00", hilfe: "#808080", gitter: "#DADDE3", gut: "#2E7D32", falsch: "#C62828" };
 const BAU = {}, ZP = 2 * Math.PI, el = KI.el;
-const ANTWORT_RUHE = 250;   /* ms: Eingabetaste überspringt nie die Rückmeldung */
 
 /* ---------- Helfer ---------- */
 function de(z, st = 1) { const s = z.toFixed(st).replace(".", ","); return /^-0,?0*$/.test(s) ? s.slice(1) : s.replace("-", "−"); }
-function liesZahl(t) { t = String(t).trim().replace(/\s/g, "").replace(/−/g, "-").replace(",", "."); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; }
 const gr = (z, i, k) => "<span class='nw'><i class='gr" + (k ? " " + k : "") + "'>" + z + "</i>" + (i ? "<sub>" + i + "</sub>" : "") + "</span>";
 const H = { phi: gr("Φ"), phimax: gr("Φ", "max"), u: gr("U", "Ind"), umax: gr("U", "max"), B: gr("B", "", "gB"), n: gr("n"), al: gr("α"), om: gr("ω"), T: gr("T"), N: gr("N"), A: gr("A") };
 const NB = t => "<span class='nw'>" + t.replace(/ /g, "&nbsp;") + "</span>";
@@ -3752,152 +4051,6 @@ BAU.umdrehung = function (b) {
 };
 
 /* ==========================================================================
-   Modus messen: Speicheroszilloskop, verborgenes Feld
-   ========================================================================== */
-const M = { N: 500, A: 40e-4, V: [0.05, 0.1, 0.2, 0.5, 1, 2], ms: [2, 5, 10, 20, 50], FELDER: 3 };
-const vText = v => v < 1 ? de(v, v < 0.1 ? 2 : 1) : String(v);
-function neuesFeld() { return { B: (20 + Math.floor(Math.random() * 61)) / 10, f: Array.from({ length: 10 }, (_, i) => 5 * (i + 1) * (0.92 + 0.16 * Math.random())) }; }   /* B in mT (2,0 bis 8,0), f in Hz */
-function umaxVon(feld, stufe) { return M.N * M.A * feld.B * 1e-3 * ZP * feld.f[stufe - 1]; }   /* V */
-/* Fehlerbudget: ein Fünftel Kästchen (ein Teilstrich) Ablesung verteilt auf T und U_max, dazu 1 % Runden */
-function toleranz(feld, zeilen) { const r = zeilen.map(z => 0.1 * z.ms / (1000 / feld.f[z.stufe - 1]) + 0.1 * z.V / umaxVon(feld, z.stufe)); return Math.max(0.05, Math.min(0.12, r.reduce((a, x) => a + x, 0) / r.length + 0.01)); }
-const FALLEN = [
-	[2, "Haben Sie von Spitze zu Spitze abgelesen? " + H.umax + " zählt nur von der Nulllinie bis zum höchsten Punkt."],
-	[ZP, "Der Faktor 2π fehlt: " + H.om + " = " + KI.bruch("2π", "<i>T</i>") + ", nicht " + KI.bruch("1", "<i>T</i>") + "."],
-	[2 * ZP, "Zwei Fehler auf einmal: Der Faktor 2π fehlt, und " + H.umax + " ist von Spitze zu Spitze abgelesen."],
-	[0.5, "Der Wert ist halb so groß. Haben Sie für " + H.T + " nur eine halbe Periode abgelesen? Eine Periode reicht bis zum übernächsten Nulldurchgang."],
-	[500, "Die Windungszahl fehlt: Teilen Sie auch durch <span class='nw'>" + H.N + " = 500</span>."],
-	[1e-4, "Die Fläche ist nicht umgerechnet: <span class='nw'>40 cm² = 40 · 10<sup>−4</sup> m²</span>."], [1e-2, "Die Fläche ist falsch umgerechnet: <span class='nw'>1 cm² = 10<sup>−4</sup> m²</span>, nicht <span class='nw'>10<sup>−2</sup> m²</span>."],
-	[1e-7, "Die Fläche ist nicht in m² umgerechnet (<span class='nw'>40 cm² = 40 · 10<sup>−4</sup> m²</span>), und das Ergebnis steht noch in Tesla."],
-	[1e-3, "Ihr Ergebnis steht noch in Tesla: <span class='nw'>1 T = 1000 mT</span>."], [1e3, "Prüfen Sie die Einheiten: " + H.T + " muss in Sekunden eingesetzt werden, <span class='nw'>1 T = 1000 mT</span>."],
-	[0.1, "Zehnerpotenz prüfen: <span class='nw'>40 cm² = 4,0 · 10<sup>−3</sup> m²</span>."], [10, "Zehnerpotenz prüfen: <span class='nw'>40 cm² = 4,0 · 10<sup>−3</sup> m²</span>."]
-];
-BAU.messen = function (b) {
-	const SERIE = KI.serie("messen"), LEER = () => ({ nr: 0, erg: [], zeilen: [], abg: null, runde: 1 });
-	let S = SERIE.lies(0) || LEER(), feld = SERIE.aufgabe(0, S.nr, neuesFeld);
-	let stufe = 3, an = false, spur = null, V = 1, ms = 50, dreh = 0.5, letzte = 0, geprueftUm = 0;
-	const merke = () => SERIE.merke(0, S);
-	const auftrag = el("p", "auftrag", "Bestimmen Sie die unbekannte Flussdichte " + H.B + ". Schalten Sie den Motor ein, stellen Sie das Bild am Oszilloskop groß ein und lesen Sie " + H.T + " und " + H.umax + " ab, bei <b>zwei Drehzahlen</b>. " + NB("Spule: ") + "<span class='nw'>" + H.N + " = 500</span>, " + NB("@ = 40 cm²").replace("@", H.A) + ".");
-	b.appendChild(auftrag);
-	const rahmen = el("div", "bildrahmen"), cv = el("canvas", "sim"); rahmen.appendChild(cv); b.appendChild(rahmen);
-	bildLeiste(rahmen, () => KI.canvasKopie(cv), () => "B.7.2_Oszilloskop_" + vText(V).replace(",", "-") + "V_" + ms + "ms");
-	const motor = knopf('<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Motor</span>', "Motor ein und aus", () => { an = !an; if (an) spur = { stufe }; letzte = performance.now(); zeichne(); if (an) requestAnimationFrame(lauf); }, "schalter");
-	const rs = el("input"); Object.assign(rs, { type: "range", min: 1, max: 10, step: 1, value: stufe }); rs.setAttribute("aria-label", "Drehzahl"); rs.dataset.groesse = "-"; rs.dataset.nichtMerken = "";
-	const rw = el("span", "wert"), rg = el("div", "regler"); rg.append(rs, rw);
-	rs.addEventListener("input", () => { stufe = +rs.value; if (an) spur = { stufe }; zeichne(); });
-	const vK = M.V.map(v => knopf(vText(v), vText(v) + " V je Kästchen", () => { V = v; zeichne(); })), mK = M.ms.map(v => knopf(String(v), v + " ms je Kästchen", () => { ms = v; zeichne(); }));
-	const leiste = el("div", "bedienleiste"); leiste.dataset.nichtMerken = "";
-	leiste.append(gruppe("Antrieb", motor), gruppe("Drehzahl", rg), gruppe("V pro Kästchen", ...vK), gruppe("ms pro Kästchen", ...mK)); b.appendChild(leiste);
-	/* Ablesen und Tabelle */
-	const feldE = (name, einheit, label) => { const s = el("span", "feld", "<span>" + name + " =</span>"), i = el("input", "eingabe"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.setAttribute("aria-label", label); s.append(i, el("span", "einheit", einheit)); return [s, i]; };
-	const [fT, iT] = feldE(H.T, "ms", "Periodendauer in Millisekunden"), [fU, iU] = feldE(H.umax, "V", "Maximalspannung in Volt");
-	const zeile = el("div", "eingabezeile"), notier = KI.hauptKnopf("pruefen", "Messwert notieren"); zeile.append(fT, fU, notier); b.appendChild(zeile);
-	const tabR = el("div", "tabrahmen"), tab = el("table", "mess"); tabR.appendChild(tab); b.appendChild(tabR);
-	bildLeiste(tab, async () => { await (document.fonts ? document.fonts.ready : 0); return tabellenBild(); }, () => "B.7.2_Messtabelle");
-	const erg = el("div", "ergebnis"), eT = el("div", "etitel"), eZ = el("div", "eingabezeile"), [fB, iB] = feldE(H.B, "mT", "Flussdichte in Millitesla"), prf = KI.hauptKnopf("pruefen", "Prüfen"), rueck = el("div", "rueckbox"), weiter = KI.hauptKnopf("weiter", "Neues Feld"); weiter.style.marginTop = "0.8rem";
-	eZ.append(fB, prf); erg.append(eT, eZ, rueck, weiter); b.appendChild(erg);
-	modell(b, "<p>Die Spule dreht sich mit konstanter Winkelgeschwindigkeit in einem homogenen Feld. Im Bild läuft sie stark verlangsamt. Das Oszilloskop startet jede Aufnahme beim Nulldurchgang; schalten Sie den Motor aus, bleibt die letzte Kurve gespeichert.</p>");
-	const KOPF = ["Messung", "<i>T</i> in ms", "<i>U</i><sub>max</sub> in V", "<i>ω</i> in " + KI.bruch("1", "s"), "<i class='gB'>B</i> in mT"];
-	function tabelle() {
-		tab.innerHTML = "<thead><tr>" + KOPF.map(k => "<th>" + k + "</th>").join("") + "</tr></thead><tbody>" + [0, 1].map(i => { const z = S.zeilen[i]; return "<tr><td class='erste'>" + (i + 1) + "</td><td>" + (z ? z.T : "") + "</td><td>" + (z ? z.U : "") + "</td><td class='blau'><span></span></td><td class='blau'><span></span></td></tr>"; }).join("") + "</tbody>";
-		if (S.abg === null) S.zeilen.forEach((z, i) => { const w = knopf("×", "Diese Messung entfernen", () => { S.zeilen.splice(i, 1); merke(); alles(); }, "zeile-weg"); tab.querySelectorAll("td.erste")[i].appendChild(w); });
-	}
-	function tabellenBild() {
-		const f = 2.5, br = [96, 110, 130, 120, 120], zh = 34, kh = 44, rand = 14, W = br.reduce((a, x) => a + x, 0) + 2 * rand, HH = 2 * rand + kh + 2 * zh, cc = el("canvas");
-		cc.width = W * f; cc.height = HH * f; Object.defineProperty(cc, "clientWidth", { value: W }); const c = cc.getContext("2d"); c.scale(f, f); c.fillStyle = "#fff"; c.fillRect(0, 0, W, HH);
-		const waag = (y, d) => { c.fillStyle = "#111"; c.fillRect(rand, y - d / 2, W - 2 * rand, d); }; waag(rand, 1.6); waag(rand + kh, 1); waag(HH - rand, 1.6);
-		const kopf = [["Messung"], ["T", " in ms"], ["U_max", " in V"], ["ω", " in "], ["B", " in mT"]]; let x = rand;
-		br.forEach((w, i) => { const y = rand + kh / 2, [z, rest] = kopf[i]; c.font = "16px " + KI.SCHRIFT; c.textBaseline = "alphabetic";
-			if (!rest) { c.fillStyle = "#111"; c.textAlign = "center"; c.fillText(z, x + w / 2, y + 5.5); }
-			else { const br2 = c.measureText(rest).width + (i === 3 ? 12 : 0), bs = sym(c, z, -999, 0, 16, "#111", "left"), x0 = x + (w - bs - br2) / 2; sym(c, z, x0, y, 16, i === 4 ? F.B : "#111", "left"); c.font = "16px " + KI.SCHRIFT; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#111"; c.fillText(rest, x0 + bs, y + 5.5);
-				if (i === 3) { const xb = x0 + bs + br2 - 6; c.textAlign = "center"; c.font = "14px " + KI.SCHRIFT; c.fillText("1", xb, y - 3); c.fillText("s", xb, y + 14); c.fillRect(xb - 6, y + 0.5, 12, 1.1); } }
-			for (let r = 0; r < 2; r++) { const yy = rand + kh + r * zh, zl = S.zeilen[r], t = i === 0 ? String(r + 1) : i === 1 && zl ? zl.T : i === 2 && zl ? zl.U : ""; if (t) { c.font = "16px " + KI.SCHRIFT; c.fillStyle = "#111"; c.textAlign = "center"; c.fillText(t, x + w / 2, yy + zh / 2 + 5.5); } else rund(c, x + 5, yy + 5, w - 10, zh - 10, 3, "#E6ECFA"); }
-			x += w; });
-		return KI.canvasKopie(cc);
-	}
-	/* Bild */
-	function lauf(jetzt) { if (!an || !cv.clientWidth) { if (an) setTimeout(() => requestAnimationFrame(lauf), 400); return; } dreh += Math.min(60, Math.max(0, jetzt - letzte)) / 1000 * feld.f[stufe - 1] / 15 * ZP; letzte = jetzt; zeichne(); requestAnimationFrame(lauf); }
-	function zeichne() {
-		if (!cv.clientWidth) return;
-		const eng = cv.clientWidth < 560, { ctx: c, B, H: HH } = KI.leinwand(cv, w => eng ? (w - 32) * 0.8 + 88 + 190 : (w * 0.56) * 0.8 + 92);
-		c.fillStyle = "#fff"; c.fillRect(0, 0, B, HH);
-		const R = eng ? 58 : Math.min(74, B * 0.098), cx = eng ? 1.75 * R + 10 : 1.75 * R + 12, cy = eng ? 96 : HH * 0.44;
-		const sb = eng ? B - 32 : B * 0.56, sx = eng ? 16 : B - sb - 26, sy = eng ? 206 : 26, k = sb / 10, sh = 8 * k;
-		/* Schleifringe und Kabel hinter der Spule */
-		const bx = sx + 14, by = sy + sh + 38, xa = eng ? B - 30 : cx + 1.75 * R + 14;
-		c.lineJoin = c.lineCap = "round";
-		szene(c, cx, cy, R, { al: dreh, ohneB: true, sinn: 1, n: false });
-		c.font = "italic 17px " + KI.SCHRIFT; vektorZeichen(c, "B", cx - 1.1 * R, cy - 1.32 * R, 17, F.B); c.font = "17px " + KI.SCHRIFT; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = F.B; c.fillText("= ?", cx - 1.1 * R + 12, cy - 1.32 * R + 6);
-		/* Gehäuse des Oszilloskops */
-		c.save(); c.shadowColor = "rgba(0,0,0,0.25)"; c.shadowBlur = 9; c.shadowOffsetY = 3; const g = c.createLinearGradient(0, sy - 14, 0, sy + sh + 56); g.addColorStop(0, "#F1F3F5"); g.addColorStop(1, "#C5CBD2"); rund(c, sx - 14, sy - 14, sb + 28, sh + 72, 9, g); c.restore(); rund(c, sx - 14, sy - 14, sb + 28, sh + 72, 9, null, "#7A828D", 1);
-		rund(c, sx - 3, sy - 3, sb + 6, sh + 6, 4, "#3A4048"); c.fillStyle = "#F4FAF4"; c.fillRect(sx, sy, sb, sh);
-		for (let i = 1; i < 10; i++) linie(c, [[sx + i * k, sy], [sx + i * k, sy + sh]], "#A9B8AD", 1); for (let i = 1; i < 8; i++) linie(c, [[sx, sy + i * k], [sx + sb, sy + i * k]], "#A9B8AD", 1);
-		linie(c, [[sx, sy + 4 * k], [sx + sb, sy + 4 * k]], "#4D5A52", 1.4); linie(c, [[sx + 5 * k, sy], [sx + 5 * k, sy + sh]], "#6E7C73", 1.2);
-		for (let i = 1; i < 50; i++) if (i % 5) linie(c, [[sx + i * k / 5, sy + 4 * k - 3.5], [sx + i * k / 5, sy + 4 * k + 3.5]], "#4D5A52", 1); for (let i = 1; i < 40; i++) if (i % 5) linie(c, [[sx + 5 * k - 3.5, sy + i * k / 5], [sx + 5 * k + 3.5, sy + i * k / 5]], "#6E7C73", 1);
-		c.save(); c.beginPath(); c.rect(sx, sy, sb, sh); c.clip(); const U = spur ? umaxVon(feld, spur.stufe) : 0, f = spur ? feld.f[spur.stufe - 1] : 0, p = [], n = Math.round(sb * 2);
-		for (let i = 0; i <= n; i++) p.push([sx + i / n * sb, sy + 4 * k - U * Math.sin(ZP * f * (i / n * 10) * ms / 1000) / V * k]); linie(c, p, "#1B1E23", 2); c.restore();
-		c.font = "bold " + (eng ? 14 : 15) + "px " + KI.SCHRIFT; c.fillStyle = "#1D2228"; c.textBaseline = "middle"; c.textAlign = "left"; const yt = sy + sh + 22;
-		c.fillText(vText(V) + " V/Kästchen", sx + 40, yt); c.textAlign = "right"; c.fillText(ms + " ms/Kästchen", sx + sb - 4, yt);
-		c.font = "12px " + KI.SCHRIFT; c.fillStyle = "#555B63"; c.fillText(an ? "Aufnahme läuft" : spur ? "gespeichert" : "bereit", sx + sb - 4, yt + 19); c.textAlign = "left"; c.fillText("Eingang", sx + 40, yt + 19);
-		/* Eingangsbuchsen und Kabel von den Schleifringen */
-		const q = [[bx - 5, by, "#C62828"], [bx + 11, by, "#1A1A1A"]];
-		q.forEach(([x, y, fa], i) => { c.strokeStyle = fa; c.lineWidth = 2.4; c.beginPath();
-			if (eng) { const yk = cy + 1.2 * R + 12 + i * 6; c.moveTo(cx + 4 - i * 8, cy + 5); c.lineTo(cx + 4 - i * 8, yk); c.lineTo(6 - i * 3 + 0, yk); c.lineTo(6 - i * 3, y + 14 + i * 6); c.lineTo(x, y + 14 + i * 6); c.lineTo(x, y); }
-			else { const yk = Math.min(HH - 8, by + 14 + i * 7); c.moveTo(cx + 4 - i * 8, cy + 5); c.lineTo(cx + 4 - i * 8, yk); c.lineTo(x, yk); c.lineTo(x, y); }
-			c.stroke(); punkt(c, x, y, 4.5, fa, "#fff"); });
-		for (const [r, fa] of [[9, "#C98B2B"], [5.5, "#E8C27A"]]) { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = fa; c.fill(); c.strokeStyle = "#6B4A12"; c.lineWidth = 1; c.stroke(); } punkt(c, cx, cy, 2, "#fff", "#222");
-		c.font = "13px " + KI.SCHRIFT; c.fillStyle = "#444"; c.textAlign = "left"; c.textBaseline = "middle";
-		c.fillText("Schleifringe", cx + 14, cy + (eng ? 1.36 : 1.42) * R); linie(c, [[cx + 26, cy + (eng ? 1.36 : 1.42) * R - 9], [cx + 6, cy + 9]], "#777", 1);
-		motor.classList.toggle("schalter-an", an); motor.setAttribute("aria-pressed", an); rw.textContent = "Stufe " + stufe; vK.forEach((x, i) => x.classList.toggle("aktiv", M.V[i] === V)); mK.forEach((x, i) => x.classList.toggle("aktiv", M.ms[i] === ms));
-	}
-	/* Ablauf */
-	function weg() {
-		const z = S.zeilen.map((r, i) => { const f = feld.f[r.stufe - 1], T = 1000 / f, U = umaxVon(feld, r.stufe), om = ZP * f;
-			return "<p><b>Messung " + (i + 1) + ":</b> genau wären " + NB("T = ").replace("T", "<i class='gr'>T</i>") + NB(de(T, 1) + " ms") + " und " + H.umax + " = " + NB(de(U, U < 1 ? 3 : 2) + " V") + " (Sie: " + NB(r.T + " ms") + ", " + NB(r.U + " V") + ").</p><div class='formelzeile'><span>" + H.om + " = " + KI.bruch("2π", "<i>T</i>") + "</span><span>= " + KI.bruch("2π", de(T / 1000, 4) + " s") + "</span><span>= " + de(om, 1) + " " + KI.bruch("1", "s") + "</span></div>"
-				+ "<div class='formelzeile'><span>" + H.B + " = " + KI.bruch("<i>U</i><sub>max</sub>", "<i>N</i> · <i>A</i> · <i>ω</i>") + "</span><span>= " + KI.bruch(de(U, U < 1 ? 3 : 2) + " V", "500 · 40 · 10<sup>−4</sup> m² · " + de(om, 1) + " " + "s<sup>−1</sup>") + "</span><span>= " + de(feld.B, 1) + " mT</span></div>"; }).join("");
-		return "<details class='loesungsweg'" + (S.erg[S.nr] ? "" : " open") + "><summary>Lösungsweg</summary><div class='formelzeile'><span>" + H.umax + " = " + H.N + " · " + H.B + " · " + H.A + " · " + H.om + "</span></div>" + z + "</details>";
-	}
-	function urteil() {
-		const w = S.abg, ok = S.erg[S.nr], q = w / feld.B;
-		const eig = S.zeilen.map(z => liesZahl(z.U) / (M.N * M.A * ZP / (liesZahl(z.T) / 1000)) * 1000), be = (eig[0] + eig[1]) / 2;
-		if (ok) return ["gut", "Richtig! Im Labor sind es " + NB(de(feld.B, 1) + " mT") + "."];
-		const falle = v => FALLEN.find(([f]) => Math.abs(v / f - 1) < 0.12), rechnet = eig.some(x => Math.abs(w / x - 1) < 0.03) || Math.abs(w / be - 1) < 0.03, fa = falle(q) || (rechnet ? null : falle(w / be));
-		const kopf = "Leider nicht. Es sind " + NB(de(feld.B, 1) + " mT") + ". ";
-		if (rechnet) { const s = S.zeilen.map((z, i) => { const f = feld.f[z.stufe - 1], a = []; if (Math.abs(liesZahl(z.T) * f / 1000 - 1) > 0.07) a.push(H.T); if (Math.abs(liesZahl(z.U) / umaxVon(feld, z.stufe) - 1) > 0.07) a.push(H.umax); return a.length ? a.join(" und ") + " bei Messung " + (i + 1) : ""; }).filter(Boolean); return ["schlecht", kopf + "Ihre Rechnung passt zu Ihren Messwerten, aber die Ablesung stimmt nicht" + (s.length ? ": " + s.join(", ") : "") + ". " + (fa ? fa[1] : "")]; }
-		if (fa) return ["schlecht", kopf + fa[1]];
-		if (Math.abs(q - 1) < 0.25) return ["schlecht", kopf + "Knapp daneben. Stellen Sie die Kurve so groß ein, dass sie den Schirm fast füllt, dann lesen Sie genauer ab."];
-		return ["schlecht", kopf + "Vergleichen Sie Ihre Rechnung Zeile für Zeile mit dem Lösungsweg."];
-	}
-	function alles() {
-		tabelle(); zeichne();
-		const voll = S.zeilen.length === 2, fertig = S.abg !== null, letztes = S.nr === M.FELDER - 1;
-		zeile.hidden = voll; erg.hidden = !voll; eT.innerHTML = "<span>Ihr Ergebnis</span>" + KI.kreise(S.erg, M.FELDER, S.nr);
-		iB.disabled = prf.hidden = fertig; prf.style.display = fertig ? "none" : ""; weiter.hidden = !fertig; weiter.lastChild.textContent = letztes ? "Neue Runde" : "Neues Feld";
-		iB.className = "eingabe" + (fertig ? S.erg[S.nr] ? " richtig" : " falsch" : ""); if (fertig) iB.value = S.eingabe; 
-		if (!fertig) rueck.innerHTML = voll ? "<p class='fussnote'>Berechnen Sie auf dem Blatt zu beiden Messungen " + H.om + " und " + H.B + ". Tragen Sie hier den Mittelwert ein. Sie haben für dieses Feld einen Versuch.</p>" : "";
-		else { const [kl, t] = urteil(), r = S.erg.filter(Boolean).length; rueck.innerHTML = "<p class='urteil " + kl + "'>" + t + "</p>" + (letztes ? "<p class='rueck gut'>" + r + " von " + M.FELDER + " Feldern bestimmt. " + KI.sterneHtml(r) + "</p>" : "") + weg(); if (letztes) KI.bestwert("messen", r); }
-	}
-	function notiere() {
-		const T = liesZahl(iT.value), U = liesZahl(iU.value);
-		if (!spur) return KI.meldung("Schalten Sie zuerst den Motor ein");
-		if (!(T > 0) || !(U > 0)) { (T > 0 ? iU : iT).focus(); return KI.meldung("Tragen Sie für T und U_max positive Zahlen ein"); }
-		if (S.zeilen.some(z => z.stufe === spur.stufe)) return KI.meldung("Zweite Messung bitte bei einer anderen Drehzahl");
-		S.zeilen.push({ T: iT.value.trim().replace(".", ","), U: iU.value.trim().replace(".", ","), stufe: spur.stufe, V, ms }); iT.value = iU.value = ""; merke(); alles();
-	}
-	function pruefe() {
-		if (S.abg !== null) return; const w = liesZahl(iB.value); if (!(w > 0)) { iB.focus(); return KI.meldung("Tragen Sie B als Zahl in mT ein"); }
-		S.abg = w; S.eingabe = iB.value.trim(); S.erg[S.nr] = Math.abs(w / feld.B - 1) <= toleranz(feld, S.zeilen); geprueftUm = Date.now(); merke(); alles(); if (S.erg[S.nr]) KI.funken(iB, 10);
-	}
-	function naechstes() {
-		if (Date.now() - geprueftUm < ANTWORT_RUHE) return;
-		if (S.nr === M.FELDER - 1) { SERIE.loesche(0); S = LEER(); } else { S.nr++; S.zeilen = []; S.abg = null; S.eingabe = ""; }
-		feld = SERIE.aufgabe(0, S.nr, neuesFeld); iB.value = ""; an = false; spur = null; merke(); alles(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" });
-	}
-	notier.addEventListener("click", notiere); prf.addEventListener("click", pruefe); weiter.addEventListener("click", naechstes);
-	const taste = (i, f) => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); f(); } }); taste(iT, () => iU.focus()); taste(iU, notiere); taste(iB, pruefe);
-	beobachte(cv, zeichne); alles();
-};
-
-/* ==========================================================================
    Modus polschuhe (eA)
    Φ = Φ_max·arctan(k·cos α)/arctan(k), k = 2 (die Feldrechnung zu den gezeichneten Linien gibt denselben Verlauf auf etwa 2 %)
    ========================================================================== */
@@ -3995,7 +4148,6 @@ BAU.polschuhe = function (b) {
 
 KI.seite({ klasse: "12", kapitel: "B.7.2 Generatorlabor", modi: [
 	{ id: "umdrehung", name: "Umdrehung", titel: "Eine ganze Umdrehung: Fluss und Spannung", bau: BAU.umdrehung, icon: '<path d="M4 12a8 8 0 1 1 3 6.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 14l8 1-5 6z" fill="currentColor"/>' },
-	{ id: "messen", name: "Messlabor", titel: "Messlabor: Unbekanntes Magnetfeld", bau: BAU.messen, icon: '<rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12c2.5-7 5-7 8 0s5.500 7 8 0" fill="none" stroke="currentColor" stroke-width="2"/>' },
 	{ id: "polschuhe", name: "Polschuhe", titel: "Warum ist das kein Sinus? Generator mit Eisenkern", bau: BAU.polschuhe, icon: '<path d="M2 4h7a9 9 0 0 0 0 16H2zM22 4h-7a9 9 0 0 1 0 16h7z" fill="currentColor"/>' }
 ] });
 </script>
