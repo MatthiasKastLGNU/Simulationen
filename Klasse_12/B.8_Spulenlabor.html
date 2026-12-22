@@ -4641,7 +4641,7 @@ const PFAD_EIN = (() => {
 			{ id: "einschalten", datei: "B.8_Einschalten", titel: "Selbstinduktion beim Einschalten", variante: () => ({ ix: IX[Math.floor(Math.random() * IX.length)] }), stationen, uebersicht },
 			"<p>Spule mit " + nb(Z.L + " = 2,0 H") + " und 25 Ω Drahtwiderstand. Der Widerstand der Lämpchen ist vernachlässigt, ihre Helligkeit richtet sich nach der Leistung.</p><p>" + Z.UI + " lässt sich hier nicht direkt messen: Zwischen den Enden des Zweigs liegen immer die 10 V der Quelle.</p><p>Je dichter die Feldlinien, desto größer ist " + Z.B + ".</p>") };
 })();
-/* ---------- Station 2: Woher kommt das Quadrat? messen, Faktor 4 trennen, Formel aus Bausteinen, L vergleichen ---------- */
+/* ---------- Station 3: Woher kommt das Quadrat? messen, Faktor 4 trennen, Formel aus Bausteinen, L vergleichen ---------- */
 const PFAD_HER = (() => {
 	const MU0 = 4e-7 * Math.PI, T0 = -3, T = 20, DAUER = 4.6, KH = 344;
 	/* N, l in m, A in m², r = Änderungsrate der Stromstärke in A/s */
@@ -4877,12 +4877,12 @@ const PFAD_HER = (() => {
 		if (a) bl.push(UE.zeile("Grundspule: <i>L</i> = 1,26 mH aus der Formel" + ' <span style="color:' + (a.ok ? "#2E7D32" : "#C62828") + '">(mein Wert: ' + mz(a.text) + " mH)</span> und aus der Messung."));
 		return bl;
 	}
-	return { id: "herleitung", name: "Herleitung", titel: "Station 2: Woher kommt das Quadrat?", icon: '<rect x="2" y="3" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="9" height="8" rx="1.5" fill="currentColor"/><path d="M2 14h20" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="16.5" width="9" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+	return { id: "herleitung", name: "Herleitung", titel: "Station 3: Woher kommt das Quadrat?", icon: '<rect x="2" y="3" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="9" height="8" rx="1.5" fill="currentColor"/><path d="M2 14h20" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="16.5" width="9" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
 		bau: b => station(b, "Sagen Sie bei jedem Versuch vorher, wie sich die Spannung ändert, und messen Sie dann. Bauen Sie danach die Formel, die alle Ergebnisse erklärt.",
 			{ id: "herleitung", datei: "B.8_Herleitung", titel: "Selbstinduktion: Woher kommt das Quadrat?", variante: () => ({}), stationen, uebersicht },
 			"<p>Der Widerstand des Spulendrahts ist vernachlässigt, deshalb zeigt das Messgerät den Betrag von " + Z.UI + ". In Wirklichkeit käme die Spannung am Draht hinzu.</p><p>Die Spulen sind verkürzt und mit weniger Windungen gezeichnet: Ein Bogen steht für 50 Windungen. Gerechnet wird mit der Formel für lange Spulen. Je dichter die Feldlinien, desto größer ist " + Z.B + ".</p>") };
 })();
-/* ---------- Station 3: Ausschalten mit Glimmlampe ---------- */
+/* ---------- Station 2: Ausschalten mit Glimmlampe ---------- */
 const PFAD_AUS = (() => {
 	const T0 = -2, T = 14, DAUER = 12.8, KH = 386, V = oeffnen({ L: L0, I0, r: GLIMM.r, ub: GLIMM.ub });
 	const R = d => '<svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path fill="currentColor" d="' + (d > 0 ? "M1 6h16V1l12 7-12 7v-5H1z" : "M29 6H13V1L1 8l12 7v-5h16z") + '"/></svg>';
@@ -4927,7 +4927,6 @@ const PFAD_AUS = (() => {
 		if (!auf || laufend) zeitfeld(api, null, null); else zeitGriff(api, { x: A.d1.x, y: A.d1.y, b: A.d1.b, h: A.d2.y + A.d2.h - A.d1.y }, T0, T);
 	};
 	const BILD = { hoehe: B => aufteilung(B, KH).H, zeichne, laeuft, nochmal(api) { if (api.S.daten.auf === 2) starteLauf(api, "auf", T0, T, DAUER); else KI.meldung("Erst vorhersagen, dann öffnen"); } };
-	const mittel = api => L0 * (I0 - V.I(api.V.t1)) / (api.V.t1 / 1000);
 	const stationen = [
 		{ name: "Öffnen", titel: "Was geschieht beim Öffnen des Schalters?", bild: BILD, teile: [
 			{ art: "text", html: "<p>Der Schalter ist schon lange geschlossen, durch die Spule fließen 0,40 A. Die Glimmlampe daneben bleibt dunkel, denn sie zündet erst ab 80 V. Die Quelle liefert nur 10 V.</p>" },
@@ -4936,26 +4935,21 @@ const PFAD_AUS = (() => {
 				{ t: "In der Spule hat sich Ladung angesammelt, die sich nun auf einmal entlädt." },
 				{ t: "Die Quelle liefert im Augenblick des Öffnens kurz mehr als 80 V." },
 				{ t: "Die Stromstärke in der Spule springt beim Öffnen kurz auf einen viel höheren Wert." }],
-				erkl: "Eine Spule speichert keine Ladung. Entscheidend ist, wie schnell sich " + Z.I + " und damit der Fluss ändern: " + formel(Z.UI + " = −" + Z.L + " · " + bruch("Δ" + Z.I, "Δ" + Z.t)) },
+				erkl: "Eine Spule speichert keine Ladung. Entscheidend ist, wie schnell sich " + Z.I + " und damit der Fluss " + Z.Phi + " ändern: " + formel(Z.UI + " = −<i>N</i> · " + bruch("Δ" + Z.Phi, "Δ" + Z.t)) },
 			{ art: "wahl", id: "richtung", karten: true, frage: "Der Schalter ist offen. In welche Richtung fließt der Strom jetzt durch die Spule und durch die Glimmlampe? (Technische Stromrichtung, vergleichen Sie mit dem Schaltbild.)", optionen: [
 				{ t: karte(1, -1), ok: true }, { t: karte(1, 1) }, { t: karte(-1, 1) }, { t: karte(-1, -1) }],
 				erkl: "Die Induktionsspannung wirkt dem Absinken von " + Z.I + " entgegen, sie treibt den Strom in der Spule in der alten Richtung weiter. Der Stromkreis besteht jetzt nur noch aus Spule und Glimmlampe. Also fließt der Strom durch die Glimmlampe zurück, entgegengesetzt zu der Richtung, in die ihn die Quelle treiben würde." },
 			schaltTeil("auf", "Öffnen Sie den Schalter. Achten Sie auf die Stromrichtungen, die Spannung " + Z.U + " an der Glimmlampe und den Energiebalken.", "Öffnen", [T0, T, DAUER],
 				"<p>Der Blitz dauerte in Wirklichkeit nur 11 ms, die Zeitlupe zeigt ihn 800-fach verlangsamt. " + Z.U + " ist nach dem Öffnen negativ: Die Spannung an der Glimmlampe hat sich umgepolt, deshalb glimmt nur die linke Elektrode.</p>")
 		] },
-		{ name: "Energie und Spannung", titel: "Woher kommt die Energie, und warum ist die Spannung so hoch?", bild: BILD, teile: [
+		{ name: "Energie", titel: "Woher kommt die Energie für den Blitz?", bild: BILD, teile: [
 			{ art: "text", html: "<p>Ziehen Sie im Diagramm nach links und rechts und beobachten Sie den Energiebalken.</p>" },
 			{ art: "wahl", id: "energie", frage: "Woher stammt die Energie für den Blitz?", optionen: [
 				{ t: "Aus dem Magnetfeld der Spule. Es wurde nach dem Einschalten aufgebaut.", ok: true },
 				{ t: "Aus der Quelle. Sie liefert über den Schalter noch kurz nach." },
 				{ t: "Aus der hohen Induktionsspannung. Sie erzeugt neue Energie." },
 				{ t: "Aus dem Draht der Spule. Er war vom Strom erwärmt." }],
-				erkl: "Im Magnetfeld stecken 0,16 J. Beim Abbau des Felds wandert diese Energie in die Glimmlampe (Licht und Wärme) und in den Draht (Wärme). Die Summe bleibt immer 0,16 J." },
-			{ art: "zahl", id: "mittel", vor: Z.UI + " =", einheit: "V", tol: 0.04,
-				frage: api => "Stellen Sie im Diagramm " + nb(Z.t + " = " + de(api.V.t1, 1) + " ms") + " ein und lesen Sie " + Z.I + " im Schaltbild ab. Berechnen Sie den Mittelwert der Induktionsspannung vom Öffnen bis zu diesem Zeitpunkt (" + nb(Z.L + " = 2,0 H") + ").",
-				soll: mittel,
-				diagnose: (w, s) => Math.abs(w + s) < 0.04 * s ? "Das Vorzeichen stimmt nicht: " + Z.I + " sinkt, also ist ΔI negativ und −L · ΔI/Δt positiv.".replace("ΔI negativ", "Δ" + Z.I + " negativ").replace("−L · ΔI/Δt", Z.UI) : Math.abs(w * 1000 - s) < 0.05 * s ? "Die Zeit gehört in Sekunden in die Formel, nicht in Millisekunden." : Math.abs(w) < 0.2 * s ? "Achten Sie auf die Einheiten: 1 ms = 0,001 s." : "",
-				erkl: api => { const i = V.I(api.V.t1); return formel(Z.UI + " = −" + Z.L + " · " + bruch("Δ" + Z.I, "Δ" + Z.t)) + formel("= −2,0 H · " + bruch(de(i, 3) + " A − 0,400 A", de(api.V.t1 / 1000, 4) + " s")) + formel("= " + de(mittel(api), 0) + " V") + "Beim Einschalten waren es höchstens 10 V. Jetzt sinkt " + Z.I + " in wenigen Millisekunden auf null, das ist eine viel schnellere Änderung."; } }
+				erkl: "Im Magnetfeld stecken 0,16 J. Beim Abbau des Felds wandert diese Energie in die Glimmlampe (Licht und Wärme) und in den Draht (Wärme). Die Summe bleibt immer 0,16 J." }
 		] }
 	];
 	function uebersicht(api) {
@@ -4965,14 +4959,13 @@ const PFAD_AUS = (() => {
 		bl.push(UE.bild(api, (c, B, H) => bild(c, B, H, { t: 2, auf: true, kurveBis: T }), 760, aufteilung(760, KH).H));
 		const p = ["Vor dem Öffnen fließen 0,40 A durch die Spule, die Glimmlampe ist dunkel (10 V &lt; 80 V).",
 			"Nach dem Öffnen behält der Strom in der Spule seine Richtung. In der Glimmlampe fließt er andersherum, als die Quelle ihn treiben würde."];
-		if (api.fertig(1)) p.push("Die Energie 0,16 J kommt aus dem Magnetfeld der Spule.",
-			"In den ersten " + de(api.V.t1, 1) + " ms sinkt " + Z.I + " auf " + de(V.I(api.V.t1), 3) + " A. Mittelwert: " + Z.UI + " = " + de(mittel(api), 0) + " V" + UE.wert(api.antwort("mittel")) + ".");
+		if (api.fertig(1)) p.push("Die Energie 0,16 J kommt aus dem Magnetfeld der Spule.");
 		bl.push({ art: "liste", titel: "Was geschieht beim Öffnen?", groesse: 22, punkte: p });
 		return bl;
 	}
-	return { id: "ausschalten", name: "Ausschalten", titel: "Station 3: Ausschalten", icon: '<circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/><path d="M5 15 16 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-		bau: b => station(b, "Sagen Sie vorher, was beim Öffnen des Schalters geschieht. Öffnen Sie ihn dann und klären Sie, woher Spannung und Energie kommen.",
-			{ id: "ausschalten", datei: "B.8_Ausschalten", titel: "Selbstinduktion beim Ausschalten", variante: () => ({ t1: [4, 5, 6, 8][Math.floor(Math.random() * 4)] }), stationen, uebersicht },
+	return { id: "ausschalten", name: "Ausschalten", titel: "Station 2: Ausschalten", icon: '<circle cx="5" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/><path d="M5 15 16 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+		bau: b => station(b, "Sagen Sie vorher, was beim Öffnen des Schalters geschieht. Öffnen Sie ihn dann und klären Sie, woher die Spannung und die Energie kommen.",
+			{ id: "ausschalten", version: 2, datei: "B.8_Ausschalten", titel: "Selbstinduktion beim Ausschalten", variante: () => ({}), stationen, uebersicht },
 			"<p>" + Z.U + " ist die Spannung an der Glimmlampe, positiv wie vor dem Öffnen. Die Induktionsspannung " + Z.UI + " ist etwas größer als der Betrag von " + Z.U + ", weil ein Teil für den Draht der Spule (25 Ω) nötig ist.</p><p>Nach dem Öffnen steigt der Betrag von " + Z.U + " in Mikrosekunden auf 80 V, das Diagramm zeigt das als senkrechten Strich. Danach leitet das Gas, die Spannung sinkt bis auf 60 V, dann erlischt die Lampe. Diese Kennlinie ist ein vereinfachtes Modell.</p>") };
 })();
 /* ---------- Zwei Modi mit demselben Schaltbild: diode (Station 4: Grundversuch, Freilaufdiode) und spitze (Grundversuch, „Doppelt so viel wovon?“; gehört zum Blatt B.8_eA2, ohne Stationsnummer) ---------- */
@@ -5148,7 +5141,7 @@ const PFAD_KETTE = { id: "kette", name: "Kausalkette", titel: "Kausalkette zum E
 			"Die Stromstärke " + Z.I + " erreicht ihren Endwert nur allmählich."
 		],
 		falsche: ["Die Induktionsspannung wirkt der Stromstärke " + Z.I + " entgegen und hebt sie am Ende auf.", "Der Widerstand des Spulendrahts nimmt allmählich ab."] }] }) };
-KI.seite({ klasse: "12", kapitel: "B.8 Selbstinduktion", modi: [PFAD_EIN, PFAD_KETTE, PFAD_HER, PFAD_AUS, PFAD_DIODE, PFAD_SPITZE] });
+KI.seite({ klasse: "12", kapitel: "B.8 Selbstinduktion", modi: [PFAD_EIN, PFAD_KETTE, PFAD_AUS, PFAD_HER, PFAD_DIODE, PFAD_SPITZE] });
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
