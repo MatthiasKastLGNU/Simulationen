@@ -3614,7 +3614,7 @@ function kurve(c, d, f, bis, farbe, dicke, strich) { const p = [], n = Math.max(
 function punkt(c, x, y, r, f, rand) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = f; c.fill(); c.strokeStyle = rand; c.lineWidth = 2; c.stroke(); }
 /* Tangente an Φ mit Steigungsdreieck (waagrechte Kathete T/2π): die senkrechte Kathete ist dann genau so lang wie der Balken bei U_Ind */
 function verknuepfung(c, dP, dU, phi, u, t) {
-	const x = xVon(dP, t), y = yVon(dP, phi(t)), w = u(t), px = dP.b - 26, m = w * dP.einheit / (px / ZP), l = Math.min(px * 0.16, 62), nx = 1 / Math.hypot(1, m), rechts = t < 0.8;
+	const x = xVon(dP, t), y = yVon(dP, phi(t)), w = u(t), px = dP.b - 26, m = w * dP.einheit / (px / ZP), l = Math.min(px * 0.16, 62), nx = 1 / Math.hypot(1, m), rechts = t < 0.8 && y + m * px / ZP > yVon(dP, dP.max) - 12;   /* sonst liefe das Dreieck oben aus dem Bild */
 	linie(c, [[x, yVon(dP, dP.max)], [x, yVon(dU, -dU.max)]], "#9AA0AA", 1, [3, 4]);
 	const k = (rechts ? 1 : -1) * px / ZP, x2 = x + k, y2 = y + m * k;
 	if (Math.abs(w) > 0.03) { c.fillStyle = "rgba(217,162,0,0.16)"; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y); c.lineTo(x2, y2); c.fill(); linie(c, [[x, y], [x2, y]], F.goldDunkel, 1.2); linie(c, [[x2, y], [x2, y2]], F.gold, 6); }
