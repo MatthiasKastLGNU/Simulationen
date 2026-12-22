@@ -529,6 +529,25 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .status span { white-space: nowrap; }
 @media (max-width: 560px) { .wahlreihe { grid-template-columns: 1fr; } .fstext { font-size: 1rem; padding: 0.5rem 0.6rem; } }
 
+/* Baustein Rechenfehler (KI.rechenfehler): Rechnung Zeile für Zeile, alle Zeilen beim Überfahren gleich */
+.rfangabe { margin: 0.5rem 0; padding: 0.4rem 0.8rem; background: #F4F5F8; border-radius: 2mm; line-height: 1.6; }
+.rfblatt { border: 2px solid var(--karte-rand); border-radius: 2mm; background: #FFFEF8; padding: 0.3rem 0.4rem; margin: 0.5rem 0; }
+.rfzeile { font: inherit; color: inherit; display: grid; grid-template-columns: 11.5rem 1fr; gap: 0 0.8rem; align-items: center; width: 100%; min-height: 2.7rem; text-align: left; padding: 0.25rem 0.6rem; border: 0; border-radius: 1.5mm; background: none; cursor: pointer; }
+.rfzeile + .rfzeile { border-top: 1px solid #ECE9DC; }
+.rfzeile .rfk { font-size: 0.88rem; color: #666; line-height: 1.25; }
+.rfzeile .rff { font-size: 1.08rem; line-height: 1.5; }
+.rfzeile:hover:not(:disabled):not(.aktiv) { background: #E6E6F8; }
+.rfzeile:disabled { cursor: default; opacity: 1; color: inherit; }
+.rfzeile.aktiv { background: #FFF3B0; box-shadow: 0 0 0 2px #E0B000; }
+.rfzeile.daneben .rff { text-decoration: underline wavy #999; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+.rfzeile.richtig { background: var(--gut-hg); }
+.rfzeile.richtig .rff { color: var(--gut); font-weight: bold; }
+.rfzeile.falsch { background: #FFF0DD; }
+.rfzeile.falsch s { color: var(--falsch); display: block; }
+.rfzeile.falsch .rfneu { color: #8A4500; font-weight: bold; }
+.rfwahl .wahlkarte { min-height: 3rem; }
+@media (max-width: 560px) { .rfzeile { grid-template-columns: 1fr; padding: 0.3rem 0.4rem; } .rfzeile .rff { font-size: 1rem; } }
+
 /* Brüche in Texten und Rückmeldungen (KI.bruch; Kast 2026-11-12: „Brüche und so weiter statt geteilt“) */
 .bruch { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.2; margin: 0 0.12em; }
 .bruch > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.08em; }
@@ -1296,7 +1315,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 /* ==========================================================================
    Kast-Interaktiv: Bausteine für interaktive Übungen (Bibliothek, nicht für GitHub)
    Vanilla JS, keine Abhängigkeiten. Alles unter window.KI.
-   Bausteine: paare, kette, luecken, sortieren, wischen, markieren, filmleiste
+   Bausteine: paare, kette, luecken, sortieren, wischen, markieren, fachsprache, rechenfehler, filmleiste
    Seite:     seite (Kopf, Modusleiste, Abschnitte, ?modus=…), MODUS_ICON
    Hilfen:    ziehen (Ziehen und Tippen), heftleiste (Kopieren, Teilen, Speichern),
               blattBild (Ergebnis als PNG), svg (Piktogramme), sterne, funken
@@ -2965,7 +2984,7 @@ window.KI = (function () {
 			if (aktiv) aktiv.classList.remove("aktiv");
 			aktiv = s; s.classList.add("aktiv"); rueck.innerHTML = "";
 			const t = s._stelle;
-			kasten.innerHTML = '<div class="wtitel">Ersetze <s>' + t.f + "</s> durch:</div>";
+			kasten.innerHTML = '<div class="wtitel">' + KI.du("Ersetze", "Ersetzen Sie") + " <s>" + t.f + "</s> durch:</div>";
 			const reihe = el("div", "wahlreihe"); kasten.appendChild(reihe);
 			mischen([{ t: t.r, ok: true }].concat(t.w.map(x => ({ t: x, ok: false })))).forEach(k => {
 				const knopf = el("button", "wahlkarte", k.t);
@@ -3008,6 +3027,116 @@ window.KI = (function () {
 			heft.hidden = false;
 		}
 		starte(KI.startStufe(texte.length));
+	};
+
+	/* ==========================================================================
+	   Baustein: Rechenfehler. Eine Herleitung oder Rechnung steht Zeile für Zeile da, genau eine Zeile ist falsch:
+	   antippen und durch das richtige Kärtchen ersetzen (Kast 2026-12-22, erste Nutzung Kl. 12 B.7.2).
+	   cfg: { id, merksatz?, runden? (Standard 3), aufgaben:[{ name, titel, wer, angabe?, merksatz?, zeilen:[…] }] }
+	     name   = Name der Stufe (Chip), titel = Überschrift im Heftbild, wer = „Cyprians Rechnung“ (im Auftrag)
+	     zeilen = { k?, r, e, f?:[{ t, w:[falsch, falsch], e }] }
+	              k = kurzer Kommentar über der Zeile (immer richtig), r = richtige Zeile (HTML, Brüche mit KI.bruch),
+	              e = warum sie stimmt (kommt beim Fehlgriff), f = mögliche Fehler: t = falsche Zeile, w = zwei
+	              Ablenkkärtchen, e = Erklärung. Zeilen ohne f sind nie falsch (sparsam, sonst verraten sie sich).
+	   Die übrigen Zeilen stimmen immer, es gibt also keine Folgefehler; das steht im Auftrag.
+	   Schummelschutz: je Durchgang runden verschiedene Fehlerzeilen, im nächsten Durchgang möglichst andere; Stand und
+	   Fehlgriffe überstehen Neuladen und Reiterwechsel; alle Zeilen beim Überfahren gleich; nach zwei Fehlgriffen wird
+	   aufgelöst; ein Versuch beim Ersetzen. ?modus=id-1 zeigt nur Aufgabe 1.
+	   ========================================================================== */
+	KI.rechenfehler = function (behaelter, cfg) {
+		const aufgaben = cfg.aufgaben, id = cfg.id, RUHE = 250, MAXGRIFFE = 2;
+		const kopf = kopfzeile(behaelter, aufgaben, id, i => starte(i));
+		const auftrag = el("p", "auftrag"); behaelter.appendChild(auftrag);
+		const hinweis = el("div", ""); behaelter.appendChild(hinweis);
+		const angabe = el("div", "rfangabe"); behaelter.appendChild(angabe);
+		const blatt = el("div", "rfblatt"); behaelter.appendChild(blatt);
+		const kasten = el("div", "wahlkasten"); kasten.hidden = true; behaelter.appendChild(kasten);
+		const rueck = el("div", ""); behaelter.appendChild(rueck);
+		const steuer = el("div", "leiste"); behaelter.appendChild(steuer);
+		const weiter = KI.hauptKnopf("weiter", "Nächster Fehler"); weiter.addEventListener("click", naechste); steuer.appendChild(weiter);
+		const neuKnopf = KI.symbolKnopf("zurueck", "Neuer Durchgang (andere Zeilen sind falsch)", () => starte(nr)); steuer.appendChild(neuKnopf);
+		const ende = el("div", ""); behaelter.appendChild(ende);
+		let nr = 0, au = null, runde = null, S = null, fertigJa = false, zuletzt = 0;
+		const merke = () => runde.merke(S), fehler = () => { const [z, f] = S.folge[S.k]; return { z, f: au.zeilen[z].f[f] }; };
+		const birne = t => '<div class="erkl">' + KI.icon("tipp", 15) + " " + t + "</div>";
+		const heft = KI.heftleiste(behaelter, () => {
+			const waren = S.folge.map(x => x[0]), bl = [{ art: "titel", t: au.titel + KI.durchgangTitel(runde) }];
+			if (au.angabe) bl.push({ art: "text", groesse: 22, teile: [{ t: au.angabe, farbe: "#555" }] });
+			au.zeilen.forEach((z, i) => bl.push({ art: "text", groesse: 24, teile: (z.k ? [{ t: z.k + ": ", farbe: "#555" }] : []).concat([Object.assign({ t: z.r }, waren.includes(i) ? { farbe: "#2E7D32", fett: true } : {})]) }));
+			bl.push({ art: "text", groesse: 20, teile: [{ t: "Grün: Hier steckte ein Fehler." + (au.merksatz || cfg.merksatz ? " " + (au.merksatz || cfg.merksatz) : ""), farbe: "#555", kursiv: true }] });
+			return KI.blattBild(bl);
+		}, id);
+		/* neue Fehlerzeilen: im Durchgang alle verschieden, möglichst keine aus dem letzten Durchgang */
+		function neueFolge() {
+			const n = cfg.runden || 3, alt = KI.speicher.lies("rfletzte_" + id + "_" + nr, []);
+			const alle = mischen(au.zeilen.map((z, i) => z.f && z.f.length ? i : -1).filter(i => i >= 0));
+			const f = alle.filter(i => !alt.includes(i)).concat(alle.filter(i => alt.includes(i))).slice(0, n);
+			KI.speicher.schreib("rfletzte_" + id + "_" + nr, f);
+			return f.map(i => [i, Math.floor(Math.random() * au.zeilen[i].f.length)]);
+		}
+		function starte(i) {
+			nr = i; au = aufgaben[i]; runde = KI.runde(id, i); fertigJa = false;
+			S = runde.stand || { folge: neueFolge(), k: 0, erg: [], griffe: [], alle: 0, wahl: null };
+			merke(); ende.innerHTML = ""; heft.hidden = true; neuKnopf.hidden = true;
+			auftrag.innerHTML = "In " + au.wer + " ist <b>genau eine Zeile falsch</b>, alle anderen stimmen. " + KI.du("Tippe sie an und ersetze sie durch das richtige Kärtchen. Du hast beim Ersetzen <b>einen Versuch</b>.", "Tippen Sie sie an und ersetzen Sie sie durch das richtige Kärtchen. Sie haben beim Ersetzen <b>einen Versuch</b>.") + " Nach zwei Fehlgriffen wird aufgelöst.";
+			hinweis.innerHTML = KI.rundenHinweis(runde);
+			angabe.innerHTML = au.angabe || ""; angabe.hidden = !au.angabe;
+			kopf.markiere(nr); zeige();
+		}
+		function status() { kopf.status.innerHTML = KI.kreise(S.erg, S.folge.length, S.k) + "<span>Fehlgriffe: " + S.alle + "</span>"; }
+		function zeige() {
+			const { z, f } = fehler(), offen = S.wahl === null;
+			blatt.innerHTML = ""; kasten.hidden = true; rueck.innerHTML = "";
+			au.zeilen.forEach((q, i) => {
+				const k = el("button", "rfzeile"), daneben = S.griffe.includes(i); k.type = "button";
+				const inhalt = i !== z ? q.r : offen ? f.t : S.wahl === true ? q.r : "<s>" + f.t + "</s>" + '<span class="rfneu">' + q.r + "</span>";
+				k.innerHTML = (q.k ? '<span class="rfk">' + q.k + "</span>" : "") + '<span class="rff">' + inhalt + "</span>";
+				if (daneben) k.classList.add("daneben");
+				if (!offen) { k.disabled = true; if (i === z) k.classList.add(S.wahl === true ? "richtig" : "falsch"); }
+				else k.addEventListener("click", () => tippe(i, k));
+				blatt.appendChild(k);
+			});
+			weiter.hidden = offen || S.k === S.folge.length - 1; status();
+			if (!offen) { rueck.innerHTML = (S.wahl === true ? '<p class="rueck gut">Richtig!</p>' : '<p class="rueck schlecht">' + (S.wahl === "griffe" ? "Zwei Fehlgriffe: Hier wäre der Fehler gewesen." : "Leider das falsche Kärtchen. Die richtige Zeile steht jetzt da.") + "</p>") + birne(f.e); if (S.k === S.folge.length - 1) fertig(); }
+		}
+		function tippe(i, k) {
+			if (S.wahl !== null) return;
+			const { z, f } = fehler();
+			if (i === z) {
+				blatt.querySelectorAll(".aktiv").forEach(x => x.classList.remove("aktiv")); k.classList.add("aktiv"); rueck.innerHTML = "";
+				kasten.innerHTML = '<div class="wtitel">' + KI.du("Hier steckt der Fehler. Ersetze die Zeile durch:", "Hier steckt der Fehler. Ersetzen Sie die Zeile durch:") + "</div>";
+				const reihe = el("div", "wahlreihe rfwahl"); kasten.appendChild(reihe);
+				mischen([[au.zeilen[z].r, true]].concat(f.w.map(x => [x, false]))).forEach(([t, ok]) => { const b = el("button", "wahlkarte", t); b.type = "button"; b.addEventListener("click", () => loese(ok)); reihe.appendChild(b); });
+				kasten.hidden = false; kasten.scrollIntoView({ block: "nearest", behavior: "smooth" }); return;
+			}
+			if (S.griffe.includes(i)) return;
+			S.griffe.push(i); S.alle++;
+			if (S.griffe.length >= MAXGRIFFE) { loese("griffe"); return; }
+			merke(); k.classList.add("daneben"); status(); kasten.hidden = true; blatt.querySelectorAll(".aktiv").forEach(x => x.classList.remove("aktiv"));
+			rueck.innerHTML = '<p class="rueck schlecht">Diese Zeile stimmt. Fehlgriff!</p>' + (au.zeilen[i].e ? birne(au.zeilen[i].e) : "");
+			rueck.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function loese(w) {
+			if (S.wahl !== null) return;
+			S.wahl = w; S.erg[S.k] = w === true; zuletzt = Date.now(); merke(); zeige();
+			if (w === true) KI.funken(blatt.querySelector(".richtig"), 8);
+			(ende.firstChild || rueck).scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function naechste() {
+			if (Date.now() - zuletzt < RUHE || S.wahl === null || S.k >= S.folge.length - 1) return;
+			S.k++; S.wahl = null; S.griffe = []; merke(); zeige(); blatt.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		}
+		function fertig() {
+			if (fertigJa) return; fertigJa = true;
+			const n = S.folge.length, r = S.erg.filter(Boolean).length, s = runde.sterne(r === n && S.alle === 0 ? 3 : r >= n - 1 && S.alle <= 2 ? 2 : r >= n / 2 && S.alle <= 4 ? 1 : 0);
+			const p = el("p", "rueck " + (s ? "gut" : "schlecht"), r + " von " + n + " Fehlern gefunden und verbessert, " + S.alle + " Fehlgriff" + (S.alle === 1 ? "" : "e") + ". " + KI.sterneHtml(s) + KI.durchgangHtml(runde));
+			hinweis.innerHTML = ""; ende.innerHTML = ""; ende.appendChild(p); if (s) KI.funken(p, 18);
+			KI.speicher.schreib("sterne_" + id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + id + "_" + nr, 0))); KI.bestwert(id, s); kopf.markiere(nr);
+			const folge = KI.naechsteStufe(nr, aufgaben.length);
+			if (folge >= 0) { const l = el("div", "leiste"), k = KI.hauptKnopf("weiter", "Weiter: " + aufgaben[folge].name); k.addEventListener("click", () => { if (Date.now() - zuletzt >= RUHE) starte(folge); }); l.appendChild(k); ende.appendChild(l); }
+			neuKnopf.hidden = false; heft.hidden = false;
+		}
+		starte(KI.startStufe(aufgaben.length));
 	};
 
 	/* ==========================================================================
@@ -3312,7 +3441,7 @@ window.KI = (function () {
 </script>
 <script>
 /* B.7.1 Leiterschleife (Klasse 12): Modus leiter (Ladungstrennung mit Lupe), Modus schleife-1 bis -3 (Vorhersage von U_Ind(t)) */
-const F = { B: "#00838F", v: "#2E8B3A", F: "#BF0000", E: "#D46A00", minus: "#3050E0", plus: "#E03030", hilfe: "#808080", feld: "#E6F4F5", flaeche: "rgba(0,131,143,0.34)", draht: "#546E7A", vorhersage: "#0000BF", mess: "#111" };
+const F = { B: "#00838F", v: "#2E8B3A", F: "#BF0000", E: "#D46A00", minus: "#3050E0", plus: "#E03030", hilfe: "#808080", feld: "#E6F4F5", flaeche: "rgba(0,131,143,0.34)", draht: "#546E7A", vorhersage: "#0000BF", mess: "#111", A2: "#B35900" };
 const de = (z, st) => { const t = z.toFixed(st); return (Number(t) === 0 ? t.replace("-", "") : t).replace(".", ",").replace("-", "−"); };
 const NB = t => '<span class="nb">' + t + "</span>";
 const GR = (z, klasse) => '<i class="gr' + (klasse ? " " + klasse : "") + '">' + z + "</i>";
@@ -3537,13 +3666,15 @@ function BAU_LEITER(b) {
    Modus schleife: Szenen. Längen in cm, v in cm/s, B in mT, Zeit in s, Φ in mV·s (je Windung), U in mV
    x = Ort des vorderen (rechten) Rands, x = 0 bei t = 0; Feldgebiete [von, bis, B]
    U = −N·ΔΦ/Δt: Eintauchen negativ, Verlassen positiv
+   ohneFluss (Rechteck, Zwei Felder): stehen auf dem gA-Blatt VOR Fluss und Lenz. Dort nie Φ, Fluss oder ein Minuszeichen im Gesetz zeigen,
+   sondern die Fläche im Feld und Beträge; Vorzeichen über den Anschluss des Messgeräts. Nur die Raute (eA) nutzt Φ.
    ========================================================================== */
 const wahlAus = a => a[Math.floor(Math.random() * a.length)];
 const SZENEN = [
-	{ name: "Rechteck", titel: "Rechteckige Schleife", zeit: "s", zf: 1, stT: 0,
+	{ name: "Rechteck", titel: "Rechteckige Schleife", ohneFluss: true, zeit: "s", zf: 1, stT: 0,
 		grund: { form: "rechteck", N: 50, v: 2, lang: 6, hoch: 8, felder: [[2, 16, 50]], weg: 24, tick: 2, feldH: 11 },
 		neu() { const v = wahlAus([1, 4]), B = wahlAus([25, 100]), N = v === 4 ? 50 : 100; return Object.assign({}, this.grund, { v, N, felder: [[2, 14, B]] }); } },
-	{ name: "Zwei Felder", titel: "Quadratische Schleife in zwei Feldern", zeit: "ms", zf: 1000, stT: 0,
+	{ name: "Zwei Felder", titel: "Quadratische Schleife in zwei Feldern", ohneFluss: true, zeit: "ms", zf: 1000, stT: 0,
 		grund: { form: "rechteck", N: 1, v: 200, lang: 10, hoch: 10, felder: [[0, 20, 10], [20, 40, 5]], weg: 55, tick: 10, feldH: 18 },
 		neu() { const v = wahlAus([100, 200, 400]), p = wahlAus([[5, 10], [5, 20], [20, 5]]); return Object.assign({}, this.grund, { v, felder: [[0, 20, p[0]], [20, 40, p[1]]] }); } },
 	{ name: "Raute", titel: "Quadratische Schleife, auf der Spitze stehend", zeit: "s", zf: 1, stT: 0,
@@ -3605,8 +3736,31 @@ function gegeben(p) {
 	return form + ", " + NB(N) + ") fährt mit " + NB(GR("v", "gv") + " = " + vText(p)) + (f.length > 1 ? " durch zwei je " + breite + " breite Felder mit " + NB('<span class="nb">' + GR("B", "gB") + "<sub>1</sub></span> = " + bText(f[0][2])) + " und " + NB('<span class="nb">' + GR("B", "gB") + "<sub>2</sub></span> = " + bText(f[1][2])) : " durch ein " + breite + " breites Feld mit " + NB(GR("B", "gB") + " = " + bText(f[0][2]))) + ".";
 }
 const zeitText = (S, t) => zahlKurz(t * S.zf) + "&nbsp;" + S.zeit;
+/* Rechteck und Zwei Felder: Beträge, Fläche im Feld bzw. Teilspannungen der senkrechten Seiten */
+function erklaereOhneFluss(S, p, a, b) {
+	const dt = b - a, m = (a + b) / 2, u = uBei(p, m), x = p.v * m, zwei = p.felder.length > 1;
+	const feldBei = q => p.felder.findIndex(f => q > f[0] && q < f[1]), vorn = feldBei(x), hinten = feldBei(x - p.lang);
+	const kopf = "<b>" + zahlKurz(a * S.zf) + " bis " + zeitText(S, b) + "</b>: ", BI = i => GR("B", "gB") + (zwei ? "<sub>" + (i + 1) + "</sub>" : "");
+	const betrag = "|" + UIND + "|", tesla = B => zahl2(B / 1000) + "&nbsp;T", anzeige = NB(UIND + " = " + (u < 0 ? "−" : "+") + zahl2(Math.abs(u)) + "&nbsp;mV");
+	const polung = "Das Messgerät ist so angeschlossen, dass es beim Eintauchen eine negative Spannung anzeigt: " + anzeige + ".";
+	if (vorn < 0 && hinten < 0) return { text: kopf + "Die Schleife ist ganz außerhalb " + (zwei ? "der Felder" : "des Feldes") + ". Im Feld liegt keine Fläche, also " + NB(UIND + " = 0") + "." };
+	if (!zwei) {
+		if (vorn >= 0 && hinten >= 0) return { text: kopf + "Die Schleife ist ganz im Feld. Die Fläche im Feld ändert sich nicht, also " + NB(UIND + " = 0") + "." };
+		const dA = Math.abs(flaecheIm(p, p.v * b, p.felder[0]) - flaecheIm(p, p.v * a, p.felder[0]));
+		return { text: kopf + (vorn >= 0 ? "Die Schleife taucht in das Feld ein, die Fläche im Feld wächst gleichmäßig. " + polung : "Die Schleife verlässt das Feld, die Fläche im Feld nimmt gleichmäßig ab. Jetzt liegt die andere senkrechte Seite im Feld, daher das andere Vorzeichen: " + anzeige + "."),
+			formel: [NB(betrag + " = " + GR("N") + " · " + GR("B", "gB") + " · " + KI.bruch("|Δ" + GR("A") + "|", "Δ" + GR("t"))), NB("= " + p.N + " · " + tesla(p.felder[0][2]) + " · " + KI.bruch(zahl2(dA) + " · 10<sup>−4</sup> m<sup>2</sup>", zahlKurz(dt) + " s")), NB("= " + zahl2(Math.abs(u)) + " mV")] };
+	}
+	const teil = i => NB(BI(i) + " · " + GR("a") + " · " + GR("v", "gv")), wert = i => p.felder[i][2] * p.hoch * p.v * 1e-4 * p.N;
+	if (vorn === hinten) return { text: kopf + "Die Schleife ist ganz im " + (vorn ? "zweiten" : "ersten") + " Feld. In beiden senkrechten Seiten entsteht die gleiche Teilspannung " + teil(vorn) + ". Sie wirken im Stromkreis gegeneinander und heben sich auf, also " + NB(UIND + " = 0") + "." };
+	if (vorn >= 0 && hinten >= 0) return { text: kopf + "Die vordere Seite ist im zweiten Feld, die hintere noch im ersten. Ihre Teilspannungen wirken gegeneinander, sind aber verschieden groß. Es überwiegt die " + (u < 0 ? "vordere Seite, daher das Vorzeichen wie beim Eintauchen: " : "hintere Seite, daher das Vorzeichen wie beim Verlassen: ") + anzeige + ".",
+		formel: [NB(betrag + " = |" + teil(hinten) + " − " + teil(vorn) + "|"), NB("= |" + zahl2(wert(hinten)) + " mV − " + zahl2(wert(vorn)) + " mV|"), NB("= " + zahl2(Math.abs(u)) + " mV")] };
+	const i = vorn >= 0 ? vorn : hinten;
+	return { text: kopf + (vorn >= 0 ? "Die Schleife taucht in das erste Feld ein. Nur in der vorderen senkrechten Seite entsteht eine Spannung. " + polung : "Die Schleife verlässt das zweite Feld. Nur noch die hintere senkrechte Seite liegt im Feld, daher das andere Vorzeichen: " + anzeige + "."),
+		formel: [NB(betrag + " = " + teil(i)), NB("= " + tesla(p.felder[i][2]) + " · " + zahl2(p.hoch / 100) + "&nbsp;m · " + zahl2(p.v / 100) + " " + KI.bruch("m", "s")), NB("= " + zahl2(Math.abs(u)) + " mV")], nach: a === 0 ? GR("a") + ": Seitenlänge der Schleife" : "" };
+}
 /* Was passiert im Abschnitt [a, b]? Liefert Überschrift, Satz und (falls U ≠ 0) Rechnung */
 function erklaere(S, p, a, b) {
+	if (S.ohneFluss) return erklaereOhneFluss(S, p, a, b);
 	const pa = phiBei(p, a), pb = phiBei(p, b), dt = b - a, m = (a + b) / 2, uA = uBei(p, a + dt * 1e-6), uB = uBei(p, b - dt * 1e-6), xm = p.v * m;
 	const innen = p.felder.map(f => flaecheIm(p, xm, f)), ges = flaecheBis(p, p.lang), imFeld = innen.reduce((x, y) => x + y, 0);
 	const kopf = "<b>" + zahlKurz(a * S.zf) + " bis " + zeitText(S, b) + "</b>: ";
@@ -3617,18 +3771,17 @@ function erklaere(S, p, a, b) {
 	const zweiF = innen.filter(x => x > 1e-9).length > 1;
 	const was = zweiF ? "Die Schleife wechselt vom ersten ins zweite Feld" : pb > pa ? "Die Schleife taucht in das Feld ein, die Fläche im Feld wächst" : "Die Schleife verlässt das Feld, die Fläche im Feld nimmt ab";
 	const wie = "Der Fluss " + (pb > pa ? "nimmt zu" : "nimmt ab") + ", also ist " + UIND + (pb > pa ? " negativ" : " positiv") + ".";
-	if (p.form === "raute") {
+	{
 		const schneller = Math.abs(uB) > Math.abs(uA), eck = Math.max(Math.abs(uA), Math.abs(uB)), vz = pb > pa ? "−" : "";
 		return { text: kopf + was + ". " + wie + " Der Teil der Schleife an der Feldgrenze wird immer " + (schneller ? "höher" : "niedriger") + ": " + GR("Φ") + " ändert sich immer " + (schneller ? "schneller" : "langsamer") + ", der Betrag von " + UIND + (schneller ? " wächst" : " sinkt") + " linear" + (schneller ? " bis zu" : ", ausgehend von") + ":",
 			formel: [NB(UIND + " = " + (vz || "") + GR("N") + " · " + GR("B", "gB") + " · " + GR("d") + " · " + GR("v", "gv")), NB("= " + vz + p.N + " · " + de(p.felder[0][2] / 1000, 2) + "&nbsp;T · " + de(p.lang / 100, 3) + "&nbsp;m · " + zahl2(p.v / 100) + " " + KI.bruch("m", "s")), NB("= " + vz + zahl2(eck) + " mV")], nach: a === 0 ? GR("d") + ": Diagonale, die Höhe der Schleife in der Mitte" : "" };
 	}
-	return { text: kopf + was + ". " + wie, formel: [NB(UIND + " = −" + GR("N") + " · " + KI.bruch("Δ" + GR("Φ"), "Δ" + GR("t"))), NB("= −" + p.N + " · " + KI.bruch(zahlKurz(+(pb).toFixed(6)) + " mV·s − " + zahlKurz(+(pa).toFixed(6)) + " mV·s", zahlKurz(dt) + " s")), NB("= " + zahl2(uA) + " mV")] };
 }
 
 function BAU_SCHLEIFE(b) {
 	const leiste = KI.el("div", "leiste"), chips = KI.el("div", "chips"); leiste.appendChild(chips); b.appendChild(leiste);
 	const auftrag = KI.el("div", "auftrag"); b.appendChild(auftrag);
-	const cv = KI.el("canvas", "sim"); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Schleife fährt durch Magnetfelder, darunter Diagramme von Fluss und Induktionsspannung"); b.appendChild(cv);
+	const cv = KI.el("canvas", "sim"); cv.setAttribute("role", "img"); b.appendChild(cv);
 	let nr = 0, S, p, w = [], alt = [], t = 0, phase = "zeichnen", uhr = 0, geo = null, erg = null, runde = null;   /* phase: zeichnen, fahrt, fertig */
 	const kF = i => "schleife_fertig_" + i;
 	const heft = KI.heftleiste(b, () => KI.blattBild(heftbild()), { toString: () => "Leiterschleife_" + S.name.replace(" ", "_") + "_N" + p.N + "_B" + p.felder.map(f => f[2]).join("_") + "mT" });
@@ -3640,7 +3793,7 @@ function BAU_SCHLEIFE(b) {
 	const los = KI.hauptKnopf("play", "Start"); zeile.appendChild(los);
 	const sagt = KI.el("p", "sagt"); zeile.appendChild(sagt);
 	const karte = KI.el("div", "ergebniskarte"); karte.hidden = true; b.appendChild(karte);
-	b.appendChild(KI.el("details", "mehr", '<summary>Modell</summary><div class="mehr-inhalt"><p>Die Felder sind scharf begrenzt und innen homogen. ' + GR("Φ") + " gilt für eine Windung.</p><p>Bild und Diagramme haben dieselbe waagrechte Einteilung: Der vordere Rand der Schleife steht immer genau über der aktuellen Zeit.</p></div>"));
+	const modell = KI.el("details", "mehr"); b.appendChild(modell);
 	const knoepfe = SZENEN.map((s, i) => { const k = KI.el("button"); k.addEventListener("click", () => lade(i)); chips.appendChild(k); return k; });
 	const leer = () => new Array(STUETZ + 1).fill(null);
 	const voll = () => w[0] !== null && w[STUETZ] !== null && w.every(x => x !== null);
@@ -3652,7 +3805,9 @@ function BAU_SCHLEIFE(b) {
 		else if (st && st.p && st.w && st.w.length === STUETZ + 1) { p = st.p; w = st.w; phase = st.phase; }
 		else { p = runde.durchgang > 1 ? S.neu() : S.grund; w = leer(); phase = "zeichnen"; merke(); }
 		knoepfe.forEach((k, j) => { k.classList.toggle("aktiv", j === i); const s = KI.speicher.lies("sterne_schleife_" + j, 0); k.innerHTML = (j + 1) + " " + SZENEN[j].name + (s ? ' <span class="geschafft">' + "★".repeat(s) + "</span>" : ""); });
-		auftrag.innerHTML = '<p class="geg">' + gegeben(p) + "</p><ol><li>Zeichnen Sie zuerst Ihre Vorhersage für " + UIND + " in das untere Diagramm (Eintauchen ins Feld: negative Spannung).</li><li>Starten Sie dann die Fahrt und vergleichen Sie. Sie haben <b>einen</b> Versuch.</li></ol>";
+		cv.setAttribute("aria-label", "Schleife fährt durch Magnetfelder, darunter Diagramme von " + (S.ohneFluss ? "Fläche im Feld" : "Fluss") + " und Induktionsspannung");
+		modell.innerHTML = '<summary>Modell</summary><div class="mehr-inhalt"><p>Die Felder sind scharf begrenzt und innen homogen.' + (S.ohneFluss ? "" : " " + GR("Φ") + " gilt für eine Windung.") + "</p><p>Bild und Diagramme haben dieselbe waagrechte Einteilung: Der vordere Rand der Schleife steht immer genau über der aktuellen Zeit.</p></div>";
+		auftrag.innerHTML = '<p class="geg">' + gegeben(p) + "</p><ol><li>Zeichnen Sie zuerst Ihre Vorhersage für " + UIND + " in das untere Diagramm" + (S.ohneFluss ? ". Das Messgerät ist so angeschlossen, dass es beim Eintauchen ins Feld eine negative Spannung anzeigt." : " (Eintauchen ins Feld: negative Spannung).") + "</li><li>Starten Sie dann die Fahrt und vergleichen Sie. Sie haben <b>einen</b> Versuch.</li></ol>";
 		zeigeKarte(false); zeichne();
 		if (phase === "fahrt") { uhr = performance.now(); requestAnimationFrame(fahre); }   /* abgeschickt, Seite neu geladen: dieselbe Fahrt noch einmal, dann werten */
 	}
@@ -3743,7 +3898,7 @@ function BAU_SCHLEIFE(b) {
 		const s = w0 / p.weg, fh = p.feldH * s, oben = 30, ym = oben + fh / 2, phiH = schmal ? 74 : 96, uh = schmal ? 78 : 92;
 		const phiOben = oben + fh + (schmal ? 40 : 46), phiNull = phiOben + phiH, uOben = phiNull + 46, yN = uOben + uh, uUnten = yN + uh;
 		const { ctx: c, B, H } = leinwand(lw, () => uUnten + 42);
-		const uS = skala(uMaxVon(p)), pS = skala(phiMaxVon(p)), T = tEnde(p), X = tt => x0 + w0 * tt / T, YU = u => yN - uh * u / uS.max, YP = f => phiNull - phiH * f / pS.max, xv = X(t);
+		const uS = skala(uMaxVon(p)), pS = skala(S.ohneFluss ? flaecheBis(p, p.lang) : phiMaxVon(p)), T = tEnde(p), X = tt => x0 + w0 * tt / T, YU = u => yN - uh * u / uS.max, YP = f => phiNull - phiH * f / pS.max, xv = X(t);
 		geo = { x0, w: w0, yN, uh, uS, uOben, uUnten, phiOben };
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H);
 		/* Felder: Dichte der Kreuze ~ B */
@@ -3775,7 +3930,8 @@ function BAU_SCHLEIFE(b) {
 		for (let k = -Math.floor(uS.max / uS.sch + 1e-9); k * uS.sch <= uS.max * 1.0001; k++) { const u = k * uS.sch; strich(c, x0, YU(u), x0 + w0, YU(u), "#E4E6EA", 1); KI.text(c, de(u, uS.st), x0 - 6, YU(u), 12, "#444", "right"); }
 		pfeil(c, x0, phiNull, x0 + w0 + 14, phiNull, "#222", null, 1.6); pfeil(c, x0, phiNull, x0, phiOben - 14, "#222", null, 1.6);
 		pfeil(c, x0, yN, x0 + w0 + 14, yN, "#222", null, 1.6); pfeil(c, x0, uUnten, x0, uOben - 14, "#222", null, 1.6);
-		formel(c, [{ t: "Φ", k: 1 }, { t: " = " }, { t: "B", k: 1, f: F.B }, { t: " · " }, { t: "A", k: 1 }, { t: "  in mV·s" }], x0 + 9, phiOben - 14, 14, "left", true);
+		if (S.ohneFluss) formel(c, p.felder.length > 1 ? [{ t: schmal ? "" : "Flächen " }, { t: "A", k: 1 }, { t: "1", tief: 1 }, { t: " und " }, { t: "A", k: 1, f: F.A2 }, { t: "2", tief: 1, f: F.A2 }, { t: schmal ? " im Feld in cm²" : " in den Feldern in cm²" }] : [{ t: "Fläche " }, { t: "A", k: 1 }, { t: " im Feld in cm²" }], x0 + 9, phiOben - 14, 14, "left", true);
+		else formel(c, [{ t: "Φ", k: 1 }, { t: " = " }, { t: "B", k: 1, f: F.B }, { t: " · " }, { t: "A", k: 1 }, { t: "  in mV·s" }], x0 + 9, phiOben - 14, 14, "left", true);
 		formel(c, [{ t: "U", k: 1 }, { t: "Ind", tief: 1 }, { t: " in mV" }], x0 + 9, uOben - 14, 14, "left", true);
 		formel(c, [{ t: "t", k: 1 }, { t: " in " + S.zeit }], x0 + w0 + 16, uUnten + 30, 14, "right");
 		/* Vorhersage blau, Verlauf schwarz */
@@ -3785,9 +3941,12 @@ function BAU_SCHLEIFE(b) {
 		if (phase === "zeichnen" && ende >= 0) { c.fillStyle = F.vorhersage; c.beginPath(); c.arc(x0 + w0 * ende / STUETZ, YU(w[ende]), 4.5, 0, 7); c.fill(); }
 		if (phase === "zeichnen" && ende < 0) KI.text(c, "Hier zeichnen", x0 + w0 / 2, uOben + uh / 2, 15, "#8A8FD0");
 		if (phase !== "zeichnen") {
-			const lauf = (f, Y) => { c.strokeStyle = F.mess; c.lineWidth = 2.6; c.beginPath(); const n = 900; let m = 0; for (let k = 0; k <= n; k++) { const tt = T * k / n; if (phase === "fahrt" && tt > t) break; m = k; const y = Y(f(p, tt)); k ? c.lineTo(X(tt), y) : c.moveTo(X(tt), y); } c.stroke(); };
-			lauf(phiBei, YP); lauf(uBei, YU);
-			c.fillStyle = F.mess; [YP(phiBei(p, t)), YU(uBei(p, t))].forEach(y => { c.beginPath(); c.arc(xv, y, 5, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.stroke(); });
+			const lauf = (f, Y, farbe) => { c.strokeStyle = farbe || F.mess; c.lineWidth = 2.6; c.beginPath(); const n = 900; let m = 0; for (let k = 0; k <= n; k++) { const tt = T * k / n; if (phase === "fahrt" && tt > t) break; m = k; const y = Y(f(p, tt)); k ? c.lineTo(X(tt), y) : c.moveTo(X(tt), y); } c.stroke(); };
+			/* oben: Fluss oder je Feld die Fläche der Schleife darin */
+			const obere = S.ohneFluss ? p.felder.map((f, i) => ({ f: (q, tt) => flaecheIm(q, q.v * tt, f), farbe: i ? F.A2 : F.mess, mitte: (f[0] + p.lang + f[1]) / 2 / p.v, i })) : [{ f: phiBei, farbe: F.mess }];
+			obere.slice().reverse().forEach(o => lauf(o.f, YP, o.farbe)); lauf(uBei, YU);
+			if (obere.length > 1) obere.forEach(o => { if (t >= o.mitte) formel(c, [{ t: "A", k: 1, f: o.farbe }, { t: String(o.i + 1), tief: 1, f: o.farbe }], X(o.mitte), YP(o.f(p, o.mitte)) - 12, 15, "center", true); });
+			obere.slice().reverse().map(o => [YP(o.f(p, t)), o.farbe]).concat([[YU(uBei(p, t)), F.mess]]).forEach(([y, farbe]) => { c.fillStyle = farbe; c.beginPath(); c.arc(xv, y, 5, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.stroke(); });
 		}
 		/* Legende links unter dem unteren Diagramm */
 		if (phase !== "zeichnen") {
