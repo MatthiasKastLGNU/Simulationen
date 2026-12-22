@@ -4439,7 +4439,7 @@ const PFAD_HER = (() => {
 	const strom = p => t => t < 0 ? 0 : p.r * t / 1000, spannung = p => t => t < 0 ? 0 : -U(p);
 	const zN = '<i class="gr">N</i>', zA = '<i class="gr">A</i>', zl = '<i class="gr">ℓ</i>', zmu0 = nb('<i class="gr">μ</i><sub>0</sub>'), zmur = nb('<i class="gr">μ</i><sub>r</sub>');
 	const Ip = KI.punkt(Z.I), Php = KI.punkt(Z.Phi), UB = nb("|" + Z.U + "<sub>Ind</sub>|"), AS = bruch("A", "s");
-	const NAME = { N: "doppeltes " + zN, l: "doppeltes " + zl, A: "doppeltes " + zA, r: "doppeltes " + Ip };
+	const NAME = { N: zN + " (gleiche Länge)", l: zl + " (gleiches " + zN + ")", A: zA, r: Ip };   /* wie die Tabelle auf dem Blatt */
 	const werte = p => [nb(zN + " = " + p.N), nb(zl + " = " + de(p.l) + " m"), nb(zA + " = " + de(p.A * 1e4, 0) + " cm²"), nb(Ip + " = " + p.r + " " + AS)].join(", ");
 	/* Zeichenmaß: Länge 120 oder 240, Radius 22 mal Wurzel aus dem Flächenverhältnis (nicht maßstäblich, Verhältnisse stimmen) */
 	const FELDER = {};
@@ -4506,18 +4506,18 @@ const PFAD_HER = (() => {
 	};
 	const DIAG = { N: w => w === 2 ? "So wäre es, wenn " + zN + " nur einmal in der Formel vorkäme. " : "", l: w => w === 2 ? "Es ist umgekehrt. " : w === 1 ? "Die Windungen liegen jetzt weniger dicht. " : "", A: w => w === 4 ? "Verdoppelt ist die Fläche, nicht der Radius. " : "", r: () => "" };
 	const FRAGE = { N: "Die Spule bekommt <b>doppelt so viele Windungen</b>, die Länge bleibt gleich", l: "Die Spule wird <b>doppelt so lang</b>, die Windungszahl bleibt gleich", A: "Die Spule bekommt die <b>doppelte Querschnittsfläche</b>", r: "Die Stromstärke steigt <b>doppelt so schnell</b>" };
-	const fach = x => "das " + de(x, x < 1 ? 1 : 0) + "-Fache";
+	const fach = x => de(x, x < 1 ? 1 : 0) + "-fach";
 	function faktorTeil(k) {
 		const m = "m" + k, v = "p" + k, id = "f" + k;
 		return { art: "eigen", id, pruefstein: true, fertig: api => !!api.antwort(id), bau(box, api, weiter) {
 			const D = api.S.daten;
-			box.appendChild(el("p", "auftrag", FRAGE[k] + " (" + werte(FALL[k]) + "). Auf welches Vielfache des Grundversuchs ändert sich " + UB + "? Tragen Sie den Faktor als Zahl ein."));
-			const zeile = el("div", "lp-zahlzeile", '<span class="lp-nowrap">Faktor <input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="Faktor"></span>'), feld = zeile.querySelector("input"), los = KI.hauptKnopf("play", "Messen"), aus = el("div");
+			box.appendChild(el("p", "auftrag", FRAGE[k] + " (" + werte(FALL[k]) + "). Auf das Wievielfache des Grundversuchs ändert sich " + UB + "?"));
+			const zeile = el("div", "lp-zahlzeile", '<span class="lp-nowrap">Vorhersage: <input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="Vorhersage als Vielfaches"> <span class="einheit">-fach</span></span>'), feld = zeile.querySelector("input"), los = KI.hauptKnopf("play", "Messen"), aus = el("div");
 			zeile.appendChild(los); box.append(zeile, aus);
 			const stand = () => { los.disabled = isNaN(LP.liesZahl(feld.value)); };
 			function zeig() {
 				const a = api.antwort(id); los.remove(); feld.value = a.text; feld.disabled = true; feld.classList.add(a.ok ? "richtig" : "falsch");
-				aus.innerHTML = '<p class="urteil ' + (a.ok ? "gut" : "schlecht") + '">' + (a.ok ? "Richtig vorhergesagt." : "Die Messung zeigt etwas anderes. Ihr erster Wert zählt.") + '</p><div class="erkl">Gemessen: ' + nb(UB + " = " + de(U(FALL[k]), 3) + " V") + ", also " + fach(SOLL[k]) + ". " + (a.ok ? "" : DIAG[k](a.wert)) + ERKL[k] + "</div>";
+				aus.innerHTML = '<p class="urteil ' + (a.ok ? "gut" : "schlecht") + '">' + (a.ok ? "Richtig vorhergesagt." : "Die Messung zeigt etwas anderes. Ihr erster Wert zählt.") + '</p><div class="erkl">Gemessen: ' + nb(UB + " = " + de(U(FALL[k]), 3) + " V") + ", also " + nb(fach(SOLL[k])) + ". " + (a.ok ? "" : DIAG[k](a.wert)) + ERKL[k] + "</div>";
 			}
 			function lauf() { feld.value = D[v].text; feld.disabled = los.disabled = true; starteLauf(api, m, T0, T, DAUER, () => { const w = D[v].wert; api.S.antw[id] = { ok: Math.abs(w - SOLL[k]) <= 0.03 * SOLL[k], wert: w, text: D[v].text }; api.geaendert(); zeig(); weiter(); }); }
 			const ab = () => { if (los.disabled || D[v]) return; D[v] = { text: feld.value.trim(), wert: LP.liesZahl(feld.value) }; lauf(); };
@@ -4526,7 +4526,7 @@ const PFAD_HER = (() => {
 		} };
 	}
 	const zeilen = api => [{ name: "Grundversuch", p: GRUND, f: 1 }].concat(REIHE.filter(k => api.antwort("f" + k)).map(k => ({ name: NAME[k], k, p: FALL[k], a: api.antwort("f" + k), f: SOLL[k] })));
-	const tabelle = api => '<div class="tabrahmen"><table class="lp-tabelle"><tr><th>Versuch</th><th>Vorhersage</th><th>' + UB + " in V</th><th>Faktor</th></tr>" + zeilen(api).map(z => '<tr><td style="text-align:left">' + z.name + '</td><td style="color:' + (!z.a || z.a.ok ? "#2E7D32" : "#C62828") + '">' + (z.a ? mz(z.a.text) : "") + "</td><td>" + de(U(z.p), 3) + "</td><td>" + (z.a ? de(z.f, z.f < 1 ? 1 : 0) : "") + "</td></tr>").join("") + "</table></div>";
+	const tabelle = api => '<div class="tabrahmen"><table class="lp-tabelle"><tr><th>verdoppelt wird</th><th>Vorhersage</th><th>' + UB + " in V</th><th>Messung</th></tr>" + zeilen(api).map(z => '<tr><td style="text-align:left">' + z.name + '</td><td style="color:' + (!z.a || z.a.ok ? "#2E7D32" : "#C62828") + '">' + (z.a ? mz(z.a.text) + "-fach" : "") + "</td><td>" + de(U(z.p), 3) + "</td><td>" + (z.a ? fach(z.f) : "") + "</td></tr>").join("") + "</table></div>";
 
 	/* ---------- Schritt 2: den Faktor 4 zerlegen ---------- */
 	const RH = 128, UW = U(GRUND) / GRUND.N * 1000;   /* Spannung einer Windung in mV */
@@ -4627,12 +4627,12 @@ const PFAD_HER = (() => {
 		return api.bild(B, H + 4, c => {
 			const x = [2, 188, 278, 378, 488, 598, 728, 840, 926], g = 18, m = j => (x[j] + x[j + 1]) / 2, y = i => i === 0 ? 2 + zk / 2 : 2 + zk + zh * (i - 0.5);
 			c.fillStyle = "#F2F3F5"; c.fillRect(x[0], 2, x[8] - x[0], zk);
-			[[{ t: "Versuch" }], [{ t: "N", i: 1 }], [{ t: "ℓ", i: 1 }, { t: " in m" }], [{ t: "A", i: 1 }, { t: " in cm²" }], null, [{ t: "Vorhersage" }], [...UIND, { t: " in V" }], [{ t: "Faktor" }]].forEach((t, j) => { if (t) ftext(c, t, m(j), y(0), g, "#333", "center"); });
+			[[{ t: "verdoppelt wird" }], [{ t: "N", i: 1 }], [{ t: "ℓ", i: 1 }, { t: " in m" }], [{ t: "A", i: 1 }, { t: " in cm²" }], null, [{ t: "Vorhersage" }], [...UIND, { t: " in V" }], [{ t: "Messung" }]].forEach((t, j) => { if (t) ftext(c, t, m(j), y(0), g, "#333", "center"); });
 			mitBruch(c, [[{ t: "I", i: 1, s: 1, f: F.I, punkt: 1 }, { t: " in " }], { z: [{ t: "A" }], n: [{ t: "s" }] }], m(4), y(0), g, "center");
 			z.forEach((r, i) => {
-				const pt = { N: [{ t: "N", i: 1 }], l: [{ t: "ℓ", i: 1 }], A: [{ t: "A", i: 1 }], r: [{ t: "I", i: 1, s: 1, f: F.I, punkt: 1 }] };
-				ftext(c, r.k ? [{ t: "doppeltes " }, ...pt[r.k]] : r.name, x[0] + 8, y(i + 1), g);
-				[String(r.p.N), de(r.p.l), de(r.p.A * 1e4, 0), String(r.p.r), r.a ? mz(r.a.text) : "", de(U(r.p), 3), r.a ? de(r.f, r.f < 1 ? 1 : 0) : ""].forEach((t, j) => ftext(c, t, m(j + 1), y(i + 1), g, j === 4 && r.a ? (r.a.ok ? "#2E7D32" : "#C62828") : F.text, "center"));
+				const pt = { N: [{ t: "N", i: 1 }, { t: " (gleiche Länge)" }], l: [{ t: "ℓ", i: 1 }, { t: " (gleiches " }, { t: "N", i: 1 }, { t: ")" }], A: [{ t: "A", i: 1 }], r: [{ t: "I", i: 1, s: 1, f: F.I, punkt: 1 }] };
+				ftext(c, r.k ? pt[r.k] : r.name, x[0] + 8, y(i + 1), g);
+				[String(r.p.N), de(r.p.l), de(r.p.A * 1e4, 0), String(r.p.r), r.a ? mz(r.a.text) + "-fach" : "", de(U(r.p), 3), r.a ? fach(r.f) : ""].forEach((t, j) => ftext(c, t, m(j + 1), y(i + 1), g, j === 4 && r.a ? (r.a.ok ? "#2E7D32" : "#C62828") : F.text, "center"));
 			});
 			for (let i = 0; i <= 5; i++) strich(c, x[0], 2 + (i ? zk + zh * (i - 1) : 0), x[8], 2 + (i ? zk + zh * (i - 1) : 0), "#B8BEC5", 1);
 			strich(c, x[0], H + 2, x[8], H + 2, "#B8BEC5", 1); x.forEach(v => strich(c, v, 2, v, H + 2, "#B8BEC5", 1));
