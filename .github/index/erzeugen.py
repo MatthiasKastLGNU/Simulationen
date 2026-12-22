@@ -41,7 +41,8 @@ def simulationen():
         if not m or m.group(2) == "index":
             continue
         klasse, datei = m.groups()
-        n = re.match(r"^([A-Z])\.(\d+)\.(\d+)(?:_(gA|eA\d*))?_(.+)$", datei)
+        # dritte Nummer darf fehlen (B.8_Spulenlabor, B.6_Seilziehen; Kast 2026-12-22)
+        n = re.match(r"^([A-Z])\.0*(\d+)(?:\.(\d+))?(?:_(gA|eA\d*))?_(.+)$", datei)
         text = open(pfad, encoding="utf-8", errors="replace").read()
         if auslaufdatum(text) or WEITERLEITUNG.search(text):
             continue
@@ -51,7 +52,7 @@ def simulationen():
             "titel": titel_aus(text, (n.group(5) if n else datei).replace("_", " ")),
             "kap": n.group(1) if n else "",
             "abs": f"{n.group(1)}.{n.group(2)}" if n else "",
-            "ab": f"{n.group(1)}.{n.group(2)}.{n.group(3)}" if n else "",
+            "ab": ".".join(x for x in n.group(1, 2, 3) if x) if n else "",
             "niveau": (n.group(4) or "") if n else "",
         })
     return sims
