@@ -653,6 +653,7 @@ details.loesungsweg p { margin: 0.35rem 0; }
 .bgruppe > .btitel { font-size: 0.82rem; color: #666; }
 .knopfreihe { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; }
 .wahl { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font: inherit; cursor: pointer; }
+.wahl .teile { font-size: 0.78em; color: #666; white-space: nowrap; }
 .zeile.regler { flex: 1 1 20rem; display: flex; align-items: center; gap: 0.6rem; margin: 0; }
 .zeile.regler label { white-space: nowrap; min-width: 0; flex: none; }
 .zeile.regler input { flex: 1 1 6rem; min-width: 5rem; }
@@ -4396,9 +4397,7 @@ const PHY = {
 const BEISPIELE = [
 	{ nr: 1, dt: 0.004, u: [1006,1006,1006,1006,1006,1005,1005,1005,1006,1005,1006,1007,1006,1005,1005,1005,1005,1006,1005,1006,1005,1005,1005,1005,1005,1005,1006,1006,1005,1005,1005,1005,1005,1005,1006,1006,1005,1005,1005,1005,1005,1006,1005,1003,1002,1002,1001,1000,998,997,997,996,997,996,995,994,1005,1006,1006,1005,1005,1006,1005,1005,1004,1003,1000,988,966,934,894,844,788,724,654,578,497,413,324,234,141,47,-47,-138,-228,-314,-396,-473,-546,-612,-671,-724,-769,-806,-834,-857,-869,-874,-870,-857,-837,-809,-774,-731,-682,-626,-566,-501,-431,-357,-281,-203,-123,-43,38,118,194,268,339,405,467,523,574,619,659,689,714,731,742,745,741,730,711,687,656,619,576,528,476,420,359,295,229,162,94,24,-44,-112,-178,-241,-301,-357,-409,-457,-499,-537,-569,-595,-615,-628,-636,-638,-632,-622,-605,-582,-554,-521,-483,-441,-395,-346,-294,-239,-182,-124,-65,-5,54,111,168,221,271,318,362,401,435,466,491,511,526,536,541,540,534,522,505,484,459,430,395,358,317,273,228,180,131,81,30,-21,-71,-119,-166,-210,-251,-290,-325,-357,-385,-409,-428,-444,-454,-459,-461,-457,-450,-438,-421,-400,-377,-350,-318,-285,-248,-211,-171,-129,-87,-43,0,43,85,125,164,200,234,265,293,317,339,357,371,381,387,389,387,381,372,359,343,323,300,274,246,216,184,150,115,79,42,5,-31,-67,-101,-134,-165,-194,-221,-245,-267,-285,-300,-313,-322,-328,-330,-329,-324,-315,-306,-292,-275,-256,-235,-211,-185,-157,-129,-99,-69,-38,-6,24,55,85,112,138,163,186,206,224,240,252,262,270,274,275,274,270,263,254,242,227,211,193,172,151,127,103,78,52,26,-1,-27,-53,-77,-101,-122,-143,-161,-178,-191,-205,-215,-223,-228,-231,-232,-230,-226,-219,-210,-200,-187,-173,-157,-139,-120,-100,-80,-59,-36,-15,8,30,51,71,90,108,125,139,154,164,173,180,187,190,191,190,189,184,178,169,159,148,134,122,105,89,72,54,36,17,-2,-20,-38,-55,-72,-87,-101,-113,-124,-134,-143,-150,-155,-159,-160,-160,-158,-155,-149,-143,-135,-126,-115,-103,-90,-77,-63,-48,-32,-18,-2,13,28,43,56,69,81,91,101,109,116,121,126,129,130,130,128,125,121,115,109,101,92,83,72,61,48,36,24,11,-2,-14,-27,-38,-50,-60,-70,-78,-85,-92,-97,-101,-105,-107,-108,-107,-105,-102,-99,-93,-87,-81,-73,-63,-56,-47,-37,-26,-17,-5,5,15,25,34,43,51,59,66,72,76,80,83,84,86,86,84,82,79,75,71,65,59,52,45,38,29,21,13,4,-4,-13,-21,-29,-36,-43,-49,-54,-59,-62,-66,-68,-70,-70,-70,-69,-67,-64,-61,-57,-53,-48,-43,-36,-31,-24,-17,-10,-3,4,10,16,24,28,34,39,43,47,49,51,53,54,55,54,53,51,49,47,42,38,34,30,25,19,14,9,3,-3,-8,-14,-19,-23,-27,-32,-35,-38,-40,-42,-43,-45,-44,-44,-43,-42,-39,-37,-35,-30,-28,-24,-20,-16,-12,-7,-3,2,6,11,14,18,21] },
 	{ nr: 2, dt: 0.004, u: [1006,1006,1006,1006,1006,1006,1006,1005,1006,1006,1006,1005,1006,1006,1005,1006,1006,1006,1006,1006,1006,1006,1006,1005,1005,1006,1006,1005,1006,1006,1005,1006,1005,1006,1006,1005,1006,1006,1006,1006,1006,1006,1006,1006,1006,1005,1004,1003,1002,1002,1001,1000,999,998,998,998,996,995,995,994,993,996,996,995,1004,1005,1006,1006,1005,1006,1006,1006,1006,1006,1006,1006,1006,1006,1005,1004,1003,1001,996,987,975,962,943,922,900,875,846,817,784,751,714,676,636,596,553,510,466,419,372,324,277,228,179,130,81,32,-17,-66,-113,-160,-205,-249,-294,-337,-378,-417,-455,-491,-525,-558,-589,-617,-644,-669,-691,-711,-728,-744,-758,-768,-778,-784,-788,-790,-790,-787,-782,-774,-766,-755,-741,-725,-708,-689,-668,-644,-620,-594,-567,-538,-508,-477,-444,-410,-376,-341,-304,-269,-232,-194,-156,-119,-81,-43,-5,32,69,106,140,176,210,244,274,305,335,363,389,415,439,461,482,500,518,533,548,560,572,579,586,591,594,596,595,594,590,585,577,569,558,546,534,519,502,485,467,447,426,403,380,357,331,305,279,252,225,197,169,140,111,82,53,24,-5,-33,-61,-89,-116,-143,-168,-193,-217,-239,-262,-283,-303,-323,-340,-356,-372,-386,-399,-410,-421,-430,-437,-443,-448,-452,-454,-454,-453,-451,-448,-444,-437,-430,-422,-412,-402,-390,-377,-364,-349,-333,-316,-299,-281,-262,-244,-223,-203,-182,-161,-140,-118,-95,-74,-51,-29,-7,15,36,58,78,99,118,138,156,174,191,208,223,238,251,265,276,287,297,306,315,321,327,332,336,338,340,341,340,338,336,333,328,323,316,310,301,292,283,272,260,249,236,223,210,195,180,165,150,134,118,101,85,68,51,35,17,1,-16,-32,-49,-64,-80,-94,-109,-122,-136,-149,-161,-173,-183,-194,-204,-212,-220,-227,-234,-240,-244,-249,-251,-255,-256,-258,-257,-257,-256,-254,-250,-247,-242,-237,-232,-225,-218,-209,-202,-193,-184,-174,-164,-154,-142,-130,-120,-108,-96,-83,-71,-58,-45,-32,-19,-7,6,18,31,43,55,66,77,87,98,107,116,127,134,142,150,156,162,167,173,177,180,184,186,189,190,190,191,190,189,187,186,182,179,175,171,166,161,155,149,142,135,129,120,112,104,95,86,77,68,59,49,39,30,20,10,1,-8,-18,-27,-36,-45,-53,-62,-69,-77,-84,-91,-98,-103,-109,-114,-118,-123,-128,-131,-134,-137,-139,-141,-141,-143,-143,-143,-143,-141,-140,-138,-135,-133,-130,-126,-122,-118,-113,-108,-103,-98,-93,-87,-80,-74,-67,-61,-54,-47,-40,-33,-26,-19,-11,-4,3,10,17,24,30,37,43,49,55,60,65,70,75,79,83,86,90,92,95,97,100,100,102,103,103,104,103,103,103,101,99,98,96,93,91,88,85,80,77,73,69,65,60,57,51,46,41,35,30,25,19,15,9,4,-1,-6,-12,-17,-21,-26,-31,-36,-40,-44,-48,-52,-55,-58,-61,-64,-66,-68,-70,-72,-74,-75,-76,-77,-77,-77,-77,-77,-76,-75,-74,-73,-71,-69,-67,-65,-63,-60,-57,-55,-51,-48,-45,-41,-38,-35,-31,-27,-24,-19,-16,-11,-7,-4,0,4,7,12,15,18,22,25,28,31,36,37,39,41,43,45,47,49,50,50,53,52,53,54,54,54,54,53,52,51,50,49,49,47,45,44,42,39,37,36,34,31,28,26,23,20,17,15,12,9,6,4,1,-2,-5,-8,-11,-13,-16,-18,-20,-23,-24,-26,-28,-30,-31,-33,-34,-36,-36,-37,-38,-38,-39,-39,-39,-39,-39,-39,-39,-38,-38,-37,-36,-34,-34,-32,-31,-30,-28,-27,-25,-23,-22,-20,-18,-16,-14,-12,-10,-8,-6,-4,-2,0,2,5,6,8,10,11,13,15,16,17,19,19,20,22,23,24,24,25,25,25,25] },
-	{ nr: 3, dt: 0.01, u: [1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1001,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1000,995,988,977,965,950,932,914,891,867,842,814,785,753,720,686,650,612,574,534,493,451,408,365,321,278,232,188,143,97,52,8,-36,-80,-124,-166,-207,-247,-287,-325,-362,-398,-432,-466,-497,-527,-555,-581,-606,-629,-650,-669,-687,-702,-716,-727,-737,-745,-751,-754,-756,-755,-753,-748,-743,-735,-726,-715,-702,-687,-671,-653,-634,-614,-591,-568,-544,-518,-492,-464,-435,-406,-376,-346,-314,-282,-249,-217,-184,-150,-117,-84,-51,-17,16,49,81,112,143,173,203,231,259,286,312,335,360,382,402,422,441,458,473,488,501,512,523,531,538,544,549,551,553,552,551,548,544,539,532,523,514,504,492,479,464,450,434,417,399,380,361,340,320,298,276,253,230,207,182,158,134,110,85,60,35,11,-14,-38,-61,-84,-107,-129,-151,-172,-192,-212,-230,-249,-266,-282,-297,-312,-325,-337,-349,-360,-369,-378,-384,-391,-396,-400,-403,-405,-406,-405,-403,-402,-398,-393,-388,-382,-375,-367,-358,-348,-337,-326,-314,-300,-287,-273,-258,-243,-227,-211,-195,-177,-160,-142,-125,-107,-88,-71,-52,-33,-16,2,19,38,55,72,88,104,119,135,149,164,177,190,202,214,224,234,243,252,260,266,273,278,284,287,290,292,294,294,295,294,291,290,286,282,277,273,267,260,253,245,236,227,217,208,197,187,176,164,151,139,127,114,101,88,75,62,49,35,21,8,-5,-18,-31,-44,-56,-68,-80,-91,-102,-112,-123,-132,-142,-150,-159,-167,-174,-181,-187,-193,-198,-202,-206,-209,-211,-213,-215,-216,-216,-216,-215,-213,-211,-209,-206,-202,-198,-193,-188,-182,-177,-170,-163,-156,-148,-140,-132,-123,-114,-106,-97,-88,-78,-69,-59] },
-	{ nr: 4, dt: 0.05, u: [1006,1006,1006,1006,1006,1006,1005,1005,1005,1006,1006,1006,1004,993,972,944,907,864,815,761,703,642,579,515,451,388,324,261,198,136,75,16,-42,-97,-150,-201,-248,-293,-335,-373,-406,-436,-461,-482,-497,-508,-515,-517,-515,-508,-498,-485,-467,-447,-423,-397,-368,-337,-304,-270,-234,-198,-162,-125,-88,-52,-17,17,49,79,108,134,157,179,198,214,227,238,247,252,255,256,254,250,244,236,226,214,201,187,171,154,137,119,100,81,63,44,25,8,-9,-26,-41,-55,-68,-80,-90,-99,-107,-114,-119,-123,-125,-126,-126,-125,-122,-119,-114,-109,-102,-95] },
-	{ nr: 5, dt: 0.05, u: [1006,1006,1006,1006,1006,1006,1007,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1006,1003,998,990,982,971,959,946,931,917,902,886,870,853,836,817,798,778,757,736,714,691,668,644,620,596,571,546,520,495,470,444,418,392,367,340,315,290,264,240,215,191,167,144,121,98,76,54,33,12,-8,-28,-47,-66,-84,-101,-118,-135,-151,-166,-180,-194,-208,-221,-233,-245,-256,-267,-277,-286,-295,-304,-312,-320,-327,-333,-339,-344,-348,-352,-354,-356,-358,-358,-358,-357,-355,-353,-350,-347,-343,-338,-333,-328,-321,-315,-308,-301,-294,-285,-277,-269,-260,-251,-241,-232,-222,-213,-203,-193,-183,-173,-163,-152,-142,-132,-122,-112,-102,-92,-83,-73,-64,-54,-46,-37,-28,-20,-12,-4,4,11,18,25,32,38,44,50,55,61,66,70,74,78,82,85,88,91,94,96,98,100,101,102,103,104,104,105,105,105,104,104,103,102,100,99,98,96,94,92,90,88,86,83,81,79,76,73,70,67,64,62,58,55,52,49,46,43,40,37,34,31,28,25,22,19,17,14,12,9,6,4,2,0,-2,-4,-7,-9,-10,-12,-14,-15,-17,-18,-19,-21,-22,-23,-24,-25,-25,-26,-26,-27,-27,-28,-28,-29,-29,-29,-28,-29,-28,-28,-28,-28,-27,-27,-27,-26] }
+	{ nr: 3, dt: 0.01, u: [1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1001,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1002,1000,995,988,977,965,950,932,914,891,867,842,814,785,753,720,686,650,612,574,534,493,451,408,365,321,278,232,188,143,97,52,8,-36,-80,-124,-166,-207,-247,-287,-325,-362,-398,-432,-466,-497,-527,-555,-581,-606,-629,-650,-669,-687,-702,-716,-727,-737,-745,-751,-754,-756,-755,-753,-748,-743,-735,-726,-715,-702,-687,-671,-653,-634,-614,-591,-568,-544,-518,-492,-464,-435,-406,-376,-346,-314,-282,-249,-217,-184,-150,-117,-84,-51,-17,16,49,81,112,143,173,203,231,259,286,312,335,360,382,402,422,441,458,473,488,501,512,523,531,538,544,549,551,553,552,551,548,544,539,532,523,514,504,492,479,464,450,434,417,399,380,361,340,320,298,276,253,230,207,182,158,134,110,85,60,35,11,-14,-38,-61,-84,-107,-129,-151,-172,-192,-212,-230,-249,-266,-282,-297,-312,-325,-337,-349,-360,-369,-378,-384,-391,-396,-400,-403,-405,-406,-405,-403,-402,-398,-393,-388,-382,-375,-367,-358,-348,-337,-326,-314,-300,-287,-273,-258,-243,-227,-211,-195,-177,-160,-142,-125,-107,-88,-71,-52,-33,-16,2,19,38,55,72,88,104,119,135,149,164,177,190,202,214,224,234,243,252,260,266,273,278,284,287,290,292,294,294,295,294,291,290,286,282,277,273,267,260,253,245,236,227,217,208,197,187,176,164,151,139,127,114,101,88,75,62,49,35,21,8,-5,-18,-31,-44,-56,-68,-80,-91,-102,-112,-123,-132,-142,-150,-159,-167,-174,-181,-187,-193,-198,-202,-206,-209,-211,-213,-215,-216,-216,-216,-215,-213,-211,-209,-206,-202,-198,-193,-188,-182,-177,-170,-163,-156,-148,-140,-132,-123,-114,-106,-97,-88,-78,-69,-59] }
 ];
 /* ---------- Dateien lesen: SparkVue (.spklab) oder Export (.csv, .xlsx). Muster: A.2.3_RC_Messlabor.html ---------- */
 async function zipLesen(buf) {
@@ -4567,15 +4566,15 @@ function nAusName(name) { return /halb|5100|157|eine wicklung/i.test(name.replac
    Modus messlabor: eigene Messung öffnen, A und T ablesen, T² rechnen, Diagramme
    ========================================================================== */
 /* Zeilen der Tabelle wie auf dem Blatt (Vertrag) */
-const ZEILEN = [[10, 4, N_GANZ], [10, 10, N_GANZ], [10, 96, N_GANZ], [10, 500, N_GANZ], [10, 2200, N_GANZ], [5, 96, N_GANZ], [10, 96, N_HALB]].map((z, i) => ({ nr: i + 1, U0: z[0], C: z[1], N: z[2] }));
+const ZEILEN = [[10, 4, N_GANZ], [10, 10, N_GANZ], [10, 96, N_GANZ], [10, 14, N_GANZ], [10, 110, N_GANZ], [5, 96, N_GANZ], [10, 96, N_HALB]].map((z, i) => ({ nr: i + 1, U0: z[0], C: z[1], N: z[2] }));
 const KOPF = ["Nr.", "<i>U</i><sub>0</sub> in V", "<i>C</i> in µF", "<i>N</i>", "<i>A</i> in V", "<i>T</i> in s", "<i>T</i>² in s²"];
 
 BAU.messlabor = function (b) {
 	b.setAttribute("data-nicht-merken", "");
-	const S = Object.assign({ reihen: [], wahl: null, naechste: 1, dia: "T", gerade: { T: false, T2: false }, bereich: 1 }, KI.speicher.lies("messlabor", null) || {});
+	const S = Object.assign({ reihen: [], wahl: null, naechste: 1, dia: "T", gerade: { T: false, T2: false }, bereich: 1 }, KI.speicher.lies("messung2", null) || {});
 	const MARKE = "Marke";
 	let sicherFehler = false;
-	function merke() { try { localStorage.setItem("KI_probe", "1"); localStorage.removeItem("KI_probe"); } catch (e) { if (!sicherFehler) { sicherFehler = true; KI.meldung("Der Browser speichert nichts. Seite nicht neu laden."); } } KI.speicher.schreib("messlabor", S); }
+	function merke() { try { localStorage.setItem("KI_probe", "1"); localStorage.removeItem("KI_probe"); } catch (e) { if (!sicherFehler) { sicherFehler = true; KI.meldung("Der Browser speichert nichts. Seite nicht neu laden."); } } KI.speicher.schreib("messung2", S); }
 	const aktuell = () => S.reihen.find(r => r.id === S.wahl) || null;
 
 	/* ---------- Gerüst ---------- */
@@ -4689,7 +4688,7 @@ BAU.messlabor = function (b) {
 		});
 		bsp.innerHTML = "";
 		if (!S.reihen.length) bsp.appendChild(el("span", "", "Noch keine Messung geöffnet."));
-		if (!S.reihen.some(r => r.beispiel)) bsp.appendChild(knopf("Beispieldaten laden", "Fünf Messungen am Schulgerät laden", () => {
+		if (!S.reihen.some(r => r.beispiel)) bsp.appendChild(knopf("Beispieldaten laden", "Drei Messungen am Schulgerät laden", () => {
 			const erste = S.reihen.length === 0; BEISPIELE.forEach(m => dazu("", "", m.u.map((u, i) => [i * m.dt, u / 100]), "", m.nr)); if (erste || !aktuell()) waehle(S.reihen.find(r => !r.grund).id); merke(); alles();
 		}, "neben text"));
 		else bsp.appendChild(knopf("Beispieldaten entfernen", "Beispieldaten entfernen", () => { S.reihen = S.reihen.filter(r => !r.beispiel); if (!aktuell()) { const g = S.reihen.find(q => !q.grund); S.wahl = g ? g.id : null; } merke(); alles(); }, "neben text"));
@@ -4831,13 +4830,13 @@ BAU.messlabor = function (b) {
 	const punkteTC = w => tabelle().filter(z => z.r && Math.abs(z.U0 - 10) < 0.6 && z.N === N_GANZ && (w === "T" || z.r.t2ok)).map(z => ({ x: z.C, y: w === "T" ? z.r.ok.zt : lies({ value: z.r.t2 }), bsp: z.r.beispiel }));
 	function steigung(p) { const a = p.reduce((s, q) => s + q.x * q.y, 0) / p.reduce((s, q) => s + q.x * q.x, 0), m = p.reduce((s, q) => s + q.y, 0) / p.length, st = p.reduce((s, q) => s + (q.y - m) ** 2, 0); return { a, r2: 1 - p.reduce((s, q) => s + (q.y - a * q.x) ** 2, 0) / st }; }
 	function maleTC(c, B, H, w) {
-		const eng = B < 560, g = eng ? 12 : 14, p = punkteTC(w), hoch = Math.max(0, ...p.map(q => q.y)), ys = w === "T" ? 1 : 10, ym = Math.max(w === "T" ? 8 : 60, Math.ceil(hoch / ys) * ys), xs = eng ? 800 : 400, x0 = eng ? 34 : 46, y0 = 34, bb = B - x0 - (eng ? 18 : 24), hh = H - y0 - 46, X = v => x0 + v / 2400 * bb, Y = v => y0 + hh - v / ym * hh;
+		const eng = B < 560, g = eng ? 12 : 14, p = punkteTC(w), hoch = Math.max(0, ...p.map(q => q.y)), y1 = w === "T" ? 1.4 : 2, ys = hoch > y1 * 1.5 ? schoen(hoch, 8) : w === "T" ? 0.2 : 0.5, ym = Math.max(y1, Math.ceil(hoch / ys - 1e-9) * ys), weit = Math.max(0, ...p.map(q => q.x)), xs = weit > 120 ? schoen(weit, eng ? 4 : 7) : eng ? 40 : 20, xm = Math.max(120, Math.ceil(weit / xs) * xs), nk = ys < 1 ? 1 : 0, x0 = eng ? 36 : 48, y0 = 34, bb = B - x0 - (eng ? 18 : 24), hh = H - y0 - 46, X = v => x0 + v / xm * bb, Y = v => y0 + hh - v / ym * hh;
 		c.font = g + "px " + KI.SCHRIFT;
-		for (let v = 0; v <= 2400; v += xs) { linie(c, [[X(v), y0], [X(v), y0 + hh]], F.gitter, 1); c.fillStyle = "#444"; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(v, X(v), y0 + hh + 5); }
-		for (let v = 0; v <= ym; v += ys) { linie(c, [[x0, Y(v)], [x0 + bb, Y(v)]], F.gitter, 1); c.fillStyle = "#444"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(v, x0 - 6, Y(v)); }
+		for (let v = 0; v <= xm; v += xs) { linie(c, [[X(v), y0], [X(v), y0 + hh]], F.gitter, 1); c.fillStyle = "#444"; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(v, X(v), y0 + hh + 5); }
+		for (let i = 0; i * ys <= ym + 1e-9; i++) { const v = i * ys; linie(c, [[x0, Y(v)], [x0 + bb, Y(v)]], F.gitter, 1); c.fillStyle = "#444"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(de(v, nk), x0 - 6, Y(v)); }
 		linie(c, [[x0, y0 - 6], [x0, y0 + hh], [x0 + bb, y0 + hh]], F.achse, 1.5);
 		htext(c, w === "T" ? "<i>T</i> in s" : "<i>T</i>² in s²", x0 - 22, 14, g + 1); htext(c, "<i>C</i> in µF", x0 + bb, H - 12, g + 1, "#111", "right");
-		if (S.gerade[w] && p.length >= 2) { const { a } = steigung(p); c.save(); c.beginPath(); c.rect(x0, y0, bb, hh); c.clip(); linie(c, [[X(0), Y(0)], [X(2400), Y(2400 * a)]], F.marke, 1.8); c.restore(); }
+		if (S.gerade[w] && p.length >= 2) { const { a } = steigung(p); c.save(); c.beginPath(); c.rect(x0, y0, bb, hh); c.clip(); linie(c, [[X(0), Y(0)], [X(xm), Y(xm * a)]], F.marke, 1.8); c.restore(); }
 		p.forEach(q => { const x = X(q.x), y = Y(q.y); linie(c, [[x - 5, y - 5], [x + 5, y + 5]], "#BF0000", 2.2); linie(c, [[x - 5, y + 5], [x + 5, y - 5]], "#BF0000", 2.2); });
 		if (p.some(q => q.bsp)) htext(c, "Beispieldaten", x0 + bb, 14, g, "#8A6D00", "right");
 		if (!p.length) { htext(c, w === "T" ? "Hier erscheinen Ihre Werte für <i>T</i>." : "Hier erscheinen Ihre geprüften Werte für <i>T</i>².", x0 + bb / 2, Y(ym / 2) - 14, g, "#777", "center"); }
@@ -4860,15 +4859,17 @@ BAU.messlabor = function (b) {
    Experimentieren und Vorhersage
    ========================================================================== */
 const NW = t => "<span class='nw'>" + t + "</span>", sig1 = w => w === 1 ? "1" : sig(w, 2);   /* NW: nicht umbrechen, auch mit Formel darin */
-const C_WERTE = [4, 10, 96, 500, 2200];
+/* Nur ungepolte Kondensatoren (Kast 2026-12-22: „500 und 2200 muF gehen nicht! Sind gepolt!“): einzeln oder parallel gesteckt */
+const C_WERTE = [4, 10, 14, 96, 110], BAUTEILE = [4, 10, 96], TEILE = { 4: [4], 10: [10], 14: [4, 10], 96: [96], 110: [4, 10, 96] };
+const steckbild = C => BAUTEILE.map(t => TEILE[C].includes(t) ? 1 : 0);
 
-/* ---------- Bild. Z = { U0, C, steck (0 ganze Spule … 1 Mittelbuchse), hebel (0 Stellung 1 … 1 Stellung 2) } ----------
-   Zwei Anordnungen gleicher Reihenfolge: breit 800 × 330, schmal 440 × 420. Kabel kreuzen sich nicht. */
+/* ---------- Bild. Z = { U0, C, steck (0 ganze Spule … 1 Mittelbuchse), hebel (0 Stellung 1 … 1 Stellung 2), da: je Bauteil 0 fehlt … 1 gesteckt } ----------
+   Zwei Anordnungen gleicher Reihenfolge: breit 800 × 330, schmal 440 × 468. Kabel kreuzen sich nicht. */
 const ANORDNUNG = {
-	breit: { B: 800, H: 330, tisch: 268, netz: [14, 150, 150, 128], um: [196, 196, 112, 92], c: [388, 96, 172], sensor: [466, 214, 78, 52], spule: [588, 44, 196, 236],
-		pk: [[89 + 22, 262], [89 - 22, 262]], oben: 22, unten: 300 },
-	schmal: { B: 440, H: 420, tisch: 322, netz: [6, 196, 112, 118], um: [92, 318, 104, 86], c: [180, 96, 162], sensor: [208, 226, 66, 48], spule: [286, 52, 148, 244],
-		pk: [[62 + 18, 299], [62 - 18, 299]], oben: 24, unten: 408 }
+	breit: { B: 800, H: 330, tisch: 268, netz: [10, 150, 146, 128], um: [188, 196, 112, 92], brett: [320, 72, 140], c: [390, 96, 172], fach: [46, 40], sensor: [472, 214, 78, 52], spule: [582, 48, 188, 228],
+		pk: [[83 + 22, 262], [83 - 22, 262]], oben: 20, unten: 300 },
+	schmal: { B: 440, H: 468, tisch: 362, netz: [6, 246, 104, 108], um: [88, 362, 104, 86], brett: [125, 60, 122], c: [186, 84, 142], fach: [39, 37], sensor: [206, 238, 66, 48], spule: [284, 66, 138, 284],
+		pk: [[58 + 18, 339], [58 - 18, 339]], oben: 24, unten: 456 }
 };
 function kabel(c, p, farbe, d = 3.6) {   /* glatte Kurve durch die Punkte, mit dunkler Kontur und Glanz */
 	const zieh = () => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], e = p[i + 1], f = p[Math.min(p.length - 1, i + 2)], k = 0.17; c.bezierCurveTo(b[0] + (e[0] - a[0]) * k, b[1] + (e[1] - a[1]) * k, e[0] - (f[0] - b[0]) * k, e[1] - (f[1] - b[1]) * k, e[0], e[1]); } c.stroke(); };
@@ -4889,26 +4890,30 @@ function aufbauBild(c, B, H, Z0) {
 		rund(c, x + 8, y + 8, b - 16, 46, 4, "#2A2D33"); KastMessgeraet.digital(c, x + b / 2 + 2, y + 12, { text: de(Z0.U0, 1), einheit: "V", groesse: eng ? 22 : 24, stellen: 4, ohneGehaeuse: true, anker: "mitte", oben: true });
 		kText(c, "höchstens 0,1 A", x + b / 2, y + 67, fs(eng ? 11 : 12), "#444"); if (!eng) kText(c, "Netzgerät", x + b / 2, y - 10, 13, "#444");
 		kText(c, "−", A.pk[1][0] - 15, A.pk[1][1], 16, F.minus, "bold"); kText(c, "+", A.pk[0][0] + 15, A.pk[0][1], 16, F.plus, "bold"); }
-	/* Steckbrett mit Kondensator: das Gehäuse wächst mit der Kapazität */
-	const [cx, cy1, dy] = A.c, cy2 = cy1 + dy, kC = C_WERTE.indexOf(Z0.C), stufe = Z0.gr === undefined ? kC : Z0.gr;
-	{ const bb = eng ? 84 : 108, x = cx - bb / 2, y = cy1 - 24, h = A.tisch - y; schatten(x, A.tisch, bb); rund(c, x + 8, A.tisch - 8, 20, 12, 2, "#33363C"); rund(c, x + bb - 28, A.tisch - 8, 20, 12, 2, "#33363C"); const g = c.createLinearGradient(x, 0, x + bb, 0); g.addColorStop(0, "#EDE8D8"); g.addColorStop(1, "#DDD6C0"); rund(c, x, y, bb, h, 4, g, "#A49C82", 1.2);
-		c.fillStyle = "#B4AB90"; for (let i = 0; i < 4; i++) for (let k = 0; k < Math.floor(h / 21); k++) { c.beginPath(); c.arc(x + bb * (i + 0.5) / 4, y + 11 + k * 21, 1.5, 0, 7); c.fill(); }
-		const kb = (eng ? 40 : 46) + stufe * 5, kh = 62 + stufe * 10, ky = (cy1 + cy2) / 2 - kh / 2; linie(c, [[cx, cy1], [cx, ky]], "#8C9098", 3); linie(c, [[cx, ky + kh], [cx, cy2]], "#8C9098", 3);
-		c.save(); c.shadowColor = "rgba(0,0,0,0.3)"; c.shadowBlur = 5; c.shadowOffsetY = 2; rund(c, cx - kb / 2, ky, kb, kh, 4, "#FBFBF9"); c.restore(); rund(c, cx - kb / 2, ky, kb, kh, 4, null, "#6D7078", 1.2);
-		const ym = ky + kh / 2 + 9; linie(c, [[cx, ky + 24], [cx, ym - 4]], "#111", 2); linie(c, [[cx, ym + 4], [cx, ky + kh - 5]], "#111", 2); linie(c, [[cx - 13, ym - 4], [cx + 13, ym - 4]], "#111", 3); linie(c, [[cx - 13, ym + 4], [cx + 13, ym + 4]], "#111", 3);
-		kText(c, Z0.C + " µF", cx, ky + 12, fs(eng ? 12.5 : 13.5), "#111", "bold"); }
-	/* Leybold-Spule: blaue Tafel, schwarzes Schild, drei Buchsen, zwei Wicklungen auf dem Eisenkern */
-	const [sx, sy, sb, sh] = A.spule, bx = [sx + sb * 0.24, sx + sb * 0.5, sx + sb * 0.76], by = sy + 30, halb = Z0.steck;
+	/* Steckbrett: feste Plätze für 4, 10 und 96 µF zwischen zwei Schienen, so ist die Parallelschaltung zu sehen */
+	const [cx, cy1, dy] = A.c, cy2 = cy1 + dy, da = Z0.da || steckbild(Z0.C);
+	{ const [x, y, bb] = A.brett, h = A.tisch - y, [d, kb] = A.fach; schatten(x, A.tisch, bb); rund(c, x + 8, A.tisch - 8, 20, 12, 2, "#33363C"); rund(c, x + bb - 28, A.tisch - 8, 20, 12, 2, "#33363C"); const g = c.createLinearGradient(x, 0, x + bb, 0); g.addColorStop(0, "#EDE8D8"); g.addColorStop(1, "#DDD6C0"); rund(c, x, y, bb, h, 4, g, "#A49C82", 1.2);
+		c.fillStyle = "#B4AB90"; const sp = Math.round(bb / 24); for (let i = 0; i < sp; i++) for (let k = 0; k < Math.floor(h / 21); k++) { c.beginPath(); c.arc(x + bb * (i + 0.5) / sp, y + 11 + k * 21, 1.5, 0, 7); c.fill(); }
+		const s1 = cy1 + 16, s2 = cy2 - 16, li = cx - d * da[0], re = cx + d * da[2]; [[cy1, s1], [cy2, s2]].forEach(([p, s]) => { linie(c, [[cx, p], [cx, s]], "#7E828B", 3); linie(c, [[li, s], [re, s]], "#7E828B", 3); });
+		BAUTEILE.forEach((t, i) => { const a = da[i]; if (a <= 0.01) return; const mx = cx + (i - 1) * d, kh = 62 + i * 13, ky = (s1 + s2) / 2 - kh / 2 - (1 - a) * 34;
+			c.save(); c.globalAlpha = Math.min(1, a * 1.6); if (a > 0.97) { linie(c, [[mx, s1], [mx, ky]], "#7E828B", 3); linie(c, [[mx, ky + kh], [mx, s2]], "#7E828B", 3); kreis(c, mx, s1, 3, "#5A5E67"); kreis(c, mx, s2, 3, "#5A5E67"); }
+			c.save(); c.shadowColor = "rgba(0,0,0,0.3)"; c.shadowBlur = 5; c.shadowOffsetY = 2; rund(c, mx - kb / 2, ky, kb, kh, 4, "#FBFBF9"); c.restore(); rund(c, mx - kb / 2, ky, kb, kh, 4, null, "#6D7078", 1.2);
+			const ym = ky + kh / 2 + 9; linie(c, [[mx, ky + 23], [mx, ym - 4]], "#111", 2); linie(c, [[mx, ym + 4], [mx, ky + kh - 5]], "#111", 2); linie(c, [[mx - 12, ym - 4], [mx + 12, ym - 4]], "#111", 3); linie(c, [[mx - 12, ym + 4], [mx + 12, ym + 4]], "#111", 3);
+			kText(c, t + " µF", mx, ky + 12, fs(eng ? 12 : 12.5), "#111", eng ? "" : "bold"); c.restore(); }); }
+	/* Spule wie auf dem Blatt: blaue Rückwand, schwarze Tafel mit drei Buchsen, zwei liegende Wicklungen auf dem Eisenkern; von jeder Buchse führt ein Kupferdraht zur Wicklung */
+	const [sx, sy, sb, sh] = A.spule, bx = [sx + sb * 0.16, sx + sb * 0.5, sx + sb * 0.84], by = sy + 26, halb = Z0.steck;
 	{ schatten(sx, sy + sh, sb); const g = c.createLinearGradient(sx, sy, sx + sb, sy + sh); g.addColorStop(0, "#86AECB"); g.addColorStop(1, "#5F8DB0"); rund(c, sx, sy, sb, sh, 7, g, "#3D617D", 1.6);
-		const px = sx + sb * 0.1, pb = sb * 0.8, ph = eng ? 106 : 94; rund(c, px, sy + 9, pb, ph, 5, "#17181B", "#000", 1);
-		const bogen = (x1, x2, an) => { c.save(); c.strokeStyle = an ? "#F2F2F2" : "#7A7D84"; c.lineWidth = 1.6; const n = 4, w = (x2 - x1 - 18) / n; c.beginPath(); c.moveTo(x1 + 6, by); for (let i = 0; i < n; i++) c.arc(x1 + 9 + w * (i + 0.5), by, w / 2, Math.PI, 0); c.lineTo(x2 - 6, by); c.stroke(); c.restore(); };
-		bogen(bx[0], bx[1], true); bogen(bx[1], bx[2], halb < 0.5); const tg = fs(eng ? 13 : 13);
-		kText(c, "5100", (bx[0] + bx[1]) / 2, by + 17, tg, "#F2F2F2", "bold"); kText(c, "5100", (bx[1] + bx[2]) / 2, by + 17, tg, halb < 0.5 ? "#F2F2F2" : "#8A8D94", "bold");
-		kText(c, "630 H", sx + sb / 2, by + (eng ? 39 : 35), tg, "#F2F2F2"); kText(c, "280 Ω", sx + sb / 2, by + (eng ? 57 : 50), tg, "#F2F2F2"); if (!eng) kText(c, "LEYBOLD", sx + sb / 2, by + 65, 10, "#B9BDC6", "bold"); bx.forEach(x => buchse(c, x, by));
-		/* Kern und Wicklungen */
-		const ky = sy + ph + 20, kh = sh - ph - 32, kx = sx + sb * 0.1, kb = sb * 0.8; rund(c, kx, ky, kb, kh, 9, "#3B3F46", "#1E2024", 1.4); rund(c, kx + 13, ky + 12, kb - 26, kh - 24, 5, "#6C94B2", "#1E2024", 1);
-		const wick = (y, h, an) => { const x = kx + kb * 0.2, b = kb * 0.6, g = c.createLinearGradient(0, y, 0, y + h); if (an) { g.addColorStop(0, "#C98A52"); g.addColorStop(0.35, "#F0C08E"); g.addColorStop(1, "#99602F"); } else { g.addColorStop(0, "#B5B2AE"); g.addColorStop(0.35, "#DAD8D5"); g.addColorStop(1, "#94918D"); } rund(c, x, y, b, h, 5, g, an ? F.kupferDunkel : "#6E6B68", 1.3); c.save(); c.globalAlpha = 0.45; for (let i = 1; i < 15; i++) linie(c, [[x + b * i / 15, y + 2], [x + b * i / 15, y + h - 2]], an ? F.kupferDunkel : "#6E6B68", 0.8); c.restore(); };
-		const wh = kh / 2 - 5; wick(ky + 2, wh, true); wick(ky + kh - wh - 2, wh, halb < 0.5); }
+		const tg = fs(13), ph = 64, wy = sy + ph + 34, wh = sh - ph - 34 - 44, an2 = 1 - halb, m = 9; rund(c, sx + 8, sy + 8, sb - 16, ph, 5, "#17181B", "#000", 1);
+		[0, 1].forEach(i => kText(c, "5100", (bx[i] + bx[i + 1]) / 2, by + 24, tg, i === 0 || halb < 0.5 ? "#F2F2F2" : "#8A8D94", "bold"));
+		rund(c, sx + sb * 0.12, sy + sh - 32, sb * 0.76, 23, 3, "#17181B", "#000", 0.8); kText(c, eng ? "630 H  280 Ω" : "630 H   280 Ω", sx + sb / 2, sy + sh - 20, tg, "#F2F2F2");
+		/* Kern */
+		{ const kh = wh * 0.34, ky = wy + wh / 2 - kh / 2, kg = c.createLinearGradient(0, ky, 0, ky + kh); kg.addColorStop(0, "#9AA0AA"); kg.addColorStop(1, "#5B616B"); rund(c, sx + 5, ky, sb - 10, kh, 2, kg, "#33373E", 1.2); for (let i = 1; i < 5; i++) linie(c, [[sx + 7, ky + kh * i / 5], [sx + sb - 7, ky + kh * i / 5]], "rgba(20,24,32,0.35)", 0.6); }
+		const wick = (x1, x2, an) => { c.save(); const g = c.createLinearGradient(0, wy, 0, wy + wh); (an ? ["#8A5226", "#F0C08E", "#8A5226"] : ["#8D8A86", "#DAD8D5", "#8D8A86"]).forEach((f, i) => g.addColorStop(i / 2, f)); rund(c, x1, wy, x2 - x1, wh, 2, g, an ? F.kupferDunkel : "#6E6B68", 1.2); c.globalAlpha = 0.5; const n = Math.round((x2 - x1) / 4.6); for (let i = 1; i < n; i++) linie(c, [[x1 + (x2 - x1) * i / n, wy + 1], [x1 + (x2 - x1) * i / n, wy + wh - 1]], an ? F.kupferDunkel : "#6E6B68", 0.9); c.globalAlpha = 1; [x1 - 3, x2].forEach(x => rund(c, x, wy - 5, 3.5, wh + 10, 1, "#2B2E34")); c.restore(); };
+		wick(bx[0] - 7, bx[1] - m + 4, true); wick(bx[1] + m - 4, bx[2] + 7, an2 >= 0.5);
+		/* Drähte: von der mittleren Buchse führt je einer zum Ende der linken und zum Anfang der rechten Wicklung */
+		const draht = (p, an) => { c.save(); c.lineJoin = c.lineCap = "round"; linie(c, p, "#3A2412", 4.4); linie(c, p, an ? "#E2A262" : "#B9B6B2", 2.6); c.restore(); }, yk = wy - 16, tief = wy + 6;
+		draht([[bx[1], yk], [bx[1] + m, yk], [bx[1] + m, tief]], an2 >= 0.5); draht([[bx[2], by], [bx[2], tief]], an2 >= 0.5); draht([[bx[0], by], [bx[0], tief]], true); draht([[bx[1], by], [bx[1], yk], [bx[1] - m, yk], [bx[1] - m, tief]], true);
+		bx.forEach(x => buchse(c, x, by)); }
 	/* Umschalter: Mitte unten, Kontakte 1 (links) und 2 (rechts) oben */
 	const [ux, uy, ub, uh] = A.um, k1 = [ux + ub * 0.24, uy + 34], k2 = [ux + ub * 0.76, uy + 34], km = [ux + ub * 0.5, uy + uh - 14];
 	{ c.save(); c.shadowColor = "rgba(0,0,0,0.25)"; c.shadowBlur = 5; c.shadowOffsetY = 2; rund(c, ux, uy, ub, uh, 6, "#DDEBE3"); c.restore(); rund(c, ux, uy, ub, uh, 6, null, "#7F998B", 1.3);
@@ -4919,22 +4924,24 @@ function aufbauBild(c, B, H, Z0) {
 	const sp = [ex + 5, ey + 14], sm = [ex + 5, ey + eh - 13];
 	/* Kabel: rot am Pluspol, blau am Minuspol, Messkabel rot (V) und schwarz (COM) */
 	const ziel = [bx[2] + (bx[1] - bx[2]) * halb, by - Math.sin(Math.PI * halb) * 26], [pp, pm] = A.pk;
+	/* Pluspol links, Minuspol rechts an der Spule wie auf dem Blatt; das blaue Kabel läuft unten um die Spule herum */
+	const o = A.oben, re = sx + sb + (eng ? 9 : 14), yb = sy + sh, w = re - ziel[0], bogen = [[re - w * 0.2, o + 10], [re - w * 0.5, o + 1], [ziel[0] + w * 0.2, o + 10], [ziel[0], sy + 2]];
 	if (eng) {
-		kabel(c, [pm, [30, 340], [40, A.unten - 6], [120, A.unten + 2], [206, A.unten - 1], [232, 372], [222, 326], [193, 290], [cx, cy2]], F.minus);
-		kabel(c, [[cx, cy2], [206, 285], [246, 294], [275, 268], [280, 180], [bx[0] - 18, by + 30], [bx[0], by]], F.minus);
-		kabel(c, [pp, [94, 330], [k1[0] - 4, k1[1] - 16], k1], F.plus);
-		kabel(c, [km, [178, km[1] + 5], [206, 376], [196, 334], [152, 286], [142, 200], [147, 120], [cx, cy1]], F.plus);
-		kabel(c, [k2, [k2[0] - 4, 334], [130, 288], [120, 200], [124, 100], [160, A.oben + 6], [260, A.oben - 6], [ziel[0] - 14, A.oben + 6], ziel], F.plus);
+		kabel(c, [[cx, cy2], [cx + 8, 280], [214, 330], [250, yb + 22], [330, yb + 28], [re - 12, yb + 18], [re, yb - 20], [re, 200], [re, sy - 4], ...bogen, ziel], F.minus);
+		kabel(c, [pm, [30, 380], [36, A.unten - 8], [80, A.unten + 3], [180, A.unten + 3], [222, A.unten - 10], [230, 400], [204, 320], [190, 270], [cx, cy2]], F.minus);
+		kabel(c, [pp, [86, 366], [k1[0] - 6, k1[1] - 20], k1], F.plus);
+		kabel(c, [km, [172, km[1] + 4], [205, 418], [196, 376], [150, 310], [124, 252], [116, 180], [124, 104], [150, 76], [cx, cy1]], F.plus);
+		kabel(c, [k2, [k2[0] - 6, 374], [130, 318], [108, 236], [100, 160], [108, 70], [150, o + 4], [230, o - 4], [bx[0] - 10, o + 8], [bx[0], by]], F.plus);
 	} else {
-		kabel(c, [pm, [80, A.unten], [180, A.unten + 14], [330, A.unten + 10], [378, A.unten - 12], [cx, cy2]], F.minus);
-		kabel(c, [[cx, cy2], [420, 296], [500, A.unten + 6], [566, 282], [574, 170], [bx[0] - 22, by + 30], [bx[0], by]], F.minus);
-		kabel(c, [pp, [140, 286], [180, 262], [186, 210], [k1[0] - 14, k1[1] - 12], k1], F.plus);
-		kabel(c, [km, [km[0] + 30, km[1] + 4], [324, 252], [330, 150], [350, 100], [cx, cy1]], F.plus);
-		kabel(c, [k2, [k2[0] + 2, 180], [k2[0] + 14, 70], [350, A.oben + 4], [520, A.oben - 6], [ziel[0] - 30, A.oben - 2], ziel], F.plus);
+		kabel(c, [[cx, cy2], [404, 290], [450, A.unten + 10], [600, A.unten + 14], [re - 22, A.unten + 6], [re, 270], [re, 160], [re, sy + 2], ...bogen, ziel], F.minus);
+		kabel(c, [pm, [70, A.unten], [150, A.unten + 14], [330, A.unten + 10], [376, A.unten - 10], [cx, cy2]], F.minus);
+		kabel(c, [pp, [132, 286], [172, 262], [178, 210], [k1[0] - 14, k1[1] - 12], k1], F.plus);
+		kabel(c, [km, [km[0] + 30, km[1] + 4], [306, 262], [313, 200], [314, 130], [338, 94], [cx, cy1]], F.plus);
+		kabel(c, [k2, [k2[0] + 2, 180], [k2[0] + 12, 70], [340, o + 6], [470, o - 4], [bx[0] - 26, o], [bx[0], by]], F.plus);
 	}
-	kabel(c, eng ? [[cx, cy1], [cx + 34, cy1 + 26], [cx + 40, 170], [ex - 6, ey - 14], sp] : [[cx, cy1], [cx + 44, cy1 + 22], [cx + 58, 170], [ex - 12, ey - 4], sp], F.plus, 2.6);
-	kabel(c, eng ? [[cx, cy2], [cx + 16, cy2 + 8], sm] : [[cx, cy2], [cx + 34, cy2 + 6], sm], "#222", 2.6);
-	stecker(c, pm[0], pm[1], F.minus); stecker(c, pp[0], pp[1], F.plus); stecker(c, k1[0], k1[1], F.plus); stecker(c, k2[0], k2[1], F.plus); stecker(c, km[0], km[1], F.plus); stecker(c, cx, cy1, F.plus, 6.5); stecker(c, cx, cy2, F.minus, 6.5); stecker(c, bx[0], by, F.minus); stecker(c, ziel[0], ziel[1], F.plus); stecker(c, sp[0], sp[1], F.plus, 4); stecker(c, sm[0], sm[1], "#222", 4);
+	kabel(c, eng ? [[cx, cy1], [226, 74], [252, 100], [256, 180], [240, 226], sp] : [[cx, cy1], [436, 88], [464, 118], [468, 180], sp], F.plus, 2.6);
+	kabel(c, eng ? [[cx, cy2], [cx + 12, cy2 + 20], sm] : [[cx, cy2], [cx + 34, cy2 + 6], sm], "#222", 2.6);
+	stecker(c, pm[0], pm[1], F.minus); stecker(c, pp[0], pp[1], F.plus); stecker(c, k1[0], k1[1], F.plus); stecker(c, k2[0], k2[1], F.plus); stecker(c, km[0], km[1], F.plus); stecker(c, cx, cy1, F.plus, 6.5); stecker(c, cx, cy2, F.minus, 6.5); stecker(c, bx[0], by, F.plus); stecker(c, ziel[0], ziel[1], F.minus); stecker(c, sp[0], sp[1], F.plus, 4); stecker(c, sm[0], sm[1], "#222", 4);
 	c.restore();
 	return { schalter: [(B - A.B * s) / 2 + ux * s, uy * s, ub * s, uh * s] };
 }
@@ -4955,7 +4962,7 @@ function schaltplan(c, B, H, st2) {
 }
 
 /* ---------- Vorhersage: Aufgaben und Auswertung ---------- */
-const CPAARE = [[4, 10], [4, 96], [10, 96], [96, 500], [96, 2200], [500, 2200]], UWERTE = [2, 4, 5, 6, 8, 10], RUNDEN = 6;
+const CPAARE = [[4, 10], [4, 14], [4, 96], [10, 96], [14, 96], [10, 110], [14, 110]], UWERTE = [2, 4, 5, 6, 8, 10], RUNDEN = 6;
 const zufall = a => a[Math.floor(Math.random() * a.length)];
 /* Faktoren nach den Regeln des Blatts: A ~ U0, T ~ √C, T ~ √L, L ~ N² */
 function sollFaktoren(v, n) { return { A: n.U0 / v.U0, T: Math.sqrt(n.C / v.C) * (n.N / v.N) }; }
@@ -4975,7 +4982,7 @@ function neueAufgabe(art) {
 	}
 }
 const planErzeugen = () => KI.mischen(["C", "N", "U"]).concat(KI.mischen(["CU", "NU", "CN"]));
-const TOL = 0.05;   /* zwei geltende Ziffern runden kostet höchstens 5 %; die Dämpfung verschiebt den gemessenen Faktor um höchstens 4 % */
+const TOL = 0.05;   /* zwei geltende Ziffern runden kostet höchstens 5 %; die Dämpfung verschiebt den gemessenen Faktor hier um weniger als 1 % */
 const passt = (x, s) => Math.abs(x / s - 1) <= TOL;
 function fehlerT(x, a) {
 	const s = sollFaktoren(a.v, a.n), rc = a.n.C / a.v.C, rn = a.n.N / a.v.N, ru = a.n.U0 / a.v.U0, wn = Math.sqrt(rc);
@@ -5010,11 +5017,11 @@ function loesungsweg(a) {
 
 BAU.aufbau = function (b) {
 	b.setAttribute("data-nicht-merken", "");
-	const SERIE = KI.serie("faktor"), wach = KI.waechter();
-	const S = Object.assign({ art: "frei", U0: 10, C: 96, N: N_GANZ, achse: 2, vorige: null }, KI.speicher.lies("aufbau", null) || {});
-	const merke = () => KI.speicher.schreib("aufbau", { art: S.art, U0: S.U0, C: S.C, N: S.N, achse: S.achse, vorige: S.vorige });
+	const SERIE = KI.serie("faktor2"), wach = KI.waechter();
+	const S = Object.assign({ art: "frei", U0: 10, C: 96, N: N_GANZ, achse: 2, vorige: null }, KI.speicher.lies("aufbau2", null) || {});
+	const merke = () => KI.speicher.schreib("aufbau2", { art: S.art, U0: S.U0, C: S.C, N: S.N, achse: S.achse, vorige: S.vorige });
 	/* Lauf: { k: Kreis, t: gezeigte Zeit, tMax, laeuft } */
-	const bild = { U0: S.U0, C: S.C, gr: C_WERTE.indexOf(S.C), steck: S.N === N_HALB ? 1 : 0, hebel: 0 };
+	const bild = { U0: S.U0, C: S.C, da: steckbild(S.C), steck: S.N === N_HALB ? 1 : 0, hebel: 0 };
 	let lauf = null, alt = S.vorige ? PHY.kreis(S.vorige.U0, S.vorige.C, S.vorige.N) : null, tipp = null, flaeche = null, uhr = 0, gleiten = 0;
 
 	/* ---------- Gerüst ---------- */
@@ -5029,15 +5036,15 @@ BAU.aufbau = function (b) {
 	bildLeiste(cd, () => S.art === "vor" && phaseV() === "ende" ? heftSerie() : heftKopie(800, 380, (g, B, H) => maleD(g, B, H, true)), () => "B.10.2_Schwingkreis_" + bild.C + "uF_" + String(bild.U0).replace(".", ",") + "V", [wegAlt]);
 	const werte = el("div", "wertkarten"); b.appendChild(werte);
 	const bed = el("div", "bedienleiste"); b.appendChild(bed);
-	const kC = C_WERTE.map(v => { const k = knopf(NB(v + " µF"), "Kondensator mit " + v + " µF einstecken", () => stelle({ C: v })); k.dataset.wert = v; return k; });
+	const kC = C_WERTE.map(v => { const k = knopf(NB(v + " µF") + (TEILE[v].length > 1 ? "<span class='teile'>" + TEILE[v].join(" + ") + "</span>" : ""), TEILE[v].length > 1 ? "Parallel stecken: " + TEILE[v].join(", ") + " µF, zusammen " + v + " µF" : "Kondensator mit " + v + " µF einstecken", () => stelle({ C: v })); k.dataset.wert = v; return k; });
 	const SPULE = n => '<svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><rect x="1" y="7" width="32" height="6" rx="1" fill="#4A4E57"/><rect x="3" y="2" width="13" height="16" rx="2" fill="#C98A52" stroke="#7A4517"/><rect x="18" y="2" width="13" height="16" rx="2" fill="' + (n === N_GANZ ? "#C98A52" : "#D2D0CD") + '" stroke="' + (n === N_GANZ ? "#7A4517" : "#8A8784") + '"/></svg>';
 	const kN = [N_GANZ, N_HALB].map(v => { const k = knopf(SPULE(v) + "<span>" + Z.N + " = " + zahlN(v) + "</span>", v === N_GANZ ? "Ganze Spule, beide Wicklungen" : "Nur eine Wicklung, Kabel in der Mittelbuchse", () => stelle({ N: v })); k.dataset.wert = v; return k; });
 	const zu = el("div", "zeile regler"), ur = el("input"); ur.type = "range"; ur.min = 1; ur.max = 10; ur.step = 0.5; ur.id = "regler-u0"; ur.dataset.groesse = "-"; ur.setAttribute("aria-label", "Ladespannung U0"); const ul = el("label", "", "Ladespannung " + Z.U0); ul.htmlFor = "regler-u0"; const uw = el("span", "wert"); zu.append(ul, ur, uw);
 	bed.append(gruppe("Kondensator", ...kC), gruppe("Spule", ...kN), zu); ur.addEventListener("input", () => stelle({ U0: +ur.value }));
-	const ac = [[2, "2 s"], [10, "10 s"]].map(([w, t]) => { const k = knopf(NB(t), "Zeitachse bis " + t, () => { S.achse = w; merke(); zeigeD(); }); k.dataset.wert = w; return k; }); const achsLeiste = el("div", "bedienleiste"); achsLeiste.appendChild(gruppe("Zeitachse", ...ac)); b.appendChild(achsLeiste);
+	const ac = [[2, "2 s"], [5, "5 s"]].map(([w, t]) => { const k = knopf(NB(t), "Zeitachse bis " + t, () => { S.achse = w; merke(); zeigeD(); }); k.dataset.wert = w; return k; }); const achsLeiste = el("div", "bedienleiste"); achsLeiste.appendChild(gruppe("Zeitachse", ...ac)); b.appendChild(achsLeiste);
 	const plan = el("details", "mehr", "<summary>Schaltplan</summary><div class='mehr-inhalt'><canvas class='sim plan'></canvas></div>"); b.appendChild(plan); const cp = plan.querySelector("canvas");
 	const zeichneP = () => { if (!cp.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cp, w => Math.min(230, w * 0.5)); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); schaltplan(c, B, H, bild.hebel > 0.5); }; plan.addEventListener("toggle", zeichneP); beobachte(cp, zeichneP);
-	modell(b, "<p>Gerechnet wird mit den Angaben auf dem Schild: " + Z.L + " = " + NB("630 H") + " und " + Z.R + " = " + NB("280 Ω") + " für die ganze Spule. Eine Wicklung hat ein Viertel von " + Z.L + " und die Hälfte von " + Z.R + ".</p><p>Die echte Spule weicht davon ab: Wie stark der Eisenkern wirkt, hängt von der Stromstärke ab. Außerdem erwärmt sich der Kern, deshalb klingt die echte Schwingung schneller ab.</p><p>Bei großem " + Z.C + " ist die Dämpfung stark. Dann dauert eine Schwingung bis zu 4 % länger, als es die Regel für " + Z.T + " erwarten lässt.</p>");
+	modell(b, "<p>Gerechnet wird mit den Angaben auf dem Schild: " + Z.L + " = " + NB("630 H") + " und " + Z.R + " = " + NB("280 Ω") + " für die ganze Spule. Eine Wicklung hat ein Viertel von " + Z.L + " und die Hälfte von " + Z.R + ".</p><p>Die echte Spule weicht davon ab: Wie stark der Eisenkern wirkt, hängt von der Stromstärke ab. Außerdem erwärmt sich der Kern, deshalb klingt die echte Schwingung schneller ab.</p><p>Beispiel " + Z.C + " = " + NB("96 µF") + " mit der ganzen Spule: Das Modell liefert " + NB(Z.T + " = 1,55 s") + ", gemessen sind etwa " + NB("1,24 s") + ". Die Faktoren stimmen trotzdem.</p>");
 
 	/* ---------- Bilder ---------- */
 	function zeichneA() { if (!cv.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? w * 420 / 440 : w * 330 / 800); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); flaeche = aufbauBild(c, B, H, bild); }
@@ -5068,14 +5075,14 @@ BAU.aufbau = function (b) {
 
 	/* ---------- Bewegung: Umstecken gleitet, Hebel schwenkt ---------- */
 	function gleite(ziel, dauer, fertig) {
-		clearInterval(gleiten); const von = { gr: bild.gr, steck: bild.steck, hebel: bild.hebel }, t0 = performance.now(); if (ziel.C !== undefined) { bild.C = ziel.C; } if (ziel.U0 !== undefined) bild.U0 = ziel.U0;
-		const z = { gr: C_WERTE.indexOf(bild.C), steck: ziel.steck === undefined ? von.steck : ziel.steck, hebel: ziel.hebel === undefined ? von.hebel : ziel.hebel };
-		const schritt = () => { const w = Math.min(1, (performance.now() - t0) / dauer), e = w * w * (3 - 2 * w); for (const k in z) bild[k] = von[k] + (z[k] - von[k]) * e; zeichneA(); if (w >= 1) { clearInterval(gleiten); zeichneP(); if (fertig) fertig(); } };
+		clearInterval(gleiten); const da0 = bild.da.slice(), von = { steck: bild.steck, hebel: bild.hebel }, t0 = performance.now(); if (ziel.C !== undefined) { bild.C = ziel.C; } if (ziel.U0 !== undefined) bild.U0 = ziel.U0;
+		const da1 = steckbild(bild.C), z = { steck: ziel.steck === undefined ? von.steck : ziel.steck, hebel: ziel.hebel === undefined ? von.hebel : ziel.hebel };
+		const schritt = () => { const w = Math.min(1, (performance.now() - t0) / dauer), e = w * w * (3 - 2 * w); for (const k in z) bild[k] = von[k] + (z[k] - von[k]) * e; bild.da = da0.map((a, i) => a + (da1[i] - a) * e); zeichneA(); if (w >= 1) { clearInterval(gleiten); zeichneP(); if (fertig) fertig(); } };
 		gleiten = setInterval(schritt, 25); schritt();
 	}
-	/* Zehn Sekunden Zeitachse laufen in fünf Sekunden ab, zwei Sekunden Achse in vier Sekunden */
+	/* Fünf Sekunden Zeitachse laufen in Echtzeit ab, zwei Sekunden Achse in vier Sekunden */
 	function starte(k, fertig) {
-		clearInterval(uhr); lauf = { k, t: 0, laeuft: true }; const tm = S.achse, dauer = tm > 5 ? 5000 : 4000, t0 = performance.now();
+		clearInterval(uhr); lauf = { k, t: 0, laeuft: true }; const tm = S.achse, dauer = tm > 2 ? 5000 : 4000, t0 = performance.now();
 		uhr = setInterval(() => { lauf.t = Math.min(tm, (performance.now() - t0) / dauer * tm); if (lauf.t >= tm) { clearInterval(uhr); lauf.laeuft = false; lauf.t = tm; zeichneD(); knoepfe(); werteZeigen(); if (fertig) fertig(); } else zeichneD(); }, 30);
 	}
 	function halte() { clearInterval(uhr); clearInterval(gleiten); if (lauf) lauf.laeuft = false; }
@@ -5107,8 +5114,8 @@ BAU.aufbau = function (b) {
 	const phaseV = () => !st ? "start" : st.nr >= RUNDEN ? "ende" : st.abg ? "abgeschickt" : "offen";
 	const sternzahl = n => n === RUNDEN ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
 	let zeigtLoesung = false, geprueftUm = 0;
-	function achseFuer(...T) { return Math.max(...T) * 1.25 > 2 ? 10 : 2; }
-	function stellBild(z, sofort) { if (sofort) { clearInterval(gleiten); Object.assign(bild, { U0: z.U0, C: z.C, gr: C_WERTE.indexOf(z.C), steck: z.N === N_HALB ? 1 : 0, hebel: 0 }); zeichneA(); } else gleite({ C: z.C, U0: z.U0, steck: z.N === N_HALB ? 1 : 0, hebel: 0 }, 900); }
+	function achseFuer(...T) { return Math.max(...T) * 1.15 > 2 ? 5 : 2; }
+	function stellBild(z, sofort) { if (sofort) { clearInterval(gleiten); Object.assign(bild, { U0: z.U0, C: z.C, da: steckbild(z.C), steck: z.N === N_HALB ? 1 : 0, hebel: 0 }); zeichneA(); } else gleite({ C: z.C, U0: z.U0, steck: z.N === N_HALB ? 1 : 0, hebel: 0 }, 900); }
 	function zeigeVor(frisch) {
 		halte(); lauf = null; tipp = null; zeigtLoesung = false; const p = phaseV(); frage.innerHTML = ""; frage.hidden = false;
 		stand.innerHTML = p === "start" ? "" : KI.kreise(st.erg, RUNDEN, p === "ende" ? -1 : st.nr);
