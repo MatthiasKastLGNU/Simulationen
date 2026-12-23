@@ -203,6 +203,7 @@ details.tipp-box + details.tipp-box { margin-top: 0.4rem; }
 .bruch { display: inline-flex; flex-direction: column; align-items: center; }
 .bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.45em 0.14em; }
 .bruch > .n { padding: 0.14em 0.45em 0; }
+.loesungsweg .bruch { vertical-align: middle; margin: 0.15rem 0.1em; }
 
 /* Tabellen ohne senkrechte Striche (booktabs-Optik) */
 table.messtabelle { border-collapse: collapse; width: 100%; font-size: 0.88rem; border-top: 1.5px solid #333; border-bottom: 1.5px solid #333; }
@@ -1636,8 +1637,8 @@ function zeichne() {
 	g.restore();
 	text("N", m0 + 0.28, 1.12 + 0.66, "#fff", "center", 13, true);
 	[mx - 0.6, mx + 0.6].forEach(x => [1.95, 3.1].forEach(y => feldEin(x, y)));
-	rundRechteck(mx + 0.42, 2.27, mx + 0.78, 2.78, 3, "#fff");
-	vektor("B", "", mx + 0.6, 2.5, FARBE.B);   /* zwischen den rechten Feldmarken: die Mitte bleibt frei für die Kraftpfeile */
+	rundRechteck(mx - 0.18, 1.7, mx + 0.18, 2.21, 3, "#fff");
+	vektor("B", "", mx, 1.93, FARBE.B);   /* zwischen den unteren Feldmarken wie auf dem Blatt */
 	// Netzgerät (Buchsen links, rechts) und Strommesser auf dem Tisch
 	const ng = [1.2, 0.8], ngl = [1.55, 0.4], ngr = [2.15, 0.4];
 	rechteck(ng[0] - 1.55, ng[1] - 0.83, ng[0] + 1.55, ng[1] - 0.77, "#D8D8D8");
@@ -1656,7 +1657,7 @@ function zeichne() {
 	text(de(an ? zustand.I * (zustand.umgepolt ? -1 : 1) : 0, 2) + " A", mm[0], mm[1] + 0.8, "#1d2a10", "center", 12);
 	gr = g.createRadialGradient(X(mm[0] - 0.1), Y(mm[1] + 0.05), 0, X(mm[0]), Y(mm[1] - 0.05), 0.38 * s); gr.addColorStop(0, "#aaa"); gr.addColorStop(1, "#2a2c2e");
 	kreis(mm[0], mm[1] - 0.05, 0.38, gr); linie([[mm[0], mm[1] - 0.05], [mm[0] + 0.15, mm[1] + 0.21]], "#fff", 1.6);
-	[[-0.45, "#111", "COM"], [0, FARBE.plus, "V"], [0.45, FARBE.plus, "A"]].forEach(([dx, f, t]) => { kreis(mm[0] + dx, mm[1] - 0.85, 0.09, f, "#999", 0.8); text(t, mm[0] + dx, mm[1] - 1.06, "#fff", "center", 6); });
+	[[-0.45, "#111", "COM"], [0, FARBE.plus, "V"], [0.45, FARBE.plus, "A"]].forEach(([dx, f, t]) => { kreis(mm[0] + dx, mm[1] - 0.85, 0.09, f, "#999", 0.8); text(t, mm[0] + dx, mm[1] - 0.65, "#fff", "center", 6); });
 	// Kabel ohne Kreuzung, Stecker von unten
 	const kPlus = "#BE2929", kMinus = "#2944BE";
 	kabel([[ngr[0], ngr[1] - 0.62], [ngr[0], -0.55], [3.15, -0.55], [3.15, -0.17]], plusLinks ? kMinus : kPlus);
@@ -1823,8 +1824,8 @@ function loesungsweg(i) {
 	const B = raetsel.B[i], I = 5.0, l = 0.03, F = I * l * B, m = F / G;
 	return "<details class=\"loesungsweg\"" + (raetsel.ergebnisse[i] === false ? " open" : "") + "><summary>Lösungsweg</summary>"
 		+ "Waage bei offenem Stromkreis tarieren, dann z.&nbsp;B. mit <i class=\"gr\">ℓ</i> = 3,0&nbsp;cm und <i class=\"gr\">I</i> = 5,0&nbsp;A messen: Anzeige etwa " + de(m * 1000, 1) + "&nbsp;g.<br>"
-		+ "<i class=\"gr\">F</i> = <i class=\"gr\">m</i>·<i class=\"gr\">g</i> = " + de(m, 5) + "&nbsp;kg · 9,81&nbsp;m/s² = " + de(F, 4) + "&nbsp;N<br>"
-		+ "<i class=\"gr\">B</i> = <i class=\"gr\">F</i> / (<i class=\"gr\">I</i>·<i class=\"gr\">ℓ</i>) = " + de(F, 4) + "&nbsp;N / (5,0&nbsp;A · 0,030&nbsp;m) = " + de(B, 2) + "&nbsp;T<br>"
+		+ "<i class=\"gr\">F</i> = <i class=\"gr\">m</i>·<i class=\"gr\">g</i> = " + de(m, 5) + "&nbsp;kg · 9,81&nbsp;<span class=\"bruch\"><span class=\"z\">m</span><span class=\"n\">s²</span></span> = " + de(F, 4) + "&nbsp;N<br>"
+		+ "<i class=\"gr\">B</i> = <span class=\"bruch\"><span class=\"z\"><i class=\"gr\">F</i></span><span class=\"n\"><i class=\"gr\">I</i>·<i class=\"gr\">ℓ</i></span></span> = <span class=\"bruch\"><span class=\"z\">" + de(F, 4) + "&nbsp;N</span><span class=\"n\">5,0&nbsp;A · 0,030&nbsp;m</span></span> = " + de(B, 2) + "&nbsp;T<br>"
 		+ "<span class=\"tipp\">Große Stromstärke und langer Bügel machen die Anzeige groß und den Ablesefehler klein. Der Magnet wird dabei schwerer angezeigt, wenn die Kraft auf den Leiter nach oben zeigt.</span></details>";
 }
 let geprueftUm = 0;
