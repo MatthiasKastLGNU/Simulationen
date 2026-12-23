@@ -4425,7 +4425,7 @@ function szene(c, B, H, Z0) {
 	c.fillStyle = hell ? "#E8EAED" : "#444"; c.font = "11px " + KI.SCHRIFT; c.textAlign = "center"; c.fillText("cm", xm, yO + L * s + 14);
 	/* Federpendel */
 	const ds = PEN.m * G / PEN.D, y = PEN.l0 + ds + PEN.A * Math.cos(2 * Math.PI * fFeder() * Z0.t), yR = yO + (PEN.l0 + ds) * s;
-	linie(c, [[xm + 15, yR], [x1 + 44, yR]], hell ? "#F6D27A" : "#8A6100", 1.6, [5, 4]);
+	linie(c, [[xm + 15, yR], [x1 + (B < 520 ? 32 : 44), yR]], hell ? "#F6D27A" : "#8A6100", 1.6, [5, 4]);
 	schraubenfeder(c, x1, yO - 2, yO + y * s, hell); massestueck(c, x1, yO + y * s, 0);
 	/* Fadenpendel: Länge bis zur Körpermitte; auf der ISS bleibt es, wo man es loslässt */
 	const w = PEN.A / PEN.l * (G ? Math.cos(2 * Math.PI * fFaden(o) * Z0.t) : 1), xf = x2 + PEN.l * s * Math.sin(w), yf = yO + PEN.l * s * Math.cos(w);
