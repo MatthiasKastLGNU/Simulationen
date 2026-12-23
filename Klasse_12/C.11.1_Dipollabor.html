@@ -4465,8 +4465,8 @@ function auswahl(box, ZEILEN, beim) {
 }
 const svg = (b, h, t) => '<svg width="' + b + '" height="' + h + '" viewBox="0 0 ' + b + " " + h + '" aria-hidden="true">' + t + "</svg>";
 const PF = (x, y, w, farbe, k = 1) => '<path transform="translate(' + x + " " + y + ") rotate(" + w + ") scale(" + k + ')" fill="' + farbe + '" d="M0 -14l7 10h-4.4v18h-5.2v-18h-4.4z"/>';
-/* t = T/n als echter Bruch, Mitte (x, y) */
-function zeitBruch(c, x, y, n) { if (!n) { ftext(c, [{ t: "t", i: 1 }, { t: " = 0" }], x, y, 17, F.text, "center"); return; } ftext(c, [{ t: "t", i: 1 }, { t: " =" }], x, y, 17, F.text, "right"); ftext(c, [{ t: "T", i: 1 }], x + 13, y - 9, 15, F.text, "center"); strich(c, x + 6, y, x + 20, y, F.text, 1.1); ftext(c, String(n), x + 13, y + 10, 15, F.text, "center"); }
+/* t = (n[0]/n[1]) T als echter Bruch wie auf dem Blatt, Mitte (x, y) */
+function zeitBruch(c, x, y, n) { if (!n) { ftext(c, [{ t: "t", i: 1 }, { t: " = 0" }], x, y, 17, F.text, "center"); return; } ftext(c, [{ t: "t", i: 1 }, { t: " =" }], x, y, 17, F.text, "right"); ftext(c, String(n[0]), x + 12, y - 9, 15, F.text, "center"); strich(c, x + 6, y, x + 18, y, F.text, 1.1); ftext(c, String(n[1]), x + 12, y + 10, 15, F.text, "center"); ftext(c, [{ t: "T", i: 1 }], x + 21, y, 17, F.text, "left"); }
 const bild3 = (bl, spalten, sb, sh, zeichne) => ({ hoehe: Math.ceil(bl / spalten) * sh, male(c) { for (let k = 0; k < bl; k++) { c.save(); c.translate((k % spalten) * sb, Math.floor(k / spalten) * sh); zeichne(c, k); c.restore(); } } });
 /* ---------- Modus 1: Zeitlupe. Vorhersage und Film, fünf Stopps, Front messen, frei erkunden ---------- */
 const PFAD_ZEITLUPE = (() => {
@@ -4655,7 +4655,7 @@ const PFAD_ZEITLUPE = (() => {
 	stationen.forEach(s => { if (!s.start) s.start = griffeWeg; });
 	function uebersicht(api) {
 		if (!api.antwort("abloesung")) return [UE.offen("Film")];
-		const bl = [], TT = [0, 1 / 8, 1 / 4, 1 / 2], NT = [0, 8, 4, 2];
+		const bl = [], TT = [0, 1 / 4, 1 / 2, 3 / 4], NT = [0, [1, 4], [1, 2], [3, 4]];
 		const sb = 460, S = szene(440, { x0: -72, x1: 72, z0: -36, z1: 36, kopf: 42 }), b = bild3(4, 2, sb, S.H + 12, (c, k) => { feldbild(c, S, { t: TT[k], E: true, nMin: -1, el: true, q: qAn(TT[k]), i: iAn(TT[k]) }); zeitBruch(c, 220, 20, NT[k]); });
 		bl.push(UE.bild(api, b.male, 2 * sb, b.hoehe));
 		bl.push(UE.zeile("Ist der Stab ungeladen (" + nb(Z.t + " = " + KI.bruch(Z.T, "4")) + "), schnüren sich die Feldlinien ab. Das Feldpaket läuft mit " + Z.c + " davon, ohne Ladungen und ohne Medium."));
@@ -4676,7 +4676,7 @@ const PFAD_EMPFAENGER = (() => {
 	/* zeitlich gemitteltes Quadrat der über den Stab gemittelten Längskomponente von E */
 	function laengs(L, t) { const s = Math.sin(L.w * Math.PI / 180), k = Math.cos(L.w * Math.PI / 180); let e = 0; for (let i = 0; i < 24; i++) { const q = ((i + 0.5) / 24 - 0.5) * 2 * HL, f = feldAn(L.x + q * s, L.z + q * k, t); e += f.x * s + f.z * k; } return e / 24; }
 	const roh = L => laengs(L, 0) ** 2 + laengs(L, 0.25) ** 2, P0 = roh(REF), leistung = L => roh(L) / P0;
-	/* Glühlampe: leuchtet erst ab etwa 8 % der Leistung von Lage 0 sichtbar */
+	/* Glühlampe: leuchtet erst ab etwa 8 % der Leistung von Lage A sichtbar */
 	const glanz = p => klemme((p - 0.08) / 0.92, 0, 1) ** 0.8, stufe = p => p >= 0.75 ? 2 : p > 0.1 ? 1 : 0;
 	const A = (B, seite) => B >= 600 ? { x0: -148, x1: 148, z0: -40, z1: 128, kopf: 4 } : seite < 0 ? { x0: -148, x1: 26, z0: -40, z1: 128, kopf: 4 } : { x0: -26, x1: 148, z0: -40, z1: 128, kopf: 4 };
 	const seiteVon = L => L.x < 0 ? -1 : 1;
@@ -4697,7 +4697,7 @@ const PFAD_EMPFAENGER = (() => {
 		const S = szene(B, A(B, o.seite || seiteVon(L)));
 		if (o.feld) feldbild(c, S, { t: o.t, E: true, el: true, q: qAn(o.t), i: undefined }); else { c.fillStyle = "#fff"; c.fillRect(0, 0, B, S.H); stab(c, S, { t: 0 }); }
 		ftext(c, "Sender", S.X(0), S.Y(-HL) + (o.feld ? 34 : 18), 14, "#333", "center", true);
-		if (o.ref) { empfaenger(c, S, o.ref, 1, {}); ftext(c, "Vergleich: hell", S.X(o.ref.x), S.Y(-HL) + 18, 14, "#333", "center", true); }
+		if (o.ref) { empfaenger(c, S, o.ref, 1, {}); ftext(c, "A: hell", S.X(o.ref.x), S.Y(-HL) + 18, 14, "#333", "center", true); }
 		if (o.strahl) strich(c, S.X(0), S.Y(0), S.X(L.x), S.Y(L.z), F.hilfe, 1.3, [5, 5]);
 		if (L.ohne) return S;
 		empfaenger(c, S, L, o.an ? glanz(leistung(L)) * (o.hell === undefined ? 1 : o.hell) : o.verdeckt ? null : 0);
@@ -4709,25 +4709,26 @@ const PFAD_EMPFAENGER = (() => {
 		return S;
 	}
 	const HB = B => hoeheVon(B, A(B, 1));
-	/* ---------- Lagen ---------- */
+	/* ---------- Lagen: Buchstaben wie auf dem Blatt C.11.1; A ist die vorgegebene helle Lampe rechts neben dem Sender ---------- */
+	const REIHE = ["neben", "fern", "achse", "quer", "schief", "achsequer"], BU = "BCDEFG";
 	const LAGEN = {
-		neben: { n: "auf der anderen Seite, parallel zum Sender, gleicher Abstand", L: v => ({ x: -70, z: 0, w: 0 }), e: "Der Dipol strahlt rings um seine Achse in alle Richtungen gleich. " + Z.E + " liegt wieder parallel zum Empfangsstab und treibt die Elektronen darin auf und ab." },
-		quer: { n: "neben dem Sender, quer gedreht (zeigt auf den Sender)", L: v => ({ x: 70 * v, z: 0, w: 90 }), e: "Das Feld ist hier genauso stark wie bei der hellen Lampe, aber " + Z.E + " steht senkrecht zum Empfangsstab. Es kann die Elektronen nicht längs des Stabs bewegen." },
-		achse: { n: "in Verlängerung des Senders, parallel zu ihm", L: v => ({ x: 0, z: 105, w: 0 }), e: "Der Stab ist zwar parallel zum Sender, aber hier kommt fast nichts an: In Richtung seiner Achse strahlt der Dipol nicht ab. Im Bild laufen die Feldpakete seitlich weg, über dem Stab ist fast kein Feld." },
-		achsequer: { n: "über dem Sender, quer gedreht", L: v => ({ x: 0, z: 92, w: 90 }), e: "Drehen hilft hier nicht. In Richtung seiner Achse strahlt der Dipol nicht ab, dort gibt es keine Welle, die der Stab empfangen könnte." },
-		fern: { n: "parallel zum Sender, fast doppelt so weit weg", L: v => ({ x: 129 * v, z: 0, w: 0 }), e: "Die Richtung stimmt, aber die Energie des Felds verteilt sich mit wachsendem Abstand auf eine immer größere Fläche. Bei fast doppeltem Abstand kommt nur noch knapp ein Drittel der Leistung an." },
-		schief: { n: "neben dem Sender, um 45° geneigt", L: v => ({ x: 70 * v, z: 0, w: 45 }), e: "Nur der Anteil von " + Z.E + " längs des Stabs (dicker Pfeil) bewegt die Elektronen. Er ist kleiner als " + Z.E + " selbst, die Lampe leuchtet schwächer." }
+		neben: { n: "wie A, aber an anderer Stelle auf dem Kreis um den Sender", L: v => ({ x: -70, z: 0, w: 0 }), e: "Der Dipol strahlt rings um seine Achse in alle Richtungen gleich. " + Z.E + " liegt wieder parallel zum Empfangsstab und treibt die Elektronen darin auf und ab." },
+		quer: { n: "am Ort von A, aber quer gedreht (zeigt auf den Sender)", L: v => ({ x: 70, z: 0, w: 90 }), e: "Das Feld ist hier genauso stark wie bei der hellen Lampe, aber " + Z.E + " steht senkrecht zum Empfangsstab. Es kann die Elektronen nicht längs des Stabs bewegen." },
+		achse: { n: "in Verlängerung über dem Sender, parallel zu ihm", L: v => ({ x: 0, z: 105, w: 0 }), e: "Der Stab ist zwar parallel zum Sender, aber hier kommt fast nichts an: In Richtung seiner Achse strahlt der Dipol nicht ab. Im Bild laufen die Feldpakete seitlich weg, über dem Stab ist fast kein Feld." },
+		achsequer: { n: "über dem Sender wie D, aber quer gedreht", L: v => ({ x: 0, z: 92, w: 90 }), e: "Drehen hilft hier nicht. In Richtung seiner Achse strahlt der Dipol nicht ab, dort gibt es keine Welle, die der Stab empfangen könnte." },
+		fern: { n: "parallel zum Sender, fast doppelt so weit entfernt wie A", L: v => ({ x: 129, z: 0, w: 0 }), e: "Die Richtung stimmt, aber die Energie des Felds verteilt sich mit wachsendem Abstand auf eine immer größere Fläche. Bei fast doppeltem Abstand kommt nur noch knapp ein Drittel der Leistung an." },
+		schief: { n: "am Ort von A, aber um 45° geneigt", L: v => ({ x: 70, z: 0, w: 45 * v }), e: "Nur der Anteil von " + Z.E + " längs des Stabs (dicker Pfeil) bewegt die Elektronen. Er ist kleiner als " + Z.E + " selbst, die Lampe leuchtet schwächer." }
 	};
 	const soll = L => stufe(leistung(L));
 	const WORT = ["dunkel", "schwach", "hell"], lampe = v => svg(26, 26, (v ? '<circle cx="13" cy="13" r="12.5" fill="' + (v === 2 ? "#FFC400" : "#FFF0B0") + '" opacity="' + (v === 2 ? 0.55 : 0.6) + '"/>' : "") + '<circle cx="13" cy="13" r="8" fill="' + ["#E6EAEE", "#FFEFA6", "#FFD21F"][v] + '" stroke="#5A6169" stroke-width="1.4"/><path d="M13 6l-3 3 6 2.5-6 3 6 2.5-3 3" fill="none" stroke="' + (v ? "#B34700" : "#5A6169") + '" stroke-width="1.3"/>');
-	const lagen = api => api.V.reihe.map((k, i) => Object.assign({ k }, LAGEN[k], { lage: LAGEN[k].L(api.V.seite[i]) }));
+	const lagen = api => REIHE.map(k => Object.assign({ k }, LAGEN[k], { lage: LAGEN[k].L(api.V.kipp) }));
 	/* ---------- Schritt 1: Vorhersagen ---------- */
-	const BILD1 = { hoehe: HB, zeichne(c, B, H, api) { const l = api.lokal, k = l.nr || 0, X = lagen(api)[k]; const S = bild(c, B, X.lage, { ref: B >= 600 || X.lage.x === 0 ? X.lage.x > 0 ? { x: -70, z: 0, w: 0 } : REF : null }); ftext(c, [{ t: "Lage " + (k + 1), fett: 1 }], B - 8, 16, 17, F.text, "right", true); } };
+	const BILD1 = { hoehe: HB, zeichne(c, B, H, api) { const l = api.lokal, k = l.nr || 0, X = lagen(api)[k]; const S = bild(c, B, X.lage, { ref: X.lage.x !== 70 && (B >= 600 || X.lage.x >= 0) ? REF : null }); ftext(c, [{ t: "Lage " + BU[k], fett: 1 }], B - 8, 16, 17, F.text, "right", true); } };
 	const tippen = { art: "eigen", fertig: api => !!api.S.daten.tipp, bau(box, api, weiter) {
 		const l = api.lokal, D = api.S.daten, X = lagen(api); l.nr = l.nr || 0;
-		box.appendChild(el("p", "auftrag", "Sender und Empfangsstab sind gleich lang. Im Abstand 70 cm und parallel zum Sender leuchtet die Lampe <b>hell</b>. Sagen Sie für sechs andere Lagen voraus, wie sie leuchtet. Geprüft wird erst danach."));
+		box.appendChild(el("p", "auftrag", "Sender und Empfangsstab sind gleich lang. In Lage A steht der Empfangsstab 70 cm neben dem Sender und parallel zu ihm, die Lampe leuchtet <b>hell</b>. Sagen Sie für sechs andere Lagen voraus, wie sie leuchtet. Geprüft wird erst danach."));
 		const zeilen = el("div"), ab = KI.hauptKnopf("weiter", "Vorhersagen abgeben"); ab.disabled = true;
-		const aw = auswahl(zeilen, X.map((x, i) => ({ k: "l" + i, name: "<b>Lage " + (i + 1) + ":</b> " + x.n, w: [2, 1, 0], bild: lampe, text: v => WORT[v], klasse: "lampe" })), (w, voll, k) => { ab.disabled = !voll; l.nr = +k.slice(1); api.zeichne(); });
+		const aw = auswahl(zeilen, X.map((x, i) => ({ k: "l" + i, name: "<b>" + BU[i] + ":</b> " + x.n, w: [2, 1, 0], bild: lampe, text: v => WORT[v], klasse: "lampe" })), (w, voll, k) => { ab.disabled = !voll; l.nr = +k.slice(1); api.zeichne(); });
 		[...zeilen.children].forEach((z, i) => { z.querySelector(".name").addEventListener("click", () => { l.nr = i; api.zeichne(); }); z.querySelector(".name").style.cursor = "pointer"; });
 		box.append(el("p", "fussnote", "Tippen Sie den Text einer Lage an, um sie im Bild zu sehen."), zeilen, ab);
 		ab.addEventListener("click", () => { if (D.tipp || ab.disabled) return; D.tipp = X.map((x, i) => aw.wahl["l" + i]); api.merke(); ab.remove(); aw.sperre(); weiter(); });
@@ -4738,17 +4739,17 @@ const PFAD_EMPFAENGER = (() => {
 	const BILD2 = { hoehe: HB, laeuft, zeichne(c, B, H, api, dt) {
 		laufWeiter(api, dt); const l = api.lokal, X = lagen(api); if (l.nr === undefined) { const o = X.findIndex((x, i) => !api.antwort("lage" + i)); l.nr = o < 0 ? 5 : o; }
 		const x = X[l.nr], fertig = !!api.antwort("lage" + l.nr), an = !!l.lauf || fertig, t = l.lauf ? l.t : 0.98 + 0;
-		bild(c, B, x.lage, { t: tBild(x.lage, l, fertig), feld: an, an, hell: l.lauf ? klemme(l.t * 1.5, 0, 1) : 1, pfeil: an }); ftext(c, [{ t: "Lage " + (l.nr + 1), fett: 1 }], B - 8, 16, 17, F.text, "right", true);
+		bild(c, B, x.lage, { t: tBild(x.lage, l, fertig), feld: an, an, hell: l.lauf ? klemme(l.t * 1.5, 0, 1) : 1, pfeil: an }); ftext(c, [{ t: "Lage " + BU[l.nr], fett: 1 }], B - 8, 16, 17, F.text, "right", true);
 	}, nochmal(api) { const l = api.lokal; if (api.antwort("lage" + l.nr)) starteLauf(api, "x", 0, DAUER, DAUER * T_FILM * 0.8); else KI.meldung("Erst den Sender einschalten"); } };
 	/* stehendes Bild: Augenblick mit größtem Feld am Empfänger */
 	const tMax = L => { let b = 0, best = -1; for (let i = 0; i < 40; i++) { const f = feldAn(L.x || 1, L.z, i / 40), e = f.z + 0.001; if (e > best) { best = e; b = i / 40; } } return b; };
 	const tBild = (L, l, fertig) => l.lauf ? l.t : fertig ? tMax(L) : 0;
 	const pruefen = i => ({ art: "eigen", id: "lage" + i, pruefstein: true, fertig: api => !!api.antwort("lage" + i), bau(box, api, weiter) {
 		const l = api.lokal, x = lagen(api)[i], tipp = api.S.daten.tipp[i], s = soll(x.lage), id = "lage" + i;
-		const kopf = el("p", "", "<b>Lage " + (i + 1) + ":</b> " + x.n + ". Ihre Vorhersage: <b>" + WORT[tipp] + "</b>"); box.appendChild(kopf);
+		const kopf = el("p", "", "<b>Lage " + BU[i] + ":</b> " + x.n + ". Ihre Vorhersage: <b>" + WORT[tipp] + "</b>"); box.appendChild(kopf);
 		const an = KI.hauptKnopf("play", "Sender einschalten");
 		const loese = a => { box.append(el("p", "urteil " + (a.ok ? "gut" : "schlecht"), "Die Lampe " + (s ? "leuchtet " + WORT[s] : "bleibt dunkel") + ". " + (a.ok ? "Richtig vorhergesagt." : "Das haben Sie anders erwartet.")), el("div", "erkl", x.e)); };
-		const zeig = el("button", "neben", KI.icon("auge")); zeig.title = "Lage " + (i + 1) + " im Bild zeigen"; zeig.setAttribute("aria-label", zeig.title); zeig.addEventListener("click", () => { if (l.lauf) return; l.nr = i; api.zeichne(); api.canvas.scrollIntoView({ block: "start", behavior: "smooth" }); });
+		const zeig = el("button", "neben", KI.icon("auge")); zeig.title = "Lage " + BU[i] + " im Bild zeigen"; zeig.setAttribute("aria-label", zeig.title); zeig.addEventListener("click", () => { if (l.lauf) return; l.nr = i; api.zeichne(); api.canvas.scrollIntoView({ block: "start", behavior: "smooth" }); });
 		const ende = () => { const a = { ok: tipp === s, wahl: tipp }; api.S.antw[id] = a; api.geaendert(); an.remove(); kopf.append(" ", zeig); loese(a); weiter(); };
 		if (api.antwort(id)) { kopf.append(" ", zeig); loese(api.antwort(id)); return; }
 		an.addEventListener("click", () => { an.disabled = true; l.nr = i; starteLauf(api, "x", 0, DAUER, DAUER * T_FILM * 0.8, ende); }); box.appendChild(an);
@@ -4758,13 +4759,13 @@ const PFAD_EMPFAENGER = (() => {
 	const BILD3 = { hoehe: HB, laeuft, zeichne(c, B, H, api, dt) {
 		laufWeiter(api, dt); const l = api.lokal, D = api.S.daten, V = api.V.ziele; if (l.nr === undefined) { const o = V.findIndex((x, i) => !api.antwort("ziel" + i)); l.nr = o < 0 ? 2 : o; }
 		const a = api.antwort("ziel" + l.nr), w = a ? a.w : (D.dreh || [0, 0, 0])[l.nr], L = { x: V[l.nr].x, z: V[l.nr].z, w }, an = !!l.lauf || !!a;
-		const S = bild(c, B, L, { t: tBild(L, l, !!a), feld: an, an, verdeckt: !an, hell: l.lauf ? klemme(l.t * 1.5, 0, 1) : 1, pfeil: an }); ftext(c, [{ t: "Lage " + "ABC"[l.nr], fett: 1 }], B - 8, 16, 17, F.text, "right", true);
+		const S = bild(c, B, L, { t: tBild(L, l, !!a), feld: an, an, verdeckt: !an, hell: l.lauf ? klemme(l.t * 1.5, 0, 1) : 1, pfeil: an }); ftext(c, [{ t: "Stelle " + (l.nr + 1), fett: 1 }], B - 8, 16, 17, F.text, "right", true);
 	} };
 	const ziel = i => ({ art: "eigen", id: "ziel" + i, pruefstein: true, fertig: api => !!api.antwort("ziel" + i), bau(box, api, weiter, offen) {
-		if (i && !offen && !api.antwort("ziel" + i) && api.lokal.nr !== undefined && api.lokal.nr !== i) { const k = KI.hauptKnopf("weiter", "Lage " + "ABC"[i]); k.addEventListener("click", () => { k.remove(); ziel(i).bau(box, api, weiter, true); }); box.appendChild(k); return; }
+		if (i && !offen && !api.antwort("ziel" + i) && api.lokal.nr !== undefined && api.lokal.nr !== i) { const k = KI.hauptKnopf("weiter", "Stelle " + (i + 1)); k.addEventListener("click", () => { k.remove(); ziel(i).bau(box, api, weiter, true); }); box.appendChild(k); return; }
 		const l = api.lokal, D = api.S.daten, id = "ziel" + i, V = api.V.ziele[i], [wo, pMax] = wOpt(V); D.dreh = D.dreh || [0, 0, 0];
 		if (!api.antwort(id)) { l.nr = i; api.zeichne(); }
-		box.appendChild(el("p", "auftrag", "<b>Lage " + "ABC"[i] + ":</b> Drehen Sie den Empfangsstab so, dass die Lampe an dieser Stelle so hell wie möglich leuchten wird. Sie haben einen Versuch, das Feld sehen Sie erst danach."));
+		box.appendChild(el("p", "auftrag", "<b>Stelle " + (i + 1) + ":</b> Drehen Sie den Empfangsstab so, dass die Lampe an dieser Stelle so hell wie möglich leuchten wird. Sie haben einen Versuch, das Feld sehen Sie erst danach."));
 		const z = el("div", "zeitzeile", "<label>Neigung</label>"), r = el("input"), w = el("span", "wert"), an = KI.hauptKnopf("play", "Sender einschalten"), aus = el("div"); r.type = "range"; r.min = -90; r.max = 90; r.step = 1; r.dataset.groesse = "-"; r.setAttribute("aria-label", "Neigung gegen die Senkrechte in Grad");
 		const zuW = v => ((v % 180) + 180) % 180, zuR = v => v > 90 ? v - 180 : v;
 		const stand = () => { w.textContent = mz(r.value) + "°"; }; r.value = zuR(api.antwort(id) ? api.antwort(id).w : D.dreh[i]); stand();
@@ -4791,7 +4792,7 @@ const PFAD_EMPFAENGER = (() => {
 	} };
 	function variante() {
 		const s = () => Math.random() < 0.5 ? -1 : 1;
-		return { reihe: KI.mischen(Object.keys(LAGEN)), seite: [0, 0, 0, 0, 0, 0].map(s), ziele: KI.mischen([[42, 1], [56, -1], [70, 1]]).map(([g, v]) => { const a = (g + Math.round(Math.random() * 6 - 3)) * Math.PI / 180, k = v * s(); return { x: Math.round(88 * Math.sin(a)) * k, z: Math.round(88 * Math.cos(a)) }; }) };
+		return { kipp: s(), ziele: KI.mischen([[42, 1], [56, -1], [70, 1]]).map(([g, v]) => { const a = (g + Math.round(Math.random() * 6 - 3)) * Math.PI / 180, k = v * s(); return { x: Math.round(88 * Math.sin(a)) * k, z: Math.round(88 * Math.cos(a)) }; }) };
 	}
 	const stationen = [
 		{ name: "Vorhersagen", titel: "Wie hell leuchtet die Lampe?", bild: BILD1, teile: [tippen] },
@@ -4808,18 +4809,18 @@ const PFAD_EMPFAENGER = (() => {
 	function uebersicht(api) {
 		const X = lagen(api), da = X.filter((x, i) => api.antwort("lage" + i)); if (!da.length) return [UE.offen("Vorhersagen und Nachsehen")];
 		const S0 = { x0: -100, x1: 146, z0: -26, z1: 126, kopf: 4 }, S = szene(300, S0), sh = S.H + 26, b = bild3(6, 3, 312, sh, (c, k) => {
-			const x = X[k], ok = api.antwort("lage" + k), L = Object.assign({}, x.lage); if (x.k !== "neben") L.x = Math.abs(L.x);
+			const x = X[k], ok = api.antwort("lage" + k), L = Object.assign({}, x.lage);
 			c.fillStyle = "#fff"; c.strokeStyle = "#D0D4D9"; c.lineWidth = 1; c.strokeRect(0, 0, 300, S.H); stab(c, S, { t: 0 }); if (ok) empfaenger(c, S, L, glanz(leistung(L)));
-			ftext(c, ok ? [{ t: "Lage " + (k + 1) + ": ", fett: 1 }, { t: WORT[soll(L)] }] : "noch offen", 150, S.H + 12, 15, ok ? F.text : "#A9AFB6", "center"); });
+			ftext(c, ok ? [{ t: "Lage " + BU[k] + ": ", fett: 1 }, { t: WORT[soll(L)] }] : "noch offen", 150, S.H + 12, 15, ok ? F.text : "#A9AFB6", "center"); });
 		const bl = [UE.bild(api, b.male, 936, b.hoehe)];
-		bl.push({ art: "liste", titel: "Vorhersage und Ergebnis", groesse: 20, punkte: X.map((x, i) => api.antwort("lage" + i) ? x.n + ": " + WORT[soll(x.lage)] + ' <span style="color:' + (api.antwort("lage" + i).ok ? "#2E7D32" : "#C62828") + '">(vorhergesagt: ' + WORT[api.S.daten.tipp[i]] + ")</span>" : "noch offen") });
+		bl.push({ art: "liste", titel: "Vorhersage und Ergebnis", groesse: 20, punkte: X.map((x, i) => api.antwort("lage" + i) ? "<b>" + BU[i] + "</b> " + x.n + ": " + WORT[soll(x.lage)] + ' <span style="color:' + (api.antwort("lage" + i).ok ? "#2E7D32" : "#C62828") + '">(vorhergesagt: ' + WORT[api.S.daten.tipp[i]] + ")</span>" : "noch offen") });
 		if (api.antwort("warum")) bl.push(UE.zeile("Die Lampe leuchtet, wenn eine Welle ankommt <b>und</b> " + Z.E + " einen Anteil längs des Empfangsstabs hat. In Richtung seiner Achse strahlt der Dipol nicht ab."));
 		return bl;
 	}
 	return { id: "empfaenger", name: "Empfänger", titel: "Empfänger im Feld des Dipols", leistung, LAGEN, icon: '<path d="M6 3v18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M17 3v5M17 16v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/>',
 		bau: b => station(b, "Ein Empfangsstab mit Lampe steht im Feld des Senders. Sagen Sie voraus, wann die Lampe leuchtet, und sehen Sie dann im Feld nach, warum.",
-			{ id: "empfaenger", datei: "C.11.1_Empfaenger", titel: "Empfänger im Feld des Dipols", variante, stationen, uebersicht },
-			"<p>Sender und Empfänger je 35 cm lang, Wellenlänge 70 cm. Die Leistung der Lampe folgt aus dem Anteil von " + Z.E + " längs des Stabs, gemittelt über Stablänge und Zeit. Sichtbar leuchtet sie erst ab etwa 8 % der Leistung im Abstand 70 cm.</p><p>Vernachlässigt sind die Rückwirkung des Empfängers auf das Feld und Reflexionen an Boden und Wänden. Im echten Versuch glimmt die Lampe deshalb manchmal an Stellen, an denen sie hier dunkel bleibt. Dicht über dem Sender ist das Feld nicht null, deshalb beginnt der freie Bereich erst bei 70 cm.</p>") };
+			{ id: "empfaenger_ag", datei: "C.11.1_Empfaenger", titel: "Empfänger im Feld des Dipols", variante, stationen, uebersicht },
+			"<p>Sender und Empfänger je 35 cm lang, Wellenlänge 70 cm. Die Leistung der Lampe folgt aus dem Anteil von " + Z.E + " längs des Stabs, gemittelt über Stablänge und Zeit. Sichtbar leuchtet sie erst ab etwa 8 % der Leistung von Lage A.</p><p>Vernachlässigt sind die Rückwirkung des Empfängers auf das Feld und Reflexionen an Boden und Wänden. Im echten Versuch glimmt die Lampe deshalb manchmal an Stellen, an denen sie hier dunkel bleibt. Dicht über dem Sender ist das Feld nicht null, deshalb beginnt der freie Bereich erst bei 70 cm.</p>") };
 })();
 /* ---------- Modus 3: Fernfeld, räumlich. Achsen: x nach rechts, y nach oben, z nach vorn. E × B zeigt in Richtung von c ---------- */
 const PFAD_FERNFELD = (() => {
