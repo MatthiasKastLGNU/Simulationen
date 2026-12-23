@@ -4756,7 +4756,7 @@ function male(c, B, H, S) {
 	if (S.kreisText) ZB.ftext(c, S.kreisText, mx, my + r + 16, g, "#555", "center");
 	return m;
 }
-/* ---------- Gemeinsames der vier Modi ---------- */
+/* ---------- Gemeinsames der Modi ---------- */
 const HI = tief => "<span class='nw'>" + ZB.I + (tief ? "<sub>" + tief + "</sub>" : "") + "</span>", HU = tief => gr("U", tief), GRAD = "°";
 /* wie NB, aber ohne Eingriff in HTML-Marken */
 const NW = t => "<span class='nw'>" + t + "</span>";
@@ -4819,25 +4819,6 @@ function uebung(b, cfg) {
 	}
 	zeige();
 }
-
-/* ---------- Modus zeiger: vom Augenblickswert zum Winkel ---------- */
-BAU.zeiger = b => uebung(b, {
-	id: "zeiger1", name: "Zeiger", titel: "Zeiger und Kurve", runden: 5,
-	auftrag: "An einem Ohm'schen Widerstand (300 Ω) liegt eine Wechselspannung mit " + NW("6,0 V") + " und " + NW("50 Hz") + ". Sie bekommen einen Augenblickswert. Berechnen Sie, in welche Richtung der Zeiger dann zeigt.",
-	erzeuge() { const q = Math.floor(Math.random() * 4), a = q * 90 + 15 + 5 * Math.floor(Math.random() * 13), g = Math.random() < 0.65 ? "U" : "I", m = g === "U" ? 6 : 20; return { g, a, w: Math.round(m * Math.sin(rad(a)) * 10) / 10 }; },
-	text: a => "In einem Augenblick ist " + NW((a.g === "U" ? HU() : HI()) + " = " + de(a.w, 1) + (a.g === "U" ? " V" : " mA")) + " und " + (Math.cos(rad(a.a)) > 0 ? "<b>steigt</b>" : "<b>sinkt</b>") + " gerade. Welchen Winkel hat der Zeiger, gemessen von der waagrechten Achse nach rechts gegen den Uhrzeigersinn?",
-	bild: a => ({ art: "R", f: 50, U: 6, I: 20, tEnde: 20, ts: 2, t: 0, bis: 0, ohneU: true, ohneI: true, marke: { groesse: a.g, wert: a.w }, texte: [kursiv("U", "max").concat([{ t: " = 6,0 V" }]), kI("max").concat([{ t: " = 20 mA", f: VI }]), kursiv("f").concat([{ t: " = 50 Hz" }])] }),
-	loese: (a, w) => ({ art: "R", f: 50, U: 6, I: 20, tEnde: 20, ts: 2, t: a.a / 18, bis: a.a / 18, dauer: 1.5 + a.a / 90, tippAbs: abst(w.w, a.a) > 4 ? w.w : undefined, marke: { groesse: a.g, wert: a.w } }),
-	frage(a, ab) { const f = zahlfeld("Winkel =", GRAD, "Winkel in Grad"), z = el("div", "felder"); z.appendChild(f.s); enter(f.i, ab); return { el: z, felder: z, lies: () => { const w = lies(f.i); return !isFinite(w) || Math.abs(w) > 360 ? "Tragen Sie einen Winkel zwischen 0° und 360° ein." : { w, t: f.i.value.trim() }; }, setze: q => { f.i.value = q.t; }, sperre: q => { f.i.disabled = true; f.i.classList.add(q.ok ? "richtig" : "falsch"); } }; },
-	pruefe(a, q) {
-		const ok = abst(q.w, a.a) <= 4, m = a.g === "U" ? 6 : 20, e = a.g === "U" ? " V" : " mA", s = a.g === "U" ? HU() : HI(), steigt = Math.cos(rad(a.a)) > 0, al = Math.round(Math.asin(a.w / m) / rad(1) * 10) / 10;
-		const txt = ok ? "Stimmt. Beim Drehen zeichnet die Höhe der Zeigerspitze die Kurve." : abst(q.w, 180 - a.a) <= 4 ? "Die Höhe passt, aber bei " + de(norm(180 - a.a), 0) + "° würde der Wert gerade " + (steigt ? "sinken" : "steigen") + "." : abst(q.w, -a.a) <= 4 || abst(q.w, 180 + a.a) <= 4 ? "Achten Sie auf das Vorzeichen: " + (a.w < 0 ? "Der Wert ist negativ, die Zeigerspitze liegt unter der Achse." : "Der Wert ist positiv, die Zeigerspitze liegt über der Achse.") : "Die blau gestrichelte Richtung ergibt einen anderen Augenblickswert.";
-		return { ok, txt, weg: zeile("sin(α) =", KI.bruch(NW(de(a.w, 1) + e), NW(de(m, a.g === "U" ? 1 : 0) + e)), "= " + de(a.w / m, 3)) + "<p>Der Taschenrechner liefert " + NW("α = " + de(al, 1) + "°") + (al < 0 ? ", das ist " + NW(de(al + 360, 1) + "°") : "") + ". Dieselbe Höhe gibt es noch bei " + NW("180° − α = " + de(180 - al, 1) + "°") + ". " + (steigt ? "Der Wert steigt, also zeigt der Zeiger nach rechts: " : "Der Wert sinkt, also zeigt der Zeiger nach links: ") + "<b>" + a.a + "°</b>.</p>" };
-	},
-	kurzFrage: a => NW((a.g === "U" ? HU() : HI()) + " = " + de(a.w, 1) + (a.g === "U" ? " V" : " mA")) + ", " + (Math.cos(rad(a.a)) > 0 ? "steigt" : "sinkt"), kurzAntwort: (a, q) => KI.reinText(q.t) + "°", kurzLoesung: a => a.a + "°",
-	schluss: "Spannung und Stromstärke hatten immer denselben Winkel: Am Ohm'schen Widerstand sind sie in Phase.",
-	modell: "<p>Bei " + NW("<i class='gr'>t</i> = 0") + " zeigen beide Zeiger nach rechts. Eine Umdrehung dauert in Wirklichkeit " + NW("20 ms") + ", hier mehrere Sekunden. Der Kreisrand entspricht " + NW("8 V") + " und " + NW("40 mA") + ". Winkel gelten bis " + NW("4°") + " Abweichung als richtig.</p>"
-});
 
 /* ---------- Modi kondensator und spule: Vorhersage, dann Labor ---------- */
 const LABOR = {
@@ -4905,9 +4886,15 @@ function laborBau(b, art) {
 		const stand = () => { dreh.innerHTML = KI.icon(lauf.an() ? "pause" : "play", 18) + "<span>" + (lauf.an() ? "Anhalten" : "Zeiger drehen") + "</span>"; };
 		l.append(dreh, hauptK("zurueck", "Neue Vorhersage", () => { lauf.halt(); st = { nr: st.nr + 1, abg: null, rel: null }; SERIE.merke(0, st); zeige(); })); unten.append(n, l); bild.zeichne();
 	}
-	zeige();
+	zeige(); return () => lauf.halt();
 }
-BAU.kondensator = b => laborBau(b, "C"); BAU.spule = b => laborBau(b, "L");
+/* Ein Modus, zwei Bauteile: Knöpfe oben, jedes Bauteil behält seinen Stand */
+BAU.labor = b => {
+	const SERIE = KI.serie("labor"), kn = el("div", "knopfreihe wahlreihe"), h = el("div"); b.append(kn, h); let halt = null;
+	const ks = ["C", "L"].map(x => { const k = knopf(NAME[x], NAME[x], () => waehle(x), "wahl bauteil"); k.dataset.a = x; return k; }); kn.append(...ks);
+	function waehle(x) { if (halt) halt(); ks.forEach(k => { k.classList.toggle("aktiv", k.dataset.a === x); k.setAttribute("aria-pressed", k.dataset.a === x); }); SERIE.merke(0, { art: x }); h.innerHTML = ""; halt = laborBau(h, x); }
+	waehle((SERIE.lies(0) || {}).art || "C");
+};
 
 /* ---------- Modus kiste: unbekanntes Bauteil bestimmen ---------- */
 BAU.kiste = b => uebung(b, {
@@ -4935,9 +4922,7 @@ BAU.kiste = b => uebung(b, {
 	modell: "<p>Alle Bauteile sind ideal, die Spulen haben keinen Drahtwiderstand. Werte gelten bis " + NW("6 %") + " Abweichung als richtig.</p>"
 });
 KI.seite({ klasse: "12", kapitel: "B.10.6* Wechselstromwiderstand", modi: [
-	{ id: "zeiger", name: "Zeiger", titel: "Ein Zeiger zeichnet eine Kurve", bau: BAU.zeiger, icon: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5-5M17.6 6.4l-4 .9 3.1 3.1z" fill="currentColor" stroke="currentColor" stroke-width="2"/>' },
-	{ id: "kondensator", name: "Kondensator", titel: "Kondensator an Wechselspannung", bau: BAU.kondensator, icon: '<path d="M12 2v7M12 15v7M4 9.5h16M4 14.5h16" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
-	{ id: "spule", name: "Spule", titel: "Spule an Wechselspannung", bau: BAU.spule, icon: '<path d="M1 15h2a3 3 0 0 1 6 0 3 3 0 0 1 6 0 3 3 0 0 1 6 0h2" fill="none" stroke="currentColor" stroke-width="2.2"/>' },
+	{ id: "labor", name: "Zeigerlabor", titel: "Kondensator und Spule an Wechselspannung", bau: BAU.labor, icon: '<path d="M12 2v7M12 15v7M4 9.5h16M4 14.5h16" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
 	{ id: "kiste", name: "Kiste", titel: "Was steckt in der Kiste?", bau: BAU.kiste, icon: '<path d="M4 5h16v15H4z" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17.5" font-size="13" font-weight="bold" text-anchor="middle" fill="currentColor">?</text>' }
 ] });
 </script>
