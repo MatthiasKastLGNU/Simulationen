@@ -4825,13 +4825,14 @@ const PFAD_EMPFAENGER = (() => {
 			{ id: "empfaenger_ag", datei: "C.11.1_Empfaenger", titel: "Empfänger im Feld des Dipols", variante, stationen, uebersicht },
 			"<p>Sender und Empfänger je 35 cm lang, Wellenlänge 70 cm. Die Leistung der Lampe folgt aus dem Anteil von " + Z.E + " längs des Stabs, gemittelt über Stablänge und Zeit. Sichtbar leuchtet sie erst ab etwa 8 % der Leistung von Lage A.</p><p>Vernachlässigt sind die Rückwirkung des Empfängers auf das Feld und Reflexionen an Boden und Wänden. Im echten Versuch glimmt die Lampe deshalb manchmal an Stellen, an denen sie hier dunkel bleibt. Dicht über dem Sender ist das Feld nicht null, deshalb beginnt der freie Bereich erst bei 70 cm.</p>") };
 })();
-/* ---------- Nahfeld (eA, Blatt C.11.1*): Wann ist E, wann B am größten? Punkt P direkt am Stab und weit weg.
+/* ---------- Nahfeld (eA, Blatt C.11.1*): Wie liegen E und B zeitlich zueinander? Punkt P direkt am Stab und weit weg.
+   Die Kurve für E ist vorgegeben, die für B schieben die Schüler. Vor dem Prüfen sind die Felder in P (am Stab das ganze Magnetfeld) ausgeblendet, sonst liest man nur ab.
    Nur über ?modus=nahfeld erreichbar, steht nicht in der Leiste des gA-Blatts.
    Nachgerechnet (feldAn): P (4 cm | 14 cm): E größte bei 0,015 T, B bei 0,265 T; P (95 cm | 0): beide bei 0,380 T. ---------- */
 const PFAD_NAHFELD = (() => {
 	const ORT = {
-		nah: { x: 4, z: 14, t0: 0.13, A: B => B >= 600 ? { x0: -34, x1: 34, z0: -21, z1: 21, kopf: 34 } : { x0: -22, x1: 22, z0: -22, z1: 22, kopf: 34 } },
-		fern: { x: 95, z: 0, t0: 0.13, A: B => B >= 600 ? { x0: -52, x1: 122, z0: -50, z1: 50, kopf: 34 } : { x0: -14, x1: 112, z0: -50, z1: 50, kopf: 34 } }
+		nah: { x: 4, z: 14, t0: 0.13, v0: 0.6, A: B => B >= 600 ? { x0: -34, x1: 34, z0: -21, z1: 21, kopf: 34 } : { x0: -22, x1: 22, z0: -22, z1: 22, kopf: 34 } },
+		fern: { x: 95, z: 0, t0: 0.13, v0: 0.12, A: B => B >= 600 ? { x0: -52, x1: 122, z0: -50, z1: 50, kopf: 34 } : { x0: -14, x1: 112, z0: -50, z1: 50, kopf: 34 } }
 	};
 	for (const o of Object.values(ORT)) {   /* größte Stärken und die Richtung von E im stärksten Augenblick */
 		o.eM = 0; o.bM = 0;
@@ -4841,52 +4842,56 @@ const PFAD_NAHFELD = (() => {
 		if (o.b(o.tB) * o.e(o.tE) < 0) o.vz = -o.vz;
 	}
 	const DH = 172, abst = (a, b) => { const d = Math.abs(a - b) % 0.5; return Math.min(d, 0.5 - d); };   /* Stärke ist zweimal je Periode am größten */
-	/* Diagramm: Marken der Schüler, nach dem Prüfen die Kurven */
+	/* Diagramm: E vorgegeben, B-Kurve der Schüler (gestrichelt), nach dem Prüfen die richtige */
 	function diagramm(c, o, x0, y0, b, h, D, art, fertig, t) {
 		const xl = x0 + 34, br = b - 58, ym = y0 + h / 2 - 8, hh = h / 2 - 26, X = u => xl + u * br;
 		c.setLineDash([]); for (let k = 0; k <= 4; k++) { strich(c, X(k / 4), ym - hh, X(k / 4), ym + hh, F.gitter, 1); if (k) ftext(c, [{ t: ["", "¼ ", "½ ", "¾ ", ""][k] }, { t: "T", i: 1 }], X(k / 4), ym + hh + 14, 14, "#444", "center"); }
 		pfeil(c, xl, ym, xl + br + 20, ym, "#333", null, 1.8); ftext(c, [{ t: "t", i: 1 }], xl + br + 17, ym + 15, 16, F.text, "center");
 		pfeil(c, xl, ym + hh, xl, ym - hh - 12, "#333", null, 1.8);
-		if (fertig) for (const [f, farbe, gr] of [[o.e, F.E, 0.96], [o.b, F.B, 0.66]]) { const p = []; for (let k = 0; k <= 120; k++) p.push([X(k / 120), ym - hh * gr * f(k / 120)]); zug(c, p, farbe, 2.8); }
-		for (const [k, farbe, name, dy] of [["E", F.E, "E", 0], ["B", F.B, "B", 0]]) { const m = D["m" + k + art]; if (m === undefined) continue; strich(c, X(m), ym - hh, X(m), ym + hh, farbe, 2, [6, 4]); ftext(c, [{ t: name, i: 1, fett: 1 }], X(m) + (k === "E" ? -10 : 10), ym - hh - 8 + dy, 16, farbe, "center", true); }
+		const kurve = (f, farbe, gr, dash) => { const p = []; for (let k = 0; k <= 120; k++) p.push([X(k / 120), ym - hh * gr * f(k / 120)]); if (!dash) { zug(c, p, farbe, 2.8); return; } c.strokeStyle = farbe; c.lineWidth = 2.8; c.setLineDash([8, 6]); c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); c.setLineDash([]); };
+		const v = D["v" + art], mein = u => Math.cos(2 * Math.PI * (u - v)), GB = 0.66;
+		kurve(o.e, F.E, 0.96);
+		if (v !== undefined && (!fertig || !D["gut" + art])) kurve(mein, fertig ? "#9AA1A9" : F.B, GB, true);
+		if (fertig) kurve(o.b, F.B, GB);
+		if (t !== null) { for (const [f, farbe, gr] of fertig ? [[o.e, F.E, 0.96], [o.b, F.B, GB]] : [[o.e, F.E, 0.96]]) { c.fillStyle = farbe; c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.beginPath(); c.arc(X(t), ym - hh * gr * f(t), 5.5, 0, 7); c.fill(); c.stroke(); }
+			ftext(c, [{ t: "E", i: 1, fett: 1 }], xl + br + 17, ym - hh + 2, 17, F.E, "center"); ftext(c, [{ t: "B", i: 1, fett: 1 }], xl + br + 17, ym - hh + 22, 17, F.B, "center"); }
 		if (t !== null) dreieck(c, X(t), ym + 8, -Math.PI / 2, 7, "#C2185B");
 	}
-	const balken = (c, x, y, b, wert, farbe, name) => { ftext(c, [{ t: name, i: 1, fett: 1 }], x, y, 16, farbe); c.fillStyle = "#EEF0F3"; c.fillRect(x + 18, y - 6, b, 12); c.fillStyle = farbe; c.fillRect(x + 18, y - 6, b * wert, 12); c.strokeStyle = "#8C939B"; c.lineWidth = 1; c.setLineDash([]); c.strokeRect(x + 18, y - 6, b, 12); };
 	function bild(art) {
 		const o = ORT[art];
 		return { hoehe: B => hoeheVon(B, o.A(B)) + DH, laeuft: spielt, zeichne(c, B, H, api, dt) {
 			const l = api.lokal, D = api.S.daten; if (l.t === undefined) l.t = o.t0; if (l.weiter) l.weiter(dt); if (l.regler) l.regler();
-			const S = szene(B, o.A(B)), f = feldAn(o.x, o.z, l.t), a = api.antwort("max" + art), e = Math.hypot(f.x, f.z);
-			feldbild(c, S, { t: l.t, E: true, B: art === "nah", el: false, q: qAn(l.t), i: iAn(l.t) });
+			const S = szene(B, o.A(B)), f = feldAn(o.x, o.z, l.t), a = api.antwort("kurve" + art), e = Math.hypot(f.x, f.z);
+			feldbild(c, S, { t: l.t, E: true, B: art === "fern" || !!a, el: false, q: qAn(l.t), i: iAn(l.t) });
 			const px = S.X(o.x), py = S.Y(o.z), lg = 62 * e / o.eM;
-			if (lg > 5) { c.save(); c.lineCap = "round"; strich(c, px, py, px + lg * f.x / e, py - lg * f.z / e, "#fff", 11); c.restore(); pfeil(c, px, py, px + lg * f.x / e, py - lg * f.z / e, F.E, "#7A3C00", 6); }
-			if (Math.abs(f.rein) / o.bM > 0.12) feldZeichen(c, px, py, f.rein > 0, 4 + 8 * Math.abs(f.rein) / o.bM); else { c.fillStyle = "#111"; c.setLineDash([]); c.beginPath(); c.arc(px, py, 4, 0, 7); c.fill(); } ftext(c, [{ t: "P", i: 1, fett: 1 }], px - (art === "nah" ? -20 : 20), py + 20, 18, F.text, "center", true);
-			const bb = B >= 600 ? 130 : 78; if (B >= 600) ftext(c, "Stärke im Punkt P:", B - 2 * bb - 66, 17, 14, "#444", "right"); balken(c, B - 2 * bb - 56, 17, bb, e / o.eM, F.E, "E"); balken(c, B - bb - 22, 17, bb, Math.abs(f.rein) / o.bM, F.B, "B");
+			if (a && lg > 5) { c.save(); c.lineCap = "round"; strich(c, px, py, px + lg * f.x / e, py - lg * f.z / e, "#fff", 11); c.restore(); pfeil(c, px, py, px + lg * f.x / e, py - lg * f.z / e, F.E, "#7A3C00", 6); }
+			if (a && Math.abs(f.rein) / o.bM > 0.12) feldZeichen(c, px, py, f.rein > 0, 4 + 8 * Math.abs(f.rein) / o.bM); else { c.fillStyle = "#111"; c.setLineDash([]); c.beginPath(); c.arc(px, py, 4, 0, 7); c.fill(); } ftext(c, [{ t: "P", i: 1, fett: 1 }], px - (art === "nah" ? -20 : 20), py + 20, 18, F.text, "center", true);
 			ftext(c, [{ t: "t", i: 1 }, { t: " = " + de(l.t, 2) + " " }, { t: "T", i: 1 }], 4, 17, 16, F.text);
 			diagramm(c, o, 0, S.H + 4, B, DH - 4, D, art, !!a, l.t);
 		} };
 	}
 	function suche(art) {
-		const o = ORT[art], id = "max" + art;
+		const o = ORT[art], id = "kurve" + art;
 		return { art: "eigen", id, pruefstein: true, fertig: api => !!api.antwort(id), bau(box, api, weiter) {
-			const l = api.lokal, D = api.S.daten; if (l.t === undefined) l.t = o.t0;
-			box.appendChild(el("p", "auftrag", art === "nah" ? "Der Punkt " + Z.P + " liegt direkt am Stab, nahe dem oberen Ende. Suchen Sie den Augenblick, in dem dort " + Z.E + " am größten ist, und den, in dem " + Z.B + " am größten ist. Setzen Sie jeweils die Marke." : "Jetzt liegt " + Z.P + " fast 1 m vom Stab entfernt. Suchen Sie wieder beide Augenblicke. Überlegen Sie vorher: Bleibt es beim gleichen Abstand?"));
+			const l = api.lokal, D = api.S.daten; if (l.t === undefined) l.t = o.t0; if (D["v" + art] === undefined) D["v" + art] = o.v0;
+			box.appendChild(el("p", "auftrag", art === "nah" ? "Der Punkt " + Z.P + " liegt direkt am Stab, nahe dem oberen Ende. Die Kurve für " + Z.E + " in " + Z.P + " kennen Sie. Das Magnetfeld ist noch ausgeblendet. Überlegen Sie, wodurch es hier entsteht, und schieben Sie die Kurve für " + Z.B + " an die richtige Stelle." : "Jetzt liegt " + Z.P + " fast 1 m vom Stab entfernt. Lassen Sie den Film laufen und achten Sie darauf, wo das Magnetfeld (Kreise mit Punkt oder Kreuz) stark ist und wo die elektrischen Feldlinien dicht liegen. Schieben Sie dann die Kurve für " + Z.B + "."));
 			const z = abspieler(api, { endlos: true }); box.appendChild(z);
 			const zz = el("div", "zeitzeile", "<label>Zeit " + Z.t + "</label>"), r = el("input"), w = el("span", "wert"); r.type = "range"; r.min = 0; r.max = 1; r.step = 0.005; r.value = l.t; r.dataset.groesse = "-"; r.setAttribute("aria-label", "Zeit in Periodendauern");
 			r.addEventListener("input", () => { l.spielt = false; l.t = +r.value; api.zeichne(); });
 			l.regler = () => { const s = de(l.t, 2) + " T"; if (w.textContent !== s) { w.innerHTML = de(l.t, 2) + " " + Z.T; if (document.activeElement !== r || l.spielt) r.value = l.t; } };
 			zz.append(r, w); box.appendChild(zz); l.regler();
-			const leiste = el("div", "leiste"), kn = ["E", "B"].map(k => { const b = el("button", "marke", "Hier ist " + Z[k] + " am größten"); b.addEventListener("click", () => { if (api.antwort(id)) return; l.spielt = false; D["m" + k + art] = l.t; api.merke(); stand(); api.zeichne(); }); leiste.appendChild(b); return b; });
-			const pr = KI.hauptKnopf("pruefen", "Prüfen"), aus = el("div"); box.append(leiste, pr, aus);
-			const stand = () => { pr.disabled = D["mE" + art] === undefined || D["mB" + art] === undefined; };
+			const vz = el("div", "zeitzeile", "<label>Kurve " + Z.B + "</label>"), vr = el("input"); vr.type = "range"; vr.min = 0; vr.max = 1; vr.step = 0.01; vr.value = D["v" + art]; vr.className = "kurveB"; vr.dataset.groesse = "-"; vr.setAttribute("aria-label", "Kurve für B verschieben");
+			vr.addEventListener("input", () => { if (api.antwort(id)) return; D["v" + art] = +vr.value; D["bewegt" + art] = 1; api.merke(); stand(); api.zeichne(); });
+			vz.append(vr); box.appendChild(vz);
+			const pr = KI.hauptKnopf("pruefen", "Prüfen"), aus = el("div"); box.append(pr, aus);
+			const stand = () => { pr.disabled = !D["bewegt" + art]; };
 			function loese(a) {
-				kn.forEach(b => { b.disabled = true; }); pr.remove();
-				const falsch = [a.e ? "" : Z.E, a.b ? "" : Z.B].filter(Boolean).join(" und ");
-				aus.innerHTML = '<p class="urteil ' + (a.ok ? "gut" : "schlecht") + '">' + (a.ok ? "Beide Augenblicke stimmen." : "Noch nicht genau: " + falsch + ". Ihre erste Marke zählt.") + '</p><div class="erkl">' + (art === "nah"
+				vz.remove(); pr.remove();
+				aus.innerHTML = '<p class="urteil ' + (a.ok ? "gut" : "schlecht") + '">' + (a.ok ? "Die Kurve liegt richtig." : "Die Kurve liegt noch nicht richtig. Ihre ist jetzt grau gestrichelt.") + '</p><div class="erkl">' + (art === "nah"
 					? "Direkt am Stab gehört " + Z.E + " zur Ladung und " + Z.B + " zum Strom. " + Z.E + " ist am größten, wenn die Enden voll geladen sind. " + Z.B + " folgt eine <b>Viertelperiode</b> später, wenn der Strom am größten ist."
-					: "Weit weg sind " + Z.E + " und " + Z.B + " <b>gleichzeitig</b> am größten. Hier gibt es weder Ladung noch Strom, beide Felder gehören zur selben Welle. Das geschieht zweimal je Periode, einmal in jeder Richtung.") + " Das Diagramm zeigt jetzt beide Kurven. Übertragen Sie sie auf Ihr Blatt.</div>";
+					: "Weit weg sind " + Z.E + " und " + Z.B + " <b>gleichzeitig</b> am größten: Wo die elektrischen Feldlinien dicht liegen, ist auch das Magnetfeld stark. Hier gibt es weder Ladung noch Strom, beide Felder gehören zur selben Welle.") + " Lassen Sie den Film noch einmal laufen und vergleichen Sie die Felder in " + Z.P + " mit den Kurven. Übertragen Sie dann die Kurve für " + Z.B + " auf Ihr Blatt.</div>";
 			}
-			pr.addEventListener("click", () => { if (api.antwort(id) || pr.disabled) return; const e = abst(D["mE" + art], o.tE) <= 0.035, b = abst(D["mB" + art], o.tB) <= 0.035, a = { ok: e && b, e, b }; if (a.ok && art === "fern" && Math.abs(D.mEfern - D.mBfern) > 0.25) D.mBfern += D.mBfern > D.mEfern ? -0.5 : 0.5;   /* gleiche Stärke eine halbe Periode später: Marken zusammenlegen */ api.S.antw[id] = a; api.geaendert(); loese(a); api.zeichne(); weiter(); });
+			pr.addEventListener("click", () => { if (api.antwort(id) || pr.disabled) return; const ok = abst(D["v" + art], o.tB) <= 0.045, a = { ok };   /* eine halbe Periode daneben: gleiche Stärke, nur Gegenrichtung, zählt */ D["gut" + art] = ok; api.S.antw[id] = a; api.geaendert(); loese(a); api.zeichne(); weiter(); });
 			if (api.antwort(id)) loese(api.antwort(id)); else stand();
 		} };
 	}
@@ -4896,16 +4901,16 @@ const PFAD_NAHFELD = (() => {
 	function uebersicht(api) {
 		const bl = [];
 		for (const [art, name] of [["nah", "Direkt am Stab"], ["fern", "Weit weg"]]) {
-			if (!api.antwort("max" + art)) { bl.push(UE.offen(name)); continue; }
+			if (!api.antwort("kurve" + art)) { bl.push(UE.offen(name)); continue; }
 			bl.push(UE.zeile("<b>" + name + ":</b> " + Z.E + " und " + Z.B + (art === "nah" ? " sind um eine Viertelperiode versetzt am größten." : " sind gleichzeitig am größten.")));
 			bl.push(UE.bild(api, c => { diagramm(c, ORT[art], 0, 0, 560, DH, {}, art, true, null); ftext(c, [{ t: "E", i: 1, fett: 1 }], 548, 26, 18, F.E, "center"); ftext(c, [{ t: "B", i: 1, fett: 1 }], 548, 48, 18, F.B, "center"); }, 560, DH));
 		}
 		return bl;
 	}
 	return { id: "nahfeld", name: "Nahfeld", titel: "Nahfeld und Fernfeld", icon: '<path d="M12 4v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M8 7c-5 3-5 7 0 10M16 7c5 3 5 7 0 10" fill="none" stroke="currentColor" stroke-width="2"/>',
-		bau: b => station(b, "Untersuchen Sie, wann elektrisches und magnetisches Feld am größten sind: zuerst direkt am Stab, dann weit weg.",
+		bau: b => station(b, "Untersuchen Sie, wie elektrisches und magnetisches Feld zeitlich zueinander liegen: zuerst direkt am Stab, dann weit weg.",
 			{ id: "nahfeld", datei: "C.11.1_Nahfeld", titel: "Nahfeld und Fernfeld des Dipols", variante: () => ({}), stationen, uebersicht },
-			"<p>Dünner Stab, 35 cm lang, Wellenlänge 70 cm. Gezeigt ist ein Schnitt durch den Stab. Die Felder sind für eine gleichmäßige Schwingung exakt berechnet. Balken und Kurven geben die Feldstärke im Verhältnis zu ihrem größten Wert in " + Z.P + " an. Im Diagramm ist " + Z.B + " kleiner gezeichnet als " + Z.E + ", damit man beide Kurven sieht. Der Punkt am Stab liegt nahe am Ende, denn dort sitzt die Ladung. Genau an der Stabmitte ist das elektrische Feld sehr klein.</p>") };
+			"<p>Dünner Stab, 35 cm lang, Wellenlänge 70 cm. Gezeigt ist ein Schnitt durch den Stab. Die Felder sind für eine gleichmäßige Schwingung exakt berechnet. Die Kurven geben die Feldstärke im Verhältnis zu ihrem größten Wert in " + Z.P + " an. Im Diagramm ist " + Z.B + " kleiner gezeichnet als " + Z.E + ", damit man beide Kurven sieht. Der Punkt am Stab liegt nahe am Ende, denn dort sitzt die Ladung. Genau an der Stabmitte ist das elektrische Feld sehr klein.</p>") };
 })();
 /* ---------- Modus 3: Fernfeld, räumlich. Achsen: x nach rechts, y nach oben, z nach vorn. E × B zeigt in Richtung von c ---------- */
 const PFAD_FERNFELD = (() => {
