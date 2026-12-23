@@ -4347,15 +4347,35 @@ const PFAD_FILTER = (() => {
 		ftext(c, m.geheim ? [{ t: "C", i: 1 }, { t: " unbekannt" }] : m.k === "rc" ? de(m.C * 1e6, 1) + " µF" : "20 mH", x1, y + 24, 13.5, F.text, "center");
 		rund(c, x2 - 8, 49, 16, 36, 0, "#fff", F.draht, 1.8); ftext(c, "100 Ω", x2 + 14, 67, 13.5);
 	}
-	/* U_max liegt fest (Durchmesser). Ecke auf dem Halbkreis, RC oben, RL unten. Beschriftung immer außerhalb des Kreises */
+	/* Lage der Beschriftungen, fester kleiner Abstand zur Zeigermitte. Reihenfolge: zwischen Zeiger und Bogen, innen im Dreieck, knapp außen am Bogen.
+	   Gewählt wird die erste Lage, die Zeiger, Bogen und die andere Beschriftung nicht berührt. Ursprung am Fuß von U_max, l Durchmesser, v = -1 oben, 1 unten */
+	function lagen(l, p, v, b, h) {
+		const r = l / 2, E = [l * Math.cos(p) ** 2, v * l * Math.cos(p) * Math.sin(p)], O = [0, 0], A = [l, 0], S = [[O, E], [E, A], [O, A]], da = [];
+		const frei = (q, eig) => {
+			for (let i = 0; i <= 60; i++) { const w = Math.PI * i / 60, X = r + r * Math.cos(w), Y = v * r * Math.sin(w); if (Math.abs(X - q.x) < b / 2 + 3.5 && Math.abs(Y - q.y) < h / 2 + 3.5) return false; }
+			for (const s of S) for (let i = 0; i <= 60; i++) { const X = s[0][0] + (s[1][0] - s[0][0]) * i / 60, Y = s[0][1] + (s[1][1] - s[0][1]) * i / 60, m = s === S[eig] ? 2.5 : 5; if (Math.abs(X - q.x) < b / 2 + m && Math.abs(Y - q.y) < h / 2 + m) return false; }
+			return da.every(d => Math.abs(d.x - q.x) >= b + 5 || Math.abs(d.y - q.y) >= h + 3);
+		};
+		const setze = (eig, n, pfeilhoehe) => {
+			const [P, Z] = S[eig], lang = Math.hypot(Z[0] - P[0], Z[1] - P[1]), s = Math.abs(n[0]) * b / 2 + Math.abs(n[1]) * h / 2 + (lang < 40 ? 9 : 6); let erst = null;
+			for (const [art, d] of [["zwischen", s], ["innen", -s], ["aussen", pfeilhoehe + s]].filter(a => a[0] !== "innen" || lang > 0.27 * l)) for (const t of [0.5, 0.45, 0.55, 0.4, 0.6]) {
+				const q = { x: P[0] + (Z[0] - P[0]) * t + n[0] * d, y: P[1] + (Z[1] - P[1]) * t + n[1] * d, art, ok: true }; erst = q; if (frei(q, eig)) { da.push(q); return q; }
+			}
+			erst.ok = false; da.push(erst); return erst;
+		};
+		const nr = [-Math.sin(p), v * Math.cos(p)], nx = [Math.cos(p), v * Math.sin(p)];
+		return [setze(0, nr, r * (1 - Math.sin(p))), setze(1, nx, r * (1 - Math.cos(p)))];
+	}
+	/* U_max liegt fest (Durchmesser). Ecke auf dem Halbkreis, RC oben, RL unten. Beschriftung: lagen() */
 	function zeiger(c, r, m, f) {
-		const l = Math.min(r.b - 116, 230), x = r.x + (r.b - l) / 2, oben = m.k === "rc", y = oben ? r.y + 22 + l / 2 : r.y + 34, v = oben ? -1 : 1, mx = x + l / 2, a = l / 2 + 18;
+		const l = Math.min(r.b - 116, 230), x = r.x + (r.b - l) / 2, oben = m.k === "rc", y = oben ? r.y + 22 + l / 2 : r.y + 34, v = oben ? -1 : 1, mx = x + l / 2;
 		if (f) {
 			c.strokeStyle = F.hilfe; c.lineWidth = 1.3; c.setLineDash([5, 4]); c.beginPath(); c.arc(mx, y, l / 2, oben ? Math.PI : 0, oben ? 0 : Math.PI); c.stroke(); c.setLineDash([]);
 			const p = phi(m, f), q = l * Math.cos(p), px = x + q * Math.cos(p), py = y + v * q * Math.sin(p);
 			pfeil(c, px, py, x + l, y, GRAU, null, 3.6); pfeil(c, x, y, px, py, "#111", null, 3.6);
-			ftext(c, T("R,max"), mx - a * Math.sin(p) - (p > 0.8 ? 14 : 0), y + v * a * Math.cos(p), 15.5, F.text, "center", true);
-			ftext(c, T(oben ? "C,max" : "L,max"), mx + a * Math.cos(p) + (p < 0.8 ? 14 : 0), y + v * a * Math.sin(p), 15.5, "#59616A", "center", true);
+			const [lr, lx] = lagen(l, p, v, 42, 17);
+			ftext(c, T("R,max"), x + lr.x, y + lr.y, 15.5, F.text, "center", true);
+			ftext(c, T(oben ? "C,max" : "L,max"), x + lx.x, y + lx.y, 15.5, "#59616A", "center", true);
 		} else ftext(c, [{ t: "?", fett: 1 }], mx, y + v * l / 4, 48, "#C3C8D0", "center");
 		pfeil(c, x, y, x + l, y, "#111", null, 5); ftext(c, T("max"), mx, y - v * 19, 15.5, F.text, "center");
 	}
