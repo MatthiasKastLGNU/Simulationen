@@ -4441,7 +4441,7 @@ BAU.mond = function (b) {
 	const ARTEN = ["schneller", "gleich schnell", "langsamer", "gar nicht"], WAHR = { mond: { feder: 1, faden: 2 }, iss: { feder: 1, faden: 3 } };
 	const S = Object.assign({ vor: {}, werte: {}, gut: {} }, KI.speicher.lies("mond1", null) || {}), merke = () => KI.speicher.schreib("mond1", S);
 	const Z0 = { ort: "erde", t: 0, uhr: 0 }; let laeuft = false, uhrAn = false, tVor = 0, wunsch = null;
-	b.appendChild(el("p", "auftrag", "Stoppen Sie von Hand mehrere Schwingungen und bestimmen Sie " + Z.f0 + ". Vor jeder Reise sagen Sie voraus, was geschieht."));
+	b.appendChild(el("p", "auftrag", "Auf der Erde schwingen beide Pendel gleich schnell. Sagen Sie vor jeder Reise voraus, was geschieht. Stoppen Sie dann von Hand zehn Schwingungen und bestimmen Sie " + Z.f0 + "."));
 	const cv = el("canvas", "sim"); b.appendChild(cv);
 	bildLeiste(cv, () => heftKopie(800, 450, (c, B, H) => szene(c, B, H, Z0)), () => "B.10.3_Pendel_" + ORTE[Z0.ort].n);
 	const bed = el("div", "bedienleiste"); b.appendChild(bed);
@@ -4479,11 +4479,12 @@ BAU.mond = function (b) {
 	}
 	const SOLL = { "feder-erde": fFeder(), "feder-mond": fFeder(), "feder-iss": fFeder(), "faden-erde": fFaden("erde"), "faden-mond": fFaden("mond") };
 	function tabelle() {
-		const frei = o => o === "erde" || (S.vor[o] && S.vor[o].fest);
+		const frei = o => S.vor[o] && S.vor[o].fest;
 		tab.innerHTML = "<thead><tr><th>" + Z.f0 + " in Hz</th>" + Object.values(ORTE).map(o => "<th>" + o.n + "</th>").join("") + "</tr></thead>"; const tb = el("tbody"); tab.appendChild(tb);
 		for (const [p, n] of [["feder", "Federpendel"], ["faden", "Fadenpendel"]]) {
 			const z = el("tr", "", "<td>" + n + "</td>"); tb.appendChild(z);
 			for (const o in ORTE) { const k = p + "-" + o, td = el("td"); z.appendChild(td); let i;
+				if (o === "erde") { td.textContent = de(SOLL[k], 2); continue; }   /* vorgegeben: auf dem Blatt schon berechnet */
 				if (k === "faden-iss") { i = el("select", "", ["", "wie Erde", "wie Mond", "keine"].map(t => "<option>" + t + "</option>").join("")); i.value = S.werte[k] || ""; }
 				else { i = el("input", "eingabe"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.value = S.werte[k] || ""; enter(i, pruefe); }
 				i.setAttribute("aria-label", n + " " + ORTE[o].auf); i.disabled = !frei(o); if (S.gut[k]) i.classList.add("richtig");
@@ -4493,10 +4494,10 @@ BAU.mond = function (b) {
 	function pruefe() {
 		let kehr = false, falsch = 0, leer = 0, unlesbar = false;
 		tab.querySelectorAll("[data-k]").forEach(i => { const k = i.dataset.k, t = String(i.value).trim(); if (!t) { leer++; return; } let gut;
-			if (k === "faden-iss") gut = t === "keine"; else { const v = lies(i); if (!isFinite(v)) unlesbar = true; gut = Math.abs(v / SOLL[k] - 1) <= 0.04; if (!gut && Math.abs(v * SOLL[k] - 1) <= 0.04) kehr = true; }
+			if (k === "faden-iss") gut = t === "keine"; else { const v = lies(i); if (!isFinite(v)) unlesbar = true; gut = Math.abs(v / SOLL[k] - 1) <= 0.06; if (!gut && Math.abs(v * SOLL[k] - 1) <= 0.06) kehr = true; }
 			i.classList.toggle("richtig", gut); i.classList.toggle("falsch", !gut); if (gut) S.gut[k] = 1; else { delete S.gut[k]; falsch++; } });
 		merke(); const box = (t, a) => { rueck.innerHTML = ""; rueck.appendChild(el("p", "urteil " + a, t)); };
-		if (leer === 6) box("Tragen Sie zuerst einen Messwert ein.", "neutral");
+		if (leer === 4) box("Tragen Sie zuerst einen Messwert ein.", "neutral");
 		else if (unlesbar) box("Ein Eintrag ist keine Zahl.", "schlecht");
 		else if (kehr) box("Ein Eintrag ist die Dauer " + Z.T + " einer Schwingung. Gesucht ist ihr Kehrwert.", "schlecht");
 		else if (falsch) box("Rot passt nicht zum Pendel. Stoppen Sie mindestens zehn Schwingungen und zählen Sie beim Start null.", "schlecht");
