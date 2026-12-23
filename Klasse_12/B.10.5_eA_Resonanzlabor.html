@@ -4340,10 +4340,12 @@ function luecken(P, d, f0) {
 	if (!v.some(x => x < 0.75)) aus.push("weit unter " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
 	if (!v.some(x => Math.abs(x - 1) < 0.05)) aus.push("bei " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
 	if (!v.some(x => x > 1.4)) aus.push("weit über " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
-	return v.length < 5 && !aus.length ? ["noch " + (5 - v.length) + (v.length === 4 ? " beliebiger Messwert" : " beliebige Messwerte")] : aus;
+	return v.length < 4 && !aus.length ? ["noch " + (4 - v.length) + (v.length === 3 ? " beliebiger Messwert" : " beliebige Messwerte")] : aus;
 }
 function punkte(c, d, P, wert) { for (const p of P) { const x = d.X(p[0]), y = d.Y(p[wert]), f = RES.farbe[p[2]]; for (const s of [-1, 1]) strich(c, x - 4.5, y - 4.5 * s, x + 4.5, y + 4.5 * s, f, 2.4); } }
-const TfE = [{ t: "f", i: 1 }, { t: "E", tief: 1 }], ZfE = '<span class="nb"><i class="gr">f</i><sub>E</sub></span>', Zf0 = '<span class="nb"><i class="gr">f</i><sub>0</sub></span>';
+/* Achse f_E : f_0: Bild rechnet mit f in Hz, beschriftet ist das Verhältnis wie auf dem Blatt */
+const verh = (d, f0) => ({ ...d, X: f => d.X(f / f0) });
+const TVERH = [{ t: "f", i: 1 }, { t: "E", tief: 1 }, { t: " : " }, { t: "f", i: 1 }, { t: "0", tief: 1 }], TfE = [{ t: "f", i: 1 }, { t: "E", tief: 1 }], ZfE = '<span class="nb"><i class="gr">f</i><sub>E</sub></span>', Zf0 = '<span class="nb"><i class="gr">f</i><sub>0</sub></span>';
 
 const PFAD_PENDEL = (() => {
 	const D = 10, M0 = 0.2, B = [0.24, 0.6], AE = 1, PX = 10, FENSTER = 6;
@@ -4401,8 +4403,8 @@ const PFAD_PENDEL = (() => {
 		c.setLineDash([]); c.restore(); ftext(c, [{ t: "Federende oben ", f: "#707070" }, { t: "  Körper", f: "#111", fett: 1 }], r.x + r.b, r.y - 14, 12, F.text, "right", true);
 	}
 	function kurvenbild(c, r, P, z, theorie) {
-		const d = achsen(c, r, { x0: 0, x1: 2.4, y0: 0, y1: 7, tx: [0, 0.5, 1, 1.5, 2], ty: [0, 1, 2, 3, 4, 5, 6, 7], xZahlen: true, xs: 1, titel: [{ t: "A", i: 1 }, { t: " in cm" }], xTitel: [...TfE, { t: " in Hz" }], xUnten: true }, 11.5);
-		if (theorie) for (const k of [0, 1]) kurve(c, d, f => AE * RES.V(f, F0, Qvon(M0, k)), 0, 2.4, RES.farbe[k], 1.8);
+		const d = verh(achsen(c, r, { x0: 0, x1: 2.33, y0: 0, y1: 7, tx: [0, 0.5, 1, 1.5, 2], ty: [0, 1, 2, 3, 4, 5, 6, 7], xZahlen: true, xs: 1, titel: [{ t: "A", i: 1 }, { t: " in cm" }], xTitel: TVERH, xUnten: true }, 11.5), F0);
+		if (theorie) for (const k of [0, 1]) kurve(c, d, f => AE * RES.V(f, F0, Qvon(M0, k)), 0, 2.33 * F0, RES.farbe[k], 1.8);
 		if (z) strich(c, d.X(z.f), r.y, d.X(z.f), r.y + r.h, F.hilfe, 1.2, [5, 4]); punkte(c, d, P, 1);
 		ftext(c, [{ t: "ohne Scheibe", f: RES.farbe[0], fett: 1 }, { t: "   mit Scheibe", f: RES.farbe[1], fett: 1 }], r.x + r.b, r.y - 14, 12, F.text, "right", true);
 	}
@@ -4418,7 +4420,7 @@ const PFAD_PENDEL = (() => {
 
 	function pult(box, api, k, weiter) {
 		const z = api.lokal.z, p = el("div", "pult"), S = daten(api, k); box.appendChild(p);
-		const r = regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 0.4, max: 2.3, step: 0.01, wert: z.f, text: v => de(v, 2) + "&nbsp;Hz" }, v => { z.f = v; api.zeichne(); }); p.appendChild(r.z);
+		const r = regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 0.4, max: 2.3, step: 0.01, wert: z.f, text: v => de(v, 2) + "&nbsp;Hz = " + de(v / F0, 2) + "·" + Zf0 }, v => { z.f = v; api.zeichne(); }); p.appendChild(r.z);
 		p.appendChild(wahlreihe("Dämpfung", ["ohne Scheibe", "mit Scheibe"], 0, i => { z.d = i; api.zeichne(); }));
 		p.appendChild(wahlreihe("Ablauf", ["Echtzeit", "Zeitlupe"], 0, i => { z.lupe = !!i; }));
 		const s = el("div", "startzeile"), an = KI.hauptKnopf("play", "Motor starten"), foto = el("button", "geraet", "Anhalten, wenn Federende oben"), mess = el("button", "geraet", "Messwert eintragen"), st = el("p", "messstand fussnote"); s.append(an, foto, mess); p.append(s, st);
@@ -4437,50 +4439,34 @@ const PFAD_PENDEL = (() => {
 		};
 		api.lokal.melde();
 	}
-	function mDiagnose(w, soll) {
-		const nahe = v => Math.abs(w - v) < 0.07 * Math.abs(v);
-		if (nahe(soll / 1000)) return "Das ist die Masse in kg, gefragt ist sie in g.";
-		if (nahe(soll * 4 * Math.PI ** 2)) return "Der Faktor 2π fehlt.";
-		if (nahe(soll * 2 * Math.PI)) return "Beim Quadrieren wird auch 2π quadriert.";
-		if (nahe(200 * Math.sqrt(soll / 200))) return "Die Masse steht unter der Wurzel, also zählt das Quadrat der Frequenz.";
-		return "Suchen Sie zuerst die Frequenz mit der größten Amplitude. Dort ist " + nb(ZfE + " ≈ " + Zf0) + ".";
-	}
-	const MASSEN = [0.12, 0.15, 0.27, 0.32, 0.36], vor = nb('<i class="gr">m</i>') + " =";
 	const stationen = [
 		{ name: "Resonanzkurve", titel: "Resonanzkurve messen", bild: bild("p1"), start: api => { api.lokal.z = zustand(M0); }, teile: [
-			{ art: "text", html: "<p>" + nb('<i class="gr">D</i> = 10&nbsp;N/m') + ", " + nb('<i class="gr">m</i> = 200&nbsp;g') + ". Der Motor bewegt das obere Federende um " + nb("1,0&nbsp;cm") + " auf und ab. Messen Sie für beide Dämpfungen Amplituden weit unter, bei und weit über der Eigenfrequenz " + nb(Zf0 + " = 1,13&nbsp;Hz") + ". Achten Sie auch darauf, wo der Körper ist, wenn das Federende ganz oben ist.</p>" },
+			{ art: "text", html: "<p>" + nb('<i class="gr">D</i> = 10&nbsp;N/m') + ", " + nb('<i class="gr">m</i> = 200&nbsp;g') + ". Ein Motor ersetzt Ihre Hand und bewegt das obere Federende um " + nb("1,0&nbsp;cm") + " auf und ab. Messen Sie ohne und mit Scheibe Amplituden weit unter, bei und weit über der Eigenfrequenz " + nb(Zf0 + " = 1,13&nbsp;Hz") + ". Achten Sie auch darauf, wo der Körper ist, wenn das Federende ganz oben ist.</p>" },
 			{ art: "eigen", bau: (box, api, weiter) => pult(box, api, "p1", weiter), fertig: komplett },
 			{ art: "wahl", id: "phase", frage: "Es ist " + nb(ZfE + " = 2·" + Zf0) + ". Das obere Federende ist gerade ganz oben. Wo ist der Körper?", optionen: [{ t: "ganz unten", ok: true }, { t: "ganz oben" }, { t: "in der Mitte und steigt" }, { t: "in der Mitte und sinkt" }], erkl: "Weit über der Eigenfrequenz schwingt der Körper fast gegenphasig: Die Phasenverschiebung liegt nahe bei 180°." },
 			{ art: "wahl", id: "daempf", frage: "Was ändert sich am wenigsten, wenn die Scheibe die Dämpfung verstärkt?", optionen: [{ t: "die Frequenz, bei der das Maximum liegt", ok: true }, { t: "die Höhe des Maximums" }, { t: "die Breite der Resonanzkurve" }, { t: "die Amplitude bei " + Zf0 }], erkl: "Das Maximum wird viel niedriger und breiter, liegt aber weiter nahe bei " + Zf0 + "." }
-		] },
-		{ name: "Unbekannter Körper", titel: "Wie schwer ist der Körper?", bild: bild("p2", true), start: api => { api.lokal.z = zustand(MASSEN[api.V.k]); }, teile: [
-			{ art: "text", html: "<p>An derselben Feder (" + nb('<i class="gr">D</i> = 10&nbsp;N/m') + ") hängt jetzt ein anderer Körper. Die Resonanz verrät seine Masse.</p>" },
-			{ art: "eigen", bau: (box, api) => pult(box, api, "p2"), fertig: () => true },
-			{ art: "zahl", id: "masse", frage: "Bestimmen Sie die Masse des Körpers. Der erste Wert zählt.", vor, einheit: "g", tol: 0.06, soll: api => 1000 * MASSEN[api.V.k], diagnose: mDiagnose,
-				erkl: api => { const m = MASSEN[api.V.k], f = f0von(m); return '<div class="formelzeile"><span>' + Zf0 + " = " + KI.bruch("1", "2π") + "·" + WURZEL(KI.bruch('<i class="gr">D</i>', '<i class="gr">m</i>')) + '</span></div><div class="formelzeile"><span>⇒ <i class="gr">m</i> = ' + KI.bruch('<i class="gr">D</i>', "(2π·" + Zf0 + ")<sup>2</sup>") + "</span> <span>= " + KI.bruch("10&nbsp;N/m", "(2π·" + hz(f) + ")<sup>2</sup>") + "</span> <span>≈ " + de(1000 * m, 0) + "&nbsp;g</span></div>"; } }
 		] }
 	];
 	function uebersicht(api) {
 		if (!api.fertig(0)) return [UE.offen("Resonanzkurve")];
 		const bl = [UE.bild(api, c => kurvenbild(c, { x: 40, y: 34, b: 680, h: 250 }, daten(api, "p1").p, null, true), 760, 316),
 			{ art: "liste", titel: "Ergebnis", groesse: 21, punkte: ["weit unter <i>f</i><sub>0</sub>: gleichphasig, Körper schwingt so weit wie das Federende", "bei <i>f</i><sub>0</sub>: größte Amplitude, Körper läuft eine viertel Periode nach", "weit über <i>f</i><sub>0</sub>: gegenphasig, Amplitude fast null", "stärkere Dämpfung: Maximum niedriger und breiter"] }];
-		if (api.antwort("masse")) bl.push(UE.zeile("<b>Unbekannter Körper:</b> " + nb("<i>m</i> = " + de(1000 * MASSEN[api.V.k], 0) + "&nbsp;g") + (api.antwort("masse").ok ? " (richtig bestimmt)" : " (eigener Wert war falsch)"), 21));
 		return bl;
 	}
 	return { id: "pendel", name: "Federpendel", titel: "Resonanz am Federpendel", icon: '<path d="M4 3h16M12 3v2l-4 1.5 8 2-8 2 8 2-4 1.5v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="8" y="16" width="8" height="6" rx="1" fill="currentColor"/>',
 		bau: b => station(b, "Messen Sie, wie weit das Pendel bei verschiedenen Erregerfrequenzen schwingt.",
-			{ id: "resonanz_pendel", datei: "B.10.5_Resonanz_Pendel", titel: "Resonanz am Federpendel", variante: () => ({ k: Math.floor(Math.random() * MASSEN.length) }), stationen, uebersicht },
+			{ id: "resonanz_pendel", datei: "B.10.5_Resonanz_Pendel", titel: "Resonanz am Federpendel", variante: () => ({}), stationen, uebersicht },
 			"<p>Die Seite rechnet mit der Bewegungsgleichung " + nb("<i class=\"gr\">m</i>·<i class=\"gr\">a</i> = <i class=\"gr\">D</i>·(<i class=\"gr\">s</i><sub>E</sub> − <i class=\"gr\">s</i>) − <i class=\"gr\">b</i>·<i class=\"gr\">v</i>") + ". Die Reibung im Wasser ist hier proportional zur Geschwindigkeit angenommen, die Masse der Feder und das mitbewegte Wasser sind vernachlässigt. Echte Messwerte weichen deshalb ab.</p>") };
 })();
 /* ---------- Modus schwingkreis: Funktionsgenerator, R, L, C in Reihe, zwei Spannungssensoren ----------
    U_E,max = 1,0 V (nachgeregelt), L = 40 mH, C = 4,0 µF, R = 16 Ohm (nur Spule) bzw. 66 Ohm; eingeschwungener Zustand
    Einheiten: f in Hz, t in ms, U in V. Messlinie 1 an ein Maximum von U_E, Messlinie 2 an das nächste Maximum von U_C */
 const PFAD_KREIS = (() => {
-	const L = 0.04, C0 = 4e-6, R = [16, 66], TMAX = 6, T0 = 0.6;   /* T0: Zeit des ersten Maximums von U_E in ms */
-	const f0von = C => 1 / (2 * Math.PI * Math.sqrt(L * C)), Qvon = (C, d) => Math.sqrt(L / C) / R[d], F0 = f0von(C0);
+	const L0 = 0.04, C = 4e-6, R = [16, 66, 20], TMAX = 6, T0 = 0.6;   /* T0: Zeit des ersten Maximums von U_E in ms */
+	const f0von = L => 1 / (2 * Math.PI * Math.sqrt(L * C)), Qvon = (L, d) => Math.sqrt(L / C) / R[d], F0 = f0von(L0);
 	const TU = i => [{ t: "U", i: 1 }, { t: i, tief: 1 }], ZU = i => nb('<i class="gr">U</i><sub>' + i + "</sub>"), ZUC = ZU("C,max"), ZP = nb('Δ<i class="gr">φ</i>'), ZT = nb('Δ<i class="gr">t</i>'), ZC = '<i class="gr">C</i>', ZL = '<i class="gr">L</i>';
-	const zustand = C => ({ C, f: 200, d: 0, t1: 1.5, t2: 4.5, fein: 0, an: false });
-	const werte = z => { const f0 = f0von(z.C), Q = Qvon(z.C, z.d); return { A: RES.V(z.f, f0, Q), p: RES.phi(z.f, f0, Q) }; };
+	const zustand = (L, d = 0) => ({ L, f: 200, d, t1: 1.5, t2: 4.5, fein: 0, an: false });
+	const werte = z => { const f0 = f0von(z.L), Q = Qvon(z.L, z.d); return { A: RES.V(z.f, f0, Q), p: RES.phi(z.f, f0, Q) }; };
 	const uE = (z, t) => Math.cos(2 * Math.PI * z.f * (t - T0) / 1000), uC = (z, t) => { const w = werte(z); return w.A * Math.cos(2 * Math.PI * z.f * (t - T0) / 1000 - w.p); };
 	/* Abweichung einer Messlinie vom nächsten Maximum, in Grad */
 	const rest = (z, t, p) => { const g = (360 * z.f * (t - T0) / 1000 - p * 180 / Math.PI) % 360; return ((g + 540) % 360) - 180; };
@@ -4496,25 +4482,25 @@ const PFAD_KREIS = (() => {
 		c.fillStyle = "#fff"; c.fillRect(104, yo - 8, 34, 16); c.strokeStyle = F.draht; c.lineWidth = 1.8; c.strokeRect(104, yo - 8, 34, 16);
 		c.fillStyle = "#fff"; c.fillRect(154, yo - 4, 40, 7); c.lineWidth = 2; c.beginPath(); c.moveTo(154, yo); for (let k = 0; k < 4; k++) c.arc(159 + 10 * k, yo, 5, Math.PI, 0); c.stroke();
 		c.fillStyle = "#fff"; c.fillRect(xr - 4, ym - 4, 8, 8); strich(c, xr - 15, ym - 5, xr + 15, ym - 5, F.draht, 3); strich(c, xr - 15, ym + 5, xr + 15, ym + 5, F.draht, 3);
-		ftext(c, [{ t: "R", i: 1 }, { t: " = " + R[z.d] + " Ω" }], 118, 13, 13, F.text, "center"); ftext(c, [{ t: "L", i: 1 }, { t: " = 40 mH" }], 184, 13, 13, F.text, "left");
-		ftext(c, [{ t: "C", i: 1 }, { t: verdeckt ? " = ?" : " = 4,0 µF" }], xr - 21, ym, 13, F.text, "right"); ftext(c, TU("E"), 30, 46, 14, "#707070", "center"); ftext(c, TU("C"), 250, 46, 14, F.text, "center");
+		ftext(c, [{ t: "R", i: 1 }, { t: " = " + R[z.d] + " Ω" }], 118, 13, 13, F.text, "center"); ftext(c, [{ t: "L", i: 1 }, { t: verdeckt ? " = ?" : "" }], 176, 13, 13, F.text, "left");
+		ftext(c, [{ t: "C", i: 1 }, { t: " = 4,0 µF" }], xr - 21, ym, 13, F.text, "right"); ftext(c, TU("E"), 30, 46, 14, "#707070", "center"); ftext(c, TU("C"), 250, 46, 14, F.text, "center");
 		c.restore();
 	}
 	function oszi(c, r1, r2, z) {
 		const tx = [0, 1, 2, 3, 4, 5, 6], m = z.fein ? 2 : 7, xT = [{ t: "t", i: 1 }, { t: " in ms" }];
-		const a = achsen(c, r1, { x0: 0, x1: TMAX, y0: -1.5, y1: 1.5, tx, ty: [-1, 0, 1], titel: [...TU("E"), { t: " in V" }], xTitel: "" }, 11.5);
-		const b = achsen(c, r2, { x0: 0, x1: TMAX, y0: -m, y1: m, tx, ty: z.fein ? [-2, -1, 0, 1, 2] : [-6, -4, -2, 0, 2, 4, 6], xZahlen: true, titel: [...TU("C"), { t: " in V" }], xTitel: "" }, 11.5); ftext(c, xT, r2.x + r2.b + 14, r2.y + r2.h + 27, 13.5, F.text, "right");
+		const a = achsen(c, r1, { x0: 0, x1: TMAX, y0: -1.5, y1: 1.5, tx, ty: [-1, 0, 1], titel: "", wert: [...TU("E"), { t: " in V" }], xTitel: "" }, 11.5);
+		const b = achsen(c, r2, { x0: 0, x1: TMAX, y0: -m, y1: m, tx, ty: z.fein ? [-2, -1, 0, 1, 2] : [-6, -4, -2, 0, 2, 4, 6], xZahlen: true, titel: "", wert: [...TU("C"), { t: " in V" }], xTitel: "" }, 11.5); ftext(c, xT, r2.x + r2.b + 14, r2.y + r2.h + 27, 13.5, F.text, "right");
 		if (z.an) { kurve(c, a, t => uE(z, t), 0, TMAX, "#707070", 2.2, [6, 4]); kurve(c, b, t => uC(z, t), 0, TMAX, "#111", 2.6); }
 		for (const [t, n, f] of [[z.t1, "1", "#C77700"], [z.t2, "2", "#6A3D9A"]]) { strich(c, a.X(t), r1.y, a.X(t), r2.y + r2.h, f, 2); rund(c, a.X(t) - 9, r1.y - 9, 18, 17, 4, f); ftext(c, [{ t: n, fett: 1 }], a.X(t), r1.y, 12.5, "#fff", "center"); }
 		return a;
 	}
-	function kurven(c, r1, r2, P, z, theorie) {
-		const tx = [0, 200, 400, 600, 800], xT = [...TfE, { t: " in Hz" }];
-		const a = achsen(c, r1, { x0: 0, x1: 960, y0: 0, y1: 7, tx, ty: [0, 2, 4, 6], xZahlen: r1.y === r2.y, titel: [...TU("C,max"), { t: " in V" }], xTitel: r1.y === r2.y ? xT : "", xUnten: true }, 11.5);
-		const b = achsen(c, r2, { x0: 0, x1: 960, y0: 0, y1: 180, tx, ty: [0, 90, 180], xZahlen: true, titel: [{ t: "Δ" }, { t: "φ", i: 1 }, { t: " in °" }], xTitel: xT, xUnten: true }, 11.5);
-		if (theorie) for (const d of [0, 1]) { kurve(c, a, f => RES.V(f, F0, Qvon(C0, d)), 0, 960, RES.farbe[d], 1.8); kurve(c, b, f => RES.phi(f, F0, Qvon(C0, d)) * 180 / Math.PI, 0, 960, RES.farbe[d], 1.8); }
+	function kurven(c, r1, r2, P, z, theorie, inHz) {
+		const tx = inHz ? [0, 200, 400, 600] : [0, 0.5, 1, 1.5, 2], xT = inHz ? [...TfE, { t: " in Hz" }] : TVERH, XM = inHz ? 960 : 2.33, xs = inHz ? 0 : 1, f0 = inHz ? 1 : F0;
+		const a = verh(achsen(c, r1, { x0: 0, x1: XM, xs, y0: 0, y1: 7, tx, ty: [0, 2, 4, 6], xZahlen: r1.y === r2.y, titel: [...TU("C,max"), { t: " in V" }], xTitel: r1.y === r2.y ? xT : "", xUnten: true }, 11.5), f0);
+		const b = verh(achsen(c, r2, { x0: 0, x1: XM, xs, y0: 0, y1: 180, tx, ty: [0, 90, 180], xZahlen: true, titel: [{ t: "Δ" }, { t: "φ", i: 1 }, { t: " in °" }], xTitel: xT, xUnten: true }, 11.5), f0);
+		if (theorie) for (const d of [0, 1]) { kurve(c, a, f => RES.V(f, F0, Qvon(L0, d)), 0, 2.33 * F0, RES.farbe[d], 1.8); kurve(c, b, f => RES.phi(f, F0, Qvon(L0, d)) * 180 / Math.PI, 0, 2.33 * F0, RES.farbe[d], 1.8); }
 		if (z) for (const d of [a, b]) strich(c, d.X(z.f), d.r.y, d.X(z.f), d.r.y + d.r.h, F.hilfe, 1.2, [5, 4]);
-		punkte(c, a, P, 1); punkte(c, b, P, 3); ftext(c, [{ t: "16 Ω", f: RES.farbe[0], fett: 1 }, { t: "   66 Ω", f: RES.farbe[1], fett: 1 }], r1.x + r1.b, r1.y - 14, 12.5, F.text, "right", true);
+		punkte(c, a, P, 1); punkte(c, b, P, 3); if (!inHz) ftext(c, [{ t: "16 Ω", f: RES.farbe[0], fett: 1 }, { t: "   66 Ω", f: RES.farbe[1], fett: 1 }], r1.x + r1.b, r1.y - 14, 12.5, F.text, "right", true);
 	}
 	const hoehe = B => B >= 600 ? 452 : 860;
 	function flaechen(B) {
@@ -4524,7 +4510,7 @@ const PFAD_KREIS = (() => {
 	const daten = (api, k) => api.S.daten[k] || (api.S.daten[k] = { p: [] });
 	const komplett = api => !luecken(daten(api, "k1").p, 0, F0).length && !luecken(daten(api, "k1").p, 1, F0).length;
 	const bild = (k, verdeckt) => ({ hoehe, zeichne(c, B, H, api) {
-		const z = api.lokal.z, G = flaechen(B); schaltung(c, G.s[0], G.s[1], z, verdeckt); const a = oszi(c, G.o1, G.o2, z); kurven(c, G.k1, G.k2, daten(api, k).p, z, k === "k1" && komplett(api));
+		const z = api.lokal.z, G = flaechen(B); schaltung(c, G.s[0], G.s[1], z, verdeckt); const a = oszi(c, G.o1, G.o2, z); kurven(c, G.k1, G.k2, daten(api, k).p, z, k === "k1" && komplett(api), k !== "k1");
 		let wer = 0; const setz = x => { const t = klemme(Math.round((x - a.r.x) / a.r.b * TMAX * 100) / 100, 0, TMAX); api.lokal.linie(wer, t); };
 		flaeche(api, "linien", { x: G.o1.x, y: G.o1.y - 12, b: G.o1.b, h: G.o2.y + G.o2.h - G.o1.y + 12 }, { runter(o) { wer = Math.abs(o.x - a.X(z.t1)) <= Math.abs(o.x - a.X(z.t2)) ? 1 : 2; }, zug(o) { setz(o.x); } }, "ew-resize");
 	} });
@@ -4532,7 +4518,7 @@ const PFAD_KREIS = (() => {
 		const z = api.lokal.z, p = el("div", "pult"), S = daten(api, k), ms = v => de(v, 2) + "&nbsp;ms"; box.appendChild(p);
 		const st = el("p", "messstand"), melde = () => zeig(); let hinweis = "";
 		const tu = f => v => { f(v); hinweis = ""; zeig(); api.zeichne(); };
-		p.appendChild(regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 100, max: 900, step: 1, wert: z.f, text: v => de(v, 0) + "&nbsp;Hz" }, tu(v => { z.f = v; })).z);
+		p.appendChild(regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 100, max: 900, step: 1, wert: z.f, text: v => de(v, 0) + "&nbsp;Hz" + (k === "k1" ? " = " + de(v / F0, 2) + "·" + Zf0 : "") }, tu(v => { z.f = v; })).z);
 		if (k === "k1") p.appendChild(wahlreihe("Dämpfung", ["gering (nur Spule)", "stark (mit 50&nbsp;Ω)"], 0, tu(i => { z.d = i; })));
 		p.appendChild(wahlreihe("Anzeige " + ZU("C"), ["bis 7&nbsp;V", "bis 2&nbsp;V"], 0, tu(i => { z.fein = i; })));
 		const r1 = regler("Linie 1", { id: "l1-" + k, min: 0, max: TMAX, step: 0.01, wert: z.t1, text: ms }, tu(v => { z.t1 = v; })), r2 = regler("Linie 2", { id: "l2-" + k, min: 0, max: TMAX, step: 0.01, wert: z.t2, text: ms }, tu(v => { z.t2 = v; })); p.append(r1.z, r2.z);
@@ -4552,42 +4538,40 @@ const PFAD_KREIS = (() => {
 		}
 		melde();
 	}
-	function cDiagnose(w, soll) {
-		const nahe = v => Math.abs(w - v) < 0.07 * Math.abs(v), f = f0von(soll * 1e-6);
+	function lDiagnose(w, soll) {
+		const nahe = v => Math.abs(w - v) < 0.07 * Math.abs(v), f = f0von(soll / 1000);
 		if (nahe(soll * 4 * Math.PI ** 2)) return "Der Faktor 2π fehlt.";
 		if (nahe(soll * 2 * Math.PI)) return "Beim Quadrieren wird auch 2π quadriert.";
-		if (nahe(4 * F0 / f)) return "Die Kapazität steht unter der Wurzel, also zählt das Quadrat der Frequenz.";
-		if ([1e-6, 1e-3, 1e3, 10, 100, 0.1, 0.01].some(q => nahe(soll * q))) return "Prüfen Sie die Zehnerpotenzen. Gefragt ist die Kapazität in µF.";
+		if (nahe(40 * F0 / f)) return "Die Induktivität steht unter der Wurzel, also zählt das Quadrat der Frequenz.";
+		if ([1e-6, 1e-3, 1e3, 10, 100, 0.1, 0.01].some(q => nahe(soll * q))) return "Prüfen Sie die Zehnerpotenzen. Gefragt ist die Induktivität in mH.";
 		return "Suchen Sie zuerst die Frequenz mit dem größten " + ZUC + ". Dort ist " + nb(ZfE + " ≈ " + Zf0) + ".";
 	}
-	const KAP = [2.2, 3.3, 6.8, 8.2, 10];
+	const IND = [18, 22, 28, 50, 62];
 	const stationen = [
-		{ name: "Resonanzkurve", titel: "Resonanzkurve und Phase messen", bild: bild("k1"), start: api => { api.lokal.z = zustand(C0); }, teile: [
+		{ name: "Resonanzkurve", titel: "Resonanzkurve und Phase messen", bild: bild("k1"), start: api => { api.lokal.z = zustand(L0); }, teile: [
 			{ art: "text", html: "<p>Der Generator hält " + nb(ZU("E,max") + " = 1,0&nbsp;V") + ". Messen Sie bei verschiedenen Frequenzen: Schieben Sie Linie 1 auf ein Maximum von " + ZU("E") + " und Linie 2 auf das nächste Maximum von " + ZU("C") + ". Die Eigenfrequenz ist " + nb(Zf0 + " = 398&nbsp;Hz") + ".</p>" },
 			{ art: "eigen", bau: (box, api, weiter) => pult(box, api, "k1", weiter), fertig: komplett },
-			{ art: "zahl", id: "winkel", frage: "Bei " + nb(ZfE + " = 500&nbsp;Hz") + " erreicht " + ZU("C") + " das Maximum um " + nb("0,80&nbsp;ms") + " später als " + ZU("E") + ". Berechnen Sie die Phasenverschiebung.", vor: ZP + " =", einheit: "°", tol: 0.01, soll: () => 144,
-				diagnose: w => Math.abs(w - 0.4) < 0.01 ? "Das ist der Anteil an einer Periode, gefragt ist der Winkel." : Math.abs(w - 2.51) < 0.03 ? "Das ist der Winkel im Bogenmaß, gefragt ist er in Grad." : "Berechnen Sie zuerst die Periodendauer. Eine ganze Periode entspricht 360°.",
-				erkl: '<div class="formelzeile"><span>' + ZP + " = " + KI.bruch(ZT, '<i class="gr">T</i>') + "·360° = " + KI.bruch("0,80&nbsp;ms", "2,00&nbsp;ms") + "·360°</span> <span>= 144°</span></div>" },
+			{ art: "wahl", id: "schnitt", frage: "Bei welcher Frequenz haben beide Dämpfungen dieselbe Phasenverschiebung?", optionen: [{ t: "bei " + Zf0, ok: true }, { t: "weit unter " + Zf0 }, { t: "weit über " + Zf0 }, { t: "bei keiner Frequenz" }], erkl: "Beide Phasenkurven schneiden sich bei " + Zf0 + " und 90°. So erkennt man die Eigenfrequenz auch bei starker Dämpfung genau, obwohl dort das Maximum flach ist." },
 			{ art: "wahl", id: "parallel", frage: "Parallel zum Kondensator wird ein zweiter geschaltet. Wohin wandert das Maximum der Resonanzkurve?", optionen: [{ t: "zu kleineren Frequenzen", ok: true }, { t: "zu größeren Frequenzen" }, { t: "Es bleibt an derselben Stelle." }], erkl: "Parallel geschaltet addieren sich die Kapazitäten. Mit größerem " + ZC + " wird " + Zf0 + " kleiner, wie beim Pendel mit größerer Masse." }
 		] },
-		{ name: "Unbekannter Kondensator", titel: "Welcher Kondensator ist eingebaut?", bild: bild("k2", true), start: api => { api.lokal.z = zustand(KAP[api.V.k] * 1e-6); }, teile: [
-			{ art: "text", html: "<p>Die Spule bleibt (" + nb(ZL + " = 40&nbsp;mH") + "), der Kondensator wurde ausgetauscht. Die Aufschrift ist abgerieben.</p>" },
+		{ name: "Unbekannte Spule", titel: "Wie groß ist die Induktivität?", bild: bild("k2", true), start: api => { api.lokal.z = zustand(IND[api.V.k] / 1000, 2); }, teile: [
+			{ art: "text", html: "<p>Auf Schulspulen steht nur die Windungszahl, nicht die Induktivität. Der Schwingkreis verrät sie: Eine andere Spule ist eingebaut, der Kondensator hat " + nb(ZC + " = 4,0&nbsp;µF") + ".</p>" },
 			{ art: "eigen", bau: (box, api) => pult(box, api, "k2"), fertig: () => true },
-			{ art: "zahl", id: "kap", frage: "Bestimmen Sie die Kapazität des Kondensators. Der erste Wert zählt.", vor: ZC + " =", einheit: "µF", tol: 0.06, soll: api => KAP[api.V.k], diagnose: cDiagnose,
-				erkl: api => { const C = KAP[api.V.k], f = f0von(C * 1e-6); return '<div class="formelzeile"><span>' + Zf0 + " = " + KI.bruch("1", "2π·" + WURZEL(ZL + "·" + ZC)) + '</span></div><div class="formelzeile"><span>⇒ ' + ZC + " = " + KI.bruch("1", "(2π·" + Zf0 + ")<sup>2</sup>·" + ZL) + "</span> <span>= " + KI.bruch("1", "(2π·" + de(f, 0) + "&nbsp;Hz)<sup>2</sup>·0,040&nbsp;H") + "</span> <span>≈ " + de(C, 1) + "&nbsp;µF</span></div>"; } }
+			{ art: "zahl", id: "ind", frage: "Bestimmen Sie die Induktivität der Spule. Der erste Wert zählt.", vor: ZL + " =", einheit: "mH", tol: 0.06, soll: api => IND[api.V.k], diagnose: lDiagnose,
+				erkl: api => { const L = IND[api.V.k], f = f0von(L / 1000); return '<div class="formelzeile"><span>' + Zf0 + " = " + KI.bruch("1", "2π·" + WURZEL(ZL + "·" + ZC)) + '</span></div><div class="formelzeile"><span>⇒ ' + ZL + " = " + KI.bruch("1", "(2π·" + Zf0 + ")<sup>2</sup>·" + ZC) + "</span> <span>= " + KI.bruch("1", "(2π·" + de(f, 0) + "&nbsp;Hz)<sup>2</sup>·4,0·10<sup>−6</sup>&nbsp;F") + "</span> <span>≈ " + de(L, 0) + "&nbsp;mH</span></div>"; } }
 		] }
 	];
 	function uebersicht(api) {
 		if (!api.fertig(0)) return [UE.offen("Resonanzkurve")];
 		const bl = [UE.bild(api, c => kurven(c, { x: 40, y: 34, b: 680, h: 200 }, { x: 40, y: 274, b: 680, h: 140 }, daten(api, "k1").p, null, true), 760, 446),
 			{ art: "liste", titel: "Ergebnis", groesse: 21, punkte: ["bei <i>f</i><sub>0</sub>: größte Spannung am Kondensator, Phasenverschiebung 90°", "größerer Widerstand: Maximum niedriger und breiter, Phase ändert sich langsamer"] }];
-		if (api.antwort("kap")) bl.push(UE.zeile("<b>Unbekannter Kondensator:</b> " + nb("<i>C</i> = " + de(KAP[api.V.k], 1) + "&nbsp;µF") + (api.antwort("kap").ok ? " (richtig bestimmt)" : " (eigener Wert war falsch)"), 21));
+		if (api.antwort("ind")) bl.push(UE.zeile("<b>Unbekannte Spule:</b> " + nb("<i>L</i> = " + de(IND[api.V.k], 0) + "&nbsp;mH") + (api.antwort("ind").ok ? " (richtig bestimmt)" : " (eigener Wert war falsch)"), 21));
 		return bl;
 	}
 	return { id: "schwingkreis", name: "Schwingkreis", titel: "Resonanz im Schwingkreis", icon: '<path d="M2 18C7 18 9 17 11 6c.6-3 1.4-3 2 0 2 11 4 12 9 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 		bau: b => station(b, "Zwingen Sie einen Schwingkreis zum Schwingen und messen Sie Amplitude und Phasenverschiebung.",
-			{ id: "resonanz_kreis", datei: "B.10.5_Resonanz_Schwingkreis", titel: "Resonanz im Schwingkreis", variante: () => ({ k: Math.floor(Math.random() * KAP.length) }), stationen, uebersicht },
-			"<p>" + nb(ZL + " = 40&nbsp;mH") + ", Widerstand der Spule " + nb("16&nbsp;Ω") + ", angenommene Werte. Gezeigt ist immer der eingeschwungene Zustand: Das Einschwingen dauert hier nur einige Millisekunden. Echte Spulen und Generatoren weichen ab, die Form der Kurven bleibt.</p>") };
+			{ id: "resonanz_kreis", datei: "B.10.5_Resonanz_Schwingkreis", titel: "Resonanz im Schwingkreis", variante: () => ({ k: Math.floor(Math.random() * IND.length) }), stationen, uebersicht },
+			"<p>" + nb(ZL + " = 40&nbsp;mH") + ", Widerstand der Spule " + nb("16&nbsp;Ω") + " (unbekannte Spule: " + nb("20&nbsp;Ω") + "), angenommene Werte. Gezeigt ist immer der eingeschwungene Zustand: Das Einschwingen dauert hier nur einige Millisekunden. Echte Spulen und Generatoren weichen ab, die Form der Kurven bleibt.</p>") };
 })();
 KI.seite({ klasse: "12 eA", kapitel: "B.10.5* Erzwungene Schwingungen und Resonanz", modi: [PFAD_PENDEL, PFAD_KREIS] });
 </script>
