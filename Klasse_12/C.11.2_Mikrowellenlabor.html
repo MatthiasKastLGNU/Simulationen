@@ -3914,7 +3914,7 @@ window.KI = (function () {
      { art: "kette", id, frage, glieder: [..], falsch: [..], erkl }
      { art: "idee", id, frage, muster?, danach?, min? } freie Antwort; mit muster folgt die Selbsteinschätzung
      { art: "eigen", bau(box, api, weiter), fertig(api), pruefstein?, id? }   pruefstein: zählt mit, der Teil setzt api.S.antw[id] = { ok } selbst
-   Regeln (SU, Documents\0_Einstellungen\Claude\regeln\sim_uebungen.md): eine erste Antwort zählt und übersteht Neuladen; eine nur angezeigte Aufgabe zählt nie
+   Regeln (SU, sim_uebungen.md): eine erste Antwort zählt und übersteht Neuladen; eine nur angezeigte Aufgabe zählt nie
    als falsch; Ordnen nennt nur die Anzahl falscher Glieder (Fehlversuch 1 und 2: gemischt zurück, danach bleibt es liegen,
    nach dem zweiten ein Tipp); Fortschritt als Kreise; Sterne einzeln bejubelt; Neubeginn erst nach dem Ende („2. Durchgang“).
    ========================================================================== */
@@ -4516,12 +4516,7 @@ const PFAD_STEHEND = (() => {
 			api.zeichne();
 		} };
 	}
-	/* ---------- Schritt 1: vorhersagen und messen ---------- */
-	const BILD1 = { hoehe: H, laeuft, zeichne(c, B, h, api, dt) { const l = api.lokal; laufWeiter(api, dt); if (l.x === undefined) l.x = 2.4; if (l.lauf) l.x = 2.4 - Math.round(24 * l.t) / 10; const o = bild(c, B, { x: l.x }); griff(api, "sonde", null); if (l.mess) ziehbar(api, o, v => l.setze(v)); } };
-	const platte = versuch({ id: "platte", frage: "Der Empfänger zeigt an seinem jetzigen Ort einen großen Ausschlag. Er wird nun bis direkt an die Metallplatte geschoben (" + nb(Z.x + " = 0") + "). Was zeigt er dort an?", zeig(api) { api.lokal.x = api.antwort("platte") ? 0 : 2.4; }, wort: "Empfänger zur Platte", icon: "weiter", lauf: [1, 3],
-		optionen: [{ t: "keinen Ausschlag", ok: true }, { t: "den größten Ausschlag, weil dort hinlaufende und reflektierte Welle zusammentreffen" }, { t: "den gleichen Ausschlag wie überall, weil die Welle gleichmäßig weiterläuft" }, { t: "etwa den halben Ausschlag, weil die Platte die Hälfte verschluckt" }],
-		erkl: "Direkt an der Platte zeigt der Empfänger nichts an. Auf dem Weg dorthin wechseln sich große und kleine Ausschläge ab. Warum das so ist, sehen Sie in Schritt 2." });
-	/* ---------- Schritt 2: beide Wellen einblenden ---------- */
+	/* ---------- Schritt 1: beide Wellen einblenden ---------- */
 	const neuW = () => ({ hin: true, rueck: true, summe: true });
 	const BILD2 = { hoehe: H, laeuft: spielt, zeichne(c, B, h, api, dt) { const l = api.lokal; if (l.t === undefined) l.t = 0.1; if (l.x === undefined) l.x = 3.2; if (l.weiter) l.weiter(dt); if (l.schau) l.schau(dt); const o = bild(c, B, { x: l.x, t: l.t, w: l.w || neuW() }); ziehbar(api, o, v => { if (l.setze) l.setze(v); }); } };
 	const zeitlupe = { art: "eigen", fertig: api => !!(api.S.daten.sahMin && api.S.daten.sahMax), bau(box, api, weiter) {
@@ -4542,36 +4537,31 @@ const PFAD_STEHEND = (() => {
 			erkl: "Auch in einem Maximum ist die Summe zweimal je Periode null, der Empfänger zeigt aber den zeitlichen Mittelwert an. Diese Stellen heißen <b>Bäuche</b>. Die Summe läuft nicht weiter, deshalb heißt sie <b>stehende Welle</b>." },
 		{ art: "wahl", id: "abstand", frage: "Vergleichen Sie im Bild den Abstand zweier benachbarter Minima mit der Wellenlänge der hinlaufenden Welle.", fest: true, optionen: [{ t: "eine viertel Wellenlänge" }, { t: "eine halbe Wellenlänge", ok: true }, { t: "eine ganze Wellenlänge" }, { t: "zwei Wellenlängen" }],
 			erkl: "Nach einer halben Wellenlänge haben sich beide Wellen umgekehrt, ihre Summe ist also wieder in jedem Augenblick null." },
-		{ art: "zahl", id: "lam", frage: "Bestimmen Sie aus Ihrer Tabelle in Schritt 1 die Wellenlänge der Mikrowelle.", vor: Z.lam + " =", einheit: "cm", soll: () => LAM, tol: 0.035,
-			diagnose: w => Math.abs(w - LAM / 2) < 0.1 ? "Das ist der Abstand zweier Minima, also erst die halbe Wellenlänge." : Math.abs(w - 5 * LAM / 2) < 0.2 ? "Das ist die Strecke vom 1. bis zum 6. Minimum." : Math.abs(w - 8 / 6 * 2) < 0.06 ? "Vom 1. bis zum 6. Minimum sind es fünf Abstände, nicht sechs." : "",
-			erkl: "Vom 1. bis zum 6. Minimum sind es fünf Abstände, jeder ist eine halbe Wellenlänge lang:" + zeileF("5 · " + KI.bruch(Z.lam, "2") + " = 8,0 cm") + zeileF("⇒ " + Z.lam + " = " + KI.bruch("2 · 8,0 cm", "5") + " = 3,2 cm") },
 		{ art: "merke", html: "<p>Vor der Metallplatte überlagern sich hinlaufende und reflektierte Welle zu einer <b>stehenden Welle</b>. An der Platte ist ein Knoten, wie am festen Ende eines Seils.</p>" + zeileF("Abstand benachbarter Knoten = " + KI.bruch(Z.lam, "2")) }];
-	/* ---------- Schritt 3: unbekannter Sender ---------- */
+	/* ---------- Schritt 2: unbekannter Sender ---------- */
 	const BILD3 = { hoehe: H, zeichne(c, B, h, api) { const l = api.lokal; if (l.x === undefined) l.x = 0.8; const o = bild(c, B, { x: l.x, la: api.V.la }); ziehbar(api, o, v => { if (l.setze) l.setze(v); }); } };
-	const S3 = [messung("unb", api => api.V.la, 3, "An die Stelle des Klystrons kommt ein Sender mit <b>unbekannter Frequenz</b>. Messen Sie die Lage möglichst vieler Minima."),
+	const S3 = [messung("unb", api => api.V.la, 3, "An die Stelle des Klystrons kommt ein Sender mit <b>unbekannter Frequenz</b>. Messen Sie die Lage möglichst vieler Minima. Das 1. Minimum liegt direkt an der Platte."),
 		{ art: "zahl", id: "ulam", frage: "Bestimmen Sie die Wellenlänge dieses Senders. Nutzen Sie Ihre Messwerte so, dass Ablesefehler möglichst wenig ausmachen.", vor: Z.lam + " =", einheit: "cm", soll: api => api.V.la, tol: 0.04,
 			diagnose: (w, s) => Math.abs(w - s / 2) < 0.04 * s ? "Das ist erst die halbe Wellenlänge." : Math.abs(w - s) < 0.12 * s ? "Knapp daneben: Nehmen Sie den Abstand weit auseinander liegender Minima und teilen Sie durch die Zahl der Zwischenräume." : "",
 			erkl: api => "Vom 1. bis zum 6. Minimum sind es fünf halbe Wellenlängen, hier zusammen " + nb(de(2.5 * api.V.la, 1) + " cm") + "." + zeileF("⇒ " + Z.lam + " = " + KI.bruch("2 · " + de(2.5 * api.V.la, 1) + " cm", "5") + " = " + de(api.V.la, 1) + " cm") },
 		{ art: "zahl", id: "ufreq", frage: "Mit welcher Frequenz sendet er?", vor: '<i class="gr">f</i> =', einheit: "GHz", soll: api => 30 / api.V.la, tol: 0.045,
 			diagnose: (w, s) => { const q = Math.log10(w / s); return Math.abs(q) > 0.5 && Math.abs(q - Math.round(q)) < 0.03 ? "Die Ziffern stimmen, aber nicht die Zehnerpotenz: 1 GHz = 10⁹ Hz." : Math.abs(w - 2 * s) < 0.06 * s ? "Sie haben mit der halben Wellenlänge gerechnet." : ""; },
 			erkl: api => { const f = 30 / api.V.la; return zeileF(Z.c + " = " + Z.lam + " · <i class=\"gr\">f</i>") + zeileF("⇒ <i class=\"gr\">f</i> = " + KI.bruch(Z.c, Z.lam) + " = " + KI.bruch("3,0 · 10<sup>8</sup> m", "0,0" + de(api.V.la * 10, 0) + " m · s")) + zeileF("= " + de(f / 10, 2) + " · 10<sup>10</sup> Hz = " + de(f, 1) + " GHz"); } }];
-	const stationen = [{ name: "Messen", titel: "Wo ist der Empfang am kleinsten?", bild: BILD1, teile: [platte, messung("mess", () => LAM, 6, "Suchen Sie die ersten sechs Minima vor der Platte und tragen Sie ihre Lage in die Tabelle ein. Das 1. Minimum liegt direkt an der Platte.")] },
-		{ name: "Zwei Wellen", titel: "Warum gibt es Stellen ohne Empfang?", bild: BILD2, teile: S2 }, { name: "Unbekannter Sender", titel: "Ein Sender mit unbekannter Frequenz", bild: BILD3, teile: S3 }];
+	const stationen = [{ name: "Zwei Wellen", titel: "Warum gibt es Stellen ohne Empfang?", bild: BILD2, teile: S2 }, { name: "Unbekannter Sender", titel: "Ein Sender mit unbekannter Frequenz", bild: BILD3, teile: S3 }];
 	stationen.forEach(s => { s.start = griffeWeg; });
 	function variante() { return { la: KI.mischen([2.5, 2.6, 2.7, 3.6, 3.7, 3.8, 3.9])[0] }; }
 	function uebersicht(api) {
-		const D = api.S.daten; if (!D.mess_ok) return [UE.offen("Messen")];
-		const warum = !!api.antwort("knoten"), o = S(760), h = o.yT, bl = [UE.bild(api, c => bild(c, 760, { momente: warum, ohneSonde: true }), 760, h)];
-		bl.push({ art: "bild", quelle: tBild(D.mess) });
-		if (warum) bl.push(UE.zeile("Hinlaufende und reflektierte Welle überlagern sich zu einer <b>stehenden Welle</b>. Im <b>Knoten</b> sind beide in jedem Augenblick entgegengesetzt gleich groß, im <b>Bauch</b> schwingen sie im Gleichtakt. An der Platte ist ein Knoten.")); else bl.push(UE.offen("Warum gibt es Stellen ohne Empfang?"));
-		if (api.antwort("lam")) bl.push(UE.zeile("Abstand benachbarter Minima: " + KI.bruch(Z.lam, "2") + ", also " + Z.lam + " = " + KI.bruch("2 · 8,0 cm", "5") + " = 3,2 cm"));
+		const D = api.S.daten; if (!api.antwort("knoten")) return [UE.offen("Warum gibt es Stellen ohne Empfang?")];
+		const o = S(760), h = o.yT, bl = [UE.bild(api, c => bild(c, 760, { momente: true, ohneSonde: true }), 760, h)];
+		bl.push(UE.zeile("Hinlaufende und reflektierte Welle überlagern sich zu einer <b>stehenden Welle</b>. Im <b>Knoten</b> sind beide in jedem Augenblick entgegengesetzt gleich groß, im <b>Bauch</b> schwingen sie im Gleichtakt. An der Platte ist ein Knoten."));
+		if (api.antwort("abstand")) bl.push(UE.zeile("Abstand benachbarter Knoten: " + KI.bruch(Z.lam, "2")));
 		if (D.unb_ok) { bl.push(UE.zeile("<b>Sender mit unbekannter Frequenz</b>")); bl.push({ art: "bild", quelle: tBild(D.unb) }); }
 		if (api.antwort("ufreq")) bl.push(UE.zeile(Z.lam + " = " + de(api.V.la, 1) + " cm, <i>f</i> = " + KI.bruch(Z.c, Z.lam) + " = " + de(30 / api.V.la, 1) + " GHz (meine Werte: " + api.antwort("ulam").text.replace(".", ",") + " cm, " + api.antwort("ufreq").text.replace(".", ",") + " GHz)"));
 		return bl;
 	}
 	return { id: "stehend", name: "Stehende Welle", titel: "Stehende Welle vor der Metallplatte", hin, rueck, ausschlag, icon: '<path d="M2 12c3-9 6-9 9 0s6 9 9 0M2 12c3 9 6 9 9 0s6-9 9 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 3v18" stroke="currentColor" stroke-width="2.600"/>',
-		bau: b => station(b, "Im Versuch sehen Sie nur den Ausschlag des Empfängers. Messen Sie ihn vor der Metallplatte aus. Blenden Sie danach die beiden Wellen ein, die dahinterstecken.",
-			{ id: "stehend", datei: "C.11.2_Stehende_Welle", titel: "Stehende Welle vor der Metallplatte", variante, stationen, uebersicht },
+		bau: b => station(b, "Im Versuch sehen Sie nur den Ausschlag des Empfängers. Hier blenden Sie die beiden Wellen ein, die dahinterstecken.",
+			{ id: "stehend2", datei: "C.11.2_Stehende_Welle", titel: "Stehende Welle vor der Metallplatte", variante, stationen, uebersicht },
 			"<p>Klystron mit " + nb("9,4 GHz") + ". Die Anzeige ist proportional zum Quadrat der Feldstärke, also zur Intensität. 100 % ist der Ausschlag in einem Maximum.</p><p>Im Bild werfen die Metallplatte alles und der Sender nichts zurück, und die Welle wird auf der kurzen Strecke nicht schwächer. Im echten Versuch ist die hinlaufende Welle etwas stärker als die reflektierte, deshalb geht der Ausschlag in den Minima nicht ganz auf null zurück. Am Empfänger selbst wird im Bild nichts reflektiert.</p>") };
 })();
 /* ---------- Modus 2: Gitter und Empfänger drehen. Winkel in Grad gegen die Senkrechte, vom Sender aus gesehen nach rechts gekippt positiv ----------
@@ -4658,41 +4648,28 @@ const MW = (() => {
 const FERTIG_T = 6.65, SEK = 4.2;   /* Lauf: Welle vom Sender bis zum Empfänger, dann Ausschlag */
 
 const PFAD_GITTER = (() => {
-	const LAGEN = [
-		{ k: "ohne90", n: "ohne Gitter, Empfänger waagrecht", G: [], b: 90, e: Z.E + " schwingt senkrecht und steht damit quer zum Empfänger. Es kann die Elektronen nicht längs des Empfängers bewegen." },
-		{ k: "g0", n: "Stäbe <b>senkrecht</b>, Empfänger senkrecht", G: [[0, 0]], b: 0, e: Z.E + " liegt längs der Stäbe und treibt die Elektronen darin auf und ab. Die Welle kommt nicht durch, sie wird reflektiert." },
-		{ k: "g90", n: "Stäbe <b>waagrecht</b>, Empfänger senkrecht", G: [[0, 90]], b: 0, e: Z.E + " steht quer zu den dünnen Stäben. Darin können sich die Elektronen kaum bewegen, die Welle geht ungehindert durch." },
-		{ k: "g45", n: "Stäbe um <b>45° geneigt</b>, Empfänger senkrecht", G: [[0, 45]], b: 0, e: "Durch das Gitter kommt nur der Anteil von " + Z.E + " quer zu den Stäben. Er ist kleiner und steht jetzt schräg, der Empfänger nimmt davon wieder nur einen Teil auf." },
-		{ k: "g45q", n: "Stäbe um <b>45° geneigt</b>, Empfänger waagrecht", G: [[0, 45]], b: 90, e: "Vor dem Gitter gibt es kein waagrechtes Feld. Der Anteil, der durchkommt, steht aber schräg und hat deshalb auch einen Anteil längs des waagrechten Empfängers." },
-		{ k: "g90q", n: "Stäbe <b>waagrecht</b>, Empfänger waagrecht", G: [[0, 90]], b: 90, e: "Das Gitter lässt die Welle ungehindert durch, " + Z.E + " bleibt senkrecht. Der waagrechte Empfänger steht quer dazu." }];
-	const BU = "BCDEFG", REIHE = [0, 1, 2, 3, 4, 5], soll = L => { const a = MW.ausschlag(L.G.map(g => g[1]), L.b); return a > 60 ? 2 : a > 5 ? 1 : 0; };
-	const H1 = MW.hoehe(1), titel = (c, B, t) => ftext(c, t, B - 8, 14, B >= 600 ? 17 : 15, F.text, "right", true);
-	const kopf = (c, B, i) => titel(c, B, [{ t: "Fall " + BU[i], fett: 1 }]);
-	/* ---------- Schritt 1: vorhersagen ---------- */
-	const BILD1 = { hoehe: H1, zeichne(c, B, h, api) { const L = LAGEN[api.lokal.nr || 0]; MW.bild(c, B, { G: L.G, b: L.b, t: 0 }); kopf(c, B, api.lokal.nr || 0); } };
-	const tippen = { art: "eigen", fertig: api => !!api.S.daten.tipp, bau(box, api, weiter) {
-		const l = api.lokal, D = api.S.daten; l.nr = l.nr || 0;
-		box.appendChild(el("p", "auftrag", "Der Sender strahlt senkrecht polarisiert: " + Z.E + " schwingt senkrecht. In Fall A steht kein Gitter im Weg, der Empfänger ist senkrecht, der Ausschlag ist <b>groß</b>. Sagen Sie für sechs andere Fälle den Ausschlag voraus. Geprüft wird erst danach."));
-		const zeilen = el("div"), ab = KI.hauptKnopf("weiter", "Vorhersagen abgeben"); ab.disabled = true;
-		const aw = auswahl(zeilen, LAGEN.map((x, i) => ({ k: "l" + i, name: "<b>" + BU[i] + ":</b> " + x.n, w: [2, 1, 0], bild: zeigerBild, text: v => ["kein", "klein", "groß"][v], klasse: "lampe" })), (w, voll, k) => { ab.disabled = !voll; l.nr = +k.slice(1); api.zeichne(); });
-		[...zeilen.children].forEach((z, i) => { const n = z.querySelector(".name"); n.addEventListener("click", () => { l.nr = i; api.zeichne(); }); n.style.cursor = "pointer"; });
-		box.append(el("p", "fussnote", "Tippen Sie den Text eines Falls an, um ihn im Bild zu sehen."), zeilen, ab);
-		ab.addEventListener("click", () => { if (D.tipp || ab.disabled) return; D.tipp = REIHE.map(i => aw.wahl["l" + i]); api.merke(); ab.remove(); aw.sperre(); weiter(); });
-		if (D.tipp) { const w = {}; D.tipp.forEach((v, i) => { w["l" + i] = v; }); ab.remove(); aw.zeige(w); aw.sperre(); }
+	const H1 = MW.hoehe(1);
+	/* ---------- Schritt 1: beide Stellungen aus dem Versuch, Elektronen in Zeitlupe ---------- */
+	const NAME = { 0: "(a) Stäbe senkrecht", 90: "(b) Stäbe waagrecht" };
+	const kopf = (c, B, w) => ftext(c, NAME[w], B - 4, 14, B >= 600 ? 17 : 15, F.text, "right", true);
+	const BILD1 = { hoehe: H1, laeuft: spielt, zeichne(c, B, h, api, dt) { const l = api.lokal; if (l.t === undefined) l.t = 0.1; if (l.al === undefined) l.al = 0; if (l.weiter) l.weiter(dt); MW.bild(c, B, { G: [[0, l.al]], b: 0, an: true, t: l.t + 6, panel: true, teile: false }); kopf(c, B, l.al); } };
+	const vergleich = { art: "eigen", fertig: api => !!(api.S.daten.sah0 && api.S.daten.sah90), bau(box, api, weiter) {
+		const l = api.lokal, D = api.S.daten, w = el("div", "knopfleiste"), stand = el("ul", "merkmale"); l.t = 0.1; l.al = 0; let n = 0;
+		box.appendChild(el("p", "auftrag", "Hier stehen beide Stellungen aus dem Versuch. Lassen Sie jeweils den Film laufen und beobachten Sie im kleinen Bild (Blick vom Sender) die <b>Elektronen in den Stäben</b>."));
+		const zeig = () => { stand.innerHTML = [0, 90].map(k => '<li class="' + (D["sah" + k] ? "" : "nein") + '">' + NAME[k] + " beobachtet</li>").join(""); };
+		for (const k of [0, 90]) { const b = el("button", k ? "" : "aktiv", NAME[k]); b.dataset.wert = k; b.addEventListener("click", () => { l.al = k; n = 0; [...w.children].forEach(x => x.classList.toggle("aktiv", x === b)); api.zeichne(); }); w.appendChild(b); }
+		const film = abspieler(api, { max: 1, endlos: true, beiZeit() { if (!l.spielt || D["sah" + l.al]) return; if (++n > 60) { D["sah" + l.al] = 1; api.merke(); zeig(); if (D.sah0 && D.sah90) setTimeout(weiter, 0); } } });
+		zeig(); box.append(w, film, stand); api.zeichne();
 	} };
-	/* ---------- Schritt 2: nachsehen ---------- */
-	const BILD2 = { hoehe: H1, laeuft, zeichne(c, B, h, api, dt) { laufWeiter(api, dt); const l = api.lokal; if (l.nr === undefined) { const o = REIHE.find(i => !api.antwort("fall" + i)); l.nr = o === undefined ? 5 : o; } const L = LAGEN[l.nr], a = !!api.antwort("fall" + l.nr); MW.bild(c, B, { G: L.G, b: L.b, an: !!l.lauf || a, lauf: !!l.lauf, t: l.lauf ? l.t : FERTIG_T, panel: !!l.lauf || a, teile: a }); kopf(c, B, l.nr); } };
-	const pruefen = i => ({ art: "eigen", id: "fall" + i, pruefstein: true, fertig: api => !!api.antwort("fall" + i), bau(box, api, weiter) {
-		const l = api.lokal, x = LAGEN[i], tipp = api.S.daten.tipp[i], s = soll(x), id = "fall" + i, k = el("p", "", "<b>Fall " + BU[i] + ":</b> " + x.n + ". Ihre Vorhersage: <b>" + AUSSCHLAG[tipp] + "</b> "); box.appendChild(k);
-		const an = KI.hauptKnopf("play", "Sender einschalten"), loese = a => { k.appendChild(auge("Fall " + BU[i] + " im Bild zeigen", () => { l.nr = i; }, api)); box.append(el("p", "urteil " + (a.ok ? "gut" : "schlecht"), "Anzeige: " + Math.round(MW.ausschlag(x.G.map(g => g[1]), x.b)) + " %, " + AUSSCHLAG[s] + ". " + (a.ok ? "Richtig vorhergesagt." : "Das haben Sie anders erwartet.")), el("div", "erkl", x.e)); };
-		if (api.antwort(id)) { loese(api.antwort(id)); return; }
-		an.addEventListener("click", () => { if (l.lauf) return; an.disabled = true; l.nr = i; starteLauf(api, "x", 0, FERTIG_T, SEK, () => { const a = { ok: tipp === s, wahl: tipp }; api.S.antw[id] = a; api.geaendert(); an.remove(); loese(a); weiter(); }); }); box.appendChild(an);
-	} });
+	const elek = { art: "wahl", id: "elek", frage: "Warum kommt bei (a) hinter dem Gitter nichts an?", optionen: [
+		{ t: "Das Feld lässt die Elektronen längs der Stäbe schwingen. Sie strahlen selbst eine Welle ab, die die ankommende hinter dem Gitter auslöscht.", ok: true },
+		{ t: "Die Elektronen stehen still und versperren der Welle den Weg." }, { t: "Die Elektronen springen von Stab zu Stab und nehmen die Welle mit." }, { t: "Die Lücken zwischen den Stäben sind bei (a) schmaler als bei (b)." }],
+		erkl: "Nach vorne läuft die Welle der Elektronen als <b>reflektierte Welle</b> zurück. Bei (b) steht " + Z.E + " quer zu den dünnen Stäben, die Elektronen können kaum schwingen. Deshalb geht die Welle hindurch." };
 	const seil = { art: "wahl", id: "seil", frage: "Eine senkrecht schwingende <b>Seilwelle</b> läuft durch einen Zaun mit <b>senkrechten</b> Latten einfach hindurch. Die senkrecht polarisierte Mikrowelle kommt durch senkrechte Stäbe gerade nicht. Woran liegt das?", optionen: [
 		{ t: "Die Latten hindern das Seil nur seitlich. Die Stäbe wirken anders: In ihnen treibt das Feld Elektronen an, und das geht nur längs der Stäbe.", ok: true },
 		{ t: "Die Lücken zwischen den Stäben sind für die Mikrowelle zu schmal, zwischen Zaunlatten ist mehr Platz." }, { t: "Die Seilwelle ist eine Transversalwelle, die Mikrowelle eine Longitudinalwelle." }, { t: "Das elektrische Feld der Mikrowelle schwingt in Wahrheit waagrecht." }],
 		erkl: "Mit waagrechten Stäben sind die Lücken genauso breit, trotzdem kommt die Welle durch. Entscheidend ist die Richtung, in der sich die Elektronen bewegen können. Gemeinsam ist beiden Wellen: Sie sind Transversalwellen, sonst wäre ihnen die Richtung der Stäbe oder Latten gleichgültig." };
-	/* ---------- Schritt 3: Zerlegung ---------- */
+	/* ---------- Schritt 2: Zerlegung ---------- */
 	const neigung = api => api.V.al;
 	const BILD3 = { hoehe: B => B >= 600 ? 292 : 356, laeuft: spielt, zeichne(c, B, h, api, dt) {
 		const l = api.lokal, gross = B >= 600, w = neigung(api), R = gross ? 84 : 78, cx = gross ? 185 : B / 2, cy = gross ? 136 : 126; if (l.t === undefined) l.t = 0; if (l.weiter) l.weiter(dt); c.fillStyle = "#fff"; c.fillRect(0, 0, B, h);
@@ -4700,8 +4677,8 @@ const PFAD_GITTER = (() => {
 		/* Winkel zwischen Senkrechter und Stäben */
 		c.strokeStyle = "#111"; c.lineWidth = 1.5; const s = w < 0 ? -1 : 1; c.beginPath(); c.arc(cx, cy, R * 0.42, -Math.PI / 2 + Math.min(0, w * rad), -Math.PI / 2 + Math.max(0, w * rad)); c.stroke(); const eng = Math.abs(w) < 40, m = ((eng ? w + 27 * s : w / 2) - 90) * rad; ftext(c, Math.abs(w) + "°", cx + R * 0.58 * Math.cos(m), cy + R * 0.58 * Math.sin(m), 15, "#111", "center", true);
 		ftext(c, "Blick vom Sender auf das Gitter", cx, gross ? h - 9 : 262, 14, "#444", "center");
-		const a = api.antwort("anteil"), x0 = gross ? 358 : 8, y0 = gross ? 74 : 288, dy = gross ? 58 : 24, z = [["E", F.E, "#7A3D00", "vor dem Gitter", "100 %"], ["längs", "#8C939B", "#4A5159", "Anteil längs der Stäbe", a ? Math.round(100 * Math.abs(Math.cos(w * rad))) + " %" : ""], ["quer", "#9A3E00", "#4F2000", "Anteil quer zu den Stäben", a ? Math.round(100 * Math.abs(Math.sin(w * rad))) + " %" : ""]];
-		z.forEach((q, i) => { const y = y0 + i * dy; pfeil(c, x0, y, x0 + 34, y, q[1], q[2], 5); ftext(c, (i ? [] : [{ t: "E", i: 1, f: F.E }, { t: " " }]).concat([{ t: q[3] }, { t: q[4] ? ": " + q[4] : "", fett: 1 }]), x0 + 44, y, gross ? 17 : 15, F.text); if (gross && i) ftext(c, i === 1 ? "bewegt die Elektronen in den Stäben" : "kann die Elektronen kaum bewegen", x0 + 44, y + 20, 14, "#666"); });
+		const x0 = gross ? 358 : 8, y0 = gross ? 74 : 288, dy = gross ? 58 : 24, z = [["E", F.E, "#7A3D00", "vor dem Gitter"], ["längs", "#8C939B", "#4A5159", "Anteil längs der Stäbe"], ["quer", "#9A3E00", "#4F2000", "Anteil quer zu den Stäben"]];
+		z.forEach((q, i) => { const y = y0 + i * dy; pfeil(c, x0, y, x0 + 34, y, q[1], q[2], 5); ftext(c, (i ? [] : [{ t: "E", i: 1, f: F.E }, { t: " " }]).concat([{ t: q[3] }]), x0 + 44, y, gross ? 17 : 15, F.text); if (gross && i) ftext(c, i === 1 ? "bewegt die Elektronen in den Stäben" : "kann die Elektronen kaum bewegen", x0 + 44, y + 20, 14, "#666"); });
 	} };
 	const anschauen = { art: "eigen", fertig: api => !!api.S.daten.zerl, bau(box, api, weiter) { const l = api.lokal, D = api.S.daten; l.t = 0; let ges = 0;
 		box.append(el("p", "auftrag", "Jeden Vektor können Sie in zwei zueinander senkrechte Anteile zerlegen, hier längs und quer zu den Stäben. Lassen Sie den Film laufen und beobachten Sie die Elektronen in den Stäben."), abspieler(api, { max: 1, endlos: true, beiZeit() { if (D.zerl) return; if (++ges > 60) { D.zerl = 1; api.merke(); setTimeout(weiter, 0); } } })); } };
@@ -4709,34 +4686,27 @@ const PFAD_GITTER = (() => {
 		{ art: "wahl", id: "welcher", frage: "Welcher Anteil von " + Z.E + " kommt hinter dem Gitter an?", optionen: [
 			{ t: "Nur der Anteil quer zu den Stäben. Der Anteil längs der Stäbe treibt Elektronen an und wird reflektiert.", ok: true }, { t: "Nur der Anteil längs der Stäbe. Er passt genau durch die Lücken zwischen ihnen." }, { t: "Beide Anteile, aber beide abgeschwächt." }, { t: "Beide Anteile, nur um den Winkel der Stäbe gedreht." }],
 			erkl: "Deshalb steht " + Z.E + " hinter dem Gitter immer senkrecht zu den Stäben, egal wie es davor stand." },
-		{ art: "zahl", id: "anteil", frage: api => "Die Stäbe sind hier um " + Math.abs(neigung(api)) + "° gegen die Senkrechte geneigt. Wie viel Prozent der Feldstärke " + Z.E + " kommen hinter dem Gitter an?", einheit: "%", soll: api => 100 * Math.abs(Math.sin(neigung(api) * rad)), tol: 0.03,
-			diagnose: (w, s, api) => { const a = Math.abs(neigung(api)) * rad; return Math.abs(w - 100 * Math.cos(a)) < 2 ? "Das ist der Anteil längs der Stäbe." : Math.abs(w - s * s / 100) < 2 ? "Das ist schon das Quadrat, gefragt ist hier die Feldstärke." : ""; },
-			erkl: api => { const a = Math.abs(neigung(api)); return "Im rechtwinkligen Dreieck ist " + Z.E + " die Hypotenuse, der Anteil quer zu den Stäben liegt dem Winkel " + a + "° gegenüber:" + zeileF("sin " + a + "° = " + de(Math.sin(a * rad), 2)) + "Hinter dem Gitter ist die Feldstärke noch " + Math.round(100 * Math.sin(a * rad)) + " % so groß."; } },
-		{ art: "zahl", id: "anzeige", frage: "Der Empfänger wird nun so gedreht, dass er hinter dem Gitter den größtmöglichen Ausschlag zeigt. Der Ausschlag ist proportional zum Quadrat der Feldstärke, ohne Gitter wären es 100 %. Wie groß ist er?", einheit: "%", soll: api => 100 * Math.sin(neigung(api) * rad) ** 2, tol: 0.05,
-			diagnose: (w, s, api) => Math.abs(w - 100 * Math.abs(Math.sin(neigung(api) * rad))) < 2 ? "Das ist die Feldstärke. Der Ausschlag ist proportional zu ihrem Quadrat." : "",
-			erkl: api => { const s = Math.abs(Math.sin(neigung(api) * rad)); return "Der Empfänger steht dann parallel zum durchgelassenen Feld, also senkrecht zu den Stäben." + zeileF("(" + de(s, 2) + ")<sup>2</sup> = " + de(s * s, 2) + " = " + Math.round(100 * s * s) + " %"); } },
 		{ art: "merke", html: "<p>Ein Gitter aus Metallstäben lässt nur den Anteil von " + Z.E + " <b>quer zu den Stäben</b> durch. Der Anteil längs der Stäbe bewegt die Elektronen im Metall und wird reflektiert.</p><p>Nur Transversalwellen lassen sich polarisieren.</p>" }];
-	/* ---------- Schritt 4: frei ---------- */
+	/* ---------- Schritt 3: frei ---------- */
 	const BILD4 = { hoehe: H1, laeuft: spielt, zeichne(c, B, h, api, dt) { const l = api.lokal; if (l.t === undefined) { l.t = 0; l.al = 30; l.b = 0; l.mit = true; l.teile = true; } if (l.weiter) l.weiter(dt); const G = l.mit ? [[0, l.al]] : []; MW.bild(c, B, { G, b: l.b, an: true, t: l.t + 6, panel: true, teile: l.teile });
 		if (l.karte) KastWerte.karten(l.karte, [{ titel: "Ausschlag", wert: Math.round(MW.ausschlag(G.map(g => g[1]), l.b)) + " %", betont: true }, { titel: "Feldstärke hinter dem Gitter", wert: Math.round(100 * MW.betrag(MW.felder(G.map(g => g[1])).pop())) + " %" }]); } };
 	const grad = v => mz(v) + "°";
 	const frei = { art: "eigen", fertig: () => true, bau(box, api) { const l = api.lokal; Object.assign(l, { t: 0, al: 30, b: 0, mit: true, teile: true }); l.karte = el("div");
 		const sch = el("div", "knopfleiste"), R = regler({ name: "Stäbe", laut: "Neigung der Stäbe gegen die Senkrechte in Grad", min: -90, max: 90, step: 1, wert: 30, text: grad, beim: v => { l.al = v; api.zeichne(); } }); sch.append(schalter("Gitter", true, an => { l.mit = an; R.sperre(!an); api.zeichne(); }), schalter("Zerlegung", true, an => { l.teile = an; api.zeichne(); }));
 		box.append(el("p", "auftrag", "Drehen Sie Gitter und Empfänger. Finden Sie zu einer Neigung der Stäbe die Stellung des Empfängers mit dem größten und die mit keinem Ausschlag."), l.karte, abspieler(api, { max: 1, endlos: true }), sch, R.z, regler({ name: "Empfänger", laut: "Neigung des Empfängers gegen die Senkrechte in Grad", min: -90, max: 90, step: 1, wert: 0, text: grad, beim: v => { l.b = v; api.zeichne(); } }).z, el("p", "fussnote", "0° heißt senkrecht, 90° waagrecht, jeweils vom Sender aus gesehen nach rechts gekippt.")); } };
-	const stationen = [{ name: "Vorhersagen", titel: "Kommt die Welle durch das Gitter?", bild: BILD1, teile: [tippen] }, { name: "Nachsehen", titel: "Sender ein: Stimmen Ihre Vorhersagen?", bild: BILD2, teile: REIHE.map(pruefen).concat([seil]) }, { name: "Zerlegen", titel: "Schräge Stäbe: Was bleibt vom Feld übrig?", bild: BILD3, teile: S3 }, { name: "Frei erkunden", titel: "Frei erkunden", bild: BILD4, teile: [frei] }];
+	const stationen = [{ name: "Elektronen", titel: "Was tun die Elektronen in den Stäben?", bild: BILD1, teile: [vergleich, elek, seil] }, { name: "Schräge Stäbe", titel: "Schräge Stäbe: Was bleibt vom Feld übrig?", bild: BILD3, teile: S3 }, { name: "Frei erkunden", titel: "Frei erkunden", bild: BILD4, teile: [frei] }];
 	stationen.forEach(s => { s.start = griffeWeg; });
 	function variante() { return { al: KI.mischen([25, 30, 35, 55, 60, 65])[0] * (Math.random() < 0.5 ? -1 : 1) }; }
 	function uebersicht(api) {
-		const da = REIHE.filter(i => api.antwort("fall" + i)); if (!da.length) return [UE.offen("Vorhersagen und Nachsehen")];
-		const sb = 300, M = MW.masse(700, 1), sh = Math.round(M.ySt * sb / 700) + 28, bl = [UE.bild(api, c => { for (let k = 0; k < 6; k++) { c.save(); c.translate(k % 3 * 312, Math.floor(k / 3) * sh); if (api.antwort("fall" + k)) { c.save(); c.scale(sb / 700, sb / 700); c.beginPath(); c.rect(0, 0, 700, M.ySt - 4); c.clip(); const L = LAGEN[k]; MW.bild(c, 700, { G: L.G, b: L.b, an: true, t: FERTIG_T, stumm: true }); c.restore(); } c.strokeStyle = "#D0D4D9"; c.lineWidth = 1; c.strokeRect(0.5, 0.5, sb - 1, sh - 8); ftext(c, api.antwort("fall" + k) ? [{ t: BU[k] + ": ", fett: 1 }, { t: AUSSCHLAG[soll(LAGEN[k])] }] : "noch offen", sb / 2, sh - 20, 16, api.antwort("fall" + k) ? "#111" : "#A9AFB6", "center"); c.restore(); } }, 924, 2 * sh)];
-		bl.push({ art: "liste", titel: "Vorhersage und Ergebnis", groesse: 20, punkte: LAGEN.map((x, i) => api.antwort("fall" + i) ? "<b>" + BU[i] + "</b> " + x.n + ": " + AUSSCHLAG[soll(x)] + ' <span style="color:' + (api.antwort("fall" + i).ok ? "#2E7D32" : "#C62828") + '">(vorhergesagt: ' + AUSSCHLAG[api.S.daten.tipp[i]] + ")</span>" : "noch offen") });
-		if (api.antwort("welcher")) bl.push(UE.zeile("Hinter dem Gitter kommt nur der Anteil von " + Z.E + " <b>quer zu den Stäben</b> an. Der Anteil längs der Stäbe bewegt die Elektronen im Metall und wird reflektiert.")); else bl.push(UE.offen("Schräge Stäbe"));
-		if (api.antwort("anzeige")) { const w = Math.abs(api.V.al), s = Math.sin(w * rad); bl.push(UE.zeile("Stäbe um " + w + "° geneigt: Feldstärke sin " + w + "° = " + Math.round(100 * s) + " %, größter Ausschlag (" + de(s, 2) + ")<sup>2</sup> = " + Math.round(100 * s * s) + " %")); }
+		if (!api.antwort("elek")) return [UE.offen("Was tun die Elektronen in den Stäben?")];
+		const sb = 450, M = MW.masse(700, 1), sh = Math.round(M.ySt * sb / 700) + 30, bl = [UE.bild(api, c => [0, 90].forEach((w, k) => { c.save(); c.translate(k * 474, 0); c.save(); c.scale(sb / 700, sb / 700); c.beginPath(); c.rect(0, 0, 700, M.ySt - 4); c.clip(); MW.bild(c, 700, { G: [[0, w]], b: 0, an: true, t: FERTIG_T, stumm: true }); c.restore(); c.strokeStyle = "#D0D4D9"; c.lineWidth = 1; c.strokeRect(0.5, 0.5, sb - 1, sh - 8); ftext(c, NAME[w], sb / 2, sh - 20, 17, "#111", "center"); c.restore(); }), 924, sh)];
+		bl.push(UE.zeile("<b>(a)</b> " + Z.E + " lässt die Elektronen längs der Stäbe schwingen. Ihre Welle löscht die ankommende hinter dem Gitter aus und läuft vor dem Gitter als reflektierte Welle zurück."), UE.zeile("<b>(b)</b> " + Z.E + " steht quer zu den Stäben. Die Elektronen können kaum schwingen, die Welle geht hindurch."));
+		if (api.antwort("welcher")) bl.push(UE.zeile("<b>Schräge Stäbe:</b> Nur der Anteil von " + Z.E + " <b>quer zu den Stäben</b> kommt durch.")); else bl.push(UE.offen("Schräge Stäbe"));
 		return bl;
 	}
 	return { id: "gitter", name: "Gitter", titel: "Polarisation: Mikrowelle und Metallgitter", icon: '<path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M8.500 4v16M12 4v16M15.500 4v16" stroke="currentColor" stroke-width="1.600"/>',
-		bau: b => station(b, "Zwischen Sender und Empfänger steht ein Gitter aus parallelen Metallstäben. Sagen Sie den Ausschlag voraus und sehen Sie dann nach, was mit " + Z.E + " geschieht.",
-			{ id: "gitter", datei: "C.11.2_Gitter", titel: "Polarisation: Mikrowelle und Metallgitter", variante, stationen, uebersicht },
+		bau: b => station(b, "Zwischen Sender und Empfänger steht ein Gitter aus parallelen Metallstäben. Finden Sie heraus, warum es auf die Richtung der Stäbe ankommt.",
+			{ id: "gitter2", datei: "C.11.2_Gitter", titel: "Polarisation: Mikrowelle und Metallgitter", variante, stationen, uebersicht },
 			"<p>Gezeichnet ist nur das elektrische Feld. Der Ausschlag ist proportional zum Quadrat des Anteils von " + Z.E + " längs des Empfängers, 100 % gilt ohne Gitter bei senkrechtem Empfänger.</p><p>Das Gitter ist ideal: Die Stäbe liegen viel enger als eine Wellenlänge, sind sehr dünn und leiten vollkommen. Die reflektierte Welle ist weggelassen, Wellenlänge und Gitter sind nicht im selben Maßstab gezeichnet. Im echten Versuch zeigt der Empfänger auch bei „kein Ausschlag“ oft noch ein wenig an, zum Beispiel durch Reflexionen im Raum.</p>") };
 })();
 
@@ -4856,8 +4826,8 @@ const PFAD_BEUGUNG = (() => {
 	}
 	const LT = T0 + 9.5, SEK = 5;   /* Lauf bis über den rechten Bildrand */
 	/* ---------- Schritt 1: vorhersagen ---------- */
-	const FAELLE = [{ typ: "spalt", w: 12 }, { typ: "spalt", w: 3 }, { typ: "spalt", w: 1.5 }, { typ: "platte", w: 11 }], NAME = ["Spalt 12 cm breit", "Spalt 3 cm breit", "Spalt 1,5 cm breit", "Einzelne Platte, 11 cm breit"];
-	const WORTE = ["fast nur geradeaus", "läuft etwas auseinander", "fast nach allen Seiten"], SOLL = [0, 1, 2, 1];
+	const FAELLE = [{ typ: "spalt", w: 12 }, { typ: "spalt", w: 3 }, { typ: "spalt", w: 1.5 }], NAME = ["Spalt 12 cm breit", "Spalt 3 cm breit", "Spalt 1,5 cm breit"];
+	const WORTE = ["fast nur geradeaus", "läuft etwas auseinander", "fast nach allen Seiten"], SOLL = [0, 1, 2];
 	const muster = v => { const s = (x, y, a, b, r) => { const p = [a, b].map(w => [x + r * Math.cos(w * rad), y + r * Math.sin(w * rad)].map(z => z.toFixed(1)).join(" ")); return '<path d="M' + p[0] + "A" + r + " " + r + " 0 0 1 " + p[1] + '" fill="none" stroke="#D46A00" stroke-width="2"/>'; }; return svg(64, 46, [6, 12, 18].map(x => '<path d="M' + x + ' 4v38" stroke="#D46A00" stroke-width="2"/>').join("") + '<path d="M25 0v17M25 29v17" stroke="#4A5159" stroke-width="4"/>' + (v === 0 ? [32, 40, 48, 56].map(x => '<path d="M' + x + ' 17v12" stroke="#D46A00" stroke-width="2"/>').join("") : v === 1 ? [10, 18, 26, 34].map(r => s(25, 23, -33, 33, r)).join("") : [7, 14, 21].map(r => s(25, 23, -84, 84, r)).join(""))); };
 	const zeigFall = (c, B, nr, o) => bild(c, B, Object.assign({ g: 0, t: 0 }, FAELLE[nr], o));
 	const BILD1 = { hoehe: H, zeichne(c, B, h, api) { zeigFall(c, B, api.lokal.nr || 0, { grenze: false }); } };
@@ -4865,19 +4835,19 @@ const PFAD_BEUGUNG = (() => {
 		const l = api.lokal, D = api.S.daten; l.nr = l.nr || 0;
 		box.appendChild(el("p", "auftrag", "Sie schauen von oben auf den Versuch. Die Welle hat eine Wellenlänge von " + nb("3,2 cm") + " und trifft auf zwei Metallplatten mit einem Spalt. Sagen Sie voraus, wie sie sich dahinter ausbreitet."));
 		const zeilen = el("div"), ab = KI.hauptKnopf("weiter", "Vorhersagen abgeben"); ab.disabled = true; box.append(zeilen, ab);
-		const Zn = [0, 1, 2].map(i => ({ k: "l" + i, name: "<b>" + NAME[i] + "</b>", w: [0, 1, 2], bild: muster, text: v => WORTE[v] })).concat([{ k: "l3", name: "<b>Einzelne Platte, 11 cm breit</b>, statt des Spalts: Was zeigt ein Empfänger genau in der Mitte hinter ihr?", w: [0, 1, 2], bild: zeigerBild, text: v => AUSSCHLAG[v] }]);
+		const Zn = [0, 1, 2].map(i => ({ k: "l" + i, name: "<b>" + NAME[i] + "</b>", w: [0, 1, 2], bild: muster, text: v => WORTE[v] }));
 		const aw = auswahl(zeilen, Zn, (w, voll, k) => { ab.disabled = !voll; l.nr = +k.slice(1); api.zeichne(); });
 		[...zeilen.children].forEach((z, i) => { const n = z.querySelector(".name"); n.addEventListener("click", () => { l.nr = i; api.zeichne(); }); n.style.cursor = "pointer"; });
-		ab.addEventListener("click", () => { if (D.tipp || ab.disabled) return; D.tipp = [0, 1, 2, 3].map(i => aw.wahl["l" + i]); api.merke(); ab.remove(); aw.sperre(); weiter(); });
+		ab.addEventListener("click", () => { if (D.tipp || ab.disabled) return; D.tipp = [0, 1, 2].map(i => aw.wahl["l" + i]); api.merke(); ab.remove(); aw.sperre(); weiter(); });
 		if (D.tipp) { const w = {}; D.tipp.forEach((v, i) => { w["l" + i] = v; }); ab.remove(); aw.zeige(w); aw.sperre(); }
 	} };
 	/* ---------- Schritt 2: nachsehen ---------- */
-	const BILD2 = { hoehe: H, laeuft, zeichne(c, B, h, api, dt) { laufWeiter(api, dt); const l = api.lokal; if (l.nr === undefined) { const o = [0, 1, 2, 3].find(i => !api.antwort("beug" + i)); l.nr = o === undefined ? 3 : o; } const a = !!api.antwort("beug" + l.nr); zeigFall(c, B, l.nr, { an: !!l.lauf || a, lauf: !!l.lauf, t: l.lauf ? l.t : LT, elem: l.elem, grenze: a && !l.lauf }); } };
-	const ERKL = ["Hinter dem breiten Spalt läuft die Welle fast nur geradeaus weiter. In den Raum hinter den Platten (außerhalb der gestrichelten Linien) gelangt kaum etwas.", "Der Spalt ist etwa so breit wie eine Wellenlänge. Die Welle läuft jetzt merklich auseinander, auch in den Raum hinter den Platten.", "Der Spalt ist schmaler als eine Wellenlänge. Er wirkt fast wie eine einzige Elementarwelle: Die Welle läuft beinahe halbkreisförmig nach allen Seiten.", "Die freien Stellen links und rechts der Platte senden Elementarwellen auch in den Raum hinter der Platte. In der Mitte sind die Wege von beiden Kanten gleich lang, dort verstärken sich die Wellen ein wenig."];
+	const BILD2 = { hoehe: H, laeuft, zeichne(c, B, h, api, dt) { laufWeiter(api, dt); const l = api.lokal; if (l.nr === undefined) { const o = [0, 1, 2].find(i => !api.antwort("beug" + i)); l.nr = o === undefined ? 2 : o; } const a = !!api.antwort("beug" + l.nr); zeigFall(c, B, l.nr, { an: !!l.lauf || a, lauf: !!l.lauf, t: l.lauf ? l.t : LT, elem: l.elem, grenze: a && !l.lauf }); } };
+	const ERKL = ["Hinter dem breiten Spalt läuft die Welle fast nur geradeaus weiter. In den Raum hinter den Platten (außerhalb der gestrichelten Linien) gelangt kaum etwas.", "Der Spalt ist etwa so breit wie eine Wellenlänge. Die Welle läuft jetzt merklich auseinander, auch in den Raum hinter den Platten.", "Der Spalt ist schmaler als eine Wellenlänge. Er wirkt fast wie eine einzige Elementarwelle: Die Welle läuft beinahe halbkreisförmig nach allen Seiten."];
 	const pruefen = i => ({ art: "eigen", id: "beug" + i, pruefstein: true, fertig: api => !!api.antwort("beug" + i), bau(box, api, weiter) {
-		const l = api.lokal, id = "beug" + i, tipp = api.S.daten.tipp[i], T = i < 3 ? WORTE : AUSSCHLAG, k = el("p", "", "<b>" + NAME[i] + ".</b> Ihre Vorhersage: <b>" + T[tipp] + "</b> "); box.appendChild(k);
+		const l = api.lokal, id = "beug" + i, tipp = api.S.daten.tipp[i], T = WORTE, k = el("p", "", "<b>" + NAME[i] + ".</b> Ihre Vorhersage: <b>" + T[tipp] + "</b> "); box.appendChild(k);
 		const an = KI.hauptKnopf("play", "Sender einschalten");
-		const loese = a => { k.appendChild(auge(NAME[i] + " im Bild zeigen", () => { l.nr = i; }, api)); box.append(el("p", "urteil " + (a.ok ? "gut" : "schlecht"), (i < 3 ? "Ergebnis: " + T[SOLL[i]] : "Anzeige: " + Math.round(WF.anzeigeWert("platte", FAELLE[3].w, 0)) + " %, also ein " + T[1]) + ". " + (a.ok ? "Richtig vorhergesagt." : "Das haben Sie anders erwartet.")), el("div", "erkl", ERKL[i])); if (i === 0) { const s = el("div", "knopfleiste"); s.appendChild(schalter("Elementarwellen", !!l.elem, v => { l.elem = v; api.zeichne(); })); box.append(s, el("p", "fussnote", "Nach Huygens ist jede Stelle im Spalt Ausgangspunkt einer Elementarwelle. Eingezeichnet sind die Wellenberge für einige dieser Stellen.")); } };
+		const loese = a => { k.appendChild(auge(NAME[i] + " im Bild zeigen", () => { l.nr = i; }, api)); box.append(el("p", "urteil " + (a.ok ? "gut" : "schlecht"), "Ergebnis: " + T[SOLL[i]] + ". " + (a.ok ? "Richtig vorhergesagt." : "Das haben Sie anders erwartet.")), el("div", "erkl", ERKL[i])); if (i === 0) { const s = el("div", "knopfleiste"); s.appendChild(schalter("Elementarwellen", !!l.elem, v => { l.elem = v; api.zeichne(); })); box.append(s, el("p", "fussnote", "Nach Huygens ist jede Stelle im Spalt Ausgangspunkt einer Elementarwelle. Eingezeichnet sind die Wellenberge für einige dieser Stellen.")); } };
 		if (api.antwort(id)) { loese(api.antwort(id)); return; }
 		an.addEventListener("click", () => { if (l.lauf) return; an.disabled = true; l.nr = i; starteLauf(api, "x", 0, LT, SEK, () => { const a = { ok: tipp === SOLL[i], wahl: tipp }; api.S.antw[id] = a; api.geaendert(); an.remove(); loese(a); weiter(); }); }); box.appendChild(an);
 	} });
@@ -4900,31 +4870,30 @@ const PFAD_BEUGUNG = (() => {
 		{ art: "wahl", id: "licht", frage: "Eine Tür ist 90 cm breit. Sie hören jemanden, der im Nebenraum seitlich neben der offenen Tür steht, sehen ihn aber nicht. Welche Rolle spielt dabei die Beugung?", optionen: [
 			{ t: "Schallwellen mit rund 1 m Wellenlänge werden an der Tür stark gebeugt, Licht mit weniger als einem Tausendstel Millimeter Wellenlänge praktisch nicht.", ok: true }, { t: "Licht wird überhaupt nicht gebeugt, weil es dafür zu schnell ist." }, { t: "Schall wird gebeugt, weil er eine Longitudinalwelle ist. Transversalwellen wie Licht werden nicht gebeugt." }, { t: "Beide werden gleich stark gebeugt, das Auge ist nur unempfindlicher als das Ohr." }],
 			erkl: "Für Licht ist die Tür riesig, sie wirft scharfe Schatten. Für tiefe Töne ist sie ein schmaler Spalt. Beim Schall helfen zusätzlich Reflexionen an den Wänden." },
-		{ art: "merke", html: "<p>Hinter einem Spalt oder Hindernis läuft eine Welle auch in den Schattenraum: Sie wird <b>gebeugt</b>. Die Beugung ist umso stärker, je schmaler der Spalt im Vergleich zur Wellenlänge ist.</p>" }];
+		{ art: "merke", html: "<p>Hinter einem Spalt läuft eine Welle auch in den Schattenraum: Sie wird <b>gebeugt</b>. Die Beugung ist umso stärker, je schmaler der Spalt im Vergleich zur Wellenlänge ist.</p>" }];
 	/* ---------- Schritt 4: frei ---------- */
 	const anfang = l => Object.assign(l, { typ: "spalt", w: 3, g: 40, t: 0, elem: false, grenze: true });
 	const BILD4 = { hoehe: H, laeuft: spielt, zeichne(c, B, h, api, dt) { const l = api.lokal; if (l.t === undefined) anfang(l); if (l.weiter) l.weiter(dt); const M = bild(c, B, { typ: l.typ, w: l.w, g: l.g, t: l.t + 20, an: true, elem: l.elem, grenze: l.grenze });
 		griff(api, "empf", { x: M.p[0] - 26, y: M.p[1] - 26, b: 52, h: 52 }, "zieh", { runter(o) { l.ab = [M.p[0] - o.x, M.p[1] - o.y]; }, zug(o) { const x = Math.max(0.01, (o.x + l.ab[0]) / M.s - M.xl), y = YH - (o.y + l.ab[1] - M.oben) / M.s; l.g = klemme(Math.round(Math.atan2(y, x) / rad), -80, 80); if (l.setze) l.setze(l.g); api.zeichne(); } });
-		if (l.karte) KastWerte.karten(l.karte, [{ titel: "Ausschlag", wert: Math.round(M.wert) + " %", betont: true }]); if (l.note) l.note.textContent = l.typ === "spalt" ? "100 %: Ausschlag geradeaus hinter dem Spalt, für jede Spaltbreite neu eingestellt." : "100 %: Ausschlag ohne Platte. Neben dem Schatten ist er stellenweise größer, weil sich dort Wellen verstärken."; } };
-	const frei = { art: "eigen", fertig: () => true, bau(box, api) { const l = api.lokal; anfang(l); l.br = { spalt: 3, platte: FAELLE[3].w }; const rB = regler({ name: "Breite", min: 1, max: 15, step: 0.5, schritt: 0.5, wert: 3, text: bText, beim: v => { l.w = v; api.zeichne(); } }); l.karte = el("div"); l.note = el("p", "fussnote"); const w = el("div", "knopfleiste"), sch = el("div", "knopfleiste"), z = el("div", "filmleiste-b");
-		for (const [k, n] of [["spalt", "Spalt"], ["platte", "einzelne Platte"]]) { const b = el("button", k === "spalt" ? "aktiv" : "", n); b.dataset.wert = k; b.addEventListener("click", () => { l.br[l.typ] = l.w; l.typ = k; l.w = l.br[k]; rB.setze(l.w); [...w.children].forEach(x => x.classList.toggle("aktiv", x === b)); api.zeichne(); }); w.appendChild(b); }
-		sch.append(schalter("Elementarwellen", false, v => { l.elem = v; api.zeichne(); }), schalter("Schattengrenze", true, v => { l.grenze = v; api.zeichne(); })); z.append(w, sch); const rG = regler({ name: "Empfänger", laut: "Winkel des Empfängers neben der Mitte in Grad", min: -80, max: 80, step: 1, wert: 40, text: v => mz(v) + "°", beim: v => { l.g = v; api.zeichne(); } }); l.setze = rG.setze;
-		box.append(el("p", "auftrag", "Ziehen Sie den Empfänger im Bogen hinter Spalt oder Platte entlang und ändern Sie die Breite. Wo finden Sie im Schatten noch Empfang?"), l.karte, abspieler(api, { max: 1, endlos: true }), z, rB.z, rG.z, l.note); } };
-	const stationen = [{ name: "Vorhersagen", titel: "Wie geht es hinter dem Spalt weiter?", bild: BILD1, teile: [tippen] }, { name: "Nachsehen", titel: "Sender ein: Stimmen Ihre Vorhersagen?", bild: BILD2, teile: [0, 1, 2, 3].map(pruefen) }, { name: "Messen", titel: "Empfang im Schatten", bild: BILD3, teile: S3 }, { name: "Frei erkunden", titel: "Frei erkunden", bild: BILD4, teile: [frei] }];
+		if (l.karte) KastWerte.karten(l.karte, [{ titel: "Ausschlag", wert: Math.round(M.wert) + " %", betont: true }]); if (l.note) l.note.textContent = "100 %: Ausschlag geradeaus hinter dem Spalt, für jede Spaltbreite neu eingestellt."; } };
+	const frei = { art: "eigen", fertig: () => true, bau(box, api) { const l = api.lokal; anfang(l); const rB = regler({ name: "Spaltbreite", min: 1, max: 15, step: 0.5, schritt: 0.5, wert: 3, text: bText, beim: v => { l.w = v; api.zeichne(); } }); l.karte = el("div"); l.note = el("p", "fussnote"); const sch = el("div", "knopfleiste"), z = el("div", "filmleiste-b");
+		sch.append(schalter("Elementarwellen", false, v => { l.elem = v; api.zeichne(); }), schalter("Schattengrenze", true, v => { l.grenze = v; api.zeichne(); })); z.append(sch); const rG = regler({ name: "Empfänger", laut: "Winkel des Empfängers neben der Mitte in Grad", min: -80, max: 80, step: 1, wert: 40, text: v => mz(v) + "°", beim: v => { l.g = v; api.zeichne(); } }); l.setze = rG.setze;
+		box.append(el("p", "auftrag", "Ziehen Sie den Empfänger im Bogen hinter dem Spalt entlang und ändern Sie die Breite. Wo finden Sie im Schatten noch Empfang?"), l.karte, abspieler(api, { max: 1, endlos: true }), z, rB.z, rG.z, l.note); } };
+	const stationen = [{ name: "Vorhersagen", titel: "Wie geht es hinter dem Spalt weiter?", bild: BILD1, teile: [tippen] }, { name: "Nachsehen", titel: "Sender ein: Stimmen Ihre Vorhersagen?", bild: BILD2, teile: [0, 1, 2].map(pruefen) }, { name: "Messen", titel: "Empfang im Schatten", bild: BILD3, teile: S3 }, { name: "Frei erkunden", titel: "Frei erkunden", bild: BILD4, teile: [frei] }];
 	stationen.forEach(s => { s.start = griffeWeg; });
 	function uebersicht(api) {
 		if (!api.antwort("beug0")) return [UE.offen("Vorhersagen und Nachsehen")];
-		const M = masse(599), k = 220 / 599, sh = Math.round((M.oben + M.hF) * k) + 28, D = api.S.daten;
-		const bl = [UE.bild(api, c => { for (let i = 0; i < 4; i++) { c.save(); c.translate(i * 235, 0); const ok = api.antwort("beug" + i); if (ok) { c.save(); c.scale(k, k); c.beginPath(); c.rect(0, 0, 599, M.oben + M.hF); c.clip(); zeigFall(c, 599, i, { an: true, t: LT, grenze: true, sonde: false, stumm: true }); c.restore(); } else { c.strokeStyle = "#D0D4D9"; c.strokeRect(0.5, 0.5, 219, sh - 28); } ftext(c, ok ? NAME[i].replace("Einzelne ", "") : "noch offen", 110, sh - 14, 16, ok ? "#111" : "#A9AFB6", "center"); c.restore(); } }, 925, sh)];
-		const da = [0, 1, 2, 3].filter(i => api.antwort("beug" + i));
-		bl.push({ art: "liste", titel: "Vorhersage und Ergebnis", groesse: 20, punkte: da.map(i => { const T = i < 3 ? WORTE : AUSSCHLAG; return "<b>" + NAME[i] + (i === 3 ? ", Empfänger in der Mitte dahinter" : "") + ":</b> " + T[SOLL[i]] + ' <span style="color:' + (api.antwort("beug" + i).ok ? "#2E7D32" : "#C62828") + '">(vorhergesagt: ' + T[D.tipp[i]] + ")</span>"; }) });
+		const M = masse(599), k = 296 / 599, sh = Math.round((M.oben + M.hF) * k) + 28, D = api.S.daten;
+		const bl = [UE.bild(api, c => { for (let i = 0; i < 3; i++) { c.save(); c.translate(i * 313, 0); const ok = api.antwort("beug" + i); if (ok) { c.save(); c.scale(k, k); c.beginPath(); c.rect(0, 0, 599, M.oben + M.hF); c.clip(); zeigFall(c, 599, i, { an: true, t: LT, grenze: true, sonde: false, stumm: true }); c.restore(); } else { c.strokeStyle = "#D0D4D9"; c.strokeRect(0.5, 0.5, 295, sh - 28); } ftext(c, ok ? NAME[i] : "noch offen", 148, sh - 14, 16, ok ? "#111" : "#A9AFB6", "center"); c.restore(); } }, 925, sh)];
+		const da = [0, 1, 2].filter(i => api.antwort("beug" + i));
+		bl.push({ art: "liste", titel: "Vorhersage und Ergebnis", groesse: 20, punkte: da.map(i => { const T = WORTE; return "<b>" + NAME[i] + ":</b> " + T[SOLL[i]] + ' <span style="color:' + (api.antwort("beug" + i).ok ? "#2E7D32" : "#C62828") + '">(vorhergesagt: ' + T[D.tipp[i]] + ")</span>"; }) });
 		if (D.mess_ok) { bl.push(UE.zeile("<b>Empfänger im Schatten, " + GM + "° neben der Mitte</b> (100 %: geradeaus)", 20)); bl.push({ art: "bild", quelle: tBild(D) }); } else bl.push(UE.offen("Empfang im Schatten"));
 		if (api.antwort("schluss")) bl.push(UE.zeile("Die Welle läuft auch in den Schattenraum, sie wird <b>gebeugt</b>. Je schmaler der Spalt im Vergleich zur Wellenlänge (3,2 cm), desto stärker."));
 		return bl;
 	}
-	return { id: "beugung", name: "Beugung", titel: "Beugung an Spalt und Platte", icon: '<path d="M8 2v7M8 15v7" stroke="currentColor" stroke-width="3"/><path d="M3 4v16M11 8.500a5 5 0 0 1 0 7M14 5.500a9 9 0 0 1 0 13M17 2.500a13 13 0 0 1 0 19" fill="none" stroke="currentColor" stroke-width="1.800"/>',
+	return { id: "beugung", name: "Beugung", titel: "Beugung am Spalt", icon: '<path d="M8 2v7M8 15v7" stroke="currentColor" stroke-width="3"/><path d="M3 4v16M11 8.500a5 5 0 0 1 0 7M14 5.500a9 9 0 0 1 0 13M17 2.500a13 13 0 0 1 0 19" fill="none" stroke="currentColor" stroke-width="1.800"/>',
 		bau: b => station(b, "Mikrowellen treffen auf zwei Metallplatten mit einem Spalt dazwischen. Sagen Sie voraus, wie es dahinter weitergeht, und messen Sie dann im Schatten der Platten nach.",
-			{ id: "beugung", datei: "C.11.2_Beugung", titel: "Beugung an Spalt und Platte", variante: () => ({}), stationen, uebersicht },
+			{ id: "beugung2", datei: "C.11.2_Beugung", titel: "Beugung am Spalt", variante: () => ({}), stationen, uebersicht },
 			"<p>Orange: Das elektrische Feld zeigt zum Betrachter, grau: vom Betrachter weg. Das Feld ist gerechnet: Jede Stelle im Spalt sendet eine Elementarwelle aus, alle werden addiert (Wellenlänge " + nb("3,2 cm") + ", Platten sehr dünn, Sender weit entfernt).</p><p>Hinter dem Spalt sind die Farben für jede Spaltbreite neu angepasst, sonst wäre hinter schmalen Spalten fast nichts zu sehen: Bei " + nb("1 cm") + " kommen geradeaus nur rund 2 % der Intensität ohne Platten an. Die an den Platten reflektierte Welle ist weggelassen. Der Empfänger ist " + nb("16 cm") + " von der Mitte entfernt.</p>") };
 })();
 /* ?modus=gitter-3 zeigt nur das dritte Gitter (Für Schnelle), ?modus=gitter den Modus ohne es */
