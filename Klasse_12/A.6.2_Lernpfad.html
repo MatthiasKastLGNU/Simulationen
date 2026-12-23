@@ -3853,7 +3853,7 @@ window.KI = (function () {
      { art: "kette", id, frage, glieder: [..], falsch: [..], erkl }
      { art: "idee", id, frage, muster?, danach?, min? } freie Antwort; mit muster folgt die Selbsteinschätzung
      { art: "eigen", bau(box, api, weiter), fertig(api), pruefstein?, id? }   pruefstein: zählt mit, der Teil setzt api.S.antw[id] = { ok } selbst
-   Regeln (SU, Documents\0_Einstellungen\Claude\regeln\sim_uebungen.md): eine erste Antwort zählt und übersteht Neuladen; eine nur angezeigte Aufgabe zählt nie
+   Regeln (SU, sim_uebungen.md): eine erste Antwort zählt und übersteht Neuladen; eine nur angezeigte Aufgabe zählt nie
    als falsch; Ordnen nennt nur die Anzahl falscher Glieder (Fehlversuch 1 und 2: gemischt zurück, danach bleibt es liegen,
    nach dem zweiten ein Tipp); Fortschritt als Kreise; Sterne einzeln bejubelt; Neubeginn erst nach dem Ende („2. Durchgang“).
    ========================================================================== */
@@ -5267,6 +5267,7 @@ const PFAD_MS = (() => {
 	const hochR = V => V.sB > 0;                                                 /* Halbkreis nach oben */
 	const WM = V => ({ FL: hochR(V) ? "o" : "u", nFL: hochR(V) ? "nach oben" : "nach unten", nB: V.sB > 0 ? "in die Zeichenebene hinein" : "aus der Zeichenebene heraus", kB: V.sB > 0 ? "in die Ebene hinein" : "aus der Ebene heraus" });
 	const masseU = V => V.Bu * (V.du / 200) / (V.v * 1e5) / KONST;
+	const kg26 = A => A * 0.166054;                                              /* Masse in 10^-26 kg (Kast: Massen in kg, nie in u) */
 	const zehn5 = '· 10<sup>5</sup> ' + EH.ms;
 	const ROT = "#E03030", DUNKEL = "#8E1414";
 
@@ -5466,20 +5467,21 @@ const PFAD_MS = (() => {
 					szeneM(c, B, H, V, { lineal: true, ionen: [{ d: V.du, t, wert: de(V.du) + " cm", name: api.antwort("ion") ? ionName(UNB[V.ui][0], UNB[V.ui][1]) : "" }] }); } },
 			teile: [
 				{ art: "text", html: api => { const V = api.V; return "<p>Jetzt liefert die Quelle unbekannte, einfach positiv geladene Ionen (" + q + " = " + Z.e + " = 1,602 · 10<sup>−19</sup> C). Der Filter lässt nur Ionen mit " + Z.v + " = " + de(V.v, 1) + " " + zehn5 + " durch. Die Flussdichte beträgt " + Z.B + " = " + bText(V.Bu) + ". Den Auftreffort zeigt das Bild.</p>"; } },
-				{ art: "zahl", id: "masse", einheit: "u", vor: m + " =", tol: 0.02,
-					frage: "Berechnen Sie die Masse des Ions in der atomaren Masseneinheit (1 u = 1,661 · 10<sup>−27</sup> kg).",
-					soll: api => masseU(api.V),
+				{ art: "zahl", id: "masse", einheit: "· 10<sup>−26</sup> kg", vor: m + " =", tol: 0.02,
+					frage: "Berechnen Sie die Masse des Ions. Tragen Sie den Zahlenwert vor 10<sup>−26</sup> kg ein (zwei Nachkommastellen).",
+					soll: api => kg26(masseU(api.V)),
 					diagnose(wert, soll) {
 						if (Math.abs(wert / soll / 2 - 1) < 0.03) return "Der Auftreffort liegt einen Durchmesser vom Spalt entfernt, nicht einen Radius.";
 						if (Math.abs(wert / soll * 2 - 1) < 0.03) return "Der Radius ist der halbe Abstand des Auftrefforts, nicht ein Viertel.";
+						if (Math.abs(wert * 0.166054 / soll - 1) < 0.03) return "Das ist die Massenzahl. Gefragt ist die Masse in Kilogramm.";
 						for (const k of [100, 0.01, 1000, 0.001, 10, 0.1]) if (Math.abs(wert / soll / k - 1) < 0.03) return "Die Ziffern stimmen, die Zehnerpotenz nicht: Abstand in Meter, Geschwindigkeit in " + EH.ms + " einsetzen.";
-						return "Der Weg: die Formel für den Bahnradius nach der Masse auflösen, die Masse in Kilogramm berechnen und durch 1,661 · 10⁻²⁷ kg teilen.";
+						return "Der Weg: die Formel für den Bahnradius nach der Masse auflösen und alle Größen in Grundeinheiten einsetzen.";
 					},
-					erkl: api => { const V = api.V, kg = masseU(V) * 1.66054e-27, ex = Math.floor(Math.log10(kg));
-						return formel(m + " =", bruch(q + " · " + Z.B + " · " + r, Z.v), "=", bruch("1,602 · 10<sup>−19</sup> C · " + bHtml(V.Bu) + " · " + de(V.du / 200, 4) + " m", de(V.v, 1) + " · 10<sup>5</sup> m/s")) + formel("= " + de(kg / Math.pow(10, ex), 2) + " · 10<sup>−" + (-ex) + "</sup> kg", "= " + de(masseU(V), 1) + " u"); } },
+					erkl: api => { const V = api.V;
+						return formel(m + " =", bruch(q + " · " + Z.B + " · " + r, Z.v), "=", bruch("1,602 · 10<sup>−19</sup> C · " + bHtml(V.Bu) + " · " + de(V.du / 200, 4) + " m", de(V.v, 1) + " · 10<sup>5</sup> m/s")) + formel("= " + de(kg26(masseU(V)), 2) + " · 10<sup>−26</sup> kg"); } },
 				{ art: "wahl", id: "ion", karten: true, fest: true, frage: "Um welches Ion handelt es sich?",
-					optionen: api => { const i = api.V.ui, a = Math.max(0, Math.min(2, i - 1)); return UNB.slice(a, a + 4).map(u => ({ t: ionName(u[0], u[1]), ok: u === UNB[i] })); },
-					erkl: api => { const u = UNB[api.V.ui]; return "Die Masse in u entspricht ungefähr der Massenzahl: " + u[1] + ". Es ist " + ionName(u[0], u[1]) + "."; } },
+					optionen: api => { const i = api.V.ui, a = Math.max(0, Math.min(2, i - 1)); return UNB.slice(a, a + 4).map(u => ({ t: ionName(u[0], u[1]) + ' <span style="white-space:nowrap">(' + de(kg26(u[1]), 2) + " · 10<sup>−26</sup> kg)</span>", ok: u === UNB[i] })); },
+					erkl: api => { const u = UNB[api.V.ui]; return "Die berechnete Masse passt zu " + ionName(u[0], u[1]) + " mit " + de(kg26(u[1]), 2) + " · 10<sup>−26</sup> kg."; } },
 				{ art: "wahl", id: "doppelt", karten: true, fest: true, frage: "Ein <b>zweifach</b> positiv geladenes Ion gleicher Masse und gleicher Geschwindigkeit trifft im Vergleich dazu auf …",
 					optionen: ["im halben Abstand", "im doppelten Abstand", "an derselben Stelle", "im vierfachen Abstand"].map((t, i) => ({ t, ok: i === 0 })),
 					erkl: "Doppelte Ladung: doppelte Lorentzkraft, halber Radius (" + r + " ~ 1/" + q + "). Genau genommen misst ein Massenspektrometer also das Verhältnis " + m + "/" + q + "." },
@@ -5504,7 +5506,7 @@ const PFAD_MS = (() => {
 		} else bl.push(UE.offen("3", "Meine Messungen"));
 		if (f(5)) {
 			const a = api.antwort("masse"), u = UNB[V.ui];
-			bl.push(UE.zeile([{ t: "Unbekanntes Ion: ", fett: true }, { t: "v = " + de(V.v, 1) + " · 10⁵ " }, { t: EH.ms }, { t: ", B = " + bText(V.Bu) + ", d = " + de(V.du) + " cm   ⇒   " }, { t: "m = " + bruch("q · B · r", "v") + " = " + de(masseU(V), 1) + " u" }, UE.wert(a, "u"), { t: "   Es ist " + ionName(u[0], u[1]) + "." }]));
+			bl.push(UE.zeile([{ t: "Unbekanntes Ion: ", fett: true }, { t: "v = " + de(V.v, 1) + " · 10⁵ " }, { t: EH.ms }, { t: ", B = " + bText(V.Bu) + ", d = " + de(V.du) + " cm   ⇒   " }, { t: "m = " + bruch("q · B · r", "v") + " = " + de(kg26(masseU(V)), 2) + " · 10⁻²⁶ kg" }, UE.wert(a, "· 10⁻²⁶ kg"), { t: "   Es ist " + ionName(u[0], u[1]) + "." }]));
 			bl.push(UE.kopf("4", "Das Massenspektrometer in der Praxis"));
 			bl.push(UE.zeile([{ t: "Ohne Geschwindigkeitsfilter wäre der Radius nicht eindeutig (r hängt von m · v ab). Doppelte Ladung: halber Radius. Gemessen wird also " }, { t: bruch("m", "q") }, { t: ". Einsatz: Isotope trennen, Stoffe nachweisen, Altersbestimmung." }]));
 		} else bl.push(UE.offen("4", "Das Massenspektrometer in der Praxis"));
@@ -5513,7 +5515,7 @@ const PFAD_MS = (() => {
 
 	return { id: "ms", name: "Massenspektrometer", titel: "Lernpfad: Massenspektrometer",
 		icon: '<path d="M6 21V3M6 19a7 7 0 0 0 0-14M6 19a4.5 4.5 0 0 0 0-9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1 19h5" stroke="currentColor" stroke-width="2"/>',
-		bau: b => LP.pfad(b, { id: "ms", modus: "ms", version: 1, datei: "A.6.2_Massenspektrometer", titel: "Massenspektrometer", variante, stationen: STATIONEN, uebersicht }) };
+		bau: b => LP.pfad(b, { id: "ms", modus: "ms", version: 2, datei: "A.6.2_Massenspektrometer", titel: "Massenspektrometer", variante, stationen: STATIONEN, uebersicht }) };
 })();
 /* ==========================================================================
    Pfad „zyk“: Zyklotron (ersetzt die Erarbeitungsboxen „Funktionsprinzip“ des Blatts A.6.2)
