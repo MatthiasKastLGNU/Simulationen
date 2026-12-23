@@ -696,6 +696,8 @@ canvas.dreh { cursor: grab; touch-action: pan-y; }
 canvas.zeit { cursor: ew-resize; touch-action: pan-y; }
 .wahl.bauteil { min-width: 6.4rem; min-height: 2.5rem; }
 .felder { margin-top: 0.35rem; }
+.imax { margin: 0.2rem 0 0.4rem; font-size: 1.1rem; color: #6A3D9A; }
+@media (max-width: 480px) { html.kd .knopfreihe .wahl.bauteil { min-width: 0; padding-left: 0.3rem; padding-right: 0.4rem; font-size: 0.82rem; } html.kd .knopfreihe:has(> .bauteil) { gap: 0.2rem; padding-left: 0.15rem; padding-right: 0.15rem; } }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -4716,7 +4718,13 @@ function masse(B, breit) {   /* breit: am Handy Diagramm in voller Breite, Zeige
 	const eng = B < 560, r = eng ? Math.min(66, B * 0.19) : Math.min(112, B * 0.155), k = eng ? 0.86 : 1, hk = 150 * k + 8, mx = r + (eng ? 14 : 24), my = hk + 40 + r, dx = mx + r + (eng ? 40 : 58);
 	return { eng, r, k, mx, my, ym: my, rd: r, d: { x: dx, b: B - dx - (eng ? 30 : 40), y: my - r, h: 2 * r }, H: Math.round(my + r + (eng ? 40 : 44)), g: eng ? 11.5 : 13.5 };
 }
-/* S = { art, f, U, I, phi0, tEnde, ts (Gitter in ms), t, bis, kiste, ohneI, ohneU, ganz, tippRel (vorhergesagter Winkel von I gegen U), tippI, tippAbs (geratener Winkel), marke } */
+/* benachbarte Maxima von U und I (Abstand höchstens T/4), beide gut im Diagramm; sonst null. a = { art, f, phi0 }, Zeiten in ms */
+function maxPaar(a, tEnde) {
+	const T = 1000 / a.f, t0 = norm(90 - (a.phi0 || 0)) / 360 * T, dt = -DREH[a.art] / 360 * T;
+	for (let tU = t0; tU < tEnde; tU += T) if (Math.min(tU, tU + dt) > 0.05 * tEnde && Math.max(tU, tU + dt) < 0.95 * tEnde) return [tU, tU + dt];
+	return null;
+}
+/* S = { art, f, U, I, phi0, tEnde, ts (Gitter in ms), t, bis, kiste, ohneI, ohneU, ganz, tippRel (vorhergesagter Winkel von I gegen U), tippI, tippAbs (geratener Winkel), marke, maxima: [tU, tI] } */
 function male(c, B, H, S) {
 	const m = masse(B, S.breit), { r, mx, my, d, g } = m, X = t => d.x + t / S.tEnde * d.b, YU = u => m.ym - u / SU * m.rd, YI = i => m.ym - i / SI * m.rd;
 	const w = t => 360 * S.f * t / 1000 + (S.phi0 || 0), u = t => S.U * Math.sin(rad(w(t))), i = t => S.I * Math.sin(rad(w(t) + DREH[S.art])), wt = w(S.t);
@@ -4752,6 +4760,7 @@ function male(c, B, H, S) {
 			if (kurz) ZB.ftext(c, t, mx + l * 0.75 * nx - 13 * ny, my + l * 0.75 * ny + 13 * nx, g + 1.5, f, "center", true); else ZB.ftext(c, t, mx + nn * nx, my + nn * ny, g + 1.5, f, "center", true); }
 	}
 	c.fillStyle = "#333"; c.beginPath(); c.arc(mx, my, 3, 0, 7); c.fill();
+	if (S.maxima) [[S.maxima[0], YU(S.U), "#111"], [S.maxima[1], YI(S.I), VI]].forEach(([t, y, f]) => { ZB.strich(c, X(t), y, X(t), m.ym, f, 1.6, [5, 4]); ZB.punktMarke(c, X(t), y, f); });
 	if (S.marke) { ZB.strich(c, d.x, S.marke.groesse === "I" ? YI(S.marke.wert) : YU(S.marke.wert), d.x + d.b, S.marke.groesse === "I" ? YI(S.marke.wert) : YU(S.marke.wert), "#A67C00", 1.8, [7, 5]); }
 	if (S.kreisText) ZB.ftext(c, S.kreisText, mx, my + r + 16, g, "#555", "center");
 	return m;
@@ -4777,13 +4786,13 @@ function laeufer(bild) {
 	return { halt, an: () => !!id, los(t0, t1, dauer, setze, fertig) { halt(); const s = performance.now(); const takt = jetzt => { const q = Math.min(1, Math.max(0, (jetzt - s) / 1000 / dauer)); setze(t0 + (t1 - t0) * q); id = q < 1 ? requestAnimationFrame(takt) : 0; bild(); if (q >= 1 && fertig) fertig(); }; id = requestAnimationFrame(takt); } };
 }
 function hauptK(icon, wort, tun) { const k = KI.hauptKnopf(icon, wort); k.type = "button"; k.addEventListener("click", tun); return k; }
-/* Übung mit festen Runden: cfg = { id, runden, auftrag, erzeuge, frage(aufgabe, feld) -> { el, lies() | null, sperre() }, pruefe(aufgabe, antwort) -> { ok, txt, weg }, bild(aufgabe, stand), zeige(aufgabe, antwort, fertig), name } */
+/* Übung mit festen Runden; nach dem ersten Fehler je Runde ein Hinweis ohne Lösung (cfg.hinweis) und ein zweiter Versuch: cfg = { id, runden, auftrag, erzeuge, frage(aufgabe, feld) -> { el, lies() | null, sperre() }, pruefe(aufgabe, antwort) -> { ok, txt, weg }, bild(aufgabe, stand), zeige(aufgabe, antwort, fertig), name } */
 function uebung(b, cfg) {
 	b.setAttribute("data-nicht-merken", ""); const N = cfg.runden, SERIE = KI.serie(cfg.id), wach = KI.waechter(), sterne = n => n === N ? 3 : n >= N - 1 ? 2 : n >= N - 2 ? 1 : 0;
-	let st = SERIE.lies(0), geprueft = 0; const A = nr => SERIE.aufgabe(0, nr, cfg.erzeuge);
+	let st = SERIE.lies(0), geprueft = 0; const A = nr => SERIE.aufgabe(0, nr, () => cfg.erzeuge(st.ord[nr]));
 	const auftrag = el("div", "auftrag"), stand = el("div", "leiste stand"), start = el("div", "startzeile"); b.append(auftrag, stand, start);
 	const Z1 = { S: null }, bild = leinwandFuer(b, cfg.name, cfg.titel, () => Z1.S), lauf = laeufer(() => bild.zeichne()), frage = el("div", "notiz"); b.appendChild(frage); modell(b, cfg.modell);
-	const neu = () => { SERIE.loesche(0); st = { nr: 0, erg: [], antw: [], abg: null }; SERIE.merke(0, st); wach.neu(); zeige(); };
+	const neu = () => { SERIE.loesche(0); st = { nr: 0, erg: [], antw: [], hilfe: null, mit: [], abg: null, ord: KI.mischen(cfg.arten) }; SERIE.merke(0, st); wach.neu(); zeige(); };
 	function zeige() {
 		lauf.halt(); const ph = !st ? "start" : st.nr >= N ? "ende" : "offen"; frage.innerHTML = ""; start.innerHTML = ""; start.hidden = ph !== "start"; stand.hidden = ph === "start"; frage.hidden = ph === "start"; bild.cv.hidden = bild.leiste.hidden = ph !== "offen";
 		stand.innerHTML = st ? KI.kreise(st.erg, N, ph === "ende" ? -1 : st.nr) : "";
@@ -4791,11 +4800,19 @@ function uebung(b, cfg) {
 		if (ph === "ende") return ende();
 		const a = A(st.nr); auftrag.innerHTML = cfg.text(a); Z1.S = cfg.bild(a); bild.zeichne();
 		const f = cfg.frage(a, ab), k = hauptK("pruefen", "Prüfen", ab), r = el("div", "rueckbox"); f.felder.appendChild(k); frage.append(f.el, r); wach.start();
-		if (st.abg) { f.setze(st.abg); auswerten(true); }
+		if (st.abg) { f.setze(st.abg); auswerten(true); } else if (st.hilfe) { f.setze(st.hilfe); hinweis(true); }
 		function ab() {
-			if (st.abg || Date.now() - geprueft < 250) return; const w = f.lies(); if (typeof w === "string") { r.innerHTML = urteil("neutral", w); return; }
+			if (st.abg || k.disabled || Date.now() - geprueft < 250) return; const w = f.lies(); if (typeof w === "string") { r.innerHTML = urteil("neutral", w); return; }
+			if (st.hilfe && cfg.gleich(w, st.hilfe)) { r.innerHTML = urteil("neutral", "Das haben Sie schon versucht. " + cfg.hinweis(a, st.hilfe).txt); return; }
 			const ok = cfg.pruefe(a, w).ok; if (wach.antwort(ok, 6)) { SERIE.loesche(0); st = null; zeige(); auftrag.innerHTML = KI.VON_VORN + " " + cfg.auftrag; KI.raten.strafe(); return; }
+			if (!ok && !st.hilfe) { st.hilfe = w; SERIE.merke(0, st); hinweis(false); return; }
 			st.abg = w; SERIE.merke(0, st); auswerten(false);
+		}
+		function hinweis(sofort) {
+			const h = cfg.hinweis(a, st.hilfe); geprueft = Date.now(); Z1.S = Object.assign(cfg.bild(a), h.bild); bild.zeichne();
+			r.innerHTML = urteil("neutral", h.txt); k.querySelector("span:last-child").textContent = "Zweiter Versuch";
+			const o = bild.cv.getBoundingClientRect(); if (!sofort && h.bild && o.top < 0) bild.cv.scrollIntoView({ block: "start", behavior: "smooth" });
+			if (!sofort) { k.disabled = true; KI.lesezeit(r, h.txt, [k], () => { k.disabled = false; wach.start(); }); }
 		}
 		function auswerten(sofort) {
 			const q = cfg.pruefe(a, st.abg); f.sperre(q); k.hidden = true; r.innerHTML = ""; geprueft = Date.now();
@@ -4803,16 +4820,16 @@ function uebung(b, cfg) {
 			const S = cfg.loese(a, st.abg), t1 = S.t; if (sofort) { Z1.S = S; bild.zeichne(); fertig(); return; }
 			lauf.los(0, t1, S.dauer || 4, t => { Z1.S = Object.assign({}, S, { t, bis: t }); }, () => { Z1.S = S; bild.zeichne(); fertig(); });
 			function fertig() {
-				st.erg[st.nr] = q.ok; stand.innerHTML = KI.kreise(st.erg, N, st.nr); r.innerHTML = urteil(q.ok ? "gut" : "schlecht", q.txt);
+				st.erg[st.nr] = q.ok; st.mit[st.nr] = !!st.hilfe; stand.innerHTML = KI.kreise(st.erg, N, st.nr); r.innerHTML = urteil(q.ok ? "gut" : "schlecht", q.txt);
 				const d = el("details", "loesungsweg", "<summary>Lösungsweg</summary>" + q.weg); d.open = !q.ok; r.appendChild(d);
-				const w = hauptK("weiter", st.nr === N - 1 ? "Ergebnis" : "Weiter", () => { if (w.disabled) return; st.antw[st.nr] = st.abg; st.nr++; st.abg = null; SERIE.merke(0, st); if (st.nr >= N) { const n = st.erg.filter(Boolean).length; KI.bestwert(cfg.id, sterne(n)); if (n >= N - 1) KI.raten.geschafft(); } zeige(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+				const w = hauptK("weiter", st.nr === N - 1 ? "Ergebnis" : "Weiter", () => { if (w.disabled) return; st.antw[st.nr] = st.abg; st.nr++; st.abg = st.hilfe = null; SERIE.merke(0, st); if (st.nr >= N) { const n = st.erg.filter(Boolean).length; KI.bestwert(cfg.id, sterne(n)); if (n >= N - 1) KI.raten.geschafft(); } zeige(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 				const l = el("div", "leiste"); l.appendChild(w); r.appendChild(l); if (!q.ok && !sofort) { w.disabled = true; KI.lesezeit(r, q.txt + q.weg, [w], () => { w.disabled = false; }); }
 			}
 		}
 	}
 	function ende() {
 		const n = st.erg.filter(Boolean).length; auftrag.innerHTML = cfg.schluss;
-		const z = st.antw.map((q, i) => { const a = A(i); return { ok: st.erg[i], f: cfg.kurzFrage(a), a: cfg.kurzAntwort(a, q), s: cfg.kurzLoesung(a) }; });
+		const z = st.antw.map((q, i) => { const a = A(i); return { ok: st.erg[i], f: cfg.kurzFrage(a), a: cfg.kurzAntwort(a, q) + (st.erg[i] && st.mit[i] ? " (mit Hinweis)" : ""), s: cfg.kurzLoesung(a) }; });
 		frage.innerHTML = urteil(n >= N - 1 ? "gut" : "neutral", n + " von " + N + " richtig.") + "<p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess ende'><thead><tr><th>Aufgabe</th><th>Ihre Antwort</th><th>Lösung</th></tr></thead><tbody>" + z.map(q => "<tr><td>" + q.f + "</td><td class='" + (q.ok ? "ok" : "nein") + "'>" + q.a + "</td><td>" + q.s + "</td></tr>").join("") + "</tbody></table></div>";
 		const l = el("div", "leiste"); l.appendChild(hauptK("zurueck", "Neue Aufgaben", neu)); frage.appendChild(l);
 		KI.heftleiste(frage, () => KI.blattBild([{ art: "titel", t: cfg.titel + ": " + n + " von " + N + " richtig" }].concat(z.map((q, i) => ({ art: "text", groesse: 22, teile: [{ t: "<b>" + (i + 1) + ".</b> " + q.f + ": " + q.a + (q.ok ? " ✓" : " ✗, richtig: " + q.s), farbe: q.ok ? "#2E7D32" : "#C62828" }] })))), "B.10.6_" + cfg.name);
@@ -4836,7 +4853,7 @@ function laborBau(b, art) {
 	function S() {
 		const q = p(), I = Imax(q), offen = !st.abg, basis = { art, f: q.f, U, I, tEnde: L.tEnde, ts: L.ts, texte: [kursiv("U", "max").concat([{ t: " = 6,0 V" }]), kursiv("f").concat([{ t: " = " + de(q.f, 0) + " Hz" }]), kursiv(GROESSE[art]).concat([{ t: " = " + wZahl(art, q.w) }])] };
 		if (offen) return Object.assign(basis, { t: 1000 / q.f * BEI / 360, bis: 0, ganzU: true, ohneI: true, tippRel: st.rel });
-		if (frei) { basis.texte.push(kI("max").concat([{ t: " = " + de(I, 1) + " mA", f: VI }])); return Object.assign(basis, { t, bis: L.tEnde }); }
+		if (frei) return Object.assign(basis, { t, bis: L.tEnde });
 		return Object.assign(basis, { t, bis: lauf.an() ? t : bis, tippRel: st.abg.okW ? null : st.abg.rel, tippI: st.abg.okW || st.abg.I < 2 ? null : ZB.klemme(st.abg.I, 0, 40) });
 	}
 	/* Zeiger drehen (Vorhersage) oder Zeit verschieben (danach) */
@@ -4880,39 +4897,45 @@ function laborBau(b, art) {
 	}
 	function labor() {
 		frei = Object.assign({}, A(st.nr)); t = 1000 / frei.f * BEI / 360; bis = L.tEnde; unten.innerHTML = ""; auftrag.innerHTML = "Verändern Sie " + NW("<i class='gr'>f</i>") + " und " + HW(art) + ". Wie ändert sich die Länge des Stromzeigers, wie der Winkel zwischen den Zeigern?";
-		const n = el("div", "bedienleiste"), regler = (name, von, bisW, schritt, w, text, setze) => { const z = el("div", "zeile regler"), i = el("input"), v = el("span", "wert", text(w)); i.type = "range"; i.min = von; i.max = bisW; i.step = schritt; i.value = w; i.setAttribute("aria-label", KI.reinText(name)); z.append(el("label", "", name + " ="), i, v); i.addEventListener("input", () => { const ph = 360 * frei.f * t / 1000; setze(+i.value); t = Math.min(L.tEnde, ph % 360 / 360 * 1000 / frei.f); v.innerHTML = text(+i.value); bild.zeichne(); }); return z; };
+		const n = el("div", "bedienleiste"), regler = (name, von, bisW, schritt, w, text, setze) => { const z = el("div", "zeile regler"), i = el("input"), v = el("span", "wert", text(w)); i.type = "range"; i.min = von; i.max = bisW; i.step = schritt; i.value = w; i.setAttribute("aria-label", KI.reinText(name)); z.append(el("label", "", name + " ="), i, v); i.addEventListener("input", () => { const ph = 360 * frei.f * t / 1000; setze(+i.value); t = Math.min(L.tEnde, ph % 360 / 360 * 1000 / frei.f); v.innerHTML = text(+i.value); zeigeI(); bild.zeichne(); }); return z; }, wertI = el("p", "imax"), zeigeI = () => { wertI.innerHTML = NW(HI("max") + " = " + de(Imax(frei), 1) + " mA"); };
 		n.append(regler("<i class='gr'>f</i>", ...L.f, frei.f, w => de(w, 0) + " Hz", w => { frei.f = w; }), regler(HW(art), ...L.w, ZB.klemme(frei.w, L.w[0], L.w[1]), w => wZahl(art, w), w => { frei.w = w; })); frei.w = ZB.klemme(frei.w, L.w[0], L.w[1]); frei.f = ZB.klemme(frei.f, L.f[0], L.f[1]);
 		const l = el("div", "leiste"), dreh = hauptK("play", "Zeiger drehen", () => { if (lauf.an()) { lauf.halt(); stand(); return; } const t0 = t >= L.tEnde - 0.01 ? 0 : t; lauf.los(t0, L.tEnde, 8 * (L.tEnde - t0) / L.tEnde, x => { t = x; }, stand); stand(); });
 		const stand = () => { dreh.innerHTML = KI.icon(lauf.an() ? "pause" : "play", 18) + "<span>" + (lauf.an() ? "Anhalten" : "Zeiger drehen") + "</span>"; };
-		l.append(dreh, hauptK("zurueck", "Neue Vorhersage", () => { lauf.halt(); st = { nr: st.nr + 1, abg: null, rel: null }; SERIE.merke(0, st); zeige(); })); unten.append(n, l); bild.zeichne();
+		l.append(dreh, hauptK("zurueck", "Neue Vorhersage", () => { lauf.halt(); st = { nr: st.nr + 1, abg: null, rel: null }; SERIE.merke(0, st); zeige(); })); unten.append(n, wertI, l); zeigeI(); bild.zeichne();
 	}
 	zeige(); return () => lauf.halt();
 }
 /* Ein Modus, zwei Bauteile: Knöpfe oben, jedes Bauteil behält seinen Stand */
 BAU.labor = b => {
 	const SERIE = KI.serie("labor"), kn = el("div", "knopfreihe wahlreihe"), h = el("div"); b.append(kn, h); let halt = null;
-	const ks = ["C", "L"].map(x => { const k = knopf(NAME[x], NAME[x], () => waehle(x), "wahl bauteil"); k.dataset.a = x; return k; }); kn.append(...ks);
+	const ks = ["C", "L"].map(x => { const k = knopf(NAME[x], NAME[x], () => waehle(x), "wahl bauteil"); k.dataset.a = x; k.setAttribute("aria-pressed", "false"); return k; }); kn.append(...ks);
 	function waehle(x) { if (halt) halt(); ks.forEach(k => { k.classList.toggle("aktiv", k.dataset.a === x); k.setAttribute("aria-pressed", k.dataset.a === x); }); SERIE.merke(0, { art: x }); h.innerHTML = ""; halt = laborBau(h, x); }
 	waehle((SERIE.lies(0) || {}).art || "C");
 };
 
 /* ---------- Modus kiste: unbekanntes Bauteil bestimmen ---------- */
 BAU.kiste = b => uebung(b, {
-	id: "kiste1", name: "Kisten", titel: "Was steckt in der Kiste?", runden: 5,
-	auftrag: "In jeder Kiste steckt genau ein Bauteil: ein Ohm'scher Widerstand, ein Kondensator oder eine Spule. Bestimmen Sie aus dem Diagramm das Bauteil und seinen Wert.",
-	erzeuge() { const z = l => l[Math.floor(Math.random() * l.length)], art = z(["R", "C", "L", "C", "L"]), T = z([8, 10, 16, 20]), U = z([4, 6, 8]), I = z([10, 15, 20, 30].filter(i => Math.abs(i / 40 - U / 8) > 0.05)), X = 1000 * U / I, f = 1000 / T; return { art, T, U, I, phi0: 45 * Math.floor(Math.random() * 8), w: art === "R" ? X : art === "C" ? 1e6 / (om(f) * X) : X / om(f) }; },
+	id: "kiste2", name: "Kisten", titel: "Was steckt in der Kiste?", runden: 3, arten: ["R", "C", "L"],
+	auftrag: "In jeder der drei Kisten steckt genau ein Bauteil: ein Ohm'scher Widerstand, ein Kondensator oder eine Spule. Bestimmen Sie aus dem Diagramm das Bauteil und seinen Wert. Nach einem Fehler bekommen Sie einen Hinweis und einen zweiten Versuch.",
+	erzeuge(art) { const z = l => l[Math.floor(Math.random() * l.length)], T = z([8, 10, 16, 20]), U = z([4, 6, 8]), I = z([10, 15, 20, 30].filter(i => Math.abs(i / 40 - U / 8) > 0.05)), X = 1000 * U / I, f = 1000 / T; return { art, T, U, I, phi0: z([0, 45, 90, 135, 180, 225, 270, 315].filter(p => maxPaar({ art, f, phi0: p }, 20))), w: art === "R" ? X : art === "C" ? 1e6 / (om(f) * X) : X / om(f) }; },
 	text: () => "Welches Bauteil steckt in der Kiste? Wie groß ist " + gr("R") + ", " + gr("C") + " oder " + gr("L") + "?",
 	bild: a => ({ breit: true, art: a.art, kiste: true, stillI: true, f: 1000 / a.T, U: a.U, I: a.I, phi0: a.phi0, tEnde: 20, ts: 2, t: 0, bis: 20, ohneZeiger: true }),
 	loese: a => ({ breit: true, art: a.art, f: 1000 / a.T, U: a.U, I: a.I, phi0: a.phi0, tEnde: 20, ts: 2, t: a.T, bis: 20, dauer: 4 }),
+	gleich: (p, q) => p.art === q.art && p.w === q.w,
+	hinweis(a, q) {
+		if (q.art === a.art) return { txt: this.pruefe(a, q).txt };
+		const waere = { R: "Beim Widerstand liegen die Maxima von Spannung und Strom zum gleichen Zeitpunkt.", C: "Beim Kondensator erreicht der Strom sein Maximum <b>vor</b> der Spannung.", L: "Bei der Spule erreicht der Strom sein Maximum <b>nach</b> der Spannung." }[q.art];
+		return { txt: waere + " Das passt hier nicht. Im Diagramm ist je ein Maximum markiert: Vergleichen Sie die Zeitpunkte.", bild: { maxima: maxPaar({ art: a.art, f: 1000 / a.T, phi0: a.phi0 }, 20) } };
+	},
 	frage(a, ab) {
 		const h = el("div"), kn = el("div", "knopfreihe"), z = el("div", "felder"), f = zahlfeld("Wert =", "Ω", "Wert des Bauteils"), ein = f.s.querySelector(".einheit"); let art = null;
-		const ks = ["R", "C", "L"].map(x => { const k = knopf(NAME[x], NAME[x], () => waehle(x), "wahl bauteil"); k.dataset.a = x; return k; }); kn.append(...ks); f.s.hidden = true; z.append(f.s); h.append(kn, z); enter(f.i, ab);
+		const ks = ["R", "C", "L"].map(x => { const k = knopf(NAME[x], NAME[x], () => waehle(x), "wahl bauteil"); k.dataset.a = x; k.setAttribute("aria-pressed", "false"); return k; }); kn.append(...ks); f.s.hidden = true; z.append(f.s); h.append(kn, z); enter(f.i, ab);
 		function waehle(x) { art = x; ks.forEach(k => { k.classList.toggle("aktiv", k.dataset.a === x); k.setAttribute("aria-pressed", k.dataset.a === x); }); f.s.hidden = false; f.s.firstChild.innerHTML = HW(x) + " ="; ein.textContent = EINHEIT[x]; }
 		return { el: h, felder: z, lies: () => { const w = lies(f.i); return !art ? "Wählen Sie zuerst das Bauteil." : !isFinite(w) || w <= 0 ? "Tragen Sie den Wert in " + EINHEIT[art] + " ein." : { art, w, t: f.i.value.trim() }; }, setze: q => { waehle(q.art); f.i.value = q.t; }, sperre: q => { ks.forEach(k => { k.disabled = true; }); f.i.disabled = true; f.i.classList.add(q.ok ? "richtig" : "falsch"); } };
 	},
 	pruefe(a, q) {
 		const X = 1000 * a.U / a.I, O = om(1000 / a.T), nah = (x, y) => Math.abs(x / y - 1) <= 0.06, okA = q.art === a.art, ok = okA && nah(q.w, a.w), folge = a.art === "R" ? "Beide Kurven erreichen ihr Maximum gleichzeitig: Widerstand." : a.art === "C" ? "Der Strom erreicht sein Maximum eine Viertelperiode vor der Spannung: Kondensator." : "Der Strom erreicht sein Maximum eine Viertelperiode nach der Spannung: Spule.";
-		const zehn = [1e-6, 1e-3, 1e3, 1e6].some(k => nah(q.w, a.w * k)), txt = ok ? "Stimmt, Bauteil und Wert sind richtig." : !okA ? "Das Bauteil stimmt nicht. " + folge : nah(q.w, X) && a.art !== "R" ? "Das Bauteil stimmt. Ihr Wert ist aber der Wechselstromwiderstand in Ohm." : zehn ? "Das Bauteil stimmt. Beim Wert passt die Zehnerpotenz nicht: Stromstärke in mA, Zeit in ms." : nah(q.w, a.w * 2 * Math.PI) || nah(q.w, a.w / (2 * Math.PI)) ? "Das Bauteil stimmt. Beim Wert fehlt der Faktor 2π." : "Das Bauteil stimmt, der Wert nicht.";
+		const zehn = [1e-6, 1e-3, 1e3, 1e6].some(k => nah(q.w, a.w * k)), txt = ok ? "Stimmt, Bauteil und Wert sind richtig." : !okA ? "Das Bauteil stimmt nicht. " + folge : nah(q.w, X) && a.art !== "R" ? "Das Bauteil stimmt. Ihr Wert ist aber der Wechselstromwiderstand in Ohm." : zehn ? "Das Bauteil stimmt. Beim Wert passt die Zehnerpotenz nicht: Stromstärke in mA, Zeit in ms." : nah(q.w, a.w * 2 * Math.PI) || nah(q.w, a.w / (2 * Math.PI)) ? "Das Bauteil stimmt. Beim Wert fehlt der Faktor 2π." : a.art !== "R" && (nah(q.w, a.w * 2) || nah(q.w, a.w / 2)) ? "Das Bauteil stimmt. Ihr Wert ist um den Faktor 2 falsch: Haben Sie bei " + HU("max") + ", " + HI("max") + " und " + gr("T") + " richtig abgelesen? " + gr("T") + " ist die Dauer einer ganzen Schwingung." : "Das Bauteil stimmt, der Wert nicht. Lesen Sie " + HU("max") + " an der linken und " + HI("max") + " an der rechten Achse ab" + (a.art === "R" ? "." : ", dazu " + gr("T") + " für eine ganze Schwingung.");
 		const x1 = zeile(HX(a.art) + " =", KI.bruch(HU("max"), HI("max")), "=", KI.bruch(NW(de(a.U, 1) + " V"), NW(de(a.I, 0) + " mA")), "= " + NW(de(X, 0) + " Ω")), T0 = NW("<i class='gr'>T</i> = " + a.T + " ms");
 		const x2 = a.art === "R" ? "" : a.art === "C" ? "<p>" + T0 + "</p>" + zeile(gr("C") + " =", KI.bruch("1", "<i class='gr'>ω</i> · " + HX("C")), "=", KI.bruch(gr("T"), "2π · " + HX("C")), "= " + NW(de(a.w, 1) + " µF")) : "<p>" + T0 + "</p>" + zeile(gr("L") + " =", KI.bruch(HX("L"), "<i class='gr'>ω</i>"), "=", KI.bruch(HX("L") + " · " + gr("T"), "2π"), "= " + NW(de(a.w, 2) + " H"));
 		return { ok, txt, weg: "<p>" + folge + "</p>" + x1 + x2 };
@@ -4921,7 +4944,7 @@ BAU.kiste = b => uebung(b, {
 	schluss: "Erst die Phase, dann das Verhältnis der Scheitelwerte: So verrät jedes Diagramm sein Bauteil.",
 	modell: "<p>Alle Bauteile sind ideal, die Spulen haben keinen Drahtwiderstand. Werte gelten bis " + NW("6 %") + " Abweichung als richtig.</p>"
 });
-KI.seite({ klasse: "12", kapitel: "B.10.6* Wechselstromwiderstand", modi: [
+KI.seite({ klasse: "12 eA", kapitel: "B.10.6* Wechselstromwiderstand", modi: [
 	{ id: "labor", name: "Zeigerlabor", titel: "Kondensator und Spule an Wechselspannung", bau: BAU.labor, icon: '<path d="M12 2v7M12 15v7M4 9.5h16M4 14.5h16" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
 	{ id: "kiste", name: "Kiste", titel: "Was steckt in der Kiste?", bau: BAU.kiste, icon: '<path d="M4 5h16v15H4z" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17.5" font-size="13" font-weight="bold" text-anchor="middle" fill="currentColor">?</text>' }
 ] });
