@@ -4549,7 +4549,7 @@ const PFAD_ORTZEIT = (() => {
 	const stationen = [{ name: "Vorhersagen", titel: "Was geschieht am markierten Ort?", bild: BILD1, teile: [0, 1, 2].map(frageV) },
 		{ name: "Ort und Zeit", titel: "Jeder Ort schwingt später", bild: BILD2, teile: S2 }, { name: "Gleichung aufstellen", titel: "Von den Bildern zur Gleichung", bild: BILD3, teile: [gleichung(0), halt, gleichung(1)] }];
 	stationen.forEach(s => { s.start = griffeWeg; });
-	function variante() { const la = KI.mischen([2.4, 3.0, 3.6, 4.5]), e = KI.mischen([15, 20, 25, 30]); return { a: Math.random() < 0.5 ? 1 : -1, b: Math.random() < 0.5, weg: KI.mischen([1.2, 1.8, 2.4, 3.6, 4.2])[0], gl: [0, 1].map(i => ({ la: la[i], e: e[i], r: Math.random() < 0.5 ? 1 : -1 })) }; }
+	function variante() { const la = KI.mischen([2.4, 3.0, 3.6, 4.5]), e = KI.mischen([15, 20, 25, 30]); const r0 = Math.random() < 0.5 ? 1 : -1; return { a: Math.random() < 0.5 ? 1 : -1, b: Math.random() < 0.5, weg: KI.mischen([1.2, 1.8, 2.4, 3.6, 4.2])[0], gl: [0, 1].map(i => ({ la: la[i], e: e[i], r: i ? -r0 : r0 })) }; }
 	function uebersicht(api) {
 		const bl = [], V = api.V, da = [0, 1, 2].filter(i => api.antwort("ort" + i)); if (!da.length) return [UE.offen("Vorhersagen")];
 		bl.push(UE.bild(api, (c, b) => paar(c, b, W2, { t: 0, x0: 0, voll: true, ym: 25, pfeil: true }), 700, H(700)));
