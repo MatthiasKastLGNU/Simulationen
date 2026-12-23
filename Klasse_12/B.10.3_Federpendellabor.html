@@ -4310,7 +4310,6 @@ window.KI = (function () {
 /* ==========================================================================
    Klasse 12 eA, B.10.3* Federpendellabor
    mond       Federpendel und Fadenpendel auf Erde, Mond und ISS: vorhersagen, von Hand stoppen, f0 prüfen
-   auswerten  eigene Messwerte: T² über m, Ursprungsgerade oder freie Ausgleichsgerade
    Bindend: Arbeitsplan_B.10.3_eA2 (Vertrag Blatt und Simulation)
    ========================================================================== */
 "use strict";
@@ -4510,58 +4509,7 @@ BAU.mond = function (b) {
 	pr.addEventListener("click", pruefe);
 	tabelle(); knoepfe(); beobachte(cv, zeichne);
 };
-/* ---------- Modus auswerten: T² über m, Gerade durch null oder freie Gerade ---------- */
-BAU.auswerten = function (b) {
-	b.setAttribute("data-nicht-merken", "");
-	const LEER = () => [["0,050", ""], ["0,100", ""], ["0,150", ""], ["0,200", ""], ["0,250", ""], ["", ""]];
-	const S = Object.assign({ z: LEER(), fit: "keine" }, KI.speicher.lies("auswerten1", null) || {}), merke = () => KI.speicher.schreib("auswerten1", S);
-	b.appendChild(el("p", "auftrag", "Übertragen Sie " + Z.m + " und " + Z.T2 + " aus Ihrer Tabelle. Vergleichen Sie dann beide Geraden: Welche passt besser zu Ihren Punkten?"));
-	const wrap = el("div", "tabwrap"), tab = el("table", "mess"); wrap.appendChild(tab); b.appendChild(wrap);
-	const l1 = el("div", "bildleiste"), neu = KI.symbolKnopf("zurueck", "Tabelle leeren"); neu.classList.add("neben"); l1.appendChild(neu); b.appendChild(l1);
-	const hin = el("div", "rueckbox"); b.appendChild(hin);
-	const bed = el("div", "bedienleiste oben"); b.appendChild(bed);
-	const fk = [["keine", "keine"], ["u", "durch null"], ["g", "frei"]].map(([w, t]) => { const k = knopf(t, "Ausgleichsgerade: " + t, () => { S.fit = w; merke(); alles(); }); k.dataset.wert = w; return k; }); bed.appendChild(gruppe("Ausgleichsgerade", ...fk));
-	const cv = el("canvas", "sim"); b.appendChild(cv);
-	bildLeiste(cv, () => heftKopie(800, 450, male), () => "B.10.3_T2_ueber_m");
-	const kart = el("div"); b.appendChild(kart);
-	modell(b, "<p>Beide Geraden machen die Summe der quadrierten Abstände in senkrechter Richtung möglichst klein. Die eine muss durch den Ursprung gehen, die andere darf die Achse irgendwo schneiden.</p>", "Zur Rechnung");
-
-	const punkte = () => S.z.map(z => z.map(t => lies({ value: t }))).filter(p => p[0] > 0 && p[1] > 0);
-	function fit() {
-		const p = punkte(); if (S.fit === "keine" || p.length < 2) return null; const s = f => p.reduce((a, q) => a + f(q), 0), n = p.length, sx = s(q => q[0]), sy = s(q => q[1]), sxx = s(q => q[0] * q[0]), sxy = s(q => q[0] * q[1]);
-		let a, c = 0; if (S.fit === "u") a = sxy / sxx; else { const d = n * sxx - sx * sx; if (d < 1e-12) return null; a = (n * sxy - sx * sy) / d; c = (sy - a * sx) / n; } return { a, b: c };
-	}
-	function male(c, B, H) {
-		const p = punkte(), f = fit(), g = B < 500 ? 12 : 15, x0 = g * 3.6, y0 = H - g * 2.9, br = B - x0 - 26, h = y0 - 34;
-		const mx = Math.max(0.25, ...p.map(q => q[0])), my = Math.max(0.2, ...p.map(q => q[1])), sx = schoen(mx, 5), sy = schoen(my, 5), X1 = Math.ceil(mx / sx - 1e-9) * sx, Y1 = Math.ceil(my * 1.02 / sy) * sy;
-		const X = v => x0 + v / X1 * br, Y = v => y0 - v / Y1 * h, nk = st => Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
-		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); c.font = g + "px " + KI.SCHRIFT; c.textBaseline = "middle";
-		for (let k = 0; k * sx <= X1 + 1e-9; k++) { linie(c, [[X(k * sx), y0], [X(k * sx), y0 - h]], F.gitter, 1); c.fillStyle = "#333"; c.textAlign = "center"; if (k) c.fillText(de(k * sx, nk(sx)), X(k * sx), y0 + g); }
-		for (let k = 0; k * sy <= Y1 + 1e-9; k++) { linie(c, [[x0, Y(k * sy)], [x0 + br, Y(k * sy)]], F.gitter, 1); c.fillStyle = "#333"; c.textAlign = "right"; c.fillText(k ? de(k * sy, nk(sy)) : "0", x0 - 7, Y(k * sy)); }
-		linie(c, [[x0, y0], [x0 + br, y0]], F.achse, 1.6); linie(c, [[x0, y0], [x0, y0 - h]], F.achse, 1.6);
-		htext(c, "<i>T</i>² in s²", 8, 15, g + 1); htext(c, "<i>m</i> in kg", x0 + br, H - g * 0.85, g + 1, "#111", "right");
-		if (f) { c.save(); c.beginPath(); c.rect(x0, y0 - h, br, h); c.clip(); linie(c, [[X(0), Y(f.b)], [X(X1), Y(f.b + f.a * X1)]], F.gerade, 2.2); c.restore(); htext(c, "<i>T</i>² = " + sig(f.a) + " s²/kg · <i>m</i>" + (S.fit === "g" ? (f.b < 0 ? " − " : " + ") + de(Math.abs(f.b), 3) + " s²" : ""), x0 + 14, y0 - h + 16, g, F.gerade); }
-		p.forEach(q => { const x = X(q[0]), y = Y(q[1]), k = 5; linie(c, [[x - k, y - k], [x + k, y + k]], F.punkt, 2.2); linie(c, [[x - k, y + k], [x + k, y - k]], F.punkt, 2.2); });
-		if (!p.length) htext(c, "Noch keine Messwerte", x0 + br / 2, y0 - h / 2, g + 2, "#8A9098", "center");
-	}
-	function zeichne() { const B = cv.clientWidth; if (!B) return; const H = Math.max(260, Math.round(B * 9 / 16)), d = window.devicePixelRatio || 1; cv.style.height = H + "px"; cv.width = Math.round(B * d); cv.height = Math.round(H * d); const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); male(c, B, H); }
-	function alles() {
-		fk.forEach(k => k.classList.toggle("aktiv", k.dataset.wert === S.fit)); const f = fit();
-		KastWerte.karten(kart, f ? [{ titel: "Steigung", wert: Z.a + " = " + sig(f.a) + "&nbsp;s²/kg", betont: true }].concat(S.fit === "g" ? [{ titel: "Achsenabschnitt", wert: Z.b + " = " + de(f.b, 3) + "&nbsp;s²", betont: true }] : []) : []);
-		const w = S.z.map(z => z.map(t => lies({ value: t }))), t = w.some(q => q[0] > 5) ? "Geben Sie " + Z.m + " in kg ein." : S.z.some(z => z.some(x => x.trim() && !isFinite(lies({ value: x })))) ? "Ein Eintrag ist keine Zahl." : "";
-		hin.innerHTML = t ? "<p class='urteil schlecht'>" + t + "</p>" : ""; zeichne();
-	}
-	function tabelle() {
-		tab.innerHTML = "<thead><tr><th>" + Z.m + " in kg</th><th>" + Z.T2 + " in s²</th></tr></thead>"; const tb = el("tbody"); tab.appendChild(tb);
-		S.z.forEach((z, r) => { const tr = el("tr"); tb.appendChild(tr); [0, 1].forEach(s => { const td = el("td"), i = el("input", "eingabe"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.value = z[s]; i.setAttribute("aria-label", (s ? "T² in s²" : "m in kg") + ", Zeile " + (r + 1));
-			i.addEventListener("input", () => { z[s] = i.value; merke(); alles(); if (r === S.z.length - 1 && z[0] && z[1] && S.z.length < 10) { S.z.push(["", ""]); merke(); tabelle(); tab.querySelectorAll("input")[2 * r + s].focus(); } });
-			enter(i, () => { const a = [...tab.querySelectorAll("input")], n = a[a.indexOf(i) + 2] || a[2 * S.z.length - 1]; n.focus(); n.select(); }); td.appendChild(i); tr.appendChild(td); }); });
-	}
-	neu.addEventListener("click", () => { S.z = LEER(); S.fit = "keine"; merke(); tabelle(); alles(); });
-	tabelle(); alles(); beobachte(cv, zeichne);
-};
 KI.seite({ klasse: "12 eA", kapitel: "B.10.3* Mechanischer Oszillator", modi: [
-	{ id: "auswerten", name: "Auswertung", titel: "Auswertung: eigene Messwerte am Federpendel", bau: BAU.auswerten, icon: '<path d="M3 3v18h18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 18L20 6" fill="none" stroke="currentColor" stroke-width="2.4"/>' },
 	{ id: "mond", name: "Pendel im All", titel: "Pendel im All: Erde, Mond, ISS", bau: BAU.mond, icon: '<path d="M4 3h16M12 3v11" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="17" r="4" fill="currentColor"/>' }
 ] });
 </script>
