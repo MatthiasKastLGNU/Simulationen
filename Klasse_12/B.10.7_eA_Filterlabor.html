@@ -4326,8 +4326,8 @@ const WURZEL = innen => "<span class='wurzel'><svg viewBox='0 0 10 20' preserveA
 const PFAD_FILTER = (() => {
 	const R = 100, C = 4.0e-6, L = 40e-3, U = 5.0, FMAX = 2000;
 	const X = (k, f) => k === "rc" ? 1 / (2 * Math.PI * f * C) : 2 * Math.PI * f * L, phi = (k, f) => Math.atan(X(k, f) / R), UR = (k, f) => U * Math.cos(phi(k, f)), UX = (k, f) => U * Math.sin(phi(k, f));
-	const Zf = '<i class="gr">f</i>', um = b => nb('<i class="gr">U</i><sub><i>' + b + '</i>,max</sub>'), UMAX = nb('<i class="gr">U</i><sub>max</sub>'), hz = z => nb(de(z, 0) + "&nbsp;Hz"), V = z => nb(de(z, 2) + "&nbsp;V");
-	const TR = [{ t: "U", i: 1 }, { t: "R", i: 1, tief: 1 }], TX = k => [{ t: "U", i: 1 }, { t: k === "rc" ? "C" : "L", i: 1, tief: 1 }], TU = [{ t: "U", i: 1 }], TI = [{ t: "I", i: 1, s: 1, f: F.I }];
+	const Zf = '<i class="gr">f</i>', um = b => nb('<i class="gr">U</i><sub>' + b + ',max</sub>'), UMAX = nb('<i class="gr">U</i><sub>max</sub>'), hz = z => nb(de(z, 0) + "&nbsp;Hz"), V = z => nb(de(z, 2) + "&nbsp;V");
+	const TR = [{ t: "U", i: 1 }, { t: "R", tief: 1 }], TX = k => [{ t: "U", i: 1 }, { t: k === "rc" ? "C" : "L", tief: 1 }], TU = [{ t: "U", i: 1 }], TI = [{ t: "I", i: 1, s: 1, f: F.I }];
 	const GRAU = "#7A828B";
 
 	const TON = (() => { let ac, o, g;
@@ -4371,8 +4371,8 @@ const PFAD_FILTER = (() => {
 	const fahre = (api, k, f) => { const s = st(api, k), Q = api.lokal; Q.p = s.p.slice(); Q.jetzt = s.f || 50; s.p.push(f); s.f = f; Q.ziel = f; api.merke(); api.zeichne(); };
 
 	function diag(k, f) { const x = X(k, f), nahe = (w, v) => Math.abs(w - v) < 0.015 * v;
-		return w => nahe(w, U * R / (R + x)) ? "Sie haben die Widerstände einfach addiert. Die Zeiger stehen aber senkrecht aufeinander." : nahe(w, UX(k, f)) ? "Das ist der Scheitelwert an " + (k === "rc" ? "C" : "L") + ", gefragt ist der am Widerstand." : nahe(w, UR(k, f) / U) ? "Das ist der Anteil, gefragt ist der Scheitelwert in V." : "Rechnen Sie zuerst " + (k === "rc" ? "<i>X<sub>C</sub></i>" : "<i>X<sub>L</sub></i>") + " aus, dann den Gesamtwiderstand mit dem Zeigerdreieck."; }
-	const rechnung = (k, f) => { const x = X(k, f), n = k === "rc" ? "<i>X<sub>C</sub></i>" : "<i>X<sub>L</sub></i>";
+		return w => nahe(w, U * R / (R + x)) ? "Sie haben die Widerstände einfach addiert. Die Zeiger stehen aber senkrecht aufeinander." : nahe(w, UX(k, f)) ? "Das ist der Scheitelwert an " + (k === "rc" ? "C" : "L") + ", gefragt ist der am Widerstand." : nahe(w, UR(k, f) / U) ? "Das ist der Anteil, gefragt ist der Scheitelwert in V." : "Rechnen Sie zuerst " + (k === "rc" ? "<i>X</i><sub>C</sub>" : "<i>X</i><sub>L</sub>") + " aus, dann den Gesamtwiderstand mit dem Zeigerdreieck."; }
+	const rechnung = (k, f) => { const x = X(k, f), n = k === "rc" ? "<i>X</i><sub>C</sub>" : "<i>X</i><sub>L</sub>";
 		return '<div class="formelzeile"><span>' + n + " = " + (k === "rc" ? KI.bruch("1", "2π·" + Zf + "·<i>C</i>") : "2π·" + Zf + "·<i>L</i>") + " = " + de(x, 1) + "&nbsp;Ω</span></div>" + '<div class="formelzeile"><span>' + um("R") + " = " + UMAX + "·" + KI.bruch("<i>R</i>", WURZEL("<i>R</i><sup>2</sup> + " + n + "<sup>2</sup>")) + "</span> <span>= 5,0&nbsp;V·" + KI.bruch("100", WURZEL("100<sup>2</sup> + " + de(x, 1) + "<sup>2</sup>")) + " = " + V(UR(k, f)) + "</span></div>"; };
 	const zahl = (k, id, w, davor) => ({ art: "zahl", id, frage: api => davor + " Berechnen Sie den Scheitelwert der Spannung am Widerstand für " + nb(Zf + " = " + hz(api.V[w])) + ".", vor: um("R") + " =", einheit: "V", tol: 0.02, soll: api => UR(k, api.V[w]), diagnose: (x, s, api) => diag(k, api.V[w])(x), nach: api => fahre(api, k, api.V[w]), erkl: api => rechnung(k, api.V[w]) });
 	const labor = (k, id, text) => ({ art: "eigen", fertig: api => !!st(api, k).fertig, bau(box, api, weiter) {
