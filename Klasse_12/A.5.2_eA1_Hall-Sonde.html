@@ -1987,8 +1987,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 			<div class="steuerung">
 				<div class="zeile"><label>Stromst&auml;rke <i class="gr">I</i></label><input type="range" id="regler-i" min="0" max="3" step="0.05" value="1.5"><span class="wert" id="wert-i"></span></div>
-				<div class="zeile" id="zeile-a"><label>Spulenabstand <i class="gr">a</i></label><input type="range" id="regler-a" min="5" max="30" step="0.5" value="15"><span class="wert" id="wert-a"></span></div>
-				<div class="zeile" id="zeile-flach"><span class="knopfleiste"><button id="btn-flach" data-schalter aria-pressed="false" title="flache Spulen: Helmholtz-Paar mit R = 15 cm und N = 130">flache Spulen (Helmholtz)</button></span></div>
+				<div class="zeile" id="zeile-a"><label>Spulenabstand <i class="gr">a</i></label><input type="range" id="regler-a" min="3" max="12" step="0.1" value="4.5"><span class="wert" id="wert-a"></span></div>
 				<div class="zeile" id="zeile-buendel"><label>Leiterbündel <i class="gr">n</i></label><span class="knopfleiste" id="buendel-knoepfe"><button data-wert="1" class="aktiv">1</button><button data-wert="5">5</button><button data-wert="10">10</button></span></div>
 				<div class="zeile" id="zeile-n"><label>Anzahl kurzer Spulen</label><span class="knopfleiste" id="anzahl-knoepfe"><button data-wert="1" class="aktiv">1</button><button data-wert="2">2</button><button data-wert="3">3</button></span></div>
 				<div class="zeile"><label>Sondenkippung &alpha;</label><input type="range" id="regler-kipp" min="0" max="30" step="1" value="0"><span class="wert" id="wert-kipp"></span></div>
@@ -2022,11 +2021,11 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 "use strict";
 const K = window.SimKit, P = window.SimPlus;
 const MU0 = 4 * Math.PI * 1e-7;
-const LANG = { l: 60, R: 4, N: 120 }, HH = { R: 15, N: 130 }, KURZ = { R: 3.2, L: 4.4, N: 600, abstand: 5 }; /* lange Spule wie in A.5.2; kurze Spulen: Schulspulen mit 600 Windungen aus dem Transformatorbaukasten (mittlerer Radius 3,2 cm, Wickellänge 4,4 cm, Mittenabstand dicht an dicht 5 cm) */
+const LANG = { l: 60, R: 4, N: 120 }, HH = { R: 6.7, N: 320 }, KURZ = { R: 3.2, L: 4.4, N: 600, abstand: 5 }; /* lange Spule wie in A.5.2; Spulenpaar Leybold 555 604 (mittlerer Durchmesser 13,4 cm, 320 Windungen); kurze Spulen: Schulspulen mit 600 Windungen aus dem Transformatorbaukasten (mittlerer Radius 3,2 cm, Wickellänge 4,4 cm, Mittenabstand dicht an dicht 5 cm) */
 const ERDFELD = 0.045; /* mT, Anteil in Messrichtung ohne Nullabgleich */
 
 /* Einheiten: Orte in cm, I in A, B in mT */
-const zustand = { art: "lang", I: 3, a: 15, anzahl: 1, kipp: 0, nullabgleich: false, einzel: true, theorie: true, homo: 0.05, sonde: 0, flach: false, n: 1, inv: false };
+const zustand = { art: "lang", I: 3, a: 4.5, anzahl: 1, kipp: 0, nullabgleich: false, einzel: true, theorie: true, homo: 0.05, sonde: 0, n: 1, inv: false };
 
 function endlSpule(x, x0, L, R, N, I) { const X = (x - x0) / 100, l = L / 100, r = R / 100; return MU0 * N / l * I / 2 * ((X + l / 2) / Math.hypot(X + l / 2, r) - (X - l / 2) / Math.hypot(X - l / 2, r)) * 1e3; }
 function spulenAchse(x, x0, R, N, I) { const r = R / 100, d = (x - x0) / 100; return MU0 * N * I * r * r / (2 * Math.pow(r * r + d * d, 1.5)) * 1e3; }
@@ -2037,9 +2036,7 @@ function beitraege(x) {
 			const n = LANG.N / (LANG.l / 100), r = LANG.R / 100, x1 = -LANG.l / 200, x2 = LANG.l / 200, X = x / 100;
 			return [MU0 * n * I / 2 * ((X - x1) / Math.hypot(X - x1, r) - (X - x2) / Math.hypot(X - x2, r)) * 1e3];
 		}
-		case "paar": return zustand.flach
-			? [spulenAchse(x, -zustand.a / 2, HH.R, HH.N, I), spulenAchse(x, zustand.a / 2, HH.R, HH.N, I)]
-			: [endlSpule(x, -zustand.a / 2, KURZ.L, KURZ.R, KURZ.N, I), endlSpule(x, zustand.a / 2, KURZ.L, KURZ.R, KURZ.N, I)];
+		case "paar": return [spulenAchse(x, -zustand.a / 2, HH.R, HH.N, I), spulenAchse(x, zustand.a / 2, HH.R, HH.N, I)];
 		case "kurz": {
 			const n = zustand.anzahl, liste = [];
 			for (let k = 0; k < n; k++) liste.push(endlSpule(x, (k - (n - 1) / 2) * KURZ.abstand, KURZ.L, KURZ.R, KURZ.N, I));
@@ -2058,7 +2055,7 @@ function bereich() {
 	const art = aktArt();
 	if (art === "draht") return { min: 1, max: 12 };
 	if (art === "lang") return { min: -45, max: 45 };
-	if (art === "paar" && zustand.flach) return { min: -30, max: 30 };
+	if (art === "paar") return { min: -15, max: 15 };
 	return { min: -16, max: 16 };
 }
 
@@ -2108,9 +2105,12 @@ function zeichneAufbau(g, W, H) {
 	let innen = 0; /* Innenradius in Pixeln für die Feldpfeile */
 	if (art !== "draht") { g.strokeStyle = "#999"; g.lineWidth = 1; g.setLineDash([8, 3, 2, 3]); g.beginPath(); g.moveTo(px(bb.min), yA); g.lineTo(px(bb.max), yA); g.stroke(); g.setLineDash([]); }
 	if (art === "lang") { const sy = hoehe(LANG.R * 1.15) ; wicklung(0, LANG.l / 2, LANG.R, LANG.R * 1.15, sy); innen = LANG.R * sy; titel(klein ? "lange Spule: ℓ = 60 cm, N = 120" : "lange Spule im Längsschnitt: ℓ = 60 cm, N = 120, R = 4,0 cm"); }
-	if (art === "paar" && zustand.flach) { const sy = hoehe(HH.R * 1.04); wicklung(-zustand.a / 2, 0.6, HH.R * 0.96, HH.R * 1.04, sy); wicklung(zustand.a / 2, 0.6, HH.R * 0.96, HH.R * 1.04, sy); innen = HH.R * 0.96 * sy; titel(klein ? "Helmholtz-Paar: R = 15 cm, N = 130" : "Helmholtz-Paar im Längsschnitt: flache Spulen, R = 15 cm, je N = 130"); }
-	if (art === "kurz" || (art === "paar" && !zustand.flach)) {
-		const sy = hoehe(4.3), n = art === "paar" ? 2 : zustand.anzahl, ab = art === "paar" ? zustand.a : KURZ.abstand;
+	if (art === "paar") { /* flache Spulen, Halterung und Stativ weggelassen */
+		const sy = hoehe(HH.R * 1.1); for (const v of [-1, 1]) wicklung(v * zustand.a / 2, 0.7, HH.R * 0.9, HH.R * 1.1, sy);
+		innen = HH.R * 0.9 * sy; titel(klein ? "Spulenpaar: R = 6,7 cm, je N = 320" : "Spulenpaar im Längsschnitt: flache Spulen, R = 6,7 cm, je N = 320");
+	}
+	if (art === "kurz") {
+		const sy = hoehe(4.3), n = zustand.anzahl, ab = KURZ.abstand;
 		for (let k = 0; k < n; k++) wicklung((k - (n - 1) / 2) * ab, KURZ.L / 2, 2.0, 4.3, sy, true);
 		innen = 2.0 * sy;
 		titel((n === 1 ? "eine Schulspule" : n === 2 ? "zwei Schulspulen" : "drei Schulspulen") + (klein ? ", je N = 600" : " im Längsschnitt, je N = 600, ohne Eisenkern"));
@@ -2163,7 +2163,7 @@ function zeichneDiagramm() {
 	gD.clearRect(0, 0, WD, HD);
 	const art = aktArt(), bb = bereich();
 	const I = zustand.I;
-	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.01) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : (art === "paar" && zustand.flach) ? 2 : 20;
+	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.01) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : art === "paar" ? 6 : 20;
 	const inv = art === "draht" && zustand.inv;
 	const u = P.achsen(gD, inv ? { dx: 56, dy: 22, dw: WD - 80, dh: HD - 78, xMin: 0, xMax: 110, xSchritt: 20, yMin: 0, yMax, yLabel: "B", yEinheit: "mT" } : { dx: 56, dy: 22, dw: WD - 80, dh: HD - 64, xMin: art === "draht" ? 0 : bb.min, xMax: bb.max, yMin: 0, yMax, xLabel: art === "draht" ? "r" : "x", xEinheit: "cm", yLabel: "B", yEinheit: "mT" });
 	if (inv) { /* Achsenbeschriftung mit echten Brüchen */
@@ -2198,10 +2198,11 @@ function zeichneDiagramm() {
 		const Iges = zustand.n * I, n = tabelle.zeilen.length;
 		KastWerte.karten(aw, [{ titel: "Gesamtstromstärke <i class='gr gI'>I</i> = <i class='gr'>n</i>&thinsp;&middot;&thinsp;<i class='gr'>I</i><sub>Netzgerät</sub>", wert: P.de(Iges, 1) + "&nbsp;A" }], "", "",
 			n < 3 ? "<p class='urteil neutral'>Stellen Sie Ihre Stromstärke ein und notieren Sie mindestens drei Messwerte.</p>" : !zustand.inv ? "<p class='urteil neutral'>Tragen Sie <i class='gr gB'>B</i> jetzt über <span class='kbruch'><span>1</span><span><i class='gr'>r</i></span></span> auf. Welche Kurve erwarten Sie?</p>" : zustand.nullabgleich ? "" : "<p class='urteil neutral'>Liegen Ihre Punkte neben der Geraden? Prüfen Sie den Nullabgleich.</p>");
-	} else if (art === "paar" && zustand.flach) {
-		const f = Math.pow(0.8, 1.5) * MU0 * HH.N * zustand.I / (HH.R / 100) * 1e3;
-		KastWerte.karten(aw, [{ titel: "Mitte " + Bt + "(0)", wert: P.de(Bwahr(0), 4) + "&nbsp;mT", betont: true },
-			{ titel: "Formel (<span class='kbruch'><span>4</span><span>5</span></span>)<sup>1,5</sup>&middot;<span class='kbruch'><span>&mu;<sub>0</sub>&middot;<i class='gr'>N</i>&middot;<i class='gr'>I</i></span><span><i class='gr'>R</i></span></span> (nur für <i class='gr'>a</i> = <i class='gr'>R</i>)", wert: P.de(f, 4) + "&nbsp;mT" }]);
+	} else if (art === "paar") {
+		let xm = 0; for (let k = 1; k <= 1000; k++) if (Bwahr(k / 100) > Bwahr(xm) * (1 + 1e-9)) xm = k / 100;
+		KastWerte.karten(aw, [{ titel: "Mitte " + Bt + "(0)", wert: P.de(Bwahr(0), 3) + "&nbsp;mT", betont: true },
+			{ titel: Bt + " ist am größten bei <i class='gr'>x</i> =", wert: (xm < 0.05 ? "0" : "&plusmn;" + P.de(xm, 1)) + "&nbsp;cm" },
+			{ titel: "größter Wert auf der Achse", wert: P.de(Bwahr(xm), 3) + "&nbsp;mT" }]);
 	} else if (art === "lang") {
 		KastWerte.karten(aw, [{ titel: "Mitte " + Bt + "(0)", wert: P.de(Bwahr(0), 3) + "&nbsp;mT", betont: true },
 			{ titel: "Ende " + Bt + "(30&nbsp;cm)", wert: P.de(Bwahr(30), 3) + "&nbsp;mT" },
@@ -2216,18 +2217,15 @@ function aktualisiere() {
 	document.getElementById("wert-a").innerHTML = P.de(zustand.a, 1) + "&nbsp;cm";
 	document.getElementById("wert-kipp").innerHTML = zustand.kipp + "&deg;";
 	document.getElementById("zeile-a").hidden = (art !== "paar");
-	document.getElementById("zeile-flach").hidden = (art !== "paar");
 	document.getElementById("zeile-buendel").hidden = (art !== "draht");
 	document.getElementById("zeile-achse").hidden = (art !== "draht");
 	document.getElementById("zeile-homo").hidden = document.getElementById("zeile-einzel").hidden = (art === "draht");
-	const ra = document.getElementById("regler-a");
-	ra.min = 5; ra.max = zustand.flach ? 30 : 16;
 	document.getElementById("zeile-n").hidden = (art !== "kurz");
 	document.getElementById("spalte-ort").innerHTML = art === "draht" ? "<i class='gr'>r</i> in cm" : "<i class='gr'>x</i> in cm";
 	const bb = bereich();
 	zustand.sonde = Math.max(bb.min, Math.min(bb.max, zustand.sonde));
 	const regI = document.getElementById("regler-i");
-	regI.max = art === "draht" ? (zustand.n > 1 ? 5 : 20) : art === "lang" ? 5 : (art === "paar" && zustand.flach) ? 3 : 1.5;
+	regI.max = art === "draht" ? (zustand.n > 1 ? 5 : 20) : art === "lang" ? 5 : art === "paar" ? 1 : 1.5;
 	if (zustand.I > +regI.max) { zustand.I = +regI.max; regI.value = regI.max; }
 	zeichneAufbau(gA, WA, HA);
 	zeichneDiagramm();
@@ -2235,20 +2233,13 @@ function aktualisiere() {
 
 K.bindeKnopfgruppe("art-knoepfe", w => {
 	zustand.art = w; zustand.sonde = w === "draht" ? 3 : 0;
-	const ri = document.getElementById("regler-i"), start = { lang: [5, 3], kurz: [1.5, 1], paar: [1.5, 1], draht: [20, 15] }[w] || [3, 1.5];
-	if (w === "paar") { zustand.flach = false; zustand.a = 5; const ra = document.getElementById("regler-a"); ra.max = 16; ra.value = 5; const bf = document.getElementById("btn-flach"); bf.classList.remove("aktiv"); bf.setAttribute("aria-pressed", "false"); }
+	const ri = document.getElementById("regler-i"), start = { lang: [5, 3], kurz: [1.5, 1], paar: [1, 0.8], draht: [20, 15] }[w] || [3, 1.5];
+	if (w === "paar") { zustand.a = 4.5; document.getElementById("regler-a").value = 4.5; }
 	if (w === "draht" && zustand.n > 1) start[0] = 5, start[1] = 5;
 	ri.max = start[0]; zustand.I = start[1]; ri.value = start[1];
 	tabelle.leeren();
 }, aktualisiere);
 K.bindeKnopfgruppe("buendel-knoepfe", w => { zustand.n = +w; const ri = document.getElementById("regler-i"); ri.max = zustand.n > 1 ? 5 : 20; if (zustand.I > +ri.max) { zustand.I = +ri.max; ri.value = ri.max; } tabelle.leeren(); }, aktualisiere);
-document.getElementById("btn-flach").addEventListener("click", ev => {
-	zustand.flach = !zustand.flach; ev.currentTarget.classList.toggle("aktiv", zustand.flach); ev.currentTarget.setAttribute("aria-pressed", String(zustand.flach));
-	const ra = document.getElementById("regler-a"), ri = document.getElementById("regler-i");
-	zustand.a = zustand.flach ? 15 : 5; ra.max = zustand.flach ? 30 : 16; ra.value = zustand.a;
-	ri.max = zustand.flach ? 3 : 1.5; zustand.I = zustand.flach ? 1.5 : 1; ri.value = zustand.I;
-	zustand.sonde = 0; tabelle.leeren(); aktualisiere();
-});
 K.bindeKnopfgruppe("achse-knoepfe", w => { zustand.inv = w === "inv"; }, aktualisiere);
 K.bindeKnopfgruppe("anzahl-knoepfe", w => { zustand.anzahl = +w; tabelle.leeren(); }, aktualisiere);
 K.bindeKnopfgruppe("homo-knoepfe", w => zustand.homo = parseFloat(w), aktualisiere);
@@ -2288,7 +2279,6 @@ try {
 	const m2 = m === "helmholtz" ? "paar" : m;
 	const k = m2 && document.querySelector('#art-knoepfe button[data-wert="' + m2 + '"]');
 	if (k) { k.click(); document.getElementById("zeile-art").classList.add("per-link-aus"); }
-	if (m === "helmholtz") document.getElementById("btn-flach").click();
 } catch (e) { /* ohne Parameter */ }
 layout();
 K.nachFontLaden(aktualisiere);
