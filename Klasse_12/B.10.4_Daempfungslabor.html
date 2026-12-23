@@ -4401,7 +4401,7 @@ const PHY = {
 };
 /* ==========================================================================
    Klasse 12 eA, B.10.4* Dämpfungslabor, Modus parameter
-   Federpendel mit Öldämpfer und Schwingkreis mit Widerstand: experimentieren und Faktoren für Delta und T vorhersagen.
+   Federpendel mit Öldämpfer und Schwingkreis mit Widerstand: experimentieren und vier Umbauziele erfüllen (Bauteile so wählen, dass Delta und T die verlangten Werte haben).
    Vertrag: Arbeitsplan_B.10.4_eA.md. Resonanz kommt erst in B.10.5* und hier nicht vor.
    ========================================================================== */
 const TMAX = 6, AMP = 8, YMAX = 9, ZD = gr("δ"), NW4 = t => "<span class='nw'>" + t + "</span>";
@@ -4425,7 +4425,7 @@ function schwinger(sys, p) {
 
 /* ---------- Bilder: Federpendel mit Öldämpfer, Schwingkreis; x von −1 bis 1 ---------- */
 function bildPendel(c, B, H, p, x, v) {
-	const s = Math.min(B / 640, H / 170), sb = Math.max(s, 0.62); c.save(); c.translate(B / 2, 0); c.scale(sb, sb); const W = B / sb / 2, yb = H / sb - 30, g = 15;
+	const s = Math.min(B / 640, H / 170), sb = Math.max(s, 0.62); c.save(); c.translate(B / 2, 0); c.scale(sb, sb); const W = B / sb / 2, yb = H / sb - 30, g = Math.max(15, 12 / sb);
 	const wand = (x0, r) => { c.fillStyle = "#C9CCD3"; c.fillRect(r > 0 ? x0 - 12 : x0, yb - 100, 12, 100); linie(c, [[x0, yb - 100], [x0, yb]], "#444", 2); };
 	const li = -W + 16, re = W - 16; c.fillStyle = "#E4E6EB"; c.fillRect(li - 12, yb, re - li + 24, 8); linie(c, [[li, yb], [re, yb]], "#444", 2); wand(li, 1); wand(re, -1);
 	const kb = 40 + 26 * Math.cbrt(p.m / 0.4), kh = kb * 0.86, mitte = -W * 0.08, hub = Math.min(W * 0.2, 74), kx = mitte + x * hub, my = yb - kh / 2;
@@ -4467,39 +4467,27 @@ function achsen4(c, o) {
 }
 function kurve4(c, A, f, von, bis, farbe, d, strich) { const n = Math.max(2, Math.ceil(A.X(bis) - A.X(von))), p = []; for (let i = 0; i <= n; i++) { const t = von + (bis - von) * i / n; p.push([A.X(t), A.Y(f(t))]); } linie(c, p, farbe, d, strich); }
 
-/* ---------- Vorhersage ---------- */
-const RUNDEN4 = 6, TOL4 = 0.05, passt4 = (x, s) => Math.abs(x / s - 1) <= TOL4, zuf4 = a => a[Math.floor(Math.random() * a.length)];
+/* ---------- Umbauziele ---------- */
+const RUNDEN4 = 4, gleich4 = (a, b) => Math.abs(a / b - 1) < 1e-6, zuf4 = a => a[Math.floor(Math.random() * a.length)], WORT4 = { 0.5: "halb so groß", 1: "unverändert", 2: "doppelt so groß" };
 function soll4(a) { let d = 1, T = 1; for (const k in a.v) { const f = a.n[k] / a.v[k], g = SYS[a.sys].g[k]; d *= Math.pow(f, g.eD); T *= Math.pow(f, g.eT); } return { d, T }; }
-/* i: 0 Reibung, 1 Trägheit, 2 Rückstellung */
-function aufgabe4(sys, art) {
-	const G = SYS[sys].g, namen = Object.keys(G);
-	for (let i = 0; i < 2000; i++) {
-		const v = {}, n = {}; namen.forEach(k => { v[k] = zuf4(G[k].w.slice(0, k === namen[0] ? 4 : 3)); n[k] = v[k]; });
-		art.forEach(j => { const k = namen[j]; n[k] = zuf4(G[k].w.slice(0, j ? 3 : 4).filter(x => x !== v[k])); });
-		const a = { sys, v, n }, s = soll4(a), A = schwinger(sys, v), N = schwinger(sys, n);
-		if ([A, N].some(q => q.d < 0.1 || q.d > 1.1 || q.d / q.w0 > 0.13)) continue;
-		if (art.length > 1 && ((art.includes(0) && art.includes(1) && Math.abs(s.d - 1) < 0.1) || (art.includes(1) && art.includes(2) && Math.abs(s.T - 1) < 0.1))) continue;
-		return a;
+/* Vier Ziele mit steigendem Anspruch: was: Größe, die sich ändern soll; fest: Bauteil, das bleiben muss (0 Reibung, 1 Trägheit, 2 Rückstellung) */
+const ZIELE4 = [{ was: "d", fest: -1 }, { was: "T", fest: -1 }, { was: "d", fest: 0 }, { was: "T", fest: 2 }];
+function aufgabe4(sys, ziel) {
+	const G = SYS[sys].g, N = Object.keys(G), w = N.map(k => G[k].w.slice(0, k === N[0] ? 4 : 3)), passt = q => q.d >= 0.1 && q.d <= 1.1 && q.d / q.w0 < 0.13;
+	for (let i = 0; i < 3000; i++) {
+		const v = {}, f = zuf4([0.5, 2]), z = { d: ziel.was === "d" ? f : 1, T: ziel.was === "T" ? f : 1 }; N.forEach((k, j) => { v[k] = zuf4(w[j]); }); if (!passt(schwinger(sys, v))) continue;
+		const l = []; w[0].forEach(a => w[1].forEach(b => w[2].forEach(c => { const n = { [N[0]]: a, [N[1]]: b, [N[2]]: c }, s = soll4({ sys, v, n }); if (ziel.fest >= 0 && n[N[ziel.fest]] !== v[N[ziel.fest]]) return; if (gleich4(s.d, z.d) && gleich4(s.T, z.T) && passt(schwinger(sys, n))) l.push(n); })));
+		if (!l.length) continue; const neu = n => N.filter(k => n[k] !== v[k]).length; l.sort((a, b) => neu(a) - neu(b)); /* Ziele 1 und 2 gehen mit einem einzigen Bauteil */ if (ziel.fest < 0 && neu(l[0]) > 1) continue; return { sys, v, n: l[0], z, fest: ziel.fest < 0 ? null : N[ziel.fest] };
 	}
 	return null;
 }
-const plan4 = () => { const e = KI.mischen([[0], [1], [2]]), z = KI.mischen([[0, 2], [0, 1], [1, 2]]), s = KI.mischen(["pendel", "kreis"]); return e.concat(z).map((art, i) => ({ art, sys: s[i % 2] })); };
+const plan4 = () => { const s = KI.mischen(["pendel", "kreis"]); return ZIELE4.map((ziel, i) => ({ ziel, sys: s[i % 2] })); };
 const wurzelText = sys => sys === "pendel" ? WURZEL(KI.bruch(Z4.m, Z4.D)) : WURZEL(Z4.L + " · " + Z4.C);
 const Z4 = { m: gr("m"), D: gr("D"), k: gr("k"), R: gr("R"), L: gr("L"), C: gr("C") };
 const deltaText = sys => sys === "pendel" ? KI.bruch(Z4.k, "2" + Z4.m) : KI.bruch(Z4.R, "2" + Z4.L);
-function fehler4(x, a, was) {
-	const G = SYS[a.sys].g, s = soll4(a)[was], e = was === "d" ? "eD" : "eT", zei = was === "d" ? ZD : Z.T, geaendert = Object.keys(a.v).filter(k => a.v[k] !== a.n[k]), l = [];
-	const wirkt = geaendert.filter(k => G[k][e] !== 0), ohne = geaendert.filter(k => G[k][e] === 0);
-	if (!wirkt.length) return zei + " bleibt gleich: " + geaendert.map(k => G[k].z).join(" und ") + " kommt in " + NW4(was === "d" ? ZD + " = " + deltaText(a.sys) : Z.T + " ~ " + wurzelText(a.sys)) + " nicht vor.";
-	l.push([1, zei + " bleibt nicht gleich, denn " + wirkt.map(k => G[k].z).join(" und ") + " ändert sich."], [1 / s, "Ihre Richtung ist vertauscht: " + zei + " wird " + (s > 1 ? "größer" : "kleiner") + "."]);
-	wirkt.forEach(k => { const f = a.n[k] / a.v[k], q = s / Math.pow(f, G[k][e]);
-		if (was === "T") l.push([q * Math.pow(f, 2 * G[k].eT), "Bei " + G[k].z + " fehlt die Wurzel."]);
-		if (wirkt.length > 1) l.push([q, G[k].z + " haben Sie nicht berücksichtigt."]); l.push([q * Math.pow(f, -G[k][e]), "Bei " + G[k].z + " ist die Richtung vertauscht."]); });
-	if (wirkt.length > 1 && was === "T") l.push([s * s, "Die Wurzel fehlt."]);
-	ohne.forEach(k => { const f = a.n[k] / a.v[k]; l.push([s * f, G[k].z + " hat keinen Einfluss auf " + zei + "."]); });
-	const treffer = l.filter(q => Math.abs(x / q[0] - 1) < 0.04); const texte = [...new Set(treffer.map(q => q[1]))];
-	return texte.length === 1 ? texte[0] : Math.abs(x / s - 1) < 0.12 ? "Knapp daneben. Runden Sie erst am Ende, auf zwei geltende Ziffern." : "Der Faktor für " + zei + " stimmt nicht: " + NW4(was === "d" ? ZD + " = " + deltaText(a.sys) + "." : Z.T + " ~ " + wurzelText(a.sys) + ".");
-}
+const mal4 = f => gleich4(f, 1) ? "unverändert" : sig(f, 2) + "-mal so groß";
+const zielText = a => ZD + " " + WORT4[a.z.d] + ", " + Z.T + " " + WORT4[a.z.T];
+function fehler4(a, n) { const s = soll4({ sys: a.sys, v: a.v, n }), l = []; if (!gleich4(s.d, a.z.d)) l.push(ZD + " ist jetzt " + mal4(s.d) + ", verlangt war: " + WORT4[a.z.d] + "."); if (!gleich4(s.T, a.z.T)) l.push(Z.T + " ist jetzt " + mal4(s.T) + ", verlangt war: " + WORT4[a.z.T] + "."); return l.join("<br>"); }
 function weg4(a) {
 	const G = SYS[a.sys].g, s = soll4(a), t = [], zeile = x => "<div class='formelzeile'>" + x + "</div>", neu = Object.keys(a.v).filter(k => a.v[k] !== a.n[k]);
 	const br = k => KI.bruch(mitEinheit(G[k], a.n[k]), mitEinheit(G[k], a.v[k])), kehr = k => KI.bruch(mitEinheit(G[k], a.v[k]), mitEinheit(G[k], a.n[k]));
@@ -4511,12 +4499,12 @@ function weg4(a) {
 
 BAU.parameter = function (b) {
 	b.setAttribute("data-nicht-merken", "");
-	const SERIE = KI.serie("daempfung1"), wach = KI.waechter();
+	const SERIE = KI.serie("daempfung2"), wach = KI.waechter();
 	const S = Object.assign({ art: "frei", sys: "pendel", p: { pendel: Object.assign({}, SYS.pendel.std), kreis: Object.assign({}, SYS.kreis.std) }, huell: true }, KI.speicher.lies("parameter1", null) || {});
 	const merke = () => KI.speicher.schreib("parameter1", S);
 	let lauf = null, alt = null, tipp = null, uhr = 0, sysB = S.sys, pB = S.p[S.sys];
 
-	const wahlArt = el("div", "bedienleiste oben"), ka = [["frei", "Experimentieren"], ["vor", "Vorhersage"]].map(([w, t]) => { const k = knopf(t, t, () => wechsle(w)); k.dataset.wert = w; return k; }); wahlArt.appendChild(gruppe("Was möchten Sie tun?", ...ka));
+	const wahlArt = el("div", "bedienleiste oben"), ka = [["frei", "Experimentieren"], ["vor", "Umbauziele"]].map(([w, t]) => { const k = knopf(t, t, () => wechsle(w)); k.dataset.wert = w; return k; }); wahlArt.appendChild(gruppe("Was möchten Sie tun?", ...ka));
 	const ks = Object.keys(SYS).map(w => { const k = knopf(SYS[w].name, SYS[w].name, () => { if (S.sys === w) return; halte(); S.sys = w; lauf = alt = null; merke(); zeigeFrei(); }); k.dataset.wert = w; return k; }), gs = gruppe("System", ...ks); wahlArt.appendChild(gs); b.appendChild(wahlArt);
 	const auftrag = el("div", "auftrag"); b.appendChild(auftrag); const stand = el("div", "leiste stand"); b.appendChild(stand); const frage = el("div", "notiz"); b.appendChild(frage);
 	const cv = el("canvas", "sim"); cv.id = "system"; b.appendChild(cv);
@@ -4526,7 +4514,7 @@ BAU.parameter = function (b) {
 	const leisteD = bildLeiste(cd, () => heftKopie(800, 380, (g, B, H) => maleD(g, B, H)), () => "B.10.4_Daempfung_" + SYS[sysB].name, [wegAlt]);
 	const werte = el("div", "wertkarten"); b.appendChild(werte); const bed = el("div", "bedienleiste"); b.appendChild(bed);
 	const hk = el("label", "", "<input type='checkbox'> Hüllkurve zeigen"), hi = hk.querySelector("input"); hi.checked = S.huell; hi.addEventListener("change", () => { S.huell = hi.checked; merke(); zeichneD(); }); const hz = el("div", "bedienleiste"); hz.appendChild(hk); b.appendChild(hz);
-	const mod = modell(b, "<p>Beide Systeme starten aus der Ruhe: Der Klotz ist " + NB("8 cm") + " ausgelenkt, der Kondensator auf " + NB("8 V") + " geladen. Gerechnet wird mit der Reibungskraft " + NW4(gr("F") + " = −" + gr("k") + " · " + gr("v")) + " und mit einem festen Ohm'schen Widerstand.</p><p>Echte Spulen verhalten sich nicht ganz so: Auch der Eisenkern erwärmt sich. Dadurch klingt die Schwingung schneller ab, als der Widerstand des Drahts erwarten lässt.</p><p>Bei großer Dämpfung wird " + Z.T + " etwas größer als ohne Dämpfung. Bei den Umbauten der Vorhersage macht das weniger als 1&nbsp;% aus.</p>");
+	const mod = modell(b, "<p>Beide Systeme starten aus der Ruhe: Der Klotz ist " + NB("8 cm") + " ausgelenkt, der Kondensator auf " + NB("8 V") + " geladen. Gerechnet wird mit der Reibungskraft " + NW4(gr("F") + " = −" + gr("k") + " · " + gr("v")) + " und mit einem festen Ohm'schen Widerstand.</p><p>Echte Spulen verhalten sich nicht ganz so: Auch der Eisenkern erwärmt sich. Dadurch klingt die Schwingung schneller ab, als der Widerstand des Drahts erwarten lässt.</p><p>Bei großer Dämpfung wird " + Z.T + " etwas größer als ohne Dämpfung. Bei den Umbauzielen macht das weniger als 1&nbsp;% aus.</p>");
 
 	const stelle0 = () => ({ x: lauf ? lauf.k.x(lauf.t) : AMP, v: lauf && lauf.laeuft ? (lauf.k.x(lauf.t + 0.001) - lauf.k.x(lauf.t)) / 0.001 / (AMP * lauf.k.w0) : 0 });
 	function zeichneA() { if (!cv.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? 158 : 180), z = stelle0(); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); (sysB === "pendel" ? bildPendel : bildKreis)(c, B, H, pB, z.x / AMP, z.v); }
@@ -4536,7 +4524,7 @@ BAU.parameter = function (b) {
 		if (alt) kurve4(c, A, alt.x, 0, TMAX, F.alt, 2.2); if (tipp) kurve4(c, A, tipp, 0, TMAX, F.tipp, 2.2, [7, 5]);
 		if (h) [1, -1].forEach(q => kurve4(c, A, t => q * lauf.k.huell(t), 0, TMAX, F.marke, 1.8, [6, 5])); if (lauf) kurve4(c, A, lauf.k.x, 0, Math.max(lauf.t, 0.001), F.kurve, 2.6); c.restore();
 		if (lauf && lauf.laeuft) kreis(c, A.X(lauf.t), A.Y(lauf.k.x(lauf.t)), 4.5, F.kurve, "#fff", 1.5);
-		const e = []; if (alt) e.push([F.alt, null, S.art === "vor" ? "vorher" : "vorige Schwingung"]); if (tipp) e.push([F.tipp, [7, 5], "Ihre Vorhersage"]); if (lauf) e.push([F.kurve, null, S.art === "vor" ? "nachher" : "Schwingung"]); if (h) e.push([F.marke, [6, 5], "Hüllkurve"]);
+		const e = []; if (alt) e.push([F.alt, null, S.art === "vor" ? "vorher" : "vorige Schwingung"]); if (tipp) e.push([F.tipp, [7, 5], "Ziel"]); if (lauf) e.push([F.kurve, null, S.art === "vor" ? "Ihr Umbau" : "Schwingung"]); if (h) e.push([F.marke, [6, 5], "Hüllkurve"]);
 		const sp = eng ? 2 : 4, br = eng ? (B - 12) / 2 : 175; e.forEach(([f, st, t], i) => { const x0 = 6 + (i % sp) * br, y = 14 + Math.floor(i / sp) * 18; linie(c, [[x0, y], [x0 + 22, y]], f, 2.6, st); htext(c, t, x0 + 28, y, g); });
 	}
 	function zeichneD() { if (!cd.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cd, w => w < 560 ? 280 : 340); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); maleD(c, B, H); wegAlt.hidden = !(alt && S.art === "frei"); }
@@ -4553,62 +4541,58 @@ BAU.parameter = function (b) {
 	}
 	um.addEventListener("click", () => { if (S.art !== "frei") return; if (lauf) { if (!lauf.laeuft) alt = lauf.k; halte(); lauf = null; } else starte(schwinger(S.sys, S.p[S.sys]), knoepfe); knoepfe(); zeichne(); werteZeigen(); });
 	/* Knöpfe beider Systeme einmal anlegen (das Kast-Design gestaltet sie nur beim Aufbau), danach nur ein- und ausblenden */
-	const wahl = []; for (const sy in SYS) for (const n in SYS[sy].g) { const g = SYS[sy].g[n], ks2 = g.w.map(w => { const k = knopf(zahl4(w), g.wort + " " + String(w).replace(".", ",") + " " + g.e, () => { if (S.p[S.sys][n] === w) return; if (lauf && !lauf.laeuft) alt = lauf.k; halte(); lauf = null; S.p[S.sys][n] = w; merke(); zeigeFrei(); }); return k; }), gg = gruppe(g.wort + " " + g.z + " in " + g.e, ...ks2); bed.appendChild(gg); wahl.push({ sy, n, w: g.w, ks2, gg }); }
-	function baueWahl() { wahl.forEach(q => { q.gg.hidden = q.sy !== S.sys; q.ks2.forEach((k, i) => k.classList.toggle("aktiv", S.p[q.sy][q.n] === q.w[i])); }); }
+	const wahl = []; for (const sy in SYS) for (const n in SYS[sy].g) { const g = SYS[sy].g[n], ks2 = g.w.map(w => { const k = knopf(zahl4(w), g.wort + " " + String(w).replace(".", ",") + " " + g.e, () => { if (S.art === "vor") { waehleZiel(n, w); return; } if (S.p[S.sys][n] === w) return; if (lauf && !lauf.laeuft) alt = lauf.k; halte(); lauf = null; S.p[S.sys][n] = w; merke(); zeigeFrei(); }); return k; }), gg = gruppe(g.wort + " " + g.z + " in " + g.e, ...ks2); bed.appendChild(gg); wahl.push({ sy, n, w: g.w, ks2, gg }); }
+	function baueWahl() {
+		const vor = S.art === "vor", a = vor && phase() !== "start" && phase() !== "ende" ? aufg(st.nr) : null, sy = a ? a.sys : S.sys, p = a ? st.wahl : S.p[S.sys], zu = !!a && phase() !== "offen";
+		wahl.forEach(q => { q.gg.hidden = q.sy !== sy; if (q.sy === sy) q.ks2.forEach((k, i) => { k.classList.toggle("aktiv", p[q.n] === q.w[i]); k.hidden = !!a && i === 4; k.disabled = zu || (!!a && a.fest === q.n); }); });
+	}
 	function zeigeFrei() {
-		sysB = S.sys; pB = S.p[S.sys]; tipp = null; const G = SYS[S.sys].g, r = Object.keys(G)[0];
+		b.insertBefore(bed, hz); sysB = S.sys; pB = S.p[S.sys]; tipp = null; const G = SYS[S.sys].g, r = Object.keys(G)[0];
 		auftrag.innerHTML = "<ol><li>Lassen Sie das System schwingen. Verdoppeln Sie dann immer nur <b>eine</b> Größe und vergleichen Sie mit der vorigen Schwingung (grau).</li><li>Stellen Sie auch den größten Wert von " + G[r].z + " ein. Was geschieht?</li></ol>";
 		baueWahl(); sichtbar(); knoepfe(); zeichne(); werteZeigen();
 	}
 
-	/* ---------- Vorhersage ---------- */
+	/* ---------- Umbauziele ---------- */
 	let st = SERIE.lies(0), geprueftUm = 0;
-	const planV = () => SERIE.aufgabe(0, "plan", plan4), aufg = nr => { const q = planV()[nr]; return SERIE.aufgabe(0, nr, () => aufgabe4(q.sys, q.art)); };
-	const phase = () => !st ? "start" : st.nr >= RUNDEN4 ? "ende" : st.abg ? "abgeschickt" : "offen", sterne = n => n === RUNDEN4 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
-	const neu = () => { SERIE.loesche(0); st = { nr: 0, erg: [], antw: [], abg: null }; SERIE.merke(0, st); wach.neu(); zeigeVor(); };
+	const planV = () => SERIE.aufgabe(0, "plan", plan4), aufg = nr => { const q = planV()[nr]; return SERIE.aufgabe(0, nr, () => aufgabe4(q.sys, q.ziel)); };
+	const phase = () => !st ? "start" : st.nr >= RUNDEN4 ? "ende" : st.abg ? "abgeschickt" : "offen", sterne = n => Math.max(0, n - 1);
+	const neu = () => { SERIE.loesche(0); st = { nr: 0, erg: [], antw: [], abg: null, wahl: null }; SERIE.merke(0, st); wach.neu(); zeigeVor(); };
+	const liste = (sys, p) => Object.keys(SYS[sys].g).map(k => NW4(SYS[sys].g[k].z + " = " + mitEinheit(SYS[sys].g[k], p[k]))).join(", ");
+	function waehleZiel(n, w) { if (phase() !== "offen" || aufg(st.nr).fest === n) return; st.wahl[n] = w; SERIE.merke(0, st); pB = st.wahl; baueWahl(); zeichneA(); }
 	function zeigeVor() {
-		halte(); lauf = null; tipp = null; const ph = phase(); frage.innerHTML = ""; stand.innerHTML = ph === "start" ? "" : KI.kreise(st.erg, RUNDEN4, ph === "ende" ? -1 : st.nr); sichtbar(); knoepfe(); werteZeigen();
-		if (ph === "start") { auftrag.innerHTML = "Federpendel und Schwingkreis werden umgebaut. Sagen Sie voraus, mit welchem Faktor sich " + ZD + " und die Schwingungsdauer " + Z.T + " ändern. Danach zeigt die Schwingung, ob es stimmt. Je Umbau haben Sie einen Versuch."; const k = KI.hauptKnopf("play", "Starten"); k.type = "button"; k.addEventListener("click", neu); frage.appendChild(k); return; }
+		halte(); lauf = null; alt = null; tipp = null; const ph = phase(); frage.innerHTML = ""; stand.innerHTML = ph === "start" ? "" : KI.kreise(st.erg, RUNDEN4, ph === "ende" ? -1 : st.nr); sichtbar(); knoepfe(); werteZeigen();
+		if (ph === "start") { auftrag.innerHTML = "Viermal ist ein Ziel vorgegeben, zum Beispiel: " + ZD + " halb so groß, " + Z.T + " unverändert. Wählen Sie die Bauteile so, dass Ihre Schwingung auf der Zielkurve liegt. Rechnen Sie vorher: Je Ziel haben Sie einen Versuch."; const k = KI.hauptKnopf("play", "Starten"); k.type = "button"; k.addEventListener("click", neu); frage.appendChild(k); return; }
 		if (ph === "ende") return zeigeEnde();
-		const a = aufg(st.nr), G = SYS[a.sys].g; alt = schwinger(a.sys, a.v); sysB = a.sys; pB = a.n;
-		auftrag.innerHTML = "<b>" + SYS[a.sys].name + ":</b> Mit welchem Faktor ändern sich " + ZD + " und die Schwingungsdauer " + Z.T + "? Die Dämpfung ist schwach. Geben Sie die Faktoren auf zwei geltende Ziffern an. Bleibt eine Größe gleich, ist der Faktor 1.";
-		frage.appendChild(el("table", "umbau", "<thead><tr><th></th><th>vorher</th><th>nachher</th></tr></thead><tbody>" + Object.keys(G).map(k => "<tr" + (a.v[k] === a.n[k] ? "" : " class='neu'") + "><th>" + G[k].z + "</th><td>" + mitEinheit(G[k], a.v[k]) + "</td><td>" + mitEinheit(G[k], a.n[k]) + "</td></tr>").join("") + "</tbody>"));
-		const f = el("div", "felder"), fd = zahlfeld(ZD + " wird", "-mal so groß", "Faktor für Delta"), ft = zahlfeld(Z.T + " wird", "-mal so groß", "Faktor für T"), k = KI.hauptKnopf("pruefen", "Prüfen"); k.type = "button"; f.append(fd.s, ft.s, k); frage.appendChild(f); const r = el("div", "rueckbox"); frage.appendChild(r); zeichne();
-		if (ph === "offen") {
-			wach.start(); const e = KI.speicher.lies("entwurf4", null); if (e && e.nr === st.nr) { fd.i.value = e.d; ft.i.value = e.T; }
-			[fd.i, ft.i].forEach(i => { i.addEventListener("input", () => KI.speicher.schreib("entwurf4", { nr: st.nr, d: fd.i.value, T: ft.i.value })); enter(i, ab); }); k.addEventListener("click", ab);
-		} else messen();
+		const a = aufg(st.nr), G = SYS[a.sys].g; if (!st.wahl) st.wahl = Object.assign({}, a.v); alt = schwinger(a.sys, a.v); sysB = a.sys; pB = st.wahl;
+		const zk = alt.d * a.z.d, zw = 2 * Math.PI / (alt.T * a.z.T); tipp = t => AMP * Math.exp(-zk * t) * (Math.cos(zw * t) + zk / zw * Math.sin(zw * t));
+		auftrag.innerHTML = "<p><b>Ziel " + (st.nr + 1) + ", " + SYS[a.sys].name + ":</b> " + zielText(a) + "." + (a.fest ? " <b>" + G[a.fest].z + " ist fest eingebaut</b> und darf nicht geändert werden." : "") + "</p><p>Vorher: " + liste(a.sys, a.v) + "</p>";
+		frage.appendChild(bed); baueWahl(); const k = KI.hauptKnopf("play", "Umbau testen"); k.type = "button"; const f = el("div", "leiste"); f.appendChild(k); frage.appendChild(f); const r = el("div", "rueckbox"); frage.appendChild(r); zeichne();
+		if (ph === "offen") { wach.start(); k.addEventListener("click", ab); } else messen();
 		function ab() {
-			if (phase() !== "offen") return; const d = lies(fd.i), T = lies(ft.i);
-			if (!(isFinite(d) && isFinite(T))) { r.innerHTML = "<p class='urteil neutral'>Tragen Sie für beide Größen eine Zahl ein.</p>"; (isFinite(d) ? ft.i : fd.i).focus(); return; }
-			if (d <= 0 || T <= 0) { r.innerHTML = "<p class='urteil neutral'>Ein Faktor ist hier immer größer als 0. Wird etwas kleiner, liegt er zwischen 0 und 1.</p>"; return; }
-			const s = soll4(a), okD = passt4(d, s.d), okT = passt4(T, s.T); KI.speicher.schreib("entwurf4", null);
-			if (wach.antwort(okD && okT, 5)) { SERIE.loesche(0); st = null; zeigeVor(); auftrag.innerHTML = "Dreimal schnell falsch: Es geht mit neuen Werten von vorn los."; KI.raten.strafe(); return; }
-			st.abg = { d, T, td: fd.i.value.trim().replace(".", ","), tT: ft.i.value.trim().replace(".", ","), okD, okT }; SERIE.merke(0, st); messen();
+			if (phase() !== "offen") return; if (Object.keys(G).every(q => st.wahl[q] === a.v[q])) { r.innerHTML = "<p class='urteil neutral'>Sie haben noch nichts umgebaut.</p>"; return; }
+			const s = soll4({ sys: a.sys, v: a.v, n: st.wahl }), ok = gleich4(s.d, a.z.d) && gleich4(s.T, a.z.T);
+			if (wach.antwort(ok, 5)) { SERIE.loesche(0); st = null; zeigeVor(); auftrag.innerHTML = "Dreimal schnell falsch: Es geht mit neuen Werten von vorn los."; KI.raten.strafe(); return; }
+			st.abg = { n: Object.assign({}, st.wahl), ok }; SERIE.merke(0, st); messen();
 		}
-		function messen() {
-			const q = st.abg; fd.i.value = q.td; ft.i.value = q.tT; fd.i.disabled = ft.i.disabled = true; k.hidden = true; r.innerHTML = ""; const m = schwinger(a.sys, a.n);
-			if (q.d * alt.d < 60 && q.T > 0.02) { const dd = alt.d * q.d, w = 2 * Math.PI / (alt.T * q.T); tipp = t => AMP * Math.exp(-dd * t) * (Math.cos(w * t) + dd / w * Math.sin(w * t)); if (dd / w > 1) tipp = t => AMP * Math.exp(-dd * t); }
-			sichtbar(); starte(m, () => auswerten(m, q)); cd.scrollIntoView({ block: "nearest", behavior: "smooth" });
-		}
+		function messen() { k.hidden = true; r.innerHTML = ""; baueWahl(); const m = schwinger(a.sys, st.abg.n); starte(m, () => auswerten(m, st.abg)); cd.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 		function auswerten(m, q) {
-			const ok = q.okD && q.okT; fd.i.classList.add(q.okD ? "richtig" : "falsch"); ft.i.classList.add(q.okT ? "richtig" : "falsch"); st.erg[st.nr] = ok; stand.innerHTML = KI.kreise(st.erg, RUNDEN4, st.nr);
-			const txt = ok ? "Beide Faktoren stimmen." : [q.okD ? "" : fehler4(q.d, a, "d"), q.okT ? "" : fehler4(q.T, a, "T")].filter(Boolean).join("<br>"), pf = (x, y, e) => NB(de(x, 2) + " " + e) + " → " + NB(de(y, 2) + " " + e);
-			r.innerHTML = "<p class='urteil " + (ok ? "gut" : "schlecht") + "'>" + txt + "</p><div class='vergleich'>" + karte("Abklingen " + ZD, pf(alt.d, m.d, "s⁻¹")) + karte("Schwingungsdauer " + Z.T, pf(alt.T, m.T, "s")) + "</div>";
-			const weg = weg4(a), d = el("details", "loesungsweg", "<summary>Lösungsweg</summary>" + weg); d.open = !ok; r.appendChild(d); const w = KI.hauptKnopf("weiter", st.nr === RUNDEN4 - 1 ? "Ergebnis" : "Weiter"); w.type = "button"; const l = el("div", "leiste"); l.appendChild(w); r.appendChild(l);
-			w.addEventListener("click", () => { if (Date.now() - geprueftUm < 250 || w.disabled) return; st.antw[st.nr] = q; st.nr++; st.abg = null; SERIE.merke(0, st); if (st.nr >= RUNDEN4) { const n = st.erg.filter(Boolean).length; KI.bestwert("parameter", sterne(n)); if (n >= 2) KI.raten.geschafft(); } zeigeVor(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
-			geprueftUm = Date.now(); if (!ok) { w.disabled = true; KI.lesezeit(r, txt + weg, [w], () => { w.disabled = false; }); } frage.scrollIntoView({ block: "nearest", behavior: "smooth" });
+			st.erg[st.nr] = q.ok; stand.innerHTML = KI.kreise(st.erg, RUNDEN4, st.nr);
+			const txt = q.ok ? "Ziel erreicht: Ihre Schwingung liegt auf der Zielkurve." : fehler4(a, q.n), pf = (x, y, e) => NB(de(x, 2) + " " + e) + " → " + NB(de(y, 2) + " " + e), wT2 = m.schwingt ? pf(alt.T, m.T, "s") : "keine Schwingung";
+			r.innerHTML = "<p class='urteil " + (q.ok ? "gut" : "schlecht") + "'>" + txt + "</p><div class='vergleich'>" + karte("Abklingen " + ZD, pf(alt.d, m.d, "s⁻¹")) + karte("Schwingungsdauer " + Z.T, wT2) + "</div>";
+			const weg = "<p>Ein möglicher Umbau: " + liste(a.sys, a.n) + "</p>" + weg4(a), d = el("details", "loesungsweg", "<summary>Lösungsweg</summary>" + weg); d.open = !q.ok; r.appendChild(d); const w = KI.hauptKnopf("weiter", st.nr === RUNDEN4 - 1 ? "Ergebnis" : "Weiter"); w.type = "button"; const l = el("div", "leiste"); l.appendChild(w); r.appendChild(l);
+			w.addEventListener("click", () => { if (Date.now() - geprueftUm < 250 || w.disabled) return; st.antw[st.nr] = q; st.nr++; st.abg = null; st.wahl = null; SERIE.merke(0, st); if (st.nr >= RUNDEN4) { const n = st.erg.filter(Boolean).length; KI.bestwert("parameter", sterne(n)); if (n >= 3) KI.raten.geschafft(); } zeigeVor(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+			geprueftUm = Date.now(); if (!q.ok) { w.disabled = true; KI.lesezeit(r, txt + weg, [w], () => { w.disabled = false; }); } r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 		}
 	}
-	const kurz = a => { const G = SYS[a.sys].g; return SYS[a.sys].name + ": " + Object.keys(G).filter(k => a.v[k] !== a.n[k]).map(k => NW4(G[k].z + ": " + mitEinheit(G[k], a.v[k]) + " → " + mitEinheit(G[k], a.n[k]))).join(", "); }, kurzF = w => w === 1 ? "1" : sig(w, 2);
 	function zeigeEnde() {
-		const n = st.erg.filter(Boolean).length; alt = null; auftrag.innerHTML = "Vergleichen Sie Ihre Faktoren mit den richtigen Werten.";
-		frage.innerHTML = "<p class='urteil " + (n >= 4 ? "gut" : "neutral") + "'>" + n + " von " + RUNDEN4 + " Umbauten richtig vorhergesagt.</p><p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess ende'><thead><tr><th>Umbau</th><th>Faktor für " + ZD + "</th><th>Faktor für " + Z.T + "</th></tr></thead><tbody>" + st.antw.map((q, i) => { const a = aufg(i), f = soll4(a), z = (t, ok, w) => "<td class='" + (ok ? "ok" : "nein") + "'>" + t + (ok ? "" : " <span class='nw'>(richtig: " + kurzF(w) + ")</span>") + "</td>"; return "<tr><td>" + kurz(a) + "</td>" + z(KI.reinText(q.td), q.okD, f.d) + z(KI.reinText(q.tT), q.okT, f.T) + "</tr>"; }).join("") + "</tbody></table></div>";
-		const l = el("div", "leiste"), k = KI.hauptKnopf("zurueck", "Neue Umbauten"); k.type = "button"; k.addEventListener("click", neu); l.appendChild(k); frage.appendChild(l);
-		KI.heftleiste(frage, () => KI.blattBild([{ art: "titel", t: "Gedämpfte Schwingung: " + n + " von " + RUNDEN4 + " richtig vorhergesagt" }].concat(...st.antw.map((q, i) => { const a = aufg(i), f = soll4(a), w = (z, t, ok, r) => z + " wird " + t + "-mal so groß" + (ok ? " ✓" : " ✗, richtig: " + kurzF(r)); return [{ art: "text", groesse: 23, teile: [{ t: "<b>" + (i + 1) + ".</b> " + kurz(a).replace(/<\/?span[^>]*>/g, "") }] }, { art: "text", groesse: 23, teile: [{ t: "&nbsp;&nbsp;&nbsp;" + w("<i>δ</i>", q.td, q.okD, f.d), farbe: q.okD ? "#2E7D32" : "#C62828" }, { t: "&nbsp;&nbsp;&nbsp;&nbsp;" }, { t: w("<i>T</i>", q.tT, q.okT, f.T), farbe: q.okT ? "#2E7D32" : "#C62828" }] }]; }))), "B.10.4_Vorhersage_Daempfung");
+		const n = st.erg.filter(Boolean).length, ziel = a => SYS[a.sys].name + ": " + zielText(a) + (a.fest ? " (" + SYS[a.sys].g[a.fest].z + " fest)" : "");
+		auftrag.innerHTML = "Fertig. Vergleichen Sie Ihre Umbauten mit den Zielen.";
+		frage.innerHTML = "<p class='urteil " + (n >= 3 ? "gut" : "neutral") + "'>" + n + " von " + RUNDEN4 + " Zielen erreicht.</p><p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess ende'><thead><tr><th>Ziel</th><th>vorher</th><th>Ihr Umbau</th></tr></thead><tbody>" + st.antw.map((q, i) => { const a = aufg(i); return "<tr><td>" + ziel(a) + "</td><td>" + liste(a.sys, a.v) + "</td><td class='" + (q.ok ? "ok" : "nein") + "'>" + liste(a.sys, q.n) + (q.ok ? "" : "<br>möglich: " + liste(a.sys, a.n)) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+		const l = el("div", "leiste"), k = KI.hauptKnopf("zurueck", "Neue Ziele"); k.type = "button"; k.addEventListener("click", neu); l.appendChild(k); frage.appendChild(l); const rein = x => x.replace(/<\/?span[^>]*>/g, "");
+		KI.heftleiste(frage, () => KI.blattBild([{ art: "titel", t: "Gedämpfte Schwingung: " + n + " von " + RUNDEN4 + " Umbauzielen erreicht" }].concat(...st.antw.map((q, i) => { const a = aufg(i); return [{ art: "text", groesse: 23, teile: [{ t: "<b>" + (i + 1) + ".</b> " + rein(ziel(a)) }] }, { art: "text", groesse: 21, teile: [{ t: "&nbsp;&nbsp;&nbsp;vorher: " + rein(liste(a.sys, a.v)) }] }, { art: "text", groesse: 21, teile: [{ t: "&nbsp;&nbsp;&nbsp;Umbau: " + rein(liste(a.sys, q.n)) + (q.ok ? " ✓" : " ✗"), farbe: q.ok ? "#2E7D32" : "#C62828" }] }]; }))), "B.10.4_Umbauziele_Daempfung");
 	}
-	function sichtbar() { const frei = S.art === "frei", ph = phase(), leer = !frei && (ph === "start" || ph === "ende"); gs.hidden = haupt.hidden = bed.hidden = hz.hidden = !frei; frage.hidden = frei; stand.hidden = frei || ph === "start"; cv.hidden = cd.hidden = leisteD.hidden = leer; }
-	function wechsle(w) { if (w === S.art) return; if (w === "frei" && phase() === "offen") { KI.meldung("Erst vorhersagen: Der angezeigte Umbau ist noch offen."); return; } S.art = w; merke(); zeige(); }
+	function sichtbar() { const frei = S.art === "frei", ph = phase(), leer = !frei && (ph === "start" || ph === "ende"); gs.hidden = haupt.hidden = hz.hidden = !frei; bed.hidden = leer; frage.hidden = frei; stand.hidden = frei || ph === "start"; cv.hidden = cd.hidden = leisteD.hidden = leer; }
+	function wechsle(w) { if (w === S.art) return; if (w === "frei" && phase() === "offen") { KI.meldung("Erst umbauen: Das angezeigte Ziel ist noch offen."); return; } S.art = w; merke(); zeige(); }
 	function zeige() { halte(); lauf = alt = tipp = null; if (S.art === "vor") zeigeVor(); else zeigeFrei(); }
 	beobachte(cv, zeichneA); beobachte(cd, zeichneD); zeige();
 };
@@ -4616,17 +4600,19 @@ BAU.parameter = function (b) {
    Modus abtasten: Die Messrate eines digitalen Sensors wählen und die Schwingungsdauer bestimmen.
    Bei zu kleiner Messrate verbindet die Software weit auseinanderliegende Punkte und täuscht eine langsamere Schwingung vor.
    ========================================================================== */
-const RATEN = [5, 10, 20, 50, 200], STUFEN = [3, 12], RUNDEN5 = 4, T1 = 2, BEREICH = 10;
+const RATEN = [5, 10, 20, 50, 200], STUFEN = [3, 12], RUNDEN5 = 3, T1 = 2, BEREICH = 10;
 function signal5() { for (let i = 0; i < 500; i++) { const f = 3.2 + Math.random() * 6, T = Math.round(1000 / f) / 1000, d = 0.5 + Math.random() * 0.7, U = 6 + Math.random() * 3; if ([5, 10].some(r => Math.abs(f / r - Math.round(f / r)) < 0.08) || Math.abs(f - 5) < 0.6) continue; return { T, d, U }; } return { T: 0.13, d: 0.8, U: 8 }; }
 const wert5 = (s, t) => s.U * Math.exp(-s.d * t) * Math.cos(2 * Math.PI * t / s.T);
 /* n Bit über −10 V bis 10 V: 2^n Stufen */
 const runde5 = (u, bit) => { const q = 2 * BEREICH / Math.pow(2, bit), k = Math.max(0, Math.min(Math.pow(2, bit) - 1, Math.floor((u + BEREICH) / q))); return -BEREICH + (k + 0.5) * q; };
+/* erste Messung jeder Runde: absichtlich zu wenige Messwerte */
+const schwach5 = s => s.T * 10 < 2 ? 10 : 5;
 const schein5 = (T, r) => { const f = 1 / T, a = Math.abs(f - r * Math.round(f / r)); return a > 1e-6 ? 1 / a : Infinity; };
 
 BAU.abtasten = function (b) {
 	b.setAttribute("data-nicht-merken", "");
-	const SERIE = KI.serie("abtasten1"), wach = KI.waechter(); let st = SERIE.lies(0), mess = null, uhr = 0, offen = false, marken = [0.5, 1.5], zieht = -1, flaeche = null, S5 = { bit: 12, rate: 0 }, geprueftUm = 0;
-	const aufg = nr => SERIE.aufgabe(0, nr, signal5), phase = () => !st ? "start" : st.nr >= RUNDEN5 ? "ende" : st.abg ? "abgeschickt" : "offen", sterne = n => n === RUNDEN5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
+	const SERIE = KI.serie("abtasten2"), wach = KI.waechter(); let st = SERIE.lies(0), mess = null, uhr = 0, offen = false, marken = [0.5, 1.5], zieht = -1, flaeche = null, S5 = { bit: 12, rate: 0 }, geprueftUm = 0;
+	const aufg = nr => SERIE.aufgabe(0, nr, signal5), phase = () => !st ? "start" : st.nr >= RUNDEN5 ? "ende" : st.abg ? "abgeschickt" : "offen", sterne = n => n;
 	const auftrag = el("div", "auftrag"); b.appendChild(auftrag); const stand = el("div", "leiste stand"); b.appendChild(stand); const startB = el("div", "startzeile"); b.appendChild(startB);
 	const bed = el("div", "bedienleiste ratenreihe"); b.appendChild(bed);
 	const kr = RATEN.map(r => { const k = knopf(String(r), "Mit " + r + " Messungen pro Sekunde messen", () => messen(r)); k.dataset.wert = r; return k; }), kb = STUFEN.map(s => { const k = knopf(NB(s + " Bit"), s + " Bit, also " + Math.pow(2, s) + " Stufen", () => { S5.bit = s; if (mess && !mess.laeuft) mess.bit = s; zeige5(); }); k.dataset.wert = s; return k; });
@@ -4655,11 +4641,11 @@ BAU.abtasten = function (b) {
 		clearInterval(uhr); mess = null; offen = false; marken = [0.5, 1.5]; const ph = phase(), leer = ph === "start" || ph === "ende"; frage.innerHTML = ""; startB.innerHTML = ""; startB.hidden = ph !== "start"; stand.hidden = ph === "start"; stand.innerHTML = st ? KI.kreise(st.erg, RUNDEN5, ph === "ende" ? -1 : st.nr) : ""; bed.hidden = cv.hidden = leisteB.hidden = leer; frage.hidden = ph === "start";
 		if (ph === "start") { auftrag.innerHTML = "Ein Sensor misst eine gedämpfte Schwingung, deren Schwingungsdauer Sie nicht kennen. Bestimmen Sie " + Z.T + ". Sie dürfen so oft messen, wie Sie wollen, haben aber nur einen Versuch für die Antwort."; const k = KI.hauptKnopf("play", "Starten"); k.type = "button"; k.addEventListener("click", neu); startB.appendChild(k); return; }
 		if (ph === "ende") return ende();
-		const s = aufg(st.nr); auftrag.innerHTML = "<ol><li>Messen Sie mit verschiedenen Messraten. Welcher Messung trauen Sie?</li><li>Ziehen Sie die beiden roten Marken an passende Stellen und bestimmen Sie daraus " + Z.T + ". Messen Sie über mehrere Schwingungen, das ist genauer.</li></ol>";
+		const s = aufg(st.nr); auftrag.innerHTML = "<ol><li>Hier liegt schon eine Messung vor. Können Sie ihr trauen? Prüfen Sie das mit anderen Messraten.</li><li>Ziehen Sie die beiden roten Marken an passende Stellen und bestimmen Sie daraus " + Z.T + ". Messen Sie über mehrere Schwingungen, das ist genauer.</li></ol>";
 		const f = el("div", "felder"), ft = zahlfeld(Z.T + " =", "s", "Schwingungsdauer in Sekunden"), k = KI.hauptKnopf("pruefen", "Prüfen"); k.type = "button"; f.append(ft.s, k); frage.appendChild(f); const r = el("div", "rueckbox"); frage.appendChild(r); wach.start(); zeige5();
-		if (ph === "offen") { enter(ft.i, ab); k.addEventListener("click", ab); } else { mess = { r: st.abg.r, bit: 12, t: T1, laeuft: false }; auswerten(); }
+		if (ph === "offen") { mess = { r: schwach5(s), bit: S5.bit, t: T1, laeuft: false }; zeige5(); enter(ft.i, ab); k.addEventListener("click", ab); } else { mess = { r: st.abg.r, bit: 12, t: T1, laeuft: false }; auswerten(); }
 		function ab() {
-			if (phase() !== "offen" || (mess && mess.laeuft)) return; if (!mess) { r.innerHTML = "<p class='urteil neutral'>Messen Sie zuerst: Wählen Sie oben eine Messrate.</p>"; return; }
+			if (phase() !== "offen" || (mess && mess.laeuft)) return;
 			const T = lies(ft.i); if (!isFinite(T) || T <= 0) { r.innerHTML = "<p class='urteil neutral'>Tragen Sie die Schwingungsdauer in Sekunden ein.</p>"; ft.i.focus(); return; }
 			const ok = Math.abs(T / s.T - 1) <= 0.05; if (wach.antwort(ok, 6)) { SERIE.loesche(0); st = null; zeige(); auftrag.innerHTML = "Dreimal schnell falsch: Es geht mit neuen Schwingungen von vorn los."; KI.raten.strafe(); return; }
 			st.abg = { T, t: ft.i.value.trim().replace(".", ","), ok, r: mess.r }; SERIE.merke(0, st); auswerten();
@@ -4678,7 +4664,7 @@ BAU.abtasten = function (b) {
 	function ende() {
 		const n = st.erg.filter(Boolean).length; auftrag.innerHTML = "Ab welcher Messrate konnten Sie Ihren Messungen trauen? Vergleichen Sie, wie viele Messwerte auf eine Schwingung kommen.";
 		const zeilen = st.antw.map((q, i) => ({ q, T: aufg(i).T }));
-		frage.innerHTML = "<p class='urteil " + (n >= 3 ? "gut" : "neutral") + "'>" + n + " von " + RUNDEN5 + " Schwingungsdauern richtig bestimmt.</p><p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess'><thead><tr><th>" + Z.T + " wirklich</th><th>Ihr Wert</th><th>Messwerte je Schwingung bei 5 / 20 / 200 pro Sekunde</th></tr></thead><tbody>" + zeilen.map(({ q, T }) => "<tr><td>" + NB(de(T, 3) + " s") + "</td><td class='" + (q.ok ? "ok" : "nein") + "'>" + NB(KI.reinText(q.t) + " s") + "</td><td>" + [5, 20, 200].map(r => de(T * r, 1)).join(" / ") + "</td></tr>").join("") + "</tbody></table></div>";
+		frage.innerHTML = "<p class='urteil " + (n >= 2 ? "gut" : "neutral") + "'>" + n + " von " + RUNDEN5 + " Schwingungsdauern richtig bestimmt.</p><p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess'><thead><tr><th>" + Z.T + " wirklich</th><th>Ihr Wert</th><th>Messwerte je Schwingung bei 5 / 20 / 200 pro Sekunde</th></tr></thead><tbody>" + zeilen.map(({ q, T }) => "<tr><td>" + NB(de(T, 3) + " s") + "</td><td class='" + (q.ok ? "ok" : "nein") + "'>" + NB(KI.reinText(q.t) + " s") + "</td><td>" + [5, 20, 200].map(r => de(T * r, 1)).join(" / ") + "</td></tr>").join("") + "</tbody></table></div>";
 		const l = el("div", "leiste"), k = KI.hauptKnopf("zurueck", "Neue Schwingungen"); k.type = "button"; k.addEventListener("click", neu); l.appendChild(k); frage.appendChild(l);
 		KI.heftleiste(frage, () => KI.blattBild([{ art: "titel", t: "Abtasten: " + n + " von " + RUNDEN5 + " Schwingungsdauern richtig" }].concat(zeilen.map(({ q, T }, i) => ({ art: "text", groesse: 23, teile: [{ t: "<b>" + (i + 1) + ".</b> <i>T</i> = " + q.t + " s" + (q.ok ? " ✓" : " ✗, richtig: " + de(T, 3) + " s"), farbe: q.ok ? "#2E7D32" : "#C62828" }] })))), "B.10.4_Abtasten");
 	}
