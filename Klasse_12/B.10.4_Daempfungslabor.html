@@ -4415,7 +4415,9 @@ const SYS = {
 		rechne: p => ({ d: p.R / (2 * p.L), w0: Math.sqrt(1 / (p.L * p.C * 1e-6)) }), std: { R: 200, L: 400, C: 100 } }
 };
 const zahl4 = x => x >= 1000 ? String(x).replace(/(\d)(\d{3})$/, "$1&nbsp;$2") : String(x).replace(".", ",");
-const mitEinheit = (g, x) => NB(zahl4(x) + " " + g.e);
+/* Einheiten als Bruch (ZE-22); nur innerhalb eines Bruchs mit Schrägstrich */
+const einheit4 = e => e.includes("/") ? KI.bruch(...e.split("/")) : e, PROS = KI.bruch("1", "s");
+const mitEinheit = (g, x) => NW4(zahl4(x) + "&nbsp;" + einheit4(g.e)), imBruch4 = (g, x) => NB(zahl4(x) + " " + g.e);
 /* Start aus der Ruhe: x(0) = A, x'(0) = 0; geschlossene Lösung für alle drei Fälle */
 function schwinger(sys, p) {
 	const { d, w0 } = SYS[sys].rechne(p), q = w0 * w0 - d * d, schwingt = q > 1e-9, w = Math.sqrt(Math.abs(q));
@@ -4436,7 +4438,7 @@ function bildPendel(c, B, H, p, x, v) {
 	rund(c, zl, my - zh / 2, zr - zl, zh, 4, "rgba(214,158,46," + (0.25 + 0.6 * oel) + ")", "#444", 2); linie(c, [[zr, my], [re, my]], "#444", 6);
 	linie(c, [[kx + kb / 2, my], [kol, my]], "#7D838E", 5); rund(c, kol - 4, my - zh / 2 + 4, 8, zh - 8, 2, "#6A707B", "#333", 1);
 	/* Klotz */
-	const v0 = c.createLinearGradient(kx - kb / 2, my - kh / 2, kx + kb / 2, my + kh / 2); v0.addColorStop(0, "#9DB4D8"); v0.addColorStop(1, "#5876A8"); rund(c, kx - kb / 2, yb - kh, kb, kh, 3, v0, "#2C3E5C", 1.6); htext(c, "<i>m</i>", kx, my, g + 2, "#fff", "center");
+	const v0 = c.createLinearGradient(kx - kb / 2, my - kh / 2, kx + kb / 2, my + kh / 2); v0.addColorStop(0, "#A9ACB2"); v0.addColorStop(1, "#45484E"); rund(c, kx - kb / 2, yb - kh, kb, kh, 3, v0, "#222", 1.6); htext(c, "<i>m</i>", kx, my, g + 2, "#fff", "center");
 	/* Ruhelage und Beschriftung */
 	linie(c, [[mitte, yb - 100], [mitte, yb - kh - 6]], F.hilfe, 1.4, [5, 4]); htext(c, "<i>s</i> = 0", mitte, yb - 108, g, "#555", "center");
 	if (Math.abs(v) > 0.03) KI.pfeil(c, kx, yb - kh - 14, kx + v * 60, yb - kh - 14, "#1B7F3B", 3);
@@ -4451,7 +4453,7 @@ function bildKreis(c, B, H, p, x, i) {
 	linie(c, [[-w - 30, ym - 8], [-w + 30, ym - 8]], D, 4); linie(c, [[-w - 30, ym + 8], [-w + 30, ym + 8]], D, 4); htext(c, "<i>C</i>", -w + 40, ym, g, D);
 	const n = 2 * Math.round(Math.abs(x) * 3); for (let k = 0; k < n; k++) { const px = -w + (k % 2 ? 1 : -1) * (9 + 10 * Math.floor(k / 2)), o = x > 0 ? "+" : "−", u = x > 0 ? "−" : "+", fa = z => z === "+" ? F.plus : F.minus; KI.text(c, o, px, ym - 18, 15, fa(o), "center", "bold"); KI.text(c, u, px, ym + 19, 15, fa(u), "center", "bold"); }
 	/* Spule */
-	c.save(); c.strokeStyle = D; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath(); c.moveTo(w, ym - 38); for (let k = 0; k <= 240; k++) { const q = k / 40; c.lineTo(w + 12 * (1 - Math.cos(2 * Math.PI * q)), ym - 38 + 76 * q / 6 + 4 * Math.sin(2 * Math.PI * q)); } c.stroke(); c.restore(); htext(c, "<i>L</i>", w - 20, ym, g, D);
+	c.save(); c.strokeStyle = D; c.lineWidth = 2; c.lineJoin = "round"; c.beginPath(); c.moveTo(w, ym - 38); for (let k = 0; k < 4; k++) c.arc(w, ym - 28.5 + 19 * k, 9.5, -Math.PI / 2, Math.PI / 2); c.stroke(); c.restore(); htext(c, "<i>L</i>", w - 20, ym, g, D);
 	/* Strompfeil unten; positiv: lädt die obere Platte */
 	if (Math.abs(i) > 0.03) { const l = Math.sign(i) * (22 + 70 * Math.abs(i)); KI.pfeil(c, -l / 2, y1, l / 2, y1, "#6A3D9A", 3.4); htext(c, "<i>I</i>", 0, y1 - 17, g, "#6A3D9A", "center"); }
 	c.restore();
@@ -4490,7 +4492,7 @@ const zielText = a => ZD + " " + WORT4[a.z.d] + ", " + Z.T + " " + WORT4[a.z.T];
 function fehler4(a, n) { const s = soll4({ sys: a.sys, v: a.v, n }), l = []; if (!gleich4(s.d, a.z.d)) l.push(ZD + " ist jetzt " + mal4(s.d) + ", verlangt war: " + WORT4[a.z.d] + "."); if (!gleich4(s.T, a.z.T)) l.push(Z.T + " ist jetzt " + mal4(s.T) + ", verlangt war: " + WORT4[a.z.T] + "."); return l.join("<br>"); }
 function weg4(a) {
 	const G = SYS[a.sys].g, s = soll4(a), t = [], zeile = x => "<div class='formelzeile'>" + x + "</div>", neu = Object.keys(a.v).filter(k => a.v[k] !== a.n[k]);
-	const br = k => KI.bruch(mitEinheit(G[k], a.n[k]), mitEinheit(G[k], a.v[k])), kehr = k => KI.bruch(mitEinheit(G[k], a.v[k]), mitEinheit(G[k], a.n[k]));
+	const br = k => KI.bruch(imBruch4(G[k], a.n[k]), imBruch4(G[k], a.v[k])), kehr = k => KI.bruch(imBruch4(G[k], a.v[k]), imBruch4(G[k], a.n[k]));
 	const d = neu.filter(k => G[k].eD), T = neu.filter(k => G[k].eT);
 	t.push("<p>Für das Abklingen gilt " + NW4(ZD + " = " + deltaText(a.sys)) + (d.length ? ":" : ". Beides bleibt gleich, also Faktor 1.") + "</p>"); if (d.length) t.push(zeile("<span>Faktor für " + ZD + " =</span>" + d.map(k => G[k].eD > 0 ? br(k) : kehr(k)).join("<span>·</span>") + "<span>= " + sig(s.d, 2) + "</span>"));
 	t.push("<p>Bei schwacher Dämpfung gilt " + NW4(Z.T + " ~ " + wurzelText(a.sys)) + (T.length ? ":" : ". Beides bleibt gleich, also Faktor 1.") + "</p>"); if (T.length) t.push(zeile("<span>Faktor für " + Z.T + " =</span>" + WURZEL(T.map(k => G[k].eT > 0 ? br(k) : kehr(k)).join(" · ")) + "<span>= " + sig(s.T, 2) + "</span>"));
@@ -4530,7 +4532,7 @@ BAU.parameter = function (b) {
 	function zeichneD() { if (!cd.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cd, w => w < 560 ? 280 : 340); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); maleD(c, B, H); wegAlt.hidden = !(alt && S.art === "frei"); }
 	const zeichne = () => { zeichneA(); zeichneD(); };
 	const karte = (t, w, a = "") => "<div class='wertkarte " + a + "'><div class='wk-titel'>" + t + "</div><div class='wk-wert'>" + w + "</div></div>";
-	const wT = k => k.schwingt && k.d / k.w0 < 0.6 ? Z.T + " = " + NB(de(k.T, 2) + " s") : "keine Schwingung", wD = k => ZD + " = " + NB(de(k.d, 2) + " s⁻¹");
+	const wT = k => k.schwingt && k.d / k.w0 < 0.6 ? Z.T + " = " + NB(de(k.T, 2) + " s") : "keine Schwingung", wD = k => ZD + " = " + NW4(de(k.d, 2) + "&nbsp;" + PROS);
 	function werteZeigen() { let h = ""; if (S.art === "frei") { if (lauf && !lauf.laeuft) h += karte("diese Schwingung", wD(lauf.k), "betont") + karte("diese Schwingung", wT(lauf.k), "betont"); if (alt) h += karte("vorige Schwingung", wD(alt), "klein") + karte("vorige Schwingung", wT(alt), "klein"); } werte.innerHTML = h; }
 	function halte() { clearInterval(uhr); if (lauf) lauf.laeuft = false; }
 	function starte(k, fertig) { clearInterval(uhr); lauf = { k, t: 0, laeuft: true }; const t0 = performance.now(); uhr = setInterval(() => { lauf.t = Math.min(TMAX, (performance.now() - t0) / 1000); if (lauf.t >= TMAX) { clearInterval(uhr); lauf.laeuft = false; if (fertig) fertig(); } zeichne(); werteZeigen(); }, 30); }
@@ -4541,7 +4543,7 @@ BAU.parameter = function (b) {
 	}
 	um.addEventListener("click", () => { if (S.art !== "frei") return; if (lauf) { if (!lauf.laeuft) alt = lauf.k; halte(); lauf = null; } else starte(schwinger(S.sys, S.p[S.sys]), knoepfe); knoepfe(); zeichne(); werteZeigen(); });
 	/* Knöpfe beider Systeme einmal anlegen (das Kast-Design gestaltet sie nur beim Aufbau), danach nur ein- und ausblenden */
-	const wahl = []; for (const sy in SYS) for (const n in SYS[sy].g) { const g = SYS[sy].g[n], ks2 = g.w.map(w => { const k = knopf(zahl4(w), g.wort + " " + String(w).replace(".", ",") + " " + g.e, () => { if (S.art === "vor") { waehleZiel(n, w); return; } if (S.p[S.sys][n] === w) return; if (lauf && !lauf.laeuft) alt = lauf.k; halte(); lauf = null; S.p[S.sys][n] = w; merke(); zeigeFrei(); }); return k; }), gg = gruppe(g.wort + " " + g.z + " in " + g.e, ...ks2); bed.appendChild(gg); wahl.push({ sy, n, w: g.w, ks2, gg }); }
+	const wahl = []; for (const sy in SYS) for (const n in SYS[sy].g) { const g = SYS[sy].g[n], ks2 = g.w.map(w => { const k = knopf(zahl4(w), g.wort + " " + String(w).replace(".", ",") + " " + g.e, () => { if (S.art === "vor") { waehleZiel(n, w); return; } if (S.p[S.sys][n] === w) return; if (lauf && !lauf.laeuft) alt = lauf.k; halte(); lauf = null; S.p[S.sys][n] = w; merke(); zeigeFrei(); }); return k; }), gg = gruppe(g.wort + " " + g.z + " in " + einheit4(g.e), ...ks2); bed.appendChild(gg); wahl.push({ sy, n, w: g.w, ks2, gg }); }
 	function baueWahl() {
 		const vor = S.art === "vor", a = vor && phase() !== "start" && phase() !== "ende" ? aufg(st.nr) : null, sy = a ? a.sys : S.sys, p = a ? st.wahl : S.p[S.sys], zu = !!a && phase() !== "offen";
 		wahl.forEach(q => { q.gg.hidden = q.sy !== sy; if (q.sy === sy) q.ks2.forEach((k, i) => { k.classList.toggle("aktiv", p[q.n] === q.w[i]); k.hidden = !!a && i === 4; k.disabled = zu || (!!a && a.fest === q.n); }); });
@@ -4577,8 +4579,8 @@ BAU.parameter = function (b) {
 		function messen() { k.hidden = true; r.innerHTML = ""; baueWahl(); const m = schwinger(a.sys, st.abg.n); starte(m, () => auswerten(m, st.abg)); cd.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 		function auswerten(m, q) {
 			st.erg[st.nr] = q.ok; stand.innerHTML = KI.kreise(st.erg, RUNDEN4, st.nr);
-			const txt = q.ok ? "Ziel erreicht: Ihre Schwingung liegt auf der Zielkurve." : fehler4(a, q.n), pf = (x, y, e) => NB(de(x, 2) + " " + e) + " → " + NB(de(y, 2) + " " + e), wT2 = m.schwingt ? pf(alt.T, m.T, "s") : "keine Schwingung";
-			r.innerHTML = "<p class='urteil " + (q.ok ? "gut" : "schlecht") + "'>" + txt + "</p><div class='vergleich'>" + karte("Abklingen " + ZD, pf(alt.d, m.d, "s⁻¹")) + karte("Schwingungsdauer " + Z.T, wT2) + "</div>";
+			const txt = q.ok ? "Ziel erreicht: Ihre Schwingung liegt auf der Zielkurve." : fehler4(a, q.n), pf = (x, y, e) => NW4(de(x, 2) + "&nbsp;" + e) + " → " + NW4(de(y, 2) + "&nbsp;" + e), wT2 = m.schwingt ? pf(alt.T, m.T, "s") : "keine Schwingung";
+			r.innerHTML = "<p class='urteil " + (q.ok ? "gut" : "schlecht") + "'>" + txt + "</p><div class='vergleich'>" + karte("Abklingen " + ZD, pf(alt.d, m.d, PROS)) + karte("Schwingungsdauer " + Z.T, wT2) + "</div>";
 			const weg = "<p>Ein möglicher Umbau: " + liste(a.sys, a.n) + "</p>" + weg4(a), d = el("details", "loesungsweg", "<summary>Lösungsweg</summary>" + weg); d.open = !q.ok; r.appendChild(d); const w = KI.hauptKnopf("weiter", st.nr === RUNDEN4 - 1 ? "Ergebnis" : "Weiter"); w.type = "button"; const l = el("div", "leiste"); l.appendChild(w); r.appendChild(l);
 			w.addEventListener("click", () => { if (Date.now() - geprueftUm < 250 || w.disabled) return; st.antw[st.nr] = q; st.nr++; st.abg = null; st.wahl = null; SERIE.merke(0, st); if (st.nr >= RUNDEN4) { const n = st.erg.filter(Boolean).length; KI.bestwert("parameter", sterne(n)); if (n >= 3) KI.raten.geschafft(); } zeigeVor(); auftrag.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 			geprueftUm = Date.now(); if (!q.ok) { w.disabled = true; KI.lesezeit(r, txt + weg, [w], () => { w.disabled = false; }); } r.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -4588,7 +4590,7 @@ BAU.parameter = function (b) {
 		const n = st.erg.filter(Boolean).length, ziel = a => SYS[a.sys].name + ": " + zielText(a) + (a.fest ? " (" + SYS[a.sys].g[a.fest].z + " fest)" : "");
 		auftrag.innerHTML = "Fertig. Vergleichen Sie Ihre Umbauten mit den Zielen.";
 		frage.innerHTML = "<p class='urteil " + (n >= 3 ? "gut" : "neutral") + "'>" + n + " von " + RUNDEN4 + " Zielen erreicht.</p><p class='endsterne'>" + KI.sterneHtml(sterne(n)) + "</p><div class='tabwrap'><table class='mess ende'><thead><tr><th>Ziel</th><th>vorher</th><th>Ihr Umbau</th></tr></thead><tbody>" + st.antw.map((q, i) => { const a = aufg(i); return "<tr><td>" + ziel(a) + "</td><td>" + liste(a.sys, a.v) + "</td><td class='" + (q.ok ? "ok" : "nein") + "'>" + liste(a.sys, q.n) + (q.ok ? "" : "<br>möglich: " + liste(a.sys, a.n)) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-		const l = el("div", "leiste"), k = KI.hauptKnopf("zurueck", "Neue Ziele"); k.type = "button"; k.addEventListener("click", neu); l.appendChild(k); frage.appendChild(l); const rein = x => x.replace(/<\/?span[^>]*>/g, "");
+		const l = el("div", "leiste"), k = KI.hauptKnopf("zurueck", "Neue Ziele"); k.type = "button"; k.addEventListener("click", neu); l.appendChild(k); frage.appendChild(l); const rein = x => { const d = el("div", "", x); d.querySelectorAll(".nw").forEach(n => n.replaceWith(...n.childNodes)); return d.innerHTML; };
 		KI.heftleiste(frage, () => KI.blattBild([{ art: "titel", t: "Gedämpfte Schwingung: " + n + " von " + RUNDEN4 + " Umbauzielen erreicht" }].concat(...st.antw.map((q, i) => { const a = aufg(i); return [{ art: "text", groesse: 23, teile: [{ t: "<b>" + (i + 1) + ".</b> " + rein(ziel(a)) }] }, { art: "text", groesse: 21, teile: [{ t: "&nbsp;&nbsp;&nbsp;vorher: " + rein(liste(a.sys, a.v)) }] }, { art: "text", groesse: 21, teile: [{ t: "&nbsp;&nbsp;&nbsp;Umbau: " + rein(liste(a.sys, q.n)) + (q.ok ? " ✓" : " ✗"), farbe: q.ok ? "#2E7D32" : "#C62828" }] }]; }))), "B.10.4_Umbauziele_Daempfung");
 	}
 	function sichtbar() { const frei = S.art === "frei", ph = phase(), leer = !frei && (ph === "start" || ph === "ende"); gs.hidden = haupt.hidden = hz.hidden = !frei; bed.hidden = leer; frage.hidden = frei; stand.hidden = frei || ph === "start"; cv.hidden = cd.hidden = leisteD.hidden = leer; }
@@ -4600,32 +4602,30 @@ BAU.parameter = function (b) {
    Modus abtasten: Die Messrate eines digitalen Sensors wählen und die Schwingungsdauer bestimmen.
    Bei zu kleiner Messrate verbindet die Software weit auseinanderliegende Punkte und täuscht eine langsamere Schwingung vor.
    ========================================================================== */
-const RATEN = [5, 10, 20, 50, 200], STUFEN = [3, 12], RUNDEN5 = 3, T1 = 2, BEREICH = 10;
+const RATEN = [5, 10, 20, 50, 200], RUNDEN5 = 3, T1 = 2, BEREICH = 10;
 function signal5() { for (let i = 0; i < 500; i++) { const f = 3.2 + Math.random() * 6, T = Math.round(1000 / f) / 1000, d = 0.5 + Math.random() * 0.7, U = 6 + Math.random() * 3; if ([5, 10].some(r => Math.abs(f / r - Math.round(f / r)) < 0.08) || Math.abs(f - 5) < 0.6) continue; return { T, d, U }; } return { T: 0.13, d: 0.8, U: 8 }; }
 const wert5 = (s, t) => s.U * Math.exp(-s.d * t) * Math.cos(2 * Math.PI * t / s.T);
-/* n Bit über −10 V bis 10 V: 2^n Stufen */
-const runde5 = (u, bit) => { const q = 2 * BEREICH / Math.pow(2, bit), k = Math.max(0, Math.min(Math.pow(2, bit) - 1, Math.floor((u + BEREICH) / q))); return -BEREICH + (k + 0.5) * q; };
 /* erste Messung jeder Runde: absichtlich zu wenige Messwerte */
 const schwach5 = s => s.T * 10 < 2 ? 10 : 5;
 const schein5 = (T, r) => { const f = 1 / T, a = Math.abs(f - r * Math.round(f / r)); return a > 1e-6 ? 1 / a : Infinity; };
 
 BAU.abtasten = function (b) {
 	b.setAttribute("data-nicht-merken", "");
-	const SERIE = KI.serie("abtasten2"), wach = KI.waechter(); let st = SERIE.lies(0), mess = null, uhr = 0, offen = false, marken = [0.5, 1.5], zieht = -1, flaeche = null, S5 = { bit: 12, rate: 0 }, geprueftUm = 0;
+	const SERIE = KI.serie("abtasten2"), wach = KI.waechter(); let st = SERIE.lies(0), mess = null, uhr = 0, offen = false, marken = [0.5, 1.5], zieht = -1, flaeche = null, geprueftUm = 0;
 	const aufg = nr => SERIE.aufgabe(0, nr, signal5), phase = () => !st ? "start" : st.nr >= RUNDEN5 ? "ende" : st.abg ? "abgeschickt" : "offen", sterne = n => n;
 	const auftrag = el("div", "auftrag"); b.appendChild(auftrag); const stand = el("div", "leiste stand"); b.appendChild(stand); const startB = el("div", "startzeile"); b.appendChild(startB);
 	const bed = el("div", "bedienleiste ratenreihe"); b.appendChild(bed);
-	const kr = RATEN.map(r => { const k = knopf(String(r), "Mit " + r + " Messungen pro Sekunde messen", () => messen(r)); k.dataset.wert = r; return k; }), kb = STUFEN.map(s => { const k = knopf(NB(s + " Bit"), s + " Bit, also " + Math.pow(2, s) + " Stufen", () => { S5.bit = s; if (mess && !mess.laeuft) mess.bit = s; zeige5(); }); k.dataset.wert = s; return k; });
-	bed.append(gruppe("Messen mit so vielen Messwerten pro Sekunde", ...kr), gruppe("Auflösung", ...kb));
+	const kr = RATEN.map(r => { const k = knopf(String(r), "Mit " + r + " Messungen pro Sekunde messen", () => messen(r)); k.dataset.wert = r; return k; });
+	bed.append(gruppe("Messen mit so vielen Messwerten pro Sekunde", ...kr));
 	const cv = el("canvas", "sim marken"); cv.id = "punkte"; cv.tabIndex = 0; cv.setAttribute("aria-label", "Messwerte, zwei Marken zum Ziehen; Pfeiltasten verschieben die rechte Marke, mit Umschalttaste die linke"); b.appendChild(cv);
 	const leisteB = bildLeiste(cv, () => heftKopie(800, 380, male), () => "B.10.4_Abtastung_" + (mess ? mess.r : 0) + "_pro_s");
 	const frage = el("div", "notiz"); b.appendChild(frage);
-	modell(b, "<p>Der Sensor misst nur in festen Zeitabständen. Die Punkte sind die Messwerte, die Software verbindet sie mit geraden Linien. Was dazwischen geschieht, sieht der Rechner nicht.</p><p>Der Messbereich reicht von " + NB("−10 V") + " bis " + NB("10 V") + ". Mit 12 Bit gibt es darin 4096 Stufen, mit 3 Bit nur 8.</p>");
+	modell(b, "<p>Der Sensor misst nur in festen Zeitabständen. Die Punkte sind die Messwerte, die Software verbindet sie mit geraden Linien. Was dazwischen geschieht, sieht der Rechner nicht.</p>");
 	function male(c, B, H) {
 		const eng = B < 560, g = eng ? 12 : 14, x = eng ? 32 : 44, o = { x, y: 80, b: B - x - (eng ? 10 : 18), h: H - 80 - 28, t1: T1, ts: eng ? 0.5 : 0.2, ymax: BEREICH, ys: 5, g, ytext: "<i>U</i> in V" }, A = achsen4(c, o); flaeche = { A, o };
 		const s = st && phase() !== "ende" ? aufg(st.nr) : null; c.save(); c.beginPath(); c.rect(o.x - 5, o.y - 2, o.b + 10, o.h + 4); c.clip();
 		if (offen && s) kurve4(c, A, t => wert5(s, t), 0, T1, "#E39A2D", 2);
-		if (mess && s) { const p = []; for (let i = 0; i / mess.r <= mess.t + 1e-9; i++) p.push([A.X(i / mess.r), A.Y(runde5(wert5(s, i / mess.r), mess.bit))]); linie(c, p, "#5A6170", mess.r > 100 ? 1.8 : 1.4); p.forEach(q => kreis(c, q[0], q[1], mess.r > 100 ? 1.7 : mess.r > 30 ? 2.8 : 4, "#0000BF")); }
+		if (mess && s) { const p = []; for (let i = 0; i / mess.r <= mess.t + 1e-9; i++) p.push([A.X(i / mess.r), A.Y(wert5(s, i / mess.r))]); linie(c, p, "#5A6170", mess.r > 100 ? 1.8 : 1.4); p.forEach(q => kreis(c, q[0], q[1], mess.r > 100 ? 1.7 : mess.r > 30 ? 2.8 : 4, "#0000BF")); }
 		c.restore();
 		if (mess && !mess.laeuft) { marken.forEach(m => { const X = A.X(m); linie(c, [[X, o.y - 4], [X, o.y + o.h]], "#C62828", 1.6, [5, 4]); c.beginPath(); c.moveTo(X - 7, o.y - 14); c.lineTo(X + 7, o.y - 14); c.lineTo(X, o.y - 3); c.fillStyle = "#C62828"; c.fill(); }); htext(c, "Δ<i>t</i> = " + de(Math.abs(marken[1] - marken[0]), 3) + " s", B - 12, 16, g + 3, "#C62828", "right"); }
 		if (mess) htext(c, mess.r + " Messwerte pro Sekunde", 6, 16, g); if (offen) { linie(c, [[6, 35], [28, 35]], "#E39A2D", 2.6); htext(c, "wirkliche Spannung", 34, 35, g); }
@@ -4634,8 +4634,8 @@ BAU.abtasten = function (b) {
 	function setze(e) { const [x] = ort(cv, e), t = Math.max(0, Math.min(T1, (x - flaeche.o.x) / flaeche.o.b * T1)); marken[zieht] = Math.round(t * 1000) / 1000; zeichne(); }
 	cv.addEventListener("pointerdown", e => { if (!mess || mess.laeuft || !flaeche) return; const [x] = ort(cv, e), a = marken.map(m => Math.abs(flaeche.A.X(m) - x)); zieht = a[0] < a[1] ? 0 : 1; cv.setPointerCapture(e.pointerId); setze(e); }); cv.addEventListener("pointermove", e => { if (zieht >= 0) setze(e); }); ["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => { zieht = -1; }));
 	cv.addEventListener("keydown", e => { const r = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!r || !mess || mess.laeuft) return; e.preventDefault(); const i = e.shiftKey ? 0 : 1; marken[i] = Math.max(0, Math.min(T1, Math.round((marken[i] + r * 0.005) * 1000) / 1000)); zeichne(); });
-	function messen(r) { if (mess && mess.laeuft) return; mess = { r, bit: S5.bit, t: 0, laeuft: true }; if (phase() === "offen" && !(st.raten || []).includes(r)) { st.raten = (st.raten || []).concat(r); SERIE.merke(0, st); } const t0 = performance.now(); clearInterval(uhr); uhr = setInterval(() => { mess.t = Math.min(T1, (performance.now() - t0) / 1000); if (mess.t >= T1) { clearInterval(uhr); mess.laeuft = false; } zeige5(); }, 30); zeige5(); }
-	function zeige5() { kr.forEach(k => { k.classList.toggle("aktiv", !!mess && +k.dataset.wert === mess.r); k.disabled = !!mess && mess.laeuft; }); kb.forEach(k => k.classList.toggle("aktiv", +k.dataset.wert === S5.bit)); zeichne(); }
+	function messen(r) { if (mess && mess.laeuft) return; mess = { r, t: 0, laeuft: true }; if (phase() === "offen" && !(st.raten || []).includes(r)) { st.raten = (st.raten || []).concat(r); SERIE.merke(0, st); } const t0 = performance.now(); clearInterval(uhr); uhr = setInterval(() => { mess.t = Math.min(T1, (performance.now() - t0) / 1000); if (mess.t >= T1) { clearInterval(uhr); mess.laeuft = false; } zeige5(); }, 30); zeige5(); }
+	function zeige5() { kr.forEach(k => { k.classList.toggle("aktiv", !!mess && +k.dataset.wert === mess.r); k.disabled = !!mess && mess.laeuft; }); zeichne(); }
 	const neu = () => { SERIE.loesche(0); st = { nr: 0, erg: [], antw: [], abg: null, raten: [] }; SERIE.merke(0, st); wach.neu(); zeige(); };
 	function zeige() {
 		clearInterval(uhr); mess = null; offen = false; marken = [0.5, 1.5]; const ph = phase(), leer = ph === "start" || ph === "ende"; frage.innerHTML = ""; startB.innerHTML = ""; startB.hidden = ph !== "start"; stand.hidden = ph === "start"; stand.innerHTML = st ? KI.kreise(st.erg, RUNDEN5, ph === "ende" ? -1 : st.nr) : ""; bed.hidden = cv.hidden = leisteB.hidden = leer; frage.hidden = ph === "start";
@@ -4643,7 +4643,7 @@ BAU.abtasten = function (b) {
 		if (ph === "ende") return ende();
 		const s = aufg(st.nr); auftrag.innerHTML = "<ol><li>Hier liegt schon eine Messung vor. Können Sie ihr trauen? Prüfen Sie das mit anderen Messraten.</li><li>Ziehen Sie die beiden roten Marken an passende Stellen und bestimmen Sie daraus " + Z.T + ". Messen Sie über mehrere Schwingungen, das ist genauer.</li></ol>";
 		const f = el("div", "felder"), ft = zahlfeld(Z.T + " =", "s", "Schwingungsdauer in Sekunden"), k = KI.hauptKnopf("pruefen", "Prüfen"); k.type = "button"; f.append(ft.s, k); frage.appendChild(f); const r = el("div", "rueckbox"); frage.appendChild(r); wach.start(); zeige5();
-		if (ph === "offen") { mess = { r: schwach5(s), bit: S5.bit, t: T1, laeuft: false }; zeige5(); enter(ft.i, ab); k.addEventListener("click", ab); } else { mess = { r: st.abg.r, bit: 12, t: T1, laeuft: false }; auswerten(); }
+		if (ph === "offen") { mess = { r: schwach5(s), t: T1, laeuft: false }; zeige5(); enter(ft.i, ab); k.addEventListener("click", ab); } else { mess = { r: st.abg.r, t: T1, laeuft: false }; auswerten(); }
 		function ab() {
 			if (phase() !== "offen" || (mess && mess.laeuft)) return;
 			const T = lies(ft.i); if (!isFinite(T) || T <= 0) { r.innerHTML = "<p class='urteil neutral'>Tragen Sie die Schwingungsdauer in Sekunden ein.</p>"; ft.i.focus(); return; }
@@ -4670,7 +4670,7 @@ BAU.abtasten = function (b) {
 	}
 	beobachte(cv, zeichne); zeige();
 };
-KI.seite({ klasse: "12", kapitel: "B.10.4* Gedämpfte Schwingungen", modi: [
+KI.seite({ klasse: "12 eA", kapitel: "B.10.4* Gedämpfte Schwingungen", modi: [
 	{ id: "parameter", name: "Parameter", titel: "Wovon hängt das Abklingen ab?", bau: BAU.parameter, icon: '<path d="M3 3v18M3 12h18" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 5c2 0 2.5 14 5 14s2.5-10 5-10 2 6 4 6 2-4 4-4" fill="none" stroke="currentColor" stroke-width="2.3"/>' },
 	{ id: "abtasten", name: "Abtasten", titel: "Messrate: Wie oft muss der Sensor messen?", bau: BAU.abtasten, icon: '<path d="M3 3v18h18" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="6" cy="7" r="1.8"/><circle cx="10" cy="15" r="1.8"/><circle cx="14" cy="9" r="1.8"/><circle cx="18" cy="14" r="1.8"/></g>' }
 ] });
