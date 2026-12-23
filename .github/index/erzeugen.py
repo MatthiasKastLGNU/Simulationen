@@ -17,6 +17,8 @@ import glob, html, json, os, re
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WEITERLEITUNG = re.compile(r'<meta\s+name="kast-weiterleitung"', re.I)
+# eA auch ohne "eA" im Dateinamen: Kopfzeile "12 eA" oder Kapitel mit Stern (B.10.4*)
+STERN = re.compile(r'klasse:\s*"\d+ eA"|kapitel:\s*"[A-Z]\.\d+(?:\.\d+)?\*')
 AUSLAUF = re.compile(r'<meta\s+name="kast-auslauf"\s+content="(\d{4}-\d{2}-\d{2})"', re.I)
 
 
@@ -29,7 +31,7 @@ def titel_aus(text, fallback):
     m = re.search(r"<title>(.*?)</title>", text or "", re.S | re.I)
     t = html.unescape(m.group(1)).strip() if m else fallback
     t = re.sub(r"\s*[–—-]\s*Simulation\s*$", "", t)
-    t = re.sub(r"^[A-Z]\.\d+(\.\d+)?\s+", "", t)
+    t = re.sub(r"^[A-Z]\.\d+(\.\d+)?\*?\s+", "", t)
     return " ".join(t.split())
 
 
@@ -53,7 +55,7 @@ def simulationen():
             "kap": n.group(1) if n else "",
             "abs": f"{n.group(1)}.{n.group(2)}" if n else "",
             "ab": ".".join(x for x in n.group(1, 2, 3) if x) if n else "",
-            "niveau": (n.group(4) or "") if n else "",
+            "niveau": (n.group(4) or ("eA" if STERN.search(text) else "")) if n else "",
         })
     return sims
 
