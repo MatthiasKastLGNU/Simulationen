@@ -697,6 +697,8 @@ html.kd .lp-option.vorgemerkt { border-color: #0000BF; box-shadow: inset 0 0 0 1
 .wahlreihe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.4rem 0; }
 .wahlreihe .name { min-width: 5.2rem; }
 .pult .messstand { margin: 0.35rem 0; }
+/* Nur eine Station: „Schritt 1 von 1“ entfällt */
+.lp:has(.lp-schritt:nth-child(2):last-child) .lp-nr { display: none; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -4321,7 +4323,7 @@ const WURZEL = innen => "<span class='wurzel'><svg viewBox='0 0 10 20' preserveA
 /* ==========================================================================
    Klasse 12 eA, B.10.5* Erzwungene Schwingungen: Resonanzlabor
    Gemeinsam: Verhältnis der Amplituden V(f) und Phasenverschiebung phi(f) der erzwungenen Schwingung
-   Modus pendel: Motor zieht über einen Faden am oberen Ende der Feder (1,0 cm), Körper im Wasser.
+   Modus pendel: Ein Stab bewegt das obere Ende der Feder nach dem Metronom zwischen zwei Marken (1,0 cm nach oben und unten), Körper im Wasser. Aufbau wie im Blattbild.
    m x'' = D (e - x) - b x'   mit D = 10 N/m, m = 0,200 kg, b = 0,24 kg/s (ohne Scheibe), 0,60 kg/s (mit Scheibe)
    ========================================================================== */
 const RES = {
@@ -4340,7 +4342,7 @@ function luecken(P, d, f0) {
 	if (!v.some(x => x < 0.75)) aus.push("weit unter " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
 	if (!v.some(x => Math.abs(x - 1) < 0.05)) aus.push("bei " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
 	if (!v.some(x => x > 1.4)) aus.push("weit über " + '<span class="nb"><i class="gr">f</i><sub>0</sub></span>');
-	return v.length < 4 && !aus.length ? ["noch " + (4 - v.length) + (v.length === 3 ? " beliebiger Messwert" : " beliebige Messwerte")] : aus;
+	return aus;
 }
 function punkte(c, d, P, wert) { for (const p of P) { const x = d.X(p[0]), y = d.Y(p[wert]), f = RES.farbe[p[2]]; for (const s of [-1, 1]) strich(c, x - 4.5, y - 4.5 * s, x + 4.5, y + 4.5 * s, f, 2.4); } }
 /* Achse f_E : f_0: Bild rechnet mit f in Hz, beschriftet ist das Verhältnis wie auf dem Blatt */
@@ -4351,7 +4353,7 @@ const PFAD_PENDEL = (() => {
 	const D = 10, M0 = 0.2, B = [0.24, 0.6], AE = 1, PX = 10, FENSTER = 6;
 	const f0von = m => Math.sqrt(D / m) / (2 * Math.PI), Qvon = (m, d) => Math.sqrt(D * m) / B[d];
 	const F0 = f0von(M0), hz = v => nb(de(v, 2) + "&nbsp;Hz");
-	const zustand = (m) => ({ m, f: 0.6, d: 0, x: 0, v: 0, ph: -Math.PI / 2, e: 0, laeuft: false, lupe: false, foto: false, spur: [], t: 0, halt: false });
+	const zustand = (m) => ({ m, f: 0.6, d: 0, x: 0, v: 0, ph: -Math.PI / 2, e: 0, laeuft: false, foto: false, spur: [], t: 0, halt: false });
 
 	/* Ein Zeitschritt der echten Bewegungsgleichung; Erreger e = cos(ph), beginnt in der Mitte und steigt */
 	function schritt(z, dt) {
@@ -4370,37 +4372,39 @@ const PFAD_PENDEL = (() => {
 	const fertigGeschwungen = z => z.spur.length > 20 && abstand(z) < 0.05;
 
 	function feder(c, x, y1, y2) { const n = 11, p = [[x, y1], [x, y1 + 6]], l = (y2 - y1 - 12) / n; for (let k = 0; k < n; k++) p.push([x + 9, y1 + 6 + (k + 0.25) * l], [x - 9, y1 + 6 + (k + 0.75) * l]); p.push([x, y2 - 6], [x, y2]); zug(c, p, "#5A636D", 2); }
-	function aufbau(c, x0, y0, z, verdeckt) {   /* 300 breit, 392 hoch */
+	function schild(c, x, y, x2, y2, t) { strich(c, x, y, x2 - 4, y2, "#808080", 1); kreis(c, x, y, 2.4, "#808080"); ftext(c, t, x2, y2, 12.5, F.text, "left"); }
+	function aufbau(c, x0, y0, z) {   /* 300 breit, 392 hoch; 10 px je cm */
 		c.save(); c.translate(x0, y0);
-		const xM = 52, xF = 188, yB = 380, eY = PX * z.e, xY = PX * z.x;
+		const xF = 196, yB = 380, yS = 40 - PX * z.e, yZ = 143 - PX * z.x, yK = 276 - PX * z.x, YR = 291;
 		rund(c, 0, yB, 300, 9, 2, "#D9C7AE", "#9A8260");
-		/* Stativ */
-		rund(c, 94, yB - 8, 48, 8, 2, "#4C545E"); const g = c.createLinearGradient(118, 0, 126, 0); g.addColorStop(0, "#7C858F"); g.addColorStop(0.4, "#F2F4F6"); g.addColorStop(1, "#7C858F"); c.fillStyle = g; c.fillRect(118, 8, 8, yB - 16); rund(c, xM - 22, 14, xF - xM + 40, 7, 3, "#C3CAD1", "#6A7178"); rund(c, 113, 10, 18, 15, 3, "#4C545E");
-		/* Motor mit Exzenter: Stift oben heißt Federende unten */
-		const yM = 322, xs = xM + PX * Math.sin(z.ph), ys = yM + eY;
-		rund(c, 4, 282, 84, yB - 282, 5, "#DDE3E9", "#4A5159", 1.4); kreis(c, xM, yM, 25, "#C3CAD1", "#4A5159", 1.4); kreis(c, xM, yM, 3.5, "#33383E"); ftext(c, "Motor", 46, 365, 13, "#333", "center");
-		/* Rollen und Faden */
-		const yR = 36, yT = 74 - eY; for (const x of [xM + 11, xF - 11]) { strich(c, x, 21, x, yR, "#4C545E", 4); kreis(c, x, yR, 11, "#DDE1E5", "#4A5159", 1.4); kreis(c, x, yR, 2.5, "#33383E"); }
-		zug(c, [[xs, ys], [xM, yR]], "#222", 1.4); c.strokeStyle = "#222"; c.lineWidth = 1.4; c.beginPath(); c.arc(xM + 11, yR, 11, Math.PI, 1.5 * Math.PI); c.lineTo(xF - 11, yR - 11); c.arc(xF - 11, yR, 11, -Math.PI / 2, 0); c.lineTo(xF, yT); c.stroke(); kreis(c, xs, ys, 5, "#D9A441", "#4A5159", 1.2);
-		/* Mittellagen */
-		strich(c, xF - 32, 74, xF + 34, 74, F.hilfe, 1.2, [5, 4]);
-		/* Wasser, Körper, Zeiger */
-		const yZ = 180 - xY, yK = 272 - xY;
-		c.fillStyle = "#E3EEFA"; c.fillRect(xF - 40, 208, 80, 170); strich(c, xF - 40, 208, xF + 40, 208, "#8FB4DA", 1.6);
-		feder(c, xF, yT, yZ - 8); strich(c, xF, yZ - 8, xF, yK, "#333", 1.6); kreis(c, xF, yT, 4, "#808080");
-		const k = c.createLinearGradient(xF - 15, 0, xF + 15, 0); if (verdeckt) { k.addColorStop(0, "#5F6770"); k.addColorStop(0.45, "#A3ABB4"); k.addColorStop(1, "#5F6770"); } else { k.addColorStop(0, "#A8792B"); k.addColorStop(0.45, "#F2D99A"); k.addColorStop(1, "#A8792B"); } rund(c, xF - 15, yK, 30, 34, 3, k, "#4A3A1A", 1.2); if (verdeckt) ftext(c, [{ t: "?", fett: 1 }], xF, yK + 18, 18, "#fff", "center");
-		if (z.d) rund(c, xF - 31, yK + 34, 62, 6, 2, "#D58B3A", "#7A4A12", 1.1);
-		zug(c, [[xF - 42, 196], [xF - 42, 379], [xF + 42, 379], [xF + 42, 196]], "#7C858F", 2.2);
-		/* Maßstab */
-		const xL = xF + 50; rund(c, xL, 180 - 74, 30, 148, 2, "#FFF8DC", "#6A7178", 1.1); for (let i = -14; i <= 14; i++) strich(c, xL, 180 - i * 5, xL + (i % 2 ? 6 : i % 4 ? 9 : 12), 180 - i * 5, "#444", i % 2 ? 0.7 : 1.1); for (let i = -6; i <= 6; i += 2) ftext(c, de(i, 0), xL + 27, 180 - 10 * i, 11, "#222", "right"); ftext(c, "cm", xL + 15, 96, 12, "#444", "center");
-		c.fillStyle = "#D32F2F"; c.beginPath(); c.moveTo(xF, yZ - 4); c.lineTo(xL + 1, yZ); c.lineTo(xF, yZ + 4); c.closePath(); c.fill();
+		/* Metronom: Schlag beim Durchgang durch die Mitte, dann ist der Stab ganz oben */
+		const h = c.createLinearGradient(2, 0, 82, 0); h.addColorStop(0, "#9C6B3C"); h.addColorStop(0.5, "#E0C3A5"); h.addColorStop(1, "#9C6B3C");
+		c.fillStyle = h; c.strokeStyle = "#444"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(4, yB); c.lineTo(24, 288); c.lineTo(60, 288); c.lineTo(80, yB); c.closePath(); c.fill(); c.stroke();
+		c.fillStyle = "#FFF8DC"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(25, 360); c.lineTo(33, 299); c.lineTo(51, 299); c.lineTo(59, 360); c.closePath(); c.fill(); c.stroke();
+		for (let i = 0; i < 6; i++) strich(c, 38, 308 + 8 * i, 46, 308 + 8 * i, "#666", 0.9);
+		c.save(); c.translate(42, 366); c.rotate(0.38 * Math.sin(z.ph / 2)); strich(c, 0, 0, 0, -96, "#333", 2.2); rund(c, -6, -76, 12, 11, 2, "#8A939D", "#333", 1); c.restore(); kreis(c, 42, 366, 3, "#333"); ftext(c, "Metronom", 42, 254, 12.5, F.text, "center");
+		/* Maßstab mit Marken für den Stab */
+		rund(c, 98, yB - 8, 48, 8, 2, "#4C545E"); rund(c, 106, 12, 32, yB - 20, 2, "#FFF8DC", "#6A7178", 1.1);
+		for (let i = -14; i <= 14; i++) strich(c, 138, 143 - i * 5, 138 - (i % 2 ? 5 : i % 4 ? 7 : 9), 143 - i * 5, "#444", i % 2 ? 0.7 : 1.1);
+		for (let i = -6; i <= 6; i += 2) ftext(c, de(i, 0), 127, 143 - 10 * i, 11, "#222", "right"); ftext(c, "cm", 122, 64, 11, "#444", "center");
+		for (const y of [30, 50]) strich(c, 100, y, 144, y, "#BF0000", 2.6); ftext(c, "Marken,", 94, 32, 12.5, F.text, "right"); ftext(c, "2,0\u00a0cm", 94, 48, 12.5, F.text, "right");
+		/* Wasser, Feder, Zeiger, Körper */
+		c.fillStyle = "#E3EEFA"; c.fillRect(xF - 42, 214, 84, 164); strich(c, xF - 42, 214, xF + 42, 214, "#8FB4DA", 1.6); strich(c, xF - 40, YR, xF + 40, YR, F.hilfe, 1.2, [5, 4]);
+		feder(c, xF, yS + 5, yZ - 8); strich(c, xF, yZ - 8, xF, yK, "#333", 1.6);
+		const s = c.createLinearGradient(0, yS - 5, 0, yS + 5); s.addColorStop(0, "#E0C3A5"); s.addColorStop(1, "#9C6B3C"); rund(c, 150, yS - 5, 96, 10, 3, s, "#444", 1.2);
+		c.fillStyle = "#BF0000"; c.beginPath(); c.moveTo(xF + 3, yZ - 4); c.lineTo(138, yZ); c.lineTo(xF + 3, yZ + 4); c.closePath(); c.fill();
+		const k = c.createLinearGradient(xF - 15, 0, xF + 15, 0); k.addColorStop(0, "#A8792B"); k.addColorStop(0.45, "#F2D99A"); k.addColorStop(1, "#A8792B"); rund(c, xF - 15, yK, 30, 30, 3, k, "#4A3A1A", 1.2);
+		if (z.d) rund(c, xF - 31, yK + 30, 62, 6, 2, "#D58B3A", "#7A4A12", 1.1);
+		zug(c, [[xF - 44, 208], [xF - 44, 379], [xF + 44, 379], [xF + 44, 208]], "#7C858F", 2.2);
+		if (z.halt && Math.abs(z.v) > 3) pfeil(c, xF + 27, yK + 15, xF + 27, yK + 15 - klemme(z.v, -42, 42), F.text, false, 3);
+		schild(c, 236, yS, 249, 62, "Stab"); schild(c, xF + 9, 104, 249, 104, "Feder"); schild(c, 230, 236, 249, 236, "Wasser"); schild(c, xF + 38, YR, 249, YR, "Ruhelage");
 		c.restore();
 	}
 	function verlauf(c, r, z) {
 		const t1 = Math.max(FENSTER, z.t), d = achsen(c, r, { x0: 0, x1: FENSTER, y0: -7, y1: 7, tx: [0, 1, 2, 3, 4, 5, 6], ty: [-6, -4, -2, 0, 2, 4, 6], titel: [{ t: "Auslenkung in cm" }], xTitel: [{ t: "t", i: 1 }], xUnten: true }, 11.5);
 		const u = t => d.X(t - (t1 - FENSTER)); c.save(); c.beginPath(); c.rect(r.x, r.y, r.b, r.h); c.clip();
 		for (const [i, f, w, m] of [[1, "#808080", 2, [6, 4]], [2, "#111", 2.6, []]]) { c.strokeStyle = f; c.lineWidth = w; c.lineJoin = "round"; c.setLineDash(m); c.beginPath(); z.spur.forEach((s, k) => k ? c.lineTo(u(s[0]), d.Y(s[i])) : c.moveTo(u(s[0]), d.Y(s[i]))); c.stroke(); }
-		c.setLineDash([]); c.restore(); ftext(c, [{ t: "Federende oben ", f: "#707070" }, { t: "  Körper", f: "#111", fett: 1 }], r.x + r.b, r.y - 14, 12, F.text, "right", true);
+		c.setLineDash([]); c.restore(); ftext(c, [{ t: "Stab ", f: "#707070" }, { t: "  Körper", f: "#111", fett: 1 }], r.x + r.b, r.y - 14, 12, F.text, "right", true);
 	}
 	function kurvenbild(c, r, P, z, theorie) {
 		const d = verh(achsen(c, r, { x0: 0, x1: 2.33, y0: 0, y1: 7, tx: [0, 0.5, 1, 1.5, 2], ty: [0, 1, 2, 3, 4, 5, 6, 7], xZahlen: true, xs: 1, titel: [{ t: "A", i: 1 }, { t: " in cm" }], xTitel: TVERH, xUnten: true }, 11.5), F0);
@@ -4410,20 +4414,19 @@ const PFAD_PENDEL = (() => {
 	}
 	const hoehe = B_ => B_ >= 600 ? 412 : 842;
 	function szene(c, B_, z, P, o) {
-		if (B_ >= 600) { aufbau(c, 6, 8, z, o.verdeckt); const x = 356, b = B_ - x - 22; verlauf(c, { x, y: 34, b, h: 140 }, z); kurvenbild(c, { x, y: 226, b, h: 152 }, P, z, o.theorie); }
-		else { aufbau(c, (B_ - 300) / 2, 6, z, o.verdeckt); verlauf(c, { x: 30, y: 438, b: B_ - 48, h: 140 }, z); kurvenbild(c, { x: 30, y: 634, b: B_ - 48, h: 170 }, P, z, o.theorie); }
+		if (B_ >= 600) { aufbau(c, 6, 8, z); const x = 356, b = B_ - x - 22; verlauf(c, { x, y: 34, b, h: 140 }, z); kurvenbild(c, { x, y: 226, b, h: 152 }, P, z, o.theorie); }
+		else { /* schmal: Aufbau direkt über den Reglern */ kurvenbild(c, { x: 30, y: 30, b: B_ - 48, h: 160 }, P, z, o.theorie); verlauf(c, { x: 30, y: 258, b: B_ - 48, h: 140 }, z); aufbau(c, (B_ - 300) / 2, 432, z); }
 	}
 	const daten = (api, k) => api.S.daten[k] || (api.S.daten[k] = { p: [] });
 	const komplett = api => !luecken(daten(api, "p1").p, 0, F0).length && !luecken(daten(api, "p1").p, 1, F0).length;
-	const bild = (k, verdeckt) => ({ hoehe, laeuft: api => api.lokal.z && api.lokal.z.laeuft,
-		zeichne(c, B_, H, api, dt) { const z = api.lokal.z; if (z.laeuft) { schritt(z, dt * (z.lupe ? 0.25 : 1)); } if (api.lokal.melde) api.lokal.melde(); szene(c, B_, z, daten(api, k).p, { verdeckt, theorie: k === "p1" && komplett(api) }); } });
+	const bild = k => ({ hoehe, laeuft: api => api.lokal.z && api.lokal.z.laeuft,
+		zeichne(c, B_, H, api, dt) { const z = api.lokal.z; if (z.laeuft) { schritt(z, dt); } if (api.lokal.melde) api.lokal.melde(); szene(c, B_, z, daten(api, k).p, { theorie: k === "p1" && komplett(api) }); } });
 
 	function pult(box, api, k, weiter) {
 		const z = api.lokal.z, p = el("div", "pult"), S = daten(api, k); box.appendChild(p);
 		const r = regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 0.4, max: 2.3, step: 0.01, wert: z.f, text: v => de(v, 2) + "&nbsp;Hz = " + de(v / F0, 2) + "·" + Zf0 }, v => { z.f = v; api.zeichne(); }); p.appendChild(r.z);
 		p.appendChild(wahlreihe("Dämpfung", ["ohne Scheibe", "mit Scheibe"], 0, i => { z.d = i; api.zeichne(); }));
-		p.appendChild(wahlreihe("Ablauf", ["Echtzeit", "Zeitlupe"], 0, i => { z.lupe = !!i; }));
-		const s = el("div", "startzeile"), an = KI.hauptKnopf("play", "Motor starten"), foto = el("button", "geraet", "Anhalten, wenn Federende oben"), mess = el("button", "geraet", "Messwert eintragen"), st = el("p", "messstand fussnote"); s.append(an, foto, mess); p.append(s, st);
+		const s = el("div", "startzeile"), an = KI.hauptKnopf("play", "Starten"), foto = el("button", "geraet", "Anhalten, wenn Stab oben"), mess = el("button", "geraet", "Messwert eintragen"), st = el("p", "messstand fussnote"); s.append(an, foto, mess); p.append(s, st);
 		an.addEventListener("click", () => { z.laeuft = !z.laeuft; z.halt = false; z.foto = false; api.zeichne(); });
 		foto.addEventListener("click", () => { z.foto = true; z.halt = false; z.laeuft = true; api.zeichne(); });
 		mess.addEventListener("click", () => {
@@ -4432,8 +4435,8 @@ const PFAD_PENDEL = (() => {
 		});
 		const fertig = () => k === "p1" && komplett(api); let alt = "";
 		api.lokal.melde = () => {
-			const g = fertigGeschwungen(z); mess.disabled = !g; const l = an.querySelector("span") || an, w = z.laeuft ? "Motor anhalten" : z.spur.length ? "Weiter" : "Motor starten"; if (l.textContent !== w) l.textContent = w;
-			let t = !z.spur.length ? "Stellen Sie die Frequenz ein und starten Sie den Motor." : z.halt ? "Momentaufnahme: Das obere Federende ist gerade ganz oben." : g ? "Eingeschwungen: Die Amplitude bleibt gleich." : "Das Pendel schwingt sich noch ein.";
+			const g = fertigGeschwungen(z); mess.disabled = !g; const l = an.querySelector("span") || an, w = z.laeuft ? "Anhalten" : z.spur.length ? "Weiterlaufen" : "Starten"; if (l.textContent !== w) l.textContent = w;
+			let t = !z.spur.length ? "Stellen Sie die Frequenz ein und starten Sie." : z.halt ? "Der Stab ist gerade ganz oben. " + (Math.abs(z.v) > 3 ? "Der Pfeil zeigt, wohin sich der Körper bewegt." : "Der Körper kehrt gerade um.") : g ? "Eingeschwungen: Die Amplitude bleibt gleich." : "Das Pendel schwingt sich noch ein.";
 			if (k === "p1") { const f = [0, 1].map(d => [d, luecken(S.p, d, F0)]).filter(q => q[1].length); t += f.length ? "<br>Es fehlen: " + f.map(([d, q]) => (d ? "mit" : "ohne") + " Scheibe " + q.join(", ")).join("; ") + "." : "<br>Alle nötigen Messwerte sind eingetragen."; }
 			if (t !== alt) { alt = t; st.innerHTML = t; }
 		};
@@ -4441,16 +4444,16 @@ const PFAD_PENDEL = (() => {
 	}
 	const stationen = [
 		{ name: "Resonanzkurve", titel: "Resonanzkurve messen", bild: bild("p1"), start: api => { api.lokal.z = zustand(M0); }, teile: [
-			{ art: "text", html: "<p>" + nb('<i class="gr">D</i> = 10&nbsp;N/m') + ", " + nb('<i class="gr">m</i> = 200&nbsp;g') + ". Ein Motor ersetzt Ihre Hand und bewegt das obere Federende um " + nb("1,0&nbsp;cm") + " auf und ab. Messen Sie ohne und mit Scheibe Amplituden weit unter, bei und weit über der Eigenfrequenz " + nb(Zf0 + " = 1,13&nbsp;Hz") + ". Achten Sie auch darauf, wo der Körper ist, wenn das Federende ganz oben ist.</p>" },
+			{ art: "text", html: "<p>" + nb('<i class="gr">D</i> = 10&nbsp;N/m') + ", " + nb('<i class="gr">m</i> = 200&nbsp;g') + ". Der Stab bewegt sich hier völlig gleichmäßig zwischen den Marken. Messen Sie ohne und mit Scheibe Amplituden weit unter, bei und weit über der Eigenfrequenz " + nb(Zf0 + " = 1,13&nbsp;Hz") + ". Achten Sie auch darauf, wo der Körper ist, wenn der Stab ganz oben ist.</p>" },
 			{ art: "eigen", bau: (box, api, weiter) => pult(box, api, "p1", weiter), fertig: komplett },
-			{ art: "wahl", id: "phase", frage: "Es ist " + nb(ZfE + " = 2·" + Zf0) + ". Das obere Federende ist gerade ganz oben. Wo ist der Körper?", optionen: [{ t: "ganz unten", ok: true }, { t: "ganz oben" }, { t: "in der Mitte und steigt" }, { t: "in der Mitte und sinkt" }], erkl: "Weit über der Eigenfrequenz schwingt der Körper fast gegenphasig: Die Phasenverschiebung liegt nahe bei 180°." },
+			{ art: "wahl", id: "phase", frage: "Es ist " + nb(ZfE + " = 2·" + Zf0) + ". Der Stab ist gerade ganz oben. Wo ist der Körper?", optionen: [{ t: "ganz unten", ok: true }, { t: "ganz oben" }, { t: "in der Mitte und steigt" }, { t: "in der Mitte und sinkt" }], erkl: "Weit über der Eigenfrequenz schwingt der Körper fast gegenphasig: Die Phasenverschiebung liegt nahe bei 180°." },
 			{ art: "wahl", id: "daempf", frage: "Was ändert sich am wenigsten, wenn die Scheibe die Dämpfung verstärkt?", optionen: [{ t: "die Frequenz, bei der das Maximum liegt", ok: true }, { t: "die Höhe des Maximums" }, { t: "die Breite der Resonanzkurve" }, { t: "die Amplitude bei " + Zf0 }], erkl: "Das Maximum wird viel niedriger und breiter, liegt aber weiter nahe bei " + Zf0 + "." }
 		] }
 	];
 	function uebersicht(api) {
 		if (!api.fertig(0)) return [UE.offen("Resonanzkurve")];
 		const bl = [UE.bild(api, c => kurvenbild(c, { x: 40, y: 34, b: 680, h: 250 }, daten(api, "p1").p, null, true), 760, 316),
-			{ art: "liste", titel: "Ergebnis", groesse: 21, punkte: ["weit unter <i>f</i><sub>0</sub>: gleichphasig, Körper schwingt so weit wie das Federende", "bei <i>f</i><sub>0</sub>: größte Amplitude, Körper läuft eine viertel Periode nach", "weit über <i>f</i><sub>0</sub>: gegenphasig, Amplitude fast null", "stärkere Dämpfung: Maximum niedriger und breiter"] }];
+			{ art: "liste", titel: "Ergebnis", groesse: 21, punkte: ["weit unter <i>f</i><sub>0</sub>: gleichphasig, Körper schwingt so weit wie der Stab", "bei <i>f</i><sub>0</sub>: größte Amplitude, Körper läuft eine viertel Periode nach", "weit über <i>f</i><sub>0</sub>: gegenphasig, Amplitude fast null", "stärkere Dämpfung: Maximum niedriger und breiter"] }];
 		return bl;
 	}
 	return { id: "pendel", name: "Federpendel", titel: "Resonanz am Federpendel", icon: '<path d="M4 3h16M12 3v2l-4 1.5 8 2-8 2 8 2-4 1.5v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="8" y="16" width="8" height="6" rx="1" fill="currentColor"/>',
@@ -4465,12 +4468,14 @@ const PFAD_KREIS = (() => {
 	const L0 = 0.04, C = 4e-6, R = [16, 66, 20], TMAX = 6, T0 = 0.6;   /* T0: Zeit des ersten Maximums von U_E in ms */
 	const f0von = L => 1 / (2 * Math.PI * Math.sqrt(L * C)), Qvon = (L, d) => Math.sqrt(L / C) / R[d], F0 = f0von(L0);
 	const TU = i => [{ t: "U", i: 1 }, { t: i, tief: 1 }], ZU = i => nb('<i class="gr">U</i><sub>' + i + "</sub>"), ZUC = ZU("C,max"), ZP = nb('Δ<i class="gr">φ</i>'), ZT = nb('Δ<i class="gr">t</i>'), ZC = '<i class="gr">C</i>', ZL = '<i class="gr">L</i>';
-	const zustand = (L, d = 0) => ({ L, f: 200, d, t1: 1.5, t2: 4.5, fein: 0, an: false });
+	const zustand = (L, d = 0) => ({ L, f: 200, d, t1: 1.5, t2: 4.5 });
 	const werte = z => { const f0 = f0von(z.L), Q = Qvon(z.L, z.d); return { A: RES.V(z.f, f0, Q), p: RES.phi(z.f, f0, Q) }; };
 	const uE = (z, t) => Math.cos(2 * Math.PI * z.f * (t - T0) / 1000), uC = (z, t) => { const w = werte(z); return w.A * Math.cos(2 * Math.PI * z.f * (t - T0) / 1000 - w.p); };
 	/* Abweichung einer Messlinie vom nächsten Maximum, in Grad */
 	const rest = (z, t, p) => { const g = (360 * z.f * (t - T0) / 1000 - p * 180 / Math.PI) % 360; return ((g + 540) % 360) - 180; };
 	const gemessen = z => (z.t2 - z.t1) * z.f * 0.36;
+	/* Messlinie rastet auf dem nächsten Maximum ein (n = 1: U_E, n = 2: U_C), wenn sie höchstens weite ms entfernt ist */
+	function raste(z, n, t, weite) { const T = 1000 / z.f, t0 = T0 + (n === 2 ? werte(z).p / (2 * Math.PI) * T : 0), m = t0 + Math.round((t - t0) / T) * T; return Math.abs(m - t) <= weite && m >= 0 && m <= TMAX ? m : t; }
 	function liegtGut(z) { const w = werte(z), g = gemessen(z); return Math.abs(rest(z, z.t1, 0)) < 13 && Math.abs(rest(z, z.t2, w.p)) < 13 && g > -10 && g < 200; }
 
 	function schaltung(c, x0, y0, z, verdeckt) {   /* 270 breit, 172 hoch */
@@ -4487,10 +4492,10 @@ const PFAD_KREIS = (() => {
 		c.restore();
 	}
 	function oszi(c, r1, r2, z) {
-		const tx = [0, 1, 2, 3, 4, 5, 6], m = z.fein ? 2 : 7, xT = [{ t: "t", i: 1 }, { t: " in ms" }];
+		const tx = [0, 1, 2, 3, 4, 5, 6], fein = werte(z).A < 1.9, m = fein ? 2 : 7, xT = [{ t: "t", i: 1 }, { t: " in ms" }];
 		const a = achsen(c, r1, { x0: 0, x1: TMAX, y0: -1.5, y1: 1.5, tx, ty: [-1, 0, 1], titel: "", wert: [...TU("E"), { t: " in V" }], xTitel: "" }, 11.5);
-		const b = achsen(c, r2, { x0: 0, x1: TMAX, y0: -m, y1: m, tx, ty: z.fein ? [-2, -1, 0, 1, 2] : [-6, -4, -2, 0, 2, 4, 6], xZahlen: true, titel: "", wert: [...TU("C"), { t: " in V" }], xTitel: "" }, 11.5); ftext(c, xT, r2.x + r2.b + 14, r2.y + r2.h + 27, 13.5, F.text, "right");
-		if (z.an) { kurve(c, a, t => uE(z, t), 0, TMAX, "#707070", 2.2, [6, 4]); kurve(c, b, t => uC(z, t), 0, TMAX, "#111", 2.6); }
+		const b = achsen(c, r2, { x0: 0, x1: TMAX, y0: -m, y1: m, tx, ty: fein ? [-2, -1, 0, 1, 2] : [-6, -4, -2, 0, 2, 4, 6], xZahlen: true, titel: "", wert: [...TU("C"), { t: " in V" }], xTitel: "" }, 11.5); ftext(c, xT, r2.x + r2.b + 14, r2.y + r2.h + 27, 13.5, F.text, "right");
+		{ kurve(c, a, t => uE(z, t), 0, TMAX, "#707070", 2.2, [6, 4]); kurve(c, b, t => uC(z, t), 0, TMAX, "#111", 2.6); }
 		for (const [t, n, f] of [[z.t1, "1", "#C77700"], [z.t2, "2", "#6A3D9A"]]) { strich(c, a.X(t), r1.y, a.X(t), r2.y + r2.h, f, 2); rund(c, a.X(t) - 9, r1.y - 9, 18, 17, 4, f); ftext(c, [{ t: n, fett: 1 }], a.X(t), r1.y, 12.5, "#fff", "center"); }
 		return a;
 	}
@@ -4505,34 +4510,30 @@ const PFAD_KREIS = (() => {
 	const hoehe = B => B >= 600 ? 452 : 860;
 	function flaechen(B) {
 		if (B >= 600) { const xo = 346, bo = B - xo - 24; return { s: [30, 4], o1: { x: xo, y: 30, b: bo, h: 66 }, o2: { x: xo, y: 124, b: bo, h: 92 + 8 }, k1: { x: 40, y: 272, b: B / 2 - 70, h: 140 }, k2: { x: B / 2 + 32, y: 272, b: B / 2 - 56, h: 140 } }; }
-		const b = B - 54; return { s: [(B - 270) / 2, 2], o1: { x: 34, y: 206, b, h: 70 }, o2: { x: 34, y: 306, b, h: 140 }, k1: { x: 34, y: 508, b, h: 130 }, k2: { x: 34, y: 682, b, h: 136 } };
+		/* schmal: Messlinien direkt über den Reglern */ const b = B - 54; return { s: [(B - 270) / 2, 2], k1: { x: 34, y: 206, b, h: 124 }, k2: { x: 34, y: 372, b, h: 130 }, o1: { x: 34, y: 576, b, h: 70 }, o2: { x: 34, y: 676, b, h: 136 } };
 	}
 	const daten = (api, k) => api.S.daten[k] || (api.S.daten[k] = { p: [] });
 	const komplett = api => !luecken(daten(api, "k1").p, 0, F0).length && !luecken(daten(api, "k1").p, 1, F0).length;
 	const bild = (k, verdeckt) => ({ hoehe, zeichne(c, B, H, api) {
 		const z = api.lokal.z, G = flaechen(B); schaltung(c, G.s[0], G.s[1], z, verdeckt); const a = oszi(c, G.o1, G.o2, z); kurven(c, G.k1, G.k2, daten(api, k).p, z, k === "k1" && komplett(api), k !== "k1");
-		let wer = 0; const setz = x => { const t = klemme(Math.round((x - a.r.x) / a.r.b * TMAX * 100) / 100, 0, TMAX); api.lokal.linie(wer, t); };
-		flaeche(api, "linien", { x: G.o1.x, y: G.o1.y - 12, b: G.o1.b, h: G.o2.y + G.o2.h - G.o1.y + 12 }, { runter(o) { wer = Math.abs(o.x - a.X(z.t1)) <= Math.abs(o.x - a.X(z.t2)) ? 1 : 2; }, zug(o) { setz(o.x); } }, "ew-resize");
+		/* gezogene Linie in lokal: Die Ziehfläche wird bei jedem Zeichnen neu angelegt */ const setz = x => { const t = klemme((x - a.r.x) / a.r.b * TMAX, 0, TMAX); api.lokal.linie(api.lokal.wer, raste(z, api.lokal.wer, t, Math.min(9 / a.r.b * TMAX, 120 / z.f))); };
+		flaeche(api, "linien", { x: G.o1.x, y: G.o1.y - 12, b: G.o1.b, h: G.o2.y + G.o2.h - G.o1.y + 12 }, { runter(o) { api.lokal.wer = Math.abs(o.x - a.X(z.t1)) <= Math.abs(o.x - a.X(z.t2)) ? 1 : 2; }, zug(o) { setz(o.x); } }, "ew-resize");
 	} });
 	function pult(box, api, k, weiter) {
-		const z = api.lokal.z, p = el("div", "pult"), S = daten(api, k), ms = v => de(v, 2) + "&nbsp;ms"; box.appendChild(p);
+		const z = api.lokal.z, p = el("div", "pult"), S = daten(api, k); box.appendChild(p);
 		const st = el("p", "messstand"), melde = () => zeig(); let hinweis = "";
 		const tu = f => v => { f(v); hinweis = ""; zeig(); api.zeichne(); };
 		p.appendChild(regler("Erregerfrequenz " + ZfE, { id: "f-" + k, min: 100, max: 900, step: 1, wert: z.f, text: v => de(v, 0) + "&nbsp;Hz" + (k === "k1" ? " = " + de(v / F0, 2) + "·" + Zf0 : "") }, tu(v => { z.f = v; })).z);
 		if (k === "k1") p.appendChild(wahlreihe("Dämpfung", ["gering (nur Spule)", "stark (mit 50&nbsp;Ω)"], 0, tu(i => { z.d = i; })));
-		p.appendChild(wahlreihe("Anzeige " + ZU("C"), ["bis 7&nbsp;V", "bis 2&nbsp;V"], 0, tu(i => { z.fein = i; })));
-		const r1 = regler("Linie 1", { id: "l1-" + k, min: 0, max: TMAX, step: 0.01, wert: z.t1, text: ms }, tu(v => { z.t1 = v; })), r2 = regler("Linie 2", { id: "l2-" + k, min: 0, max: TMAX, step: 0.01, wert: z.t2, text: ms }, tu(v => { z.t2 = v; })); p.append(r1.z, r2.z);
-		api.lokal.linie = (n, t) => { (n === 1 ? r1 : r2).setze(t); z["t" + n] = t; hinweis = ""; zeig(); api.zeichne(); };
-		const s = el("div", "startzeile"), an = KI.hauptKnopf("play", "Generator einschalten"), mess = el("button", "geraet", "Messwerte eintragen"); s.append(an, mess); p.append(s, st);
-		an.addEventListener("click", () => { z.an = !z.an; const l = an.querySelector("span") || an; l.textContent = z.an ? "Generator ausschalten" : "Generator einschalten"; zeig(); api.zeichne(); });
+		api.lokal.linie = (n, t) => { z["t" + n] = t; hinweis = ""; zeig(); api.zeichne(); };
+		const s = el("div", "startzeile"), mess = KI.hauptKnopf("pruefen", "Messwerte eintragen"); s.append(mess); p.append(s, st);
 		mess.addEventListener("click", () => {
-			if (!z.an) return;
 			if (!liegtGut(z)) { hinweis = "Die Linien liegen noch nicht richtig: Linie 1 auf ein Maximum von " + ZU("E") + ", Linie 2 auf das nächste Maximum von " + ZU("C") + " rechts davon."; zeig(); return; }
 			const war = k === "k1" && komplett(api); S.p = S.p.filter(q => q[2] !== z.d || Math.abs(q[0] - z.f) > 0.5); S.p.push([z.f, Math.round(werte(z).A * 10) / 10, z.d, klemme(gemessen(z), 0, 180)]);
 			hinweis = "Eingetragen: " + ZUC + " = " + nb(de(werte(z).A, 1) + "&nbsp;V") + ", " + ZP + " = " + nb(de(klemme(gemessen(z), 0, 180), 0) + "°") + "."; zeig(); api.geaendert(); if (weiter && !war && komplett(api)) weiter();
 		});
 		function zeig() {
-			mess.disabled = !z.an; let t = nb(ZT + " = " + de(z.t2 - z.t1, 2) + "&nbsp;ms") + " (von Linie 1 bis Linie 2)<br>" + (hinweis || (z.an ? "Verschieben Sie die Linien im Bild oder mit den Reglern." : "Schalten Sie den Generator ein."));
+			let t = nb(ZT + " = " + de(z.t2 - z.t1, 2) + "&nbsp;ms") + " (von Linie 1 bis Linie 2)<br>" + (hinweis || "Verschieben Sie die Linien im Bild. Auf einem Maximum rasten sie ein.");
 			if (k === "k1") { const f = [0, 1].map(d => [d, luecken(S.p, d, F0)]).filter(q => q[1].length); t += f.length ? "<br>Es fehlen: " + f.map(([d, q]) => (d ? "starke" : "geringe") + " Dämpfung " + q.join(", ")).join("; ") + "." : "<br>Alle nötigen Messwerte sind eingetragen."; }
 			st.innerHTML = t;
 		}
