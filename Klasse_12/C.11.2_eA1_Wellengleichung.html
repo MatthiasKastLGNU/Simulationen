@@ -4512,11 +4512,8 @@ const PFAD_ORTZEIT = (() => {
 	const S2 = [erkunden,
 		{ art: "wahl", id: "spaeter", frage: "Vergleichen Sie einen Ort mit einem zweiten, der eine viertel Wellenlänge weiter rechts liegt. Wie schwingt das Feld dort?", optionen: [{ t: "genauso, aber eine Viertelperiode später", ok: true }, { t: "genauso, aber eine Viertelperiode früher" }, { t: "gleichzeitig, aber mit kleinerer Amplitude" }, { t: "genauso, aber eine halbe Periode später" }],
 			erkl: "In einer Periode läuft die Welle eine Wellenlänge weit. Für eine viertel Wellenlänge braucht sie eine Viertelperiode, um diese Zeit schwingt das Feld dort später." },
-		{ art: "zahl", id: "dauer", frage: api => "Am Ort " + nb(Z.x + " = 0") + " ist gerade ein Wellenberg. Nach welcher Zeit ist er bei " + nb(Z.x + " = " + de(api.V.weg, 1) + " cm") + "? Rechnen Sie mit " + nb(Z.c + " = 3,00 · 10<sup>8</sup> m/s") + ".", vor: "Δ" + Z.t + " =", einheit: "· 10<sup>−10</sup> s", soll: api => api.V.weg / 3, tol: 0.03,
-			diagnose: (w, s) => { const q = Math.log10(Math.abs(w / s)); return Math.abs(q) > 0.5 && Math.abs(q - Math.round(q)) < 0.02 ? "Die Ziffern stimmen, die Zehnerpotenz nicht. Rechnen Sie zuerst Zentimeter in Meter um." : ""; },
-			erkl: api => zeileF("Δ" + Z.t + " = " + KI.bruch(Z.x, Z.c) + " = " + KI.bruch("0,0" + de(api.V.weg * 10, 0) + " m", "3,00 · 10<sup>8</sup> m/s") + " = " + de(api.V.weg / 3, 2) + " · 10<sup>−10</sup> s") + "Um diese Zeit schwingt jeder Ort später als der Ort " + nb(Z.x + " = 0") + "." },
-		{ art: "merke", html: "<p>Jeder Ort schwingt wie der Ort " + nb(Z.x + " = 0") + ", nur um " + nb(KI.bruch(Z.x, Z.c)) + " später.</p>" + zeileF(Z.E + "(" + Z.x + "; " + Z.t + ") = " + Z.E + "<sub style=\"color:" + F.E + "\">0</sub> · sin(2π · (" + KI.bruch(Z.t, Z.T) + " − " + KI.bruch(Z.x, Z.lam) + "))") }];
-	/* ---------- Schritt 3: Gleichung aus zwei Bildern ---------- */
+		{ art: "merke", html: "<p>Das obere Bild zeigt <b>viele Orte</b> zu einem Zeitpunkt, das untere <b>einen Ort</b> im Lauf der Zeit.</p><p>Läuft die Welle nach rechts, schwingen Orte weiter rechts genauso, nur später.</p>" }];
+	/* ---------- Eigener Modus gleichung: Gleichung aus zwei Bildern ---------- */
 	const unb = (V, i) => { const g = V.gl[i]; return { e: g.e, r: g.r, la: g.la, T: g.la / 0.03, phi: 0 }; };
 	const BILD3 = { hoehe: H, zeichne(c, B, h, api) { const i = api.lokal.gl || 0; paar(c, B, unb(api.V, i), { t: 0, x0: 0, voll: true, ym: 40, ys: 10, yf: 5, tf: 10, eigen: api.lokal.eigen, oben: [{ t: "Feld an allen Orten zur Zeit " }, { t: "t", i: 1 }, { t: " = 0" }], unten: [{ t: "Feld am Ort " }, { t: "x", i: 1 }, { t: " = 0" }] }); } };
 	const E0 = Z.E + '<sub style="color:' + F.E + '">0</sub>';
@@ -4547,22 +4544,32 @@ const PFAD_ORTZEIT = (() => {
 	/* Zwischenstopp, damit die erste Rückmeldung im Bild stehen bleibt */
 	const halt = { art: "eigen", fertig: api => !!api.S.daten.weiter1, bau(box, api, weiter) { if (api.S.daten.weiter1) return; const b = KI.hauptKnopf("weiter", "Zweite Welle"), um = Date.now(); b.addEventListener("click", () => { if (Date.now() - um < 250) return; api.S.daten.weiter1 = 1; api.merke(); b.remove(); weiter(); }); box.appendChild(b); } };
 	const stationen = [{ name: "Vorhersagen", titel: "Was geschieht am markierten Ort?", bild: BILD1, teile: [0, 1, 2].map(frageV) },
-		{ name: "Ort und Zeit", titel: "Jeder Ort schwingt später", bild: BILD2, teile: S2 }, { name: "Gleichung aufstellen", titel: "Von den Bildern zur Gleichung", bild: BILD3, teile: [gleichung(0), halt, gleichung(1)] }];
-	stationen.forEach(s => { s.start = griffeWeg; });
-	function variante() { const la = KI.mischen([2.4, 3.0, 3.6, 4.5]), e = KI.mischen([15, 20, 25, 30]); const r0 = Math.random() < 0.5 ? 1 : -1; return { a: Math.random() < 0.5 ? 1 : -1, b: Math.random() < 0.5, weg: KI.mischen([1.2, 1.8, 2.4, 3.6, 4.2])[0], gl: [0, 1].map(i => ({ la: la[i], e: e[i], r: i ? -r0 : r0 })) }; }
+		{ name: "Ort und Zeit", titel: "Jeder Ort schwingt später", bild: BILD2, teile: S2 }];
+	const statGl = [{ name: "Gleichung aufstellen", titel: "Von den Bildern zur Gleichung", bild: BILD3, teile: [gleichung(0), halt, gleichung(1)] }];
+	stationen.concat(statGl).forEach(s => { s.start = griffeWeg; });
+	const variante = () => ({ a: Math.random() < 0.5 ? 1 : -1, b: Math.random() < 0.5 });
+	/* zwei Wellen, die zweite läuft andersherum als die erste */
+	const varianteGl = () => { const la = KI.mischen([2.4, 3.0, 3.6, 4.5]), e = KI.mischen([15, 20, 25, 30]), r0 = Math.random() < 0.5 ? 1 : -1; return { gl: [0, 1].map(i => ({ la: la[i], e: e[i], r: i ? -r0 : r0 })) }; };
 	function uebersicht(api) {
 		const bl = [], V = api.V, da = [0, 1, 2].filter(i => api.antwort("ort" + i)); if (!da.length) return [UE.offen("Vorhersagen")];
 		bl.push(UE.bild(api, (c, b) => paar(c, b, W2, { t: 0, x0: 0, voll: true, ym: 25, pfeil: true }), 700, H(700)));
 		bl.push({ art: "liste", titel: "Was geschieht am markierten Ort?", groesse: 20, punkte: da.map(i => (i === 1 ? (V.a > 0 ? "Wellenberg" : "Wellental") + ", " : "Nulldurchgang, ") + "Welle läuft " + richt(welle(V, i).r) + ": " + Z.E + " nimmt " + (steigt(V, i) ? "zu" : "ab") + ' <span style="color:' + (api.antwort("ort" + i).ok ? "#2E7D32" : "#C62828") + '">(' + (api.antwort("ort" + i).ok ? "richtig vorhergesagt" : "anders vorhergesagt") + ")</span>") });
-		if (api.antwort("spaeter")) bl.push(UE.zeile("Jeder Ort schwingt wie der Ort " + Z.x + " = 0, nur um " + KI.bruch(Z.x, Z.c) + " später.")); else bl.push(UE.offen("Ort und Zeit"));
-		const g = [0, 1].filter(i => api.antwort("gl" + i)); if (!g.length) bl.push(UE.offen("Gleichung aufstellen"));
-		g.forEach(i => { const w = unb(V, i); bl.push(UE.zeile((i + 1) + ". Welle: " + Z.E + "(" + Z.x + "; " + Z.t + ") = " + w.e + " " + KI.bruch("V", "m") + " · sin(2π · (" + KI.bruch(Z.t, de(w.T / 100, 2) + " · 10⁻¹⁰ s") + (w.r > 0 ? " − " : " + ") + KI.bruch(Z.x, de(w.la, 1) + " cm") + "))")); });
+		if (api.antwort("spaeter")) bl.push(UE.zeile("Die Welle läuft nach rechts: Orte weiter rechts schwingen genauso, nur später. Eine viertel Wellenlänge weiter ist es eine Viertelperiode.")); else bl.push(UE.offen("Ort und Zeit"));
+		return bl;
+	}
+	function ueberGl(api) {
+		const V = api.V, g = [0, 1].filter(i => api.antwort("gl" + i)), bl = []; if (!g.length) return [UE.offen("Gleichung aufstellen")];
+		g.forEach(i => { const w = unb(V, i); bl.push(UE.bild(api, (c, b) => paar(c, b, w, { t: 0, x0: 0, voll: true, ym: 40, ys: 10, yf: 5, tf: 10 }), 700, H(700)), UE.zeile((i + 1) + ". Welle: " + Z.E + "(" + Z.x + "; " + Z.t + ") = " + w.e + " " + KI.bruch("V", "m") + " · sin(2π · (" + KI.bruch(Z.t, de(w.T / 100, 2) + " · 10⁻¹⁰ s") + (w.r > 0 ? " − " : " + ") + KI.bruch(Z.x, de(w.la, 1) + " cm") + "))")); });
 		return bl;
 	}
 	return { id: "ortzeit", name: "Ort und Zeit", titel: "Ort und Zeit in einer Welle", feld, welle, steigt, X0, icon: '<path d="M2 7c2.500-6 5-6 7.500 0s5 6 7.500 0 4-5 5-4M2 18c2-5 4-5 6 0s4 5 6 0 4-5 6 0" fill="none" stroke="currentColor" stroke-width="2"/>',
 		bau: b => station(b, "Oben sehen Sie das Feld an allen Orten zu einem Zeitpunkt, unten an einem Ort im Lauf der Zeit. Beide Bilder sehen ähnlich aus, bedeuten aber etwas anderes.",
-			{ id: "ortzeit", datei: "C.11.2_eA1_Ort_und_Zeit", titel: "Ort und Zeit in einer Welle", variante, stationen, uebersicht },
-			"<p>Ebene Welle in Luft. In den Schritten 1 und 2 sendet ein Klystron mit " + nb("9,4 GHz") + ", die Wellenlänge ist " + nb("3,2 cm") + ". Die Welle wird unterwegs nicht schwächer.</p>") };
+			{ id: "ortzeit2", datei: "C.11.2_eA1_Ort_und_Zeit", titel: "Ort und Zeit in einer Welle", variante, stationen, uebersicht },
+			"<p>Ebene Welle in Luft. Ein Klystron sendet mit " + nb("9,4 GHz") + ", die Wellenlänge ist " + nb("3,2 cm") + ". Die Welle wird unterwegs nicht schwächer.</p>"),
+		gleichung: { id: "gleichung", name: "Gleichung aufstellen", titel: "Von den Bildern zur Gleichung", icon: '<path d="M3 8c2-5 4-5 6 0s4 5 6 0M4 17h7M7.500 13.500v7M14 17h7" fill="none" stroke="currentColor" stroke-width="2"/>',
+			bau: b => station(b, "Zwei unbekannte Wellen, je zwei Bilder. Finden Sie zu jeder Welle die Gleichung.",
+				{ id: "gleichung", datei: "C.11.2_eA1_Gleichung_aufstellen", titel: "Von den Bildern zur Gleichung", variante: varianteGl, stationen: statGl, uebersicht: ueberGl },
+				"<p>Ebene Wellen in Luft. Sie werden unterwegs nicht schwächer.</p>") } };
 })();
 /* ---------- Modus 2: Phasensprung am Metall. x in cm von der Platte (rechts) zum Sender hin, t in Perioden
    hinlaufend: sin(2π(t + x/λ)), reflektiert: sin(2π(t - x/λ) + φ), am Metall φ = π; B: φ = 0 ---------- */
@@ -4603,9 +4610,7 @@ const PFAD_PHASE = (() => {
 		for (const [k, n] of [["hin", "hinlaufende Welle"], ["rueck", "reflektierte Welle"], ["summe", "Summe"]]) sch.appendChild(schalter(n, true, an => { l.w[k] = an; api.zeichne(); }));
 		box.append(el("p", "auftrag", "Beobachten Sie den richtigen Fall eine ganze Periode lang. Achten Sie auf den Punkt an der Platte und auf die Stellen, an denen die Summe immer null bleibt."), film, sch); api.zeichne();
 	} };
-	const S1 = [sprung, schauen,
-		{ art: "wahl", id: "null0", frage: "Bei " + nb(Z.t + " = 0") + " wäre die Summe an der Platte auch ohne Phasensprung null. Warum genügt das nicht?", optionen: [{ t: "Kurz danach haben beide Wellen an der Platte dasselbe Vorzeichen, die Summe ist dann nicht null.", ok: true }, { t: "Ohne Phasensprung wäre die reflektierte Welle schneller als die hinlaufende." }, { t: "Ohne Phasensprung hätte die reflektierte Welle eine andere Wellenlänge." }, { t: "Ohne Phasensprung würde die Platte die Welle durchlassen." }],
-			erkl: "Die Bedingung gilt in jedem Moment. Beim Prüfen muss man deshalb eine ganze Periode ansehen, nicht nur einen Augenblick." }];
+	const S1 = [sprung, schauen];
 	/* ---------- Schritt 2: Magnetfeld mit der Drei-Finger-Regel ---------- */
 	const SOLL = V => ({ hin: { E: V.e, B: V.e === "o" ? "raus" : "rein", c: "r" }, refl: { E: V.e === "o" ? "u" : "o", B: V.e === "o" ? "raus" : "rein", c: "l" } });
 	const H2 = B => B >= 560 ? 230 : 200;
@@ -4624,8 +4629,9 @@ const PFAD_PHASE = (() => {
 	const S2 = [{ art: "richtung", id: "magnet", frage: "Beide Bilder zeigen denselben Moment direkt vor der Platte. Geben Sie für die <b>reflektierte</b> Welle alle drei Richtungen an. Nutzen Sie die Drei-Finger-Regel der rechten Hand.",
 		felder: [["c", "c", F.c], ["E", "E", F.E], ["B", "B", F.B]].map(([id, n, farbe]) => ({ id, name: "<i>" + n + "</i><sub>refl</sub>", farbe, loesung: api => SOLL(api.V).refl[id] })),
 		erkl: "Die reflektierte Welle läuft zurück, und " + Z.E + " kehrt wegen des Phasensprungs um. Daumen (" + Z.E + ") und Mittelfinger (" + Z.c + ") drehen also beide um. Dann zeigt der Zeigefinger (" + Z.B + ") in dieselbe Richtung wie vorher." },
-		{ art: "wahl", id: "bsprung", frage: "Was folgt daraus für das Magnetfeld an der Platte?", optionen: [{ t: "kein Phasensprung, an der Platte liegt ein Bauch", ok: true }, { t: "kein Phasensprung, an der Platte liegt ein Knoten" }, { t: "Phasensprung π, an der Platte liegt ein Knoten" }, { t: "Phasensprung π, an der Platte liegt ein Bauch" }], erkl: "Hinlaufendes und reflektiertes Magnetfeld haben an der Platte immer dieselbe Richtung. Sie verstärken sich dort, es entsteht ein Bauch." }];
-	/* ---------- Schritt 3: beide stehenden Wellen ---------- */
+		{ art: "wahl", id: "bsprung", frage: "Was folgt daraus für das Magnetfeld an der Platte?", optionen: [{ t: "kein Phasensprung, an der Platte liegt ein Bauch", ok: true }, { t: "kein Phasensprung, an der Platte liegt ein Knoten" }, { t: "Phasensprung π, an der Platte liegt ein Knoten" }, { t: "Phasensprung π, an der Platte liegt ein Bauch" }], erkl: "Hinlaufendes und reflektiertes Magnetfeld haben an der Platte immer dieselbe Richtung. Sie verstärken sich dort, es entsteht ein Bauch." },
+		{ art: "merke", html: "<p>Bei der Reflexion an Metall hat das elektrische Feld einen Phasensprung π, an der Platte liegt ein Knoten. Das Magnetfeld hat keinen Phasensprung, dort liegt ein Bauch.</p>" }];
+	/* ---------- Eigener Modus bfeld (Für Schnelle): beide stehenden Wellen ---------- */
 	const h3 = B => B >= 560 ? 140 : 116, H3 = B => 2 * h3(B) + 120;
 	function beide(c, B, z) {
 		const h = h3(B); ftext(c, [{ t: "elektrisches Feld ", fett: 1 }, { t: "E", i: 1, fett: 1 }], 22, 12, 14, WE.summe); wellen(c, B, 28, h, { t: z.t, phi: Math.PI, farben: WE, w: z.w, huelle: z.huelle, ohneName: true });
@@ -4642,22 +4648,32 @@ const PFAD_PHASE = (() => {
 		zeig(); box.append(el("p", "auftrag", "Halten Sie die Zeit so an, dass " + Z.E + " <b>überall</b> null ist. Wie groß ist dann " + Z.B + "? Suchen Sie danach den umgekehrten Fall."), film, l.rt.z, sch, stand); api.zeichne();
 	} };
 	const S3 = [zeiten, { art: "wahl", id: "lage", frage: "Wo liegen die Knoten des Magnetfelds, verglichen mit denen des elektrischen Felds?", optionen: [{ t: "genau in der Mitte zwischen ihnen, also um eine viertel Wellenlänge verschoben", ok: true }, { t: "an denselben Stellen" }, { t: "um eine halbe Wellenlänge verschoben" }, { t: "Das Magnetfeld hat keine festen Knoten." }], erkl: "Beide Felder haben alle halbe Wellenlänge einen Knoten. " + Z.E + " beginnt an der Platte mit einem Knoten, " + Z.B + " mit einem Bauch. Deshalb liegen die Knoten von " + Z.B + " genau dazwischen." },
-		{ art: "merke", html: "<p>Bei der Reflexion an Metall hat das elektrische Feld einen Phasensprung π, an der Platte liegt ein Knoten. Das Magnetfeld hat keinen Phasensprung, dort liegt ein Bauch.</p>" }];
-	const stationen = [{ name: "Elektrisches Feld", titel: "Welcher Phasensprung passt?", bild: BILD1, teile: S1 }, { name: "Magnetfeld", titel: "Und das Magnetfeld?", bild: BILD2, teile: S2 }, { name: "Stehende Wellen", titel: "Beide Felder vor der Platte", bild: BILD3, teile: S3 }];
-	stationen.forEach(s => { s.start = griffeWeg; });
+		{ art: "wahl", id: "energie", frage: "Das elektrische Feld ist gerade überall null. Wo steckt die Energie der stehenden Welle?", optionen: [{ t: "im Magnetfeld, sie wechselt ständig zwischen beiden Feldern", ok: true }, { t: "in der Metallplatte, sie nimmt die Energie kurz auf" }, { t: "nirgends, sie ist in diesem Moment null" }, { t: "im Sender, dorthin läuft sie immer wieder zurück" }], erkl: "Ist ein Feld überall null, ist das andere am größten. So pendelt die Energie zwischen beiden Feldern, wie im Schwingkreis zwischen Kondensator und Spule." }];
+	const stationen = [{ name: "Elektrisches Feld", titel: "Welcher Phasensprung passt?", bild: BILD1, teile: S1 }, { name: "Magnetfeld", titel: "Und das Magnetfeld?", bild: BILD2, teile: S2 }];
+	const statB = [{ name: "Stehende Wellen", titel: "Beide Felder vor der Platte", bild: BILD3, teile: S3 }];
+	stationen.concat(statB).forEach(s => { s.start = griffeWeg; });
 	function uebersicht(api) {
 		if (!api.antwort("sprung")) return [UE.offen("Elektrisches Feld")];
 		const bl = [UE.bild(api, (c, b) => { legende(c, b, 12, WE, true); wellen(c, b, 28, 140, { t: 0.1, phi: Math.PI, farben: WE }); }, 700, 208), UE.zeile("<b>Elektrisches Feld:</b> Phasensprung π, an der Platte ein Knoten.")];
 		if (api.antwort("bsprung")) bl.push(UE.bild(api, (c, b, h) => BILD2.zeichne(c, b, h, api), 700, H2(700)), UE.zeile("<b>Magnetfeld:</b> kein Phasensprung, an der Platte ein Bauch.")); else bl.push(UE.offen("Magnetfeld"));
-		if (api.antwort("lage")) bl.push(UE.bild(api, (c, b) => beide(c, b, { t: 0.1, w: { summe: true }, huelle: true }), 700, H3(700)), UE.zeile("Die Knoten von " + Z.B + " liegen genau zwischen denen von " + Z.E + ". Ist " + Z.E + " überall null, ist " + Z.B + " am größten.")); else bl.push(UE.offen("Stehende Wellen"));
+		return bl;
+	}
+	function ueberB(api) {
+		if (!api.antwort("lage")) return [UE.offen("Beide Felder vor der Platte")];
+		const bl = [UE.bild(api, (c, b) => beide(c, b, { t: 0.1, w: { summe: true }, huelle: true }), 700, H3(700)), UE.zeile("Die Knoten von " + Z.B + " liegen genau zwischen denen von " + Z.E + ". Ist " + Z.E + " überall null, ist " + Z.B + " am größten.")];
+		if (api.antwort("energie")) bl.push(UE.zeile("Die Energie pendelt zwischen beiden Feldern, wie im Schwingkreis."));
 		return bl;
 	}
 	return { id: "phasensprung", name: "Phasensprung", titel: "Phasensprung am Metall", hin, refl, icon: '<path d="M2 12c3-9 6-9 9 0s5 8 8 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21 3v18" stroke="currentColor" stroke-width="3"/>',
 		bau: b => station(b, "Eine Mikrowelle läuft von links auf eine Metallplatte zu und wird dort reflektiert. Finden Sie heraus, was dabei mit beiden Feldern geschieht.",
-			{ id: "phasensprung", datei: "C.11.2_eA1_Phasensprung", titel: "Phasensprung am Metall", variante: () => ({ e: Math.random() < 0.5 ? "o" : "u" }), stationen, uebersicht },
-			"<p>Klystron mit " + nb("9,4 GHz") + ", die Welle trifft senkrecht auf. Die Metallplatte wirft im Bild alles zurück. Senkrecht aufgetragen sind die Feldstärken in Vielfachen der Amplitude einer einzelnen Welle.</p>") };
+			{ id: "phasensprung2", datei: "C.11.2_eA1_Phasensprung", titel: "Phasensprung am Metall", variante: () => ({ e: Math.random() < 0.5 ? "o" : "u" }), stationen, uebersicht },
+			"<p>Klystron mit " + nb("9,4 GHz") + ", die Welle trifft senkrecht auf. Die Metallplatte wirft im Bild alles zurück. Senkrecht aufgetragen sind die Feldstärken in Vielfachen der Amplitude einer einzelnen Welle.</p>"),
+		bfeld: { id: "bfeld", name: "Beide Felder", titel: "Stehende Welle: beide Felder", icon: '<path d="M2 7c3-6 6-6 9 0s6 6 9 0M2 17c1.500 4 3 4 4.500 0s4-5 6 0 4 5 7 0" fill="none" stroke="currentColor" stroke-width="2"/>',
+			bau: b => station(b, "Vor einer Metallplatte haben sich im elektrischen und im magnetischen Feld stehende Wellen gebildet. Vergleichen Sie beide.",
+				{ id: "bfeld", datei: "C.11.2_eA1_Beide_Felder", titel: "Stehende Welle: beide Felder", variante: () => ({}), stationen: statB, uebersicht: ueberB },
+				"<p>Klystron mit " + nb("9,4 GHz") + ". Die Metallplatte wirft im Bild alles zurück. Senkrecht aufgetragen sind die Feldstärken in Vielfachen der Amplitude einer einzelnen Welle.</p>") } };
 })();
-KI.seite({ klasse: "12 eA", kapitel: "C.11.2* Mathematische Beschreibung der Welle", modi: [PFAD_ORTZEIT, PFAD_PHASE] });
+KI.seite({ klasse: "12 eA", kapitel: "C.11.2* Mathematische Beschreibung der Welle", modi: [PFAD_ORTZEIT, PFAD_ORTZEIT.gleichung, PFAD_PHASE, PFAD_PHASE.bfeld] });
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
