@@ -147,7 +147,7 @@ input[type="range"] { flex: 1; min-width: 110px; accent-color: var(--blue-frame)
 .fuss-autor { text-align: right; color: #808080; font-size: 0.9rem; margin-top: 1.4rem; }
 .kopf .nummer { color: var(--kopf-grau); font-weight: normal; white-space: nowrap; }
 .kopf .platzhalter { visibility: hidden; }
-.steuerung .zeile > label { flex: 0 0 10.5em; min-width: 0; white-space: nowrap; }
+.steuerung .zeile > label { flex: 0 0 14.5em; min-width: 0; white-space: nowrap; }
 @media (max-width: 560px) { .steuerung .zeile > label { flex: 1 1 auto; white-space: normal; } }
 input[type="range"]:disabled { opacity: 0.35; }
 input[type="checkbox"] { accent-color: var(--blue-frame); }
@@ -168,9 +168,10 @@ input[type="checkbox"] { accent-color: var(--blue-frame); }
 .folgerung { font-weight: bold; }
 
 .formelzeile { display: flex; align-items: center; justify-content: center; gap: 0.35em; flex-wrap: wrap; font-size: 1.05rem; line-height: 1.3; margin: 0.75rem 0 0.35rem; }
-.bruch { display: inline-flex; flex-direction: column; align-items: center; }
-.bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.45em 0.14em; }
-.bruch > .n { padding: 0.14em 0.45em 0; }
+.bruch { display: inline-block; vertical-align: middle; line-height: 1.15; font-size: 0.85em; text-align: center; }
+.bruch > .z, .bruch > .n { display: block; }
+.bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.2em 0.14em; }
+.bruch > .n { padding: 0.14em 0.2em 0; }
 
 /* Tabellen ohne senkrechte Striche (booktabs-Optik) */
 table.messtabelle { border-collapse: collapse; width: 100%; font-size: 0.88rem; border-top: 1.5px solid #333; border-bottom: 1.5px solid #333; }
@@ -1977,7 +1978,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<div class="tcb blau" id="kasten-kraft">
 		<div class="tcb-title">Simulation: Elektronen im Fadenstrahlrohr</div>
 		<div class="tcb-body">
-			<p class="auftrag">Starten Sie die Elektronen und lassen Sie an mehreren Stellen der Bahn die Pfeile für <i class="gr gv">v</i> und <i class="gr gF">F</i><sub>L</sub> stehen. Was fällt Ihnen auf?</p>
+			<p class="auftrag">1. Starten Sie die Elektronen und lassen Sie an mehreren Stellen der Bahn die Pfeile für <i class="gr gv">v</i> und <i class="gr gF">F</i><sub>L</sub> stehen. Was fällt Ihnen auf?<br>2. Verändern Sie <i class="gr">U</i><sub>B</sub> und <i class="gr gI">I</i>. Wie ändert sich der Bahnradius <i class="gr">r</i>?</p>
 			<canvas id="c-kraft" class="sim"></canvas>
 			<div class="bildleiste knopfleiste">
 				<button id="btn-k-neu" class="neben" data-icon="reset" title="Bahn und Pfeile löschen"></button>
@@ -1994,10 +1995,10 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 			<div class="zeile" style="margin-top:0.6rem;gap:0.6rem"><span class="knopfleiste">
 				<button id="k-start" class="haupt" title="Start / Pause" data-icon="play"></button>
-				<button id="k-pin" class="haupt" title="Pfeile an dieser Stelle stehen lassen">&#x1F4CC; stehen lassen</button>
+				<button id="k-pin" class="haupt" title="Pfeile an dieser Stelle stehen lassen"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg> stehen lassen</button>
 			</span></div>
 			<p class="fussnote">Die Elektronen laufen im Bild stark verlangsamt. Gerätedaten: Helmholtz-Spulenpaar mit 130 Windungen je Spule, Radius 15 cm.</p>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Homogenes Feld <i class="gr gB">B</i> = (4/5)<sup>3/2</sup>&middot;&mu;<sub>0</sub>&middot;<i class="gr">N</i>&middot;<i class="gr">I</i>/<i class="gr">R</i>, Geschwindigkeit aus <i class="gr">e</i>&middot;<i class="gr">U</i><sub>B</sub> = &frac12;&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sup>2</sup>, keine Stöße mit dem Gas. Pfeillängen nicht maßstäblich zueinander. Der Kolben hat 16 cm Durchmesser; größere Bahnen treffen das Glas.</p></div></details>
+			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Homogenes Feld <i class="gr gB">B</i> = (<span class="bruch"><span class="z">4</span><span class="n">5</span></span>)<sup>1,5</sup>&middot;<span class="bruch"><span class="z">&mu;<sub>0</sub>&middot;<i class="gr">N</i>&middot;<i class="gr">I</i></span><span class="n"><i class="gr">R</i></span></span>, Geschwindigkeit aus <i class="gr">e</i>&middot;<i class="gr">U</i><sub>B</sub> = <span class="bruch"><span class="z">1</span><span class="n">2</span></span>&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sup>2</sup>, keine Stöße mit dem Gas. Pfeillängen nicht maßstäblich zueinander. Der Kolben hat 16 cm Durchmesser; größere Bahnen treffen das Glas.</p></div></details>
 		</div>
 	</div>
 
@@ -2015,12 +2016,12 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="bgruppe"><span class="btitel">Anzeigen</span><span class="knopfleiste"><button id="s-zerl" aria-pressed="true" title="Zerlegung von v anzeigen">Zerlegung</button><button id="s-kraft" aria-pressed="false" title="Lorentzkraft anzeigen">Kraft</button></span></div>
 			</div>
 			<div class="steuerung">
-				<div class="zeile"><label>Winkel <i class="gr">&alpha;</i> zwischen <i class="gr gv">v</i> und <i class="gr gB">B</i></label><input type="range" id="s-a" min="0" max="90" step="1" value="75" data-groesse="-"><span class="wert" id="s-a-w"></span></div>
+				<div class="zeile"><label>Winkel <i class="gr">&alpha;</i> zwischen <i class="gr gv">v</i> und <i class="gr gB">B</i></label><input type="range" id="s-a" min="0" max="90" step="1" value="60" data-groesse="-"><span class="wert" id="s-a-w"></span></div>
 				<div class="zeile"><label>Flussdichte <i class="gr gB">B</i></label><input type="range" id="s-b" min="0.8" max="3.0" step="0.01" value="1.5"><span class="wert" id="s-b-w"></span></div>
 			</div>
 			<div class="zeile" style="margin-top:0.6rem;gap:0.6rem"><span class="knopfleiste"><button id="s-start" class="haupt" title="Start / Pause" data-icon="play"></button></span></div>
 			<p class="fussnote">Elektronen mit <i class="gr">U</i><sub>B</sub> = 250&nbsp;V beschleunigt. Hinten liegende Teile der Bahn sind blasser gezeichnet.</p>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Nur der Anteil <i class="gr gv">v</i><sub>&perp;</sub> = <i class="gr">v</i>&middot;sin&thinsp;&alpha; erfährt eine Lorentzkraft: Kreisbewegung mit <i class="gr">r</i> = <i class="gr">m</i>&middot;<i class="gr">v</i><sub>&perp;</sub>/(<i class="gr">e</i>&middot;<i class="gr">B</i>). Der Anteil <i class="gr gv">v</i><sub>&#x2225;</sub> = <i class="gr">v</i>&middot;cos&thinsp;&alpha; bleibt unverändert. Ganghöhe <i class="gr">h</i> = 2&pi;&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sub>&#x2225;</sub>/(<i class="gr">e</i>&middot;<i class="gr">B</i>). Schrägbild, Maßstab im Bild unten.</p></div></details>
+			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Nur der Anteil <i class="gr gv">v</i><sub>&perp;</sub> = <i class="gr">v</i>&middot;sin&thinsp;&alpha; erfährt eine Lorentzkraft: Kreisbewegung mit <i class="gr">r</i> = <span class="bruch"><span class="z"><i class="gr">m</i>&middot;<i class="gr">v</i><sub>&perp;</sub></span><span class="n"><i class="gr">e</i>&middot;<i class="gr">B</i></span></span>. Der Anteil <i class="gr gv">v</i><sub>&#x2225;</sub> = <i class="gr">v</i>&middot;cos&thinsp;&alpha; bleibt unverändert. Ganghöhe <i class="gr">h</i> = <span class="bruch"><span class="z">2&pi;&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sub>&#x2225;</sub></span><span class="n"><i class="gr">e</i>&middot;<i class="gr">B</i></span></span>. Schrägbild, Maßstab im Bild unten.</p></div></details>
 		</div>
 	</div>
 
@@ -2048,6 +2049,7 @@ function zeigeModus(m) {
 document.getElementById("modusleiste").addEventListener("click", ev => { const b = ev.target.closest("button[data-modus]"); if (b) zeigeModus(b.dataset.modus); });
 /* Formelzeichen mit Vektorpfeil im Bild */
 function sym(g, z, idx, x, y, farbe, gr) {
+	g.save(); g.fillStyle = "rgba(246,250,252,0.93)"; g.beginPath(); g.ellipse(x + (idx ? gr * 0.55 : gr * 0.32), y - gr * 0.36, gr * (idx ? 1.15 : 0.95), gr * 0.95, 0, 0, 2 * Math.PI); g.fill(); g.restore();
 	P.symbol(g, z, idx, x, y, { farbe, groesse: gr });
 	g.save(); g.font = "italic " + gr + "px " + "'Libertinus Sans', sans-serif";
 	const w = g.measureText(z).width, yy = y - gr * 0.82;
@@ -2104,6 +2106,7 @@ function zeichneKraft() {
 		const x = i * ab + 0.8, y = j * ab + 0.8;
 		if (x * x + y * y > (R_KOLBEN - 0.6) ** 2) continue;
 		if (Math.abs(x - KANONE.x) < 0.9 && y < KANONE.y + 0.5) continue;   /* nicht über die Kanone */
+		if (Math.abs(x - 4.0) < 0.1 && Math.abs(y - 5.6) < 0.1) continue;   /* Platz für die Beschriftung B */
 		const X = px(x), Y = py(y), d = Math.max(3.5, 0.18 * s);
 		if (kz.feld === "ein") { g.beginPath(); g.moveTo(X - d, Y - d); g.lineTo(X + d, Y + d); g.moveTo(X - d, Y + d); g.lineTo(X + d, Y - d); g.stroke(); }
 		else { g.beginPath(); g.arc(X, Y, Math.max(2, 0.09 * s), 0, 2 * Math.PI); g.fill(); g.beginPath(); g.arc(X, Y, d * 1.25, 0, 2 * Math.PI); g.lineWidth = 1; g.stroke(); g.lineWidth = eng ? 1.4 : 1.6; }
@@ -2156,7 +2159,7 @@ function zeichneKraft() {
 	const lx = 6, ly = H - 8 - fs - 2;
 	g.strokeStyle = "#777"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(kx - 0.36 * e, ky + 2.1 * e); g.lineTo(lx + 34, ly - fs - 2); g.stroke();
 	P.text(g, "Elektronen-", lx, ly, { groesse: fs, farbe: "#555" }); P.text(g, "kanone", lx, ly + fs + 2, { groesse: fs, farbe: "#555" });
-	sym(g, "B", "", W - (eng ? 30 : 36), 26, FARBE.B, eng ? 15 : 17);
+	sym(g, "B", "", px(4.0) - 5, py(5.6) + 6, FARBE.B, eng ? 15 : 17);
 	if (kz.getroffen) P.text(g, "Die Bahn trifft das Glas: Radius zu groß.", W / 2, 20, { groesse: fs, farbe: "#BF0000", ausrichtung: "center" });
 	else if (!kz.laeuft && kz.weg === 0) P.text(g, "▶ startet die Elektronen", W / 2, 20, { groesse: fs, farbe: "#555", ausrichtung: "center" });
 }
@@ -2178,7 +2181,7 @@ function werteKraft() {
 	const ph = physikK();
 	KastWerte.karten(document.getElementById("werte-kraft"), [
 		{ titel: "Bahnradius <i class='gr'>r</i>", wert: kz.getroffen || ph.r > 7.6 ? "&gt; " + P.de(7.6, 1) + "&nbsp;cm (Glas)" : P.de(ph.r, 1) + "&nbsp;cm", betont: true },
-		{ titel: "Geschwindigkeit <i class='gr gv'>v</i>", wert: P.de(ph.v / 1e6, 2) + "&middot;10<sup>6</sup>&nbsp;m/s" },
+		{ titel: "Geschwindigkeit <i class='gr gv'>v</i>", wert: P.de(ph.v / 1e6, 2) + "&middot;10<sup>6</sup>&nbsp;<span class='bruch'><span class='z'>m</span><span class='n'>s</span></span>" },
 		{ titel: "Flussdichte <i class='gr gB'>B</i>", wert: P.de(ph.B * 1e3, 2) + "&nbsp;mT" },
 		{ titel: "Lorentzkraft <i class='gr gF'>F</i><sub>L</sub>", wert: P.de(ph.F * 1e15, 2) + "&middot;10<sup>&minus;15</sup>&nbsp;N", klein: true }
 	]);
@@ -2224,7 +2227,7 @@ P.regler("k-i", "k-i-w", v => v, v => { kz.I = v; neuKraft(); }, aktualisiereKra
 K.bindeKnopfgruppe("k-feld", w => { kz.feld = w; neuKraft(); }, aktualisiereKraft);
 
 /* ================= Modus Schraubenbahn ================= */
-const sz = { a: 75, B: 1.5, zerl: true, kraft: false, laeuft: false, t: 0 };
+const sz = { a: 60, B: 1.5, zerl: true, kraft: false, laeuft: false, t: 0 };
 const cS = document.getElementById("c-schraube"), gS = cS.getContext("2d");
 let WS = 760, HS = 360;
 const U_S = 250;
@@ -2263,8 +2266,8 @@ function zeichneSchraube() {
 	}
 	sym(g, "B", "", W - 34, 24, FARBE.B, 17);
 	/* Schraubenbahn: x = vp t, y = r cos, z = r sin; Weg bis zur aktuellen Zeit */
-	const phase = Math.min(sz.t, tMax);
-	const punkt = w => { const x = ph.h / (2 * Math.PI) * w; return { x, y: ph.r * Math.cos(w), z: -ph.r * Math.sin(w) }; };
+	const phase = Math.min(sz.t, tMax), W0 = 1.5 * Math.PI;   /* Start vorne auf der Bahn: v senkrecht zeigt im Bild nach oben */
+	const punkt = w => { const x = ph.h / (2 * Math.PI) * w; return { x, y: ph.r * Math.cos(w + W0), z: -ph.r * Math.sin(w + W0) }; };
 	const n = Math.max(2, Math.ceil(phase / 0.05));
 	for (let k = 1; k <= n; k++) {
 		const a = punkt(phase * (k - 1) / n), b = punkt(phase * k / n);
@@ -2276,20 +2279,20 @@ function zeichneSchraube() {
 	/* Elektron und Pfeile */
 	const p = punkt(phase), [ex, ey] = proj(p.x, p.y, p.z);
 	const L = eng ? 46 : 60, vges = ph.v;
-	const vx = ph.vp / vges, vys = -Math.sin(phase) * ph.vs / vges, vzs = -Math.cos(phase) * ph.vs / vges;
+	const vx = ph.vp / vges, vys = -Math.sin(phase + W0) * ph.vs / vges, vzs = -Math.cos(phase + W0) * ph.vs / vges;
 	const pv = (fx, fy, fz) => { const [qx, qy] = proj(p.x + fx, p.y + fy, p.z + fz); return [qx - ex, qy - ey]; };
 	const einheit = L / s;
 	if (sz.zerl) {
 		const [ax1, ay1] = pv(vx * einheit, 0, 0), [ax2, ay2] = pv(0, vys * einheit, vzs * einheit);
 		pfeilForm(g, ex, ey, ex + ax1, ey + ay1, "rgba(120,190,128,0.95)", FARBE.v, 1); pfeilForm(g, ex, ey, ex + ax2, ey + ay2, "rgba(120,190,128,0.95)", FARBE.v, 1);
-		sym(g, "v", "∥", ex + ax1 + 6, ey + ay1 - 6, FARBE.v, 14);
-		sym(g, "v", "⊥", ex + ax2 + 6, ey + ay2 + 16, FARBE.v, 14);
+		if (sz.a < 90) sym(g, "v", "∥", ex + ax1 + 8, ey + ay1 + (ay2 > 0 ? -6 : 16), FARBE.v, 14);
+		if (sz.a > 0) sym(g, "v", "⊥", ex + ax2 - 26, ey + ay2 + 5, FARBE.v, 14);
 	}
 	const [av, bv] = pv(vx * einheit, vys * einheit, vzs * einheit);
 	pfeilForm(g, ex, ey, ex + av, ey + bv, FARBE.v, FARBE.vk, 1);
-	sym(g, "v", "", ex + av + 6, ey + bv - 4, FARBE.v, 15);
+	sym(g, "v", "", ex + av + 8, ey + bv + 4, FARBE.v, 15);
 	if (sz.kraft && ph.r > 0.01) {
-		const [af, bf] = pv(0, -Math.cos(phase) * einheit * 0.8, Math.sin(phase) * einheit * 0.8);
+		const [af, bf] = pv(0, -Math.cos(phase + W0) * einheit * 0.8, Math.sin(phase + W0) * einheit * 0.8);
 		pfeilForm(g, ex, ey, ex + af, ey + bf, FARBE.F, FARBE.Fk, 1);
 		sym(g, "F", "L", ex + af + 6, ey + bf + 14, FARBE.F, 14);
 	}
@@ -2309,8 +2312,7 @@ function aktualisiereSchraube() {
 	KastWerte.karten(document.getElementById("werte-schraube"), [
 		{ titel: "Bahn", wert: sz.a === 90 ? "Kreis" : sz.a === 0 ? "Gerade" : "Schraube", betont: true },
 		{ titel: "Radius <i class='gr'>r</i>", wert: P.de(ph.r, 2) + "&nbsp;cm" },
-		{ titel: "Ganghöhe <i class='gr'>h</i>", wert: sz.a === 90 ? "0&nbsp;cm" : P.de(ph.h, 1) + "&nbsp;cm" },
-		{ titel: "<i class='gr gv'>v</i><sub>&perp;</sub> : <i class='gr gv'>v</i><sub>&#x2225;</sub>", wert: P.de(Math.sin(sz.a * Math.PI / 180), 2) + " : " + P.de(Math.cos(sz.a * Math.PI / 180), 2), klein: true }
+		{ titel: "Ganghöhe <i class='gr'>h</i>", wert: sz.a === 90 ? "0&nbsp;cm" : P.de(ph.h, 1) + "&nbsp;cm" }
 	]);
 	zeichneSchraube();
 }
