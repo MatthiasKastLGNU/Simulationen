@@ -1907,7 +1907,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="zeile"><label>Voreinstellung</label><span class="knopfleiste" id="preset-knoepfe"><button data-wert="schule" class="aktiv gross" data-icon="sp_lang" data-text="Schulspule" title="Schulspule"></button><button data-wert="mrt" class="gross" data-icon="mrt" data-text="MRT" title="MRT-Magnet"></button></span></div>
 				<div class="zeile"><label>Windungszahl <i class="gr">N</i></label><input type="range" id="regler-n" min="100" max="10000" step="100" value="500"><span class="wert" id="wert-n"></span></div>
 				<div class="zeile"><label>Stromst&auml;rke <i class="gr">I</i></label><input type="range" id="regler-i" min="0" max="600" step="0.5" value="2"><span class="wert" id="wert-i"></span></div>
-				<div class="zeile"><label>L&auml;nge <i class="gr">l</i></label><input type="range" id="regler-l" min="0.1" max="2" step="0.01" value="0.3"><span class="wert" id="wert-l"></span></div>
+				<div class="zeile"><label>L&auml;nge <span class="gr">&#8467;</span></label><input type="range" id="regler-l" min="0.1" max="2" step="0.01" value="0.3"><span class="wert" id="wert-l"></span></div>
 				<div class="zeile"><label>Radius <i class="gr">r</i></label><input type="range" id="regler-r" min="0.01" max="0.6" step="0.005" value="0.025"><span class="wert" id="wert-r"></span></div>
 				<div class="zeile"><label>Kern</label><span class="knopfleiste" id="kern-knoepfe"><button data-wert="luft" class="aktiv"><span class="muster" style="background:#fff"></span>Luft</button><button data-wert="alu"><span class="muster" style="background:#D0D4D8"></span>Aluminium</button><button data-wert="kupfer"><span class="muster" style="background:#C87A3A"></span>Kupfer</button><button data-wert="ferrit"><span class="muster" style="background:#3A3A3A"></span>Ferrit</button><button data-wert="eisen"><span class="muster" style="background:#7A7F86"></span>Weicheisen</button></span></div>
 				<div class="zeile" id="zeile-quench"><span class="knopfleiste"><button id="btn-quench" class="haupt" data-icon="quench" data-text="Quench auslösen" title="Quench auslösen"></button></span></div>
@@ -2044,7 +2044,7 @@ function zeichneSpule(g, X, Y, BW, BH, z, f, I) {
 	for (const [x, fa] of [[x0 + L / 2 - 14, "#E03030"], [x0 + L / 2 + 14, "#3050E0"]]) { g.fillStyle = "#fff"; g.strokeStyle = "#222"; g.beginPath(); g.arc(x, yb, 4.5, 0, 2 * Math.PI); g.fill(); g.stroke(); g.fillStyle = fa; g.beginPath(); g.arc(x, yb, 2, 0, 2 * Math.PI); g.fill(); }
 	P.text(g, "I = " + P.sig(I, 3) + " A" + (z.quench ? " (Quench)" : ""), x0 + L / 2, yb + 17, { ausrichtung: "center", groesse: 13, fett: true, farbe: z.quench ? "#C0392B" : FB.I });
 	/* Maße */
-	masspfeil(g, x0, Y + 14, x0 + L, Y + 14, "l = " + P.de(z.l, 2) + " m,  N = " + z.N, false);
+	masspfeil(g, x0, Y + 14, x0 + L, Y + 14, "ℓ = " + P.de(z.l, 2) + " m,  N = " + z.N, false);
 	masspfeil(g, x0 - 16, ym - R, x0 - 16, ym + R, "2r = " + P.de(z.r * 200, 0) + " cm", true);
 	if (ueber > 1.25) P.text(g, "Durchmesser " + P.de(ueber, ueber < 10 ? 1 : 0) + "-fach vergrößert", X + BW - 6, Y + BH - 4, { ausrichtung: "right", groesse: 11, farbe: FB.grau });
 	/* MRT: Heliumbehälter (Dewar) neben der Spule */
@@ -2129,7 +2129,7 @@ function aktualisiere() {
 	document.getElementById("wk-rho").innerHTML = P.sig(f.rho, 3) + "&nbsp;J/m<sup>3</sup>";
 	document.getElementById("wk-farbe").style.background = farbe(f.rho);
 	document.getElementById("wk-e").innerHTML = "<i>E</i> = " + energieText(f.E).replace(" ", "&nbsp;");
-	let t = "<i class='gr'>B</i><sub>Luft</sub> = &mu;<sub>0</sub><i class='gr'>N</i><i class='gr'>I</i>/<i class='gr'>l</i> = " + P.sig(f.B0, 3) + "&nbsp;T; mit Kern <i class='gr'>B</i> = " + P.sig(f.B, 3) + "&nbsp;T (wirksames &mu;<sub>r</sub> = " + P.sig(f.murEff, 4) + ")";
+	let t = "<i class='gr'>B</i><sub>Luft</sub> = &mu;<sub>0</sub>&middot;<span style='display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;font-size:0.9em'><span style='border-bottom:1.2px solid currentColor;padding:0 0.2em'><i class='gr'>N</i>&middot;<i class='gr'>I</i></span><span>&#8467;</span></span> = " + P.sig(f.B0, 3) + "&nbsp;T; mit Kern <i class='gr'>B</i> = " + P.sig(f.B, 3) + "&nbsp;T (wirksames &mu;<sub>r</sub> = " + P.sig(f.murEff, 4) + ")";
 	t += "<br>&rho;<sub>mag</sub> = <i class='gr'>B</i><sup>2</sup>/(2&mu;<sub>0</sub>&mu;<sub>r</sub>) = " + P.sig(f.rho, 3) + "&nbsp;J/m<sup>3</sup>, Volumen " + P.sig(f.V, 3) + "&nbsp;m<sup>3</sup>, Energie <b>" + (f.E >= 1e6 ? P.sig(f.E / 1e6, 3) + "&nbsp;MJ" : f.E >= 1e3 ? P.sig(f.E / 1e3, 3) + "&nbsp;kJ" : P.sig(f.E, 3) + "&nbsp;J") + "</b>";
 	if (z.mrt) {
 		const E0 = feld(z, z.I).E;

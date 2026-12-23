@@ -1976,9 +1976,9 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="zeile" style="margin-bottom:0.4rem" id="zeile-art">
 				<span class="knopfleiste" id="art-knoepfe">
 					<button data-wert="lang" class="aktiv gross" data-icon="sp_lang" data-text="lange Spule" title="lange Spule"></button>
-					<button data-wert="kurz" class="gross" data-icon="sp_kurz" data-text="kurze Spulen" title="Station 2: kurze Spulen hintereinander"></button>
-					<button data-wert="paar" class="gross" data-icon="sp_helmholtz" data-text="Spulenpaar" title="Station 3: Spulenpaar mit veränderlichem Abstand"></button>
-					<button data-wert="draht" class="gross" data-icon="sp_draht" data-text="Draht" title="gerader Draht"></button>
+					<button data-wert="kurz" class="gross" data-icon="sp_kurz" data-text="kurze Spulen" title="Station 1: kurze Spulen hintereinander"></button>
+					<button data-wert="paar" class="gross" data-icon="sp_helmholtz" data-text="Spulenpaar" title="Station 2: Spulenpaar mit veränderlichem Abstand"></button>
+					<button data-wert="draht" class="gross" data-icon="sp_draht" data-text="gerader Leiter" title="Station 3: gerader Leiter"></button>
 				</span>
 			</div>
 			<canvas id="aufbau-canvas" class="sim"></canvas>
@@ -1997,13 +1997,13 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<label class="chip" id="zeile-einzel" title="Einzelbeiträge zeigen"><input type="checkbox" id="chk-einzel" checked>Einzelbeiträge</label>
 					<label class="chip" id="zeile-theorie" title="berechnete Kurve zeigen"><input type="checkbox" id="chk-theorie" checked>berechnete Kurve</label>
 				</div>
-				<div class="zeile"><label>Homogenit&auml;tsbereich</label><span class="knopfleiste" id="homo-knoepfe"><button data-wert="0">aus</button><button data-wert="0.01">1&nbsp;%</button><button data-wert="0.05" class="aktiv">5&nbsp;%</button></span></div>
+				<div class="zeile" id="zeile-homo"><label>Homogenit&auml;tsbereich</label><span class="knopfleiste" id="homo-knoepfe"><button data-wert="0">aus</button><button data-wert="0.01">1&nbsp;%</button><button data-wert="0.05" class="aktiv">5&nbsp;%</button></span></div>
 				<div class="zeile"><span class="knopfleiste"><button id="btn-messwert" class="haupt" data-icon="notieren" data-text="notieren" title="Messwert notieren"></button></span></div>
 			</div>
-			<p class="fussnote" id="hinweis">Ziehen Sie die Sonde entlang der Achse. Die Anzeige rauscht wie ein echtes Messger&auml;t (&plusmn;&nbsp;0,005&nbsp;mT).</p>
+			<div class="zeile" id="zeile-achse"><style>.kbruch{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;font-size:0.9em;margin:0 0.15em}.kbruch>span:first-child{border-bottom:1.2px solid currentColor;padding:0 0.2em}.kbruch>span:last-child{padding:0 0.2em}</style><label><i class="gr">B</i> auftragen &uuml;ber</label><span class="knopfleiste" id="achse-knoepfe"><button data-wert="r" class="aktiv" title="über r auftragen"><i class="gr">r</i></button><button data-wert="inv" title="über 1 durch r auftragen"><span class="kbruch"><span>1</span><span><i class='gr'>r</i></span></span></button></span></div>
+			<p class="fussnote" id="hinweis">Ziehen Sie die Sonde mit der Maus oder dem Finger. Die Anzeige rauscht wie ein echtes Messger&auml;t (&plusmn;&nbsp;0,005&nbsp;mT).</p>
 			<canvas id="diagramm-canvas" class="sim"></canvas>
 			<div class="bildleiste knopfleiste"><button id="btn-dia-bild" class="neben" data-icon="download" title="Diagramm herunterladen"></button></div>
-			<div class="zeile" id="zeile-mu"><label>Ihr Wert f&uuml;r &mu;<sub>0</sub></label><span style="white-space:nowrap"><input class="eingabe" id="mu-ein" inputmode="decimal" size="6" aria-label="eigener Wert für mu0"><span class="einheit">&middot;10<sup>&minus;6</sup>&nbsp;Vs/(Am)</span></span><span class="knopfleiste"><button id="btn-mu" class="haupt" title="eigenen Wert mit der Simulation vergleichen">Vergleichen</button></span></div>
 			<div class="auswertung" id="auswertung"></div>
 			<div class="tabelle-wrap" style="max-height:200px; overflow-y:auto">
 				<table class="messtabelle" id="mess-tab"><thead><tr><th>Nr.</th><th id="spalte-ort"><i class="gr">x</i> in cm</th><th><i class="gr">B</i> in mT</th></tr></thead><tbody id="messtabelle-koerper"></tbody></table>
@@ -2026,7 +2026,7 @@ const LANG = { l: 60, R: 4, N: 120 }, HH = { R: 15, N: 130 }, KURZ = { R: 3.2, L
 const ERDFELD = 0.045; /* mT, Anteil in Messrichtung ohne Nullabgleich */
 
 /* Einheiten: Orte in cm, I in A, B in mT */
-const zustand = { art: "lang", I: 3, a: 15, anzahl: 1, kipp: 0, nullabgleich: false, einzel: true, theorie: true, homo: 0.05, sonde: 0, flach: false, n: 1, muEigen: null };
+const zustand = { art: "lang", I: 3, a: 15, anzahl: 1, kipp: 0, nullabgleich: false, einzel: true, theorie: true, homo: 0.05, sonde: 0, flach: false, n: 1, inv: false };
 
 function endlSpule(x, x0, L, R, N, I) { const X = (x - x0) / 100, l = L / 100, r = R / 100; return MU0 * N / l * I / 2 * ((X + l / 2) / Math.hypot(X + l / 2, r) - (X - l / 2) / Math.hypot(X - l / 2, r)) * 1e3; }
 function spulenAchse(x, x0, R, N, I) { const r = R / 100, d = (x - x0) / 100; return MU0 * N * I * r * r / (2 * Math.pow(r * r + d * d, 1.5)) * 1e3; }
@@ -2045,7 +2045,7 @@ function beitraege(x) {
 			for (let k = 0; k < n; k++) liste.push(endlSpule(x, (k - (n - 1) / 2) * KURZ.abstand, KURZ.L, KURZ.R, KURZ.N, I));
 			return liste;
 		}
-		default: return [x > 0.2 ? MU0 * zustand.n * I / (2 * Math.PI * x / 100) * 1e3 : NaN];
+		default: return [x > 0.5 ? MU0 * zustand.n * I / (2 * Math.PI * x / 100) * 1e3 : NaN];
 	}
 }
 function aktArt() { return zustand.art; }
@@ -2056,7 +2056,7 @@ function Banzeige(x) {
 }
 function bereich() {
 	const art = aktArt();
-	if (art === "draht") return { min: 0.5, max: 12 };
+	if (art === "draht") return { min: 1, max: 12 };
 	if (art === "lang") return { min: -45, max: 45 };
 	if (art === "paar" && zustand.flach) return { min: -30, max: 30 };
 	return { min: -16, max: 16 };
@@ -2069,67 +2069,113 @@ const tabelle = new P.Messtabelle("messtabelle-koerper");
 
 function zeichneAufbau(g, W, H) {
 	g.clearRect(0, 0, W, H);
-	const art = aktArt(), bb = bereich();
-	const s = (W - 60) / (bb.max - bb.min);
-	const px = x => 30 + (x - bb.min) * s, yA = H / 2 + 10;
-	geo = { px, xw: X => bb.min + (X - 30) / s, yA };
-	g.strokeStyle = "#999"; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(px(bb.min), yA); g.lineTo(px(bb.max), yA); g.stroke(); g.setLineDash([]);
-	for (let x = Math.ceil(bb.min / 5) * 5; x <= bb.max; x += art === "draht" ? 1 : 5) {
-		g.strokeStyle = "#555"; g.beginPath(); g.moveTo(px(x), H - 22); g.lineTo(px(x), H - 16); g.stroke();
-		const schrittZahl = art === "draht" ? 2 : (W < 560 && bb.max - bb.min > 60 ? 15 : 5); /* in Handybreite weniger Zahlen, sonst überlappen sie */
-		if (x % schrittZahl === 0) P.text(g, String(x), px(x), H - 4, { ausrichtung: "center", groesse: 10 });
+	const art = aktArt(), bb = bereich(), klein = W < 560;
+	const links = art === "draht" ? (klein ? 46 : 76) : 30, x0Skala = art === "draht" ? 0 : bb.min;
+	const s = (W - links - 30) / (bb.max - x0Skala);
+	const px = x => links + (x - x0Skala) * s;
+	const oben = klein ? 74 : 84, unten = H - 34, yA = (oben + unten) / 2, hMax = (unten - oben) / 2; /* Titel und Messgeräte stehen über der Zeichnung */
+	geo = { px, xw: X => x0Skala + (X - links) / s, yA };
+	/* Skala */
+	for (let x = Math.ceil(x0Skala / 5) * 5; x <= bb.max; x += art === "draht" ? 1 : 5) {
+		g.strokeStyle = "#555"; g.lineWidth = 1; g.beginPath(); g.moveTo(px(x), H - 24); g.lineTo(px(x), H - 18); g.stroke();
+		const schrittZahl = art === "draht" ? 2 : (klein && bb.max - bb.min > 60 ? 15 : 5); /* in Handybreite weniger Zahlen, sonst überlappen sie */
+		if (x % schrittZahl === 0) P.text(g, P.de(x, 0), px(x), H - 4, { ausrichtung: "center", groesse: klein ? 11 : 12 });
 	}
-	P.text(g, art === "draht" ? "r in cm" : "x in cm", W - 6, H - 26, { ausrichtung: "right", groesse: 11 });
-	const spule = (x0, R, halbL, farbe) => {
-		g.fillStyle = farbe; g.strokeStyle = "#8B6508"; g.lineWidth = 1;
-		const h = Math.min(R * s, H / 2 - 12);
-		g.fillRect(px(x0 - halbL), yA - h - 6, Math.max(4, 2 * halbL * s), 6);
-		g.fillRect(px(x0 - halbL), yA + h, Math.max(4, 2 * halbL * s), 6);
-		g.strokeRect(px(x0 - halbL), yA - h - 6, Math.max(4, 2 * halbL * s), 6);
-		g.strokeRect(px(x0 - halbL), yA + h, Math.max(4, 2 * halbL * s), 6);
-	};
-	/* Spule aus dem Transformatorbaukasten im Längsschnitt: Wicklung kupfer, Spulenkörper dunkel (wie im Blatt) */
-	const trafo = x0 => {
-		const hL = KURZ.L / 2, ri = Math.min(2.0 * s, H / 2 - 30), ro = Math.min(4.3 * s, H / 2 - 12), xa = px(x0 - hL), b = 2 * hL * s;
+	P.text(g, art === "draht" ? "r in cm" : "x in cm", W - 4, H - 28, { ausrichtung: "right", groesse: 12 });
+	/* Wicklung im Längsschnitt: Lage x0, halbe Länge hL, Innen- und Außenradius in cm; dunkler Spulenkörper nur bei Schulspulen */
+	const wicklung = (x0, hL, ri, ro, sy, koerper) => {
+		const xa = px(x0 - hL), b = Math.max(10, 2 * hL * s), d = Math.max(8, (ro - ri) * sy), a0 = ri * sy;
 		for (const sg of [-1, 1]) {
-			const y1 = sg < 0 ? yA - ro : yA + ri;
-			const gr = g.createLinearGradient(0, y1, 0, y1 + ro - ri);
+			const y1 = sg < 0 ? yA - a0 - d : yA + a0;
+			const gr = g.createLinearGradient(0, y1, 0, y1 + d);
 			gr.addColorStop(0, "#9A5B2A"); gr.addColorStop(0.5, "#E8B98C"); gr.addColorStop(1, "#9A5B2A");
-			g.fillStyle = gr; g.fillRect(xa, y1, b, ro - ri);
-			g.strokeStyle = "rgba(90,50,20,0.45)"; g.lineWidth = 0.6;
-			for (let xx = xa + 3; xx < xa + b - 1; xx += 3.2) { g.beginPath(); g.moveTo(xx, y1); g.lineTo(xx + 0.8, y1 + ro - ri); g.stroke(); }
-			g.fillStyle = "#3A3F45";
-			g.fillRect(xa - 3, sg < 0 ? yA - ro - 5 : yA + ri - 2, 3, ro - ri + 7);
-			g.fillRect(xa + b, sg < 0 ? yA - ro - 5 : yA + ri - 2, 3, ro - ri + 7);
+			g.fillStyle = gr; g.fillRect(xa, y1, b, d);
+			g.save(); g.beginPath(); g.rect(xa, y1, b, d); g.clip();
+			g.strokeStyle = "rgba(90,50,20,0.5)"; g.lineWidth = 0.7;
+			for (let xx = xa + 3; xx < xa + b; xx += 3.4) { g.beginPath(); g.moveTo(xx, y1); g.lineTo(xx + 0.8, y1 + d); g.stroke(); }
+			g.restore();
+			g.strokeStyle = "#6B3F1C"; g.lineWidth = 1; g.strokeRect(xa, y1, b, d);
+			if (koerper) {
+				g.fillStyle = "#3A3F45";
+				const yk = sg < 0 ? y1 - 4 : y1 - 3;
+				g.fillRect(xa - 4, yk, 4, d + 7); g.fillRect(xa + b, yk, 4, d + 7);
+				g.fillRect(xa - 4, sg < 0 ? y1 + d : y1 - 3, b + 8, 3);
+			}
 		}
 	};
-	if (art === "lang") { spule(0, LANG.R * 1.6, LANG.l / 2, "#E3B55A"); P.text(g, "lange Spule: l = 60 cm, N = 120 (Radius überhöht)", 34, 14, { groesse: 11, farbe: "#555" }); }
-	if (art === "paar" && zustand.flach) { spule(-zustand.a / 2, HH.R, 0.6, "#E3B55A"); spule(zustand.a / 2, HH.R, 0.6, "#E3B55A"); P.text(g, "flache Spulen (Helmholtz): R = 15 cm, N = 130 je Spule", 34, 14, { groesse: 11, farbe: "#555" }); }
-	if (art === "paar" && !zustand.flach) { trafo(-zustand.a / 2); trafo(zustand.a / 2); P.text(g, "zwei Spulen mit je 600 Windungen, gleichsinnig in Reihe", 34, 14, { groesse: 11, farbe: "#555" }); }
-	if (art === "kurz") { for (let k = 0; k < zustand.anzahl; k++) trafo((k - (zustand.anzahl - 1) / 2) * KURZ.abstand); P.text(g, "Spulen mit je 600 Windungen, ohne Eisenkern", 34, 14, { groesse: 11, farbe: "#555" }); }
-	if (art === "draht") {
-		g.fillStyle = "#B87333"; g.beginPath(); g.arc(px(0), yA, 7, 0, 2 * Math.PI); g.fill();
-		P.text(g, "×", px(0), yA + 5, { ausrichtung: "center", groesse: 14, fett: true, farbe: "#fff" });
-		P.text(g, zustand.n > 1 ? "Bündel aus " + zustand.n + " Leitern (Strom in die Zeichenebene)" : "gerader Leiter (Strom in die Zeichenebene)", 34, 14, { groesse: 11, farbe: "#555" });
+	const hoehe = ro => Math.min(s, (hMax - 6) / ro); /* Maßstab senkrecht: gleich wie waagrecht, wenn der Platz reicht */
+	const titel = t => P.text(g, t, 4, 15, { groesse: klein ? 12 : 13, farbe: "#444" });
+	let innen = 0; /* Innenradius in Pixeln für die Feldpfeile */
+	if (art !== "draht") { g.strokeStyle = "#999"; g.lineWidth = 1; g.setLineDash([8, 3, 2, 3]); g.beginPath(); g.moveTo(px(bb.min), yA); g.lineTo(px(bb.max), yA); g.stroke(); g.setLineDash([]); }
+	if (art === "lang") { const sy = hoehe(LANG.R * 1.15) ; wicklung(0, LANG.l / 2, LANG.R, LANG.R * 1.15, sy); innen = LANG.R * sy; titel(klein ? "lange Spule: ℓ = 60 cm, N = 120" : "lange Spule im Längsschnitt: ℓ = 60 cm, N = 120, R = 4,0 cm"); }
+	if (art === "paar" && zustand.flach) { const sy = hoehe(HH.R * 1.04); wicklung(-zustand.a / 2, 0.6, HH.R * 0.96, HH.R * 1.04, sy); wicklung(zustand.a / 2, 0.6, HH.R * 0.96, HH.R * 1.04, sy); innen = HH.R * 0.96 * sy; titel(klein ? "Helmholtz-Paar: R = 15 cm, N = 130" : "Helmholtz-Paar im Längsschnitt: flache Spulen, R = 15 cm, je N = 130"); }
+	if (art === "kurz" || (art === "paar" && !zustand.flach)) {
+		const sy = hoehe(4.3), n = art === "paar" ? 2 : zustand.anzahl, ab = art === "paar" ? zustand.a : KURZ.abstand;
+		for (let k = 0; k < n; k++) wicklung((k - (n - 1) / 2) * ab, KURZ.L / 2, 2.0, 4.3, sy, true);
+		innen = 2.0 * sy;
+		titel((n === 1 ? "eine Schulspule" : n === 2 ? "zwei Schulspulen" : "drei Schulspulen") + (klein ? ", je N = 600" : " im Längsschnitt, je N = 600, ohne Eisenkern"));
 	}
-	/* Sonde */
 	const X = px(zustand.sonde);
-	g.fillStyle = "#666"; g.fillRect(X, yA - 3, px(bb.max) - X + 10, 6);
-	g.save(); g.translate(X, yA); g.rotate(-zustand.kipp * Math.PI / 180);
-	g.fillStyle = "#E06020"; g.fillRect(-2, -9, 4, 18); g.restore();
+	const stiel = (laenge) => { /* Axialsonde: Plättchen an der Spitze, Stiel nach rechts */
+		const gr = g.createLinearGradient(0, -4, 0, 4);
+		gr.addColorStop(0, "#8A9299"); gr.addColorStop(0.45, "#F2F4F5"); gr.addColorStop(1, "#7C848B");
+		g.fillStyle = gr; g.strokeStyle = "#444"; g.lineWidth = 0.8; g.fillRect(0, -4, laenge, 8); g.strokeRect(0, -4, laenge, 8);
+	};
+	const plaettchen = () => { g.fillStyle = "#F2A65A"; g.strokeStyle = "#7A4A12"; g.lineWidth = 1; g.fillRect(-3, -10, 6, 20); g.strokeRect(-3, -10, 6, 20); };
+	if (art === "draht") {
+		/* Blick längs des Leiters: Feldlinien im Uhrzeigersinn, rechts vom Leiter zeigt B nach unten */
+		g.save(); g.beginPath(); g.rect(0, oben - 6, W, unten - oben + 12); g.clip();
+		g.strokeStyle = "rgba(0,131,143,0.55)"; g.fillStyle = "#00838F"; g.lineWidth = 1.2;
+		for (const r of [1, 2, 4, 8]) {
+			g.beginPath(); g.arc(px(0), yA, r * s, 0, 2 * Math.PI); g.stroke();
+			g.beginPath(); g.moveTo(px(r), yA + 6); g.lineTo(px(r) - 4, yA - 4); g.lineTo(px(r) + 4, yA - 4); g.closePath(); g.fill();
+		}
+		g.restore();
+		g.fillStyle = "#EBC9A6"; g.strokeStyle = "#333"; g.lineWidth = 1.2; g.beginPath(); g.arc(px(0), yA, 11, 0, 2 * Math.PI); g.fill(); g.stroke();
+		g.strokeStyle = "#6A3D9A"; g.lineWidth = 2; g.beginPath(); g.moveTo(px(0) - 6, yA - 6); g.lineTo(px(0) + 6, yA + 6); g.moveTo(px(0) + 6, yA - 6); g.lineTo(px(0) - 6, yA + 6); g.stroke();
+		g.strokeStyle = "#555"; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(px(0), yA + 13); g.lineTo(px(0), H - 26); g.moveTo(X, yA + 12); g.lineTo(X, H - 26); g.stroke(); g.setLineDash([]);
+		titel((zustand.n > 1 ? "Bündel aus " + zustand.n + " Leitern" : "gerader Leiter") + (klein ? ", Strom hinein" : ", Blick längs des Leiters: Strom in die Zeichenebene hinein"));
+		g.save(); g.translate(X, yA); g.rotate(-Math.PI / 2 + zustand.kipp * Math.PI / 180); stiel(Math.max(20, yA - oben)); plaettchen(); g.restore();
+	} else {
+		/* Feldpfeile neben der Achse: Länge entspricht B an dieser Stelle */
+		if (zustand.theorie) {
+			const n = klein ? 9 : 15, ab = (bb.max - bb.min) / n;
+			let bM = 0; for (let i = 0; i <= 60; i++) bM = Math.max(bM, Bwahr(bb.min + (bb.max - bb.min) * i / 60));
+			const yF = yA - Math.min(innen * 0.55, 26);
+			g.strokeStyle = g.fillStyle = "#00838F"; g.lineWidth = 2;
+			for (let i = 0; i < n; i++) {
+				const xm = bb.min + (i + 0.5) * ab, L = Bwahr(xm) / bM * ab * s * 0.85;
+				if (L < 5) continue;
+				const xa = px(xm) - L / 2, xe = px(xm) + L / 2, sp = Math.min(8, L);
+				g.beginPath(); g.moveTo(xa, yF); g.lineTo(xe - sp + 1, yF); g.stroke();
+				g.beginPath(); g.moveTo(xe, yF); g.lineTo(xe - sp, yF - 4); g.lineTo(xe - sp, yF + 4); g.closePath(); g.fill();
+			}
+		}
+		g.save(); g.translate(X, yA); stiel(px(bb.max) - X + 22); g.rotate(-zustand.kipp * Math.PI / 180); plaettchen(); g.restore();
+	}
 	/* Anzeigen (gemeinsames Messgerät) */
-	const B = Banzeige(zustand.sonde);
-	KastMessgeraet.digital(g, W - 10, W < 560 ? 44 : 54, { anker: "rechts", text: isFinite(B) ? P.de(B, 3) : "----", einheit: "mT", groesse: W < 560 ? 15 : 20, stellen: 5, titel: "Hall-Sonde", farbe: "#00838F" });
-	KastMessgeraet.digital(g, W < 560 ? 6 : 30, W < 560 ? 44 : 54, { anker: "links", text: P.de(zustand.I, zustand.I >= 10 ? 1 : 2), einheit: "A", groesse: W < 560 ? 13 : 17, stellen: 4, titel: "Strommesser", farbe: "#6A3D9A" });
+	const B = Banzeige(zustand.sonde), yM = klein ? 48 : 54;
+	KastMessgeraet.digital(g, W - 4, yM, { anker: "rechts", text: isFinite(B) ? P.de(B, 3) : "----", einheit: "mT", groesse: klein ? 15 : 20, stellen: 5, titel: "Teslameter", farbe: "#00838F" });
+	KastMessgeraet.digital(g, 4, yM, { anker: "links", text: P.de(zustand.I, zustand.I >= 10 ? 1 : 2), einheit: "A", groesse: klein ? 13 : 17, stellen: 4, titel: "Strommesser", farbe: "#6A3D9A" });
 }
 
 function zeichneDiagramm() {
 	gD.clearRect(0, 0, WD, HD);
 	const art = aktArt(), bb = bereich();
 	const I = zustand.I;
-	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.005) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : (art === "paar" && zustand.flach) ? 2 : 20;
-	const u = P.achsen(gD, { dx: 56, dy: 22, dw: WD - 80, dh: HD - 64, xMin: art === "draht" ? 0 : bb.min, xMax: bb.max, yMin: 0, yMax, xLabel: art === "draht" ? "r" : "x", xEinheit: "cm", yLabel: "B", yEinheit: "mT" });
-	if (zustand.theorie) {
+	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.01) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : (art === "paar" && zustand.flach) ? 2 : 20;
+	const inv = art === "draht" && zustand.inv;
+	const u = P.achsen(gD, inv ? { dx: 56, dy: 22, dw: WD - 80, dh: HD - 78, xMin: 0, xMax: 110, xSchritt: 20, yMin: 0, yMax, yLabel: "B", yEinheit: "mT" } : { dx: 56, dy: 22, dw: WD - 80, dh: HD - 64, xMin: art === "draht" ? 0 : bb.min, xMax: bb.max, yMin: 0, yMax, xLabel: art === "draht" ? "r" : "x", xEinheit: "cm", yLabel: "B", yEinheit: "mT" });
+	if (inv) { /* Achsenbeschriftung mit echten Brüchen */
+		const bruch = (z, n, x, y, kursiv) => {
+			P.text(gD, z, x, y - 4, { ausrichtung: "center", groesse: 13 });
+			gD.strokeStyle = "#111"; gD.lineWidth = 1; gD.beginPath(); gD.moveTo(x - 6, y); gD.lineTo(x + 6, y); gD.stroke();
+			if (kursiv) P.symbol(gD, n, "", x, y + 12, { ausrichtung: "center", groesse: 13 }); else P.text(gD, n, x, y + 13, { ausrichtung: "center", groesse: 13 });
+		};
+		bruch("1", "r", WD - 62, HD - 20, true); P.text(gD, "in", WD - 45, HD - 16, { ausrichtung: "center", groesse: 13 }); bruch("1", "m", WD - 28, HD - 20, false);
+	}
+	if (inv && zustand.theorie) P.kurve(gD, u, k => MU0 * zustand.n * I * k / (2 * Math.PI) * 1e3, 0, 110, P.FARBEN.rot);
+	if (!inv && zustand.theorie) {
 		if (zustand.einzel && beitraege(0).length > 1) {
 			const n = beitraege(0).length;
 			for (let k = 0; k < n; k++) P.kurve(gD, u, x => beitraege(x)[k], bb.min, bb.max, P.FARBEN.grau, { gestrichelt: true, breite: 1.4 });
@@ -2138,41 +2184,30 @@ function zeichneDiagramm() {
 		if (zustand.homo > 0 && art !== "draht") {
 			const B0 = Bwahr(0);
 			let xg = 0;
-			while (xg < bb.max && Math.abs(Bwahr(xg) - B0) <= zustand.homo * B0) xg += 0.05;
+			while (xg < bb.max && Math.abs(Bwahr(xg + 0.01) - B0) <= zustand.homo * B0) xg += 0.01;
 			gD.fillStyle = "rgba(41,92,6,0.12)";
 			gD.fillRect(u.xPix(-xg), u.yPix(yMax), u.xPix(xg) - u.xPix(-xg), u.yPix(0) - u.yPix(yMax));
-			P.text(gD, "Homogenitätsbereich (" + P.de(zustand.homo * 100, 0) + " %): " + P.de(2 * xg, 1) + " cm", u.xPix(0), u.yPix(yMax) + 14, { ausrichtung: "center", groesse: 12, farbe: P.FARBEN.gruen });
+			gD.fillStyle = "rgba(255,255,255,0.85)"; gD.fillRect(u.xPix(0) - 122, u.yPix(yMax) + 2, 244, 19);
+			P.text(gD, "Homogenitätsbereich (" + P.de(zustand.homo * 100, 0) + " %): " + P.de(2 * xg, 1) + " cm", u.xPix(0), u.yPix(yMax) + 15, { ausrichtung: "center", groesse: 13, farbe: P.FARBEN.gruen });
 		}
 	}
-	P.punkte(gD, u, tabelle.zeilen.map(p => ({ x: p.x, y: p.B })), P.FARBEN.blau);
+	P.punkte(gD, u, tabelle.zeilen.map(p => ({ x: inv ? 100 / p.x : p.x, y: p.B })), P.FARBEN.blau);
 	const aw = document.getElementById("auswertung");
-	const reg = art === "draht" && tabelle.zeilen.length >= 3 ? P.linReg(tabelle.zeilen.map(p => 1 / (p.x / 100)), tabelle.zeilen.map(p => p.B / 1e3)) : null;
 	const Bt = "<i class='gr gB'>B</i>";
 	if (art === "draht") {
-		/* Schummelschutz: Die Auswertung der Simulation erscheint erst, wenn der eigene Wert eingegeben ist */
-		const Iges = zustand.n * I;
-		const karten = [{ titel: "Gesamtstromstärke <i class='gr gI'>I</i> = <i class='gr'>n</i>&thinsp;&middot;&thinsp;<i class='gr'>I</i><sub>Netzgerät</sub>", wert: P.de(Iges, 1) + "&nbsp;A" }];
-		if (!reg) {
-			KastWerte.karten(aw, karten, "", "", "<p class='urteil neutral'>Notieren Sie mindestens drei Messwerte. Werten Sie selbst aus und geben Sie dann Ihren Wert für &mu;<sub>0</sub> ein.</p>");
-		} else if (zustand.muEigen === null) {
-			KastWerte.karten(aw, karten, "", "", "<p class='urteil neutral'>Geben Sie Ihren Wert für &mu;<sub>0</sub> ein und tippen Sie auf Vergleichen.</p>");
-		} else {
-			const muSim = 2 * Math.PI * reg.m / Iges, abw = (zustand.muEigen - muSim) / muSim * 100;
-			KastWerte.karten(aw, [{ titel: "&mu;<sub>0</sub> aus der Simulation in 10<sup>&minus;6</sup>&nbsp;Vs/(Am)", wert: P.sig(muSim * 1e6, 4), betont: true },
-				{ titel: "Ihr Wert in 10<sup>&minus;6</sup>&nbsp;Vs/(Am)", wert: P.sig(zustand.muEigen * 1e6, 4) },
-				{ titel: "Abweichung", wert: P.de(abw, 1) + "&nbsp;%" }].concat(karten).concat([{ titel: "<i class='gr'>R</i><sup>2</sup>", wert: P.de(reg.R2, 4), klein: true }]),
-				"", "", Math.abs(abw) <= 5 ? "<p class='urteil gut'>Gut ausgewertet: Ihr Wert weicht höchstens 5&nbsp;% ab.</p>" : "<p class='urteil schlecht'>Mehr als 5&nbsp;% Abweichung: Prüfen Sie Steigung, Einheiten (cm in m) und die Stromstärke <i class='gr'>n</i>&thinsp;&middot;&thinsp;<i class='gr'>I</i>.</p>");
-		}
+		const Iges = zustand.n * I, n = tabelle.zeilen.length;
+		KastWerte.karten(aw, [{ titel: "Gesamtstromstärke <i class='gr gI'>I</i> = <i class='gr'>n</i>&thinsp;&middot;&thinsp;<i class='gr'>I</i><sub>Netzgerät</sub>", wert: P.de(Iges, 1) + "&nbsp;A" }], "", "",
+			n < 3 ? "<p class='urteil neutral'>Stellen Sie Ihre Stromstärke ein und notieren Sie mindestens drei Messwerte.</p>" : !zustand.inv ? "<p class='urteil neutral'>Tragen Sie <i class='gr gB'>B</i> jetzt über <span class='kbruch'><span>1</span><span><i class='gr'>r</i></span></span> auf. Welche Kurve erwarten Sie?</p>" : zustand.nullabgleich ? "" : "<p class='urteil neutral'>Liegen Ihre Punkte neben der Geraden? Prüfen Sie den Nullabgleich.</p>");
 	} else if (art === "paar" && zustand.flach) {
 		const f = Math.pow(0.8, 1.5) * MU0 * HH.N * zustand.I / (HH.R / 100) * 1e3;
 		KastWerte.karten(aw, [{ titel: "Mitte " + Bt + "(0)", wert: P.de(Bwahr(0), 4) + "&nbsp;mT", betont: true },
-			{ titel: "Formel (4/5)<sup>3/2</sup>&thinsp;&mu;<sub>0</sub><i class='gr'>NI</i>/<i class='gr'>R</i> (nur für <i class='gr'>a</i> = <i class='gr'>R</i>)", wert: P.de(f, 4) + "&nbsp;mT" }]);
+			{ titel: "Formel (<span class='kbruch'><span>4</span><span>5</span></span>)<sup>1,5</sup>&middot;<span class='kbruch'><span>&mu;<sub>0</sub>&middot;<i class='gr'>N</i>&middot;<i class='gr'>I</i></span><span><i class='gr'>R</i></span></span> (nur für <i class='gr'>a</i> = <i class='gr'>R</i>)", wert: P.de(f, 4) + "&nbsp;mT" }]);
 	} else if (art === "lang") {
 		KastWerte.karten(aw, [{ titel: "Mitte " + Bt + "(0)", wert: P.de(Bwahr(0), 3) + "&nbsp;mT", betont: true },
 			{ titel: "Ende " + Bt + "(30&nbsp;cm)", wert: P.de(Bwahr(30), 3) + "&nbsp;mT" },
 			{ titel: "Ende im Vergleich zur Mitte", wert: P.de(Bwahr(30) / Bwahr(0) * 100, 1) + "&nbsp;%" },
-			{ titel: "Formel lange Spule &mu;<sub>0</sub><i class='gr'>NI</i>/<i class='gr'>l</i>", wert: P.de(MU0 * LANG.N * zustand.I / (LANG.l / 100) * 1e3, 3) + "&nbsp;mT", klein: true }]);
-	} else aw.innerHTML = "Summe der Einzelbeitr&auml;ge (rot) und Einzelkurven (grau gestrichelt).";
+			{ titel: "Formel lange Spule &mu;<sub>0</sub>&middot;<span class='kbruch'><span><i class='gr'>N</i>&middot;<i class='gr'>I</i></span><span>&#8467;</span></span>", wert: P.de(MU0 * LANG.N * zustand.I / (LANG.l / 100) * 1e3, 3) + "&nbsp;mT", klein: true }]);
+	} else aw.innerHTML = "Pfeile: Flussdichte auf der Achse. Diagramm: Summe der Einzelbeitr&auml;ge (rot) und Einzelkurven (grau gestrichelt).";
 }
 
 function aktualisiere() {
@@ -2183,7 +2218,8 @@ function aktualisiere() {
 	document.getElementById("zeile-a").hidden = (art !== "paar");
 	document.getElementById("zeile-flach").hidden = (art !== "paar");
 	document.getElementById("zeile-buendel").hidden = (art !== "draht");
-	document.getElementById("zeile-mu").hidden = (art !== "draht");
+	document.getElementById("zeile-achse").hidden = (art !== "draht");
+	document.getElementById("zeile-homo").hidden = document.getElementById("zeile-einzel").hidden = (art === "draht");
 	const ra = document.getElementById("regler-a");
 	ra.min = 5; ra.max = zustand.flach ? 30 : 16;
 	document.getElementById("zeile-n").hidden = (art !== "kurz");
@@ -2198,14 +2234,14 @@ function aktualisiere() {
 }
 
 K.bindeKnopfgruppe("art-knoepfe", w => {
-	zustand.art = w; zustand.sonde = w === "draht" ? 3 : 0; zustand.muEigen = null;
+	zustand.art = w; zustand.sonde = w === "draht" ? 3 : 0;
 	const ri = document.getElementById("regler-i"), start = { lang: [5, 3], kurz: [1.5, 1], paar: [1.5, 1], draht: [20, 15] }[w] || [3, 1.5];
 	if (w === "paar") { zustand.flach = false; zustand.a = 5; const ra = document.getElementById("regler-a"); ra.max = 16; ra.value = 5; const bf = document.getElementById("btn-flach"); bf.classList.remove("aktiv"); bf.setAttribute("aria-pressed", "false"); }
 	if (w === "draht" && zustand.n > 1) start[0] = 5, start[1] = 5;
 	ri.max = start[0]; zustand.I = start[1]; ri.value = start[1];
 	tabelle.leeren();
 }, aktualisiere);
-K.bindeKnopfgruppe("buendel-knoepfe", w => { zustand.n = +w; zustand.muEigen = null; const ri = document.getElementById("regler-i"); ri.max = zustand.n > 1 ? 5 : 20; if (zustand.I > +ri.max) { zustand.I = +ri.max; ri.value = ri.max; } tabelle.leeren(); }, aktualisiere);
+K.bindeKnopfgruppe("buendel-knoepfe", w => { zustand.n = +w; const ri = document.getElementById("regler-i"); ri.max = zustand.n > 1 ? 5 : 20; if (zustand.I > +ri.max) { zustand.I = +ri.max; ri.value = ri.max; } tabelle.leeren(); }, aktualisiere);
 document.getElementById("btn-flach").addEventListener("click", ev => {
 	zustand.flach = !zustand.flach; ev.currentTarget.classList.toggle("aktiv", zustand.flach); ev.currentTarget.setAttribute("aria-pressed", String(zustand.flach));
 	const ra = document.getElementById("regler-a"), ri = document.getElementById("regler-i");
@@ -2213,9 +2249,7 @@ document.getElementById("btn-flach").addEventListener("click", ev => {
 	ri.max = zustand.flach ? 3 : 1.5; zustand.I = zustand.flach ? 1.5 : 1; ri.value = zustand.I;
 	zustand.sonde = 0; tabelle.leeren(); aktualisiere();
 });
-const muVergleich = () => { const t = document.getElementById("mu-ein").value.replace(",", ".").trim(), v = parseFloat(t); zustand.muEigen = isFinite(v) && v > 0 ? v * 1e-6 : null; zeichneDiagramm(); };
-document.getElementById("btn-mu").addEventListener("click", muVergleich);
-document.getElementById("mu-ein").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); muVergleich(); } });
+K.bindeKnopfgruppe("achse-knoepfe", w => { zustand.inv = w === "inv"; }, aktualisiere);
 K.bindeKnopfgruppe("anzahl-knoepfe", w => { zustand.anzahl = +w; tabelle.leeren(); }, aktualisiere);
 K.bindeKnopfgruppe("homo-knoepfe", w => zustand.homo = parseFloat(w), aktualisiere);
 P.regler("regler-i", "wert-i", v => v, v => zustand.I = v, aktualisiere);
@@ -2240,7 +2274,7 @@ setInterval(() => zeichneAufbau(gA, WA, HA), 600);
 
 
 function layout() {
-	({ W: WA, H: HA } = K.skaliereCanvas(cA, gA, b => b < 560 ? 0.5 : 0.3));
+	({ W: WA, H: HA } = K.skaliereCanvas(cA, gA, b => b < 560 ? 0.78 : 0.42));
 	({ W: WD, H: HD } = K.skaliereCanvas(cD, gD, b => b < 560 ? 0.72 : 0.45));
 	aktualisiere();
 }
