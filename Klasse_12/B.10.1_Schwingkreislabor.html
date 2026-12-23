@@ -4244,7 +4244,7 @@ const F = { I: "#6A3D9A", B: "#00838F", E: "#D46A00", v: "#2E8B3A", bFeld: "#BFE
 	vorhersage: "#0000BF", grau: "#8C939B", text: "#111", hilfe: "#808080" };
 const SERIF = "Georgia, 'Times New Roman', 'STIX Two Text', serif";
 const el = KI.el;
-const U0 = 10, C0 = 2.2e-3, L0 = 630, OM = 1 / Math.sqrt(L0 * C0), TP = 2 * Math.PI / OM, IMAX = U0 * C0 * OM * 1000;   /* TP = 7,40 s; IMAX = 18,7 mA */
+const U0 = 10, C0 = 96e-6, L0 = 630, OM = 1 / Math.sqrt(L0 * C0), TP = 2 * Math.PI / OM, IMAX = U0 * C0 * OM * 1000;   /* TP = 1,55 s; IMAX = 3,90 mA */
 
 function de(z, st = 2) { let s = z.toFixed(st); if (Number(s) === 0) s = s.replace("-", ""); return s.replace(".", ",").replace("-", "−"); }
 const mz = s => String(s).replace(/^\s*-/, "−");
@@ -4366,7 +4366,7 @@ function laufWeiter(api, dt) {
 function strichWeg(aktion) { const k = el("button", "symbol", '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>'); k.title = "Letzten Strich zurücknehmen"; k.setAttribute("aria-label", k.title); k.addEventListener("click", aktion); return k; }
 function station(b, auftrag, cfg, modell) {
 	b.appendChild(el("p", "auftrag", auftrag));
-	const p = el("div"); b.appendChild(p); LP.pfad(p, Object.assign({ wort: "Schritt", version: 1, modus: cfg.id }, cfg)); b.appendChild(MODELL(modell));
+	const p = el("div"); b.appendChild(p); LP.pfad(p, Object.assign({ wort: "Schritt", version: 2, modus: cfg.id }, cfg)); b.appendChild(MODELL(modell));
 }
 const SP = { l: 110, R: 30 }, FELD = feldRechnen(SP);
 const TI = [{ t: "I", i: 1, s: 1, f: F.I }], TUC = [{ t: "U", i: 1 }, { t: "C", tief: 1 }];
@@ -4461,7 +4461,7 @@ function bruchT(c, x, y, z, n) {   /* z·T/n unter der Achse */
 }
 function achsen(c, r, o, g) {
 	const X = v => r.x + (v - o.x0) / (o.x1 - o.x0) * r.b, Y = v => r.y + r.h - (v - o.y0) / (o.y1 - o.y0) * r.h;
-	for (const v of o.tx) { const w = Array.isArray(v) ? v[0] : v; strich(c, X(w), r.y, X(w), r.y + r.h, F.gitter, 1); if (o.xZahlen) { if (Array.isArray(v)) bruchT(c, X(w), r.y + r.h + 11, v[1], v[2]); else ftext(c, de(w, 0), X(w), r.y + r.h + 11, g, "#444", "center"); } }
+	for (const v of o.tx) { const w = Array.isArray(v) ? v[0] : v; strich(c, X(w), r.y, X(w), r.y + r.h, F.gitter, 1); if (o.xZahlen) { if (Array.isArray(v)) bruchT(c, X(w), r.y + r.h + 11, v[1], v[2]); else ftext(c, de(w, o.tx.some(v => v % 1) ? 1 : 0), X(w), r.y + r.h + 11, g, "#444", "center"); } }
 	for (const v of o.ty) { strich(c, r.x, Y(v), r.x + r.b, Y(v), F.gitter, 1); ftext(c, de(v, 0), r.x - 6, Y(v), g, "#444", "right"); }
 	pfeil(c, r.x, Y(0), r.x + r.b + 13, Y(0), "#222", null, 1.6); pfeil(c, X(0), r.y + r.h, X(0), r.y - 13, "#222", null, 1.6);
 	ftext(c, o.titel, X(0) + 9, r.y - 14, g + 2, F.text, "left", true);
@@ -4491,33 +4491,36 @@ const UE = {
 	bild: (api, zeichne, sb, sh) => { const GB = 928, k = (GB - 16) / sb; return { art: "bild", quelle: api.bild(GB, Math.round(sh * k) + 6, c => { c.translate(8, 3); c.scale(k, k); zeichne(c, sb, sh); }) }; }
 };
 const MODELL = t => { const d = el("details", "mehr"); d.innerHTML = '<summary>Modell</summary><div class="mehr-inhalt">' + t + "</div>"; return d; };
-/* Echte Messung (Kast), 20 Hz, t = 0 beim Umschalten. MK: Schwingkreis ab t0, MW: Entladung über einen Widerstand. t in s, U in V, I in mA */
-const MK = { t0: -0.5, U: [10.049,10.051,10.052,10.051,10.05,10.049,10.048,10.049,10.051,10.051,10.041,10.007,9.949,9.88,9.787,9.678,9.556,9.419,9.272,9.124,8.974,8.823,8.667,8.506,8.337,8.165,7.984,7.793,7.597,7.395,7.188,6.977,6.761,6.538,6.312,6.086,5.854,5.62,5.386,5.147,4.91,4.672,4.43,4.191,3.951,3.713,3.478,3.242,3.01,2.781,2.551,2.328,2.109,1.893,1.681,1.471,1.266,1.065,0.87,0.678,0.489,0.305,0.126,-0.046,-0.215,-0.377,-0.537,-0.69,-0.837,-0.979,-1.117,-1.25,-1.376,-1.5,-1.617,-1.73,-1.837,-1.94,-2.039,-2.132,-2.223,-2.311,-2.393,-2.47,-2.544,-2.611,-2.673,-2.73,-2.779,-2.819,-2.856,-2.885,-2.91,-2.925,-2.934,-2.94,-2.938,-2.928,-2.918,-2.898,-2.873,-2.843,-2.81,-2.773,-2.731,-2.688,-2.637,-2.585,-2.528,-2.47,-2.409,-2.344,-2.279,-2.208,-2.138,-2.066,-1.993,-1.917,-1.84,-1.765,-1.687,-1.608,-1.529,-1.451,-1.369,-1.289,-1.209,-1.132,-1.053,-0.975,-0.904,-0.825,-0.752,-0.681,-0.609,-0.537,-0.469,-0.403,-0.338,-0.275,-0.213,-0.155,-0.096,-0.041,0.011,0.062,0.112,0.159,0.204,0.245,0.287,0.329,0.365,0.398,0.431,0.461,0.489,0.513,0.538,0.56,0.58,0.598,0.613,0.626,0.638,0.649,0.658,0.663,0.668,0.67,0.673,0.674,0.672,0.67,0.667,0.663,0.658,0.651,0.644,0.633,0.622,0.614,0.6,0.586,0.572,0.559,0.544,0.529,0.512,0.497,0.481,0.464,0.447,0.429,0.41,0.392,0.373,0.355,0.335,0.315,0.297,0.279,0.26,0.244,0.224,0.206,0.19,0.173,0.159,0.142,0.126,0.111,0.096,0.079], I: [0.01,-0.01,0.01,0.01,-0.0,-0.0,-0.0,-0.0,-0.0,0.01,-0.56,-1.66,-2.66,-3.61,-4.5,-5.31,-6.03,-6.66,-7.1,-7.33,-7.32,-7.41,-7.61,-7.9,-8.25,-8.61,-8.96,-9.3,-9.61,-9.91,-10.18,-10.44,-10.69,-10.91,-11.11,-11.27,-11.43,-11.58,-11.7,-11.79,-11.86,-11.92,-11.96,-11.98,-11.96,-11.93,-11.87,-11.8,-11.7,-11.59,-11.46,-11.3,-11.17,-11.01,-10.83,-10.65,-10.47,-10.27,-10.06,-9.86,-9.64,-9.43,-9.2,-8.97,-8.74,-8.48,-8.25,-8.01,-7.77,-7.52,-7.26,-7.01,-6.76,-6.51,-6.24,-5.96,-5.72,-5.49,-5.29,-5.09,-4.9,-4.7,-4.49,-4.24,-3.99,-3.71,-3.41,-3.11,-2.78,-2.45,-2.11,-1.79,-1.46,-1.13,-0.81,-0.49,-0.2,0.09,0.37,0.64,0.88,1.13,1.36,1.58,1.79,1.99,2.17,2.35,2.5,2.67,2.8,2.94,3.06,3.17,3.27,3.35,3.44,3.51,3.58,3.64,3.68,3.68,3.72,3.74,3.75,3.75,3.74,3.73,3.71,3.68,3.62,3.59,3.54,3.47,3.4,3.32,3.24,3.17,3.1,3.01,2.92,2.83,2.74,2.64,2.55,2.44,2.35,2.24,2.14,2.05,1.94,1.84,1.76,1.64,1.53,1.44,1.34,1.23,1.15,1.05,0.94,0.86,0.76,0.68,0.58,0.51,0.4,0.33,0.26,0.18,0.1,0.02,-0.04,-0.1,-0.17,-0.23,-0.29,-0.34,-0.41,-0.45,-0.49,-0.54,-0.57,-0.6,-0.65,-0.68,-0.71,-0.76,-0.78,-0.81,-0.82,-0.84,-0.86,-0.86,-0.88,-0.88,-0.89,-0.9,-0.91,-0.91,-0.9,-0.9,-0.9,-0.88,-0.87,-0.86,-0.84,-0.82,-0.8,-0.79,-0.76,-0.75,-0.72,-0.69] };
-const MW = { t0: 0.0, U: [10.032,9.933,9.83,9.725,9.621,9.523,9.422,9.323,9.228,9.13,9.036,8.942,8.851,8.759,8.67,8.581,8.492,8.405,8.318,8.234,8.152,8.067,7.984,7.904,7.822,7.742,7.663,7.586,7.508,7.431,7.356,7.277,7.206,7.132,7.062,6.99,6.921,6.85,6.782,6.713,6.643,6.578,6.511,6.443,6.378,6.315,6.249,6.188,6.124,6.065,6.004,5.943,5.882,5.825,5.765,5.709,5.651,5.596,5.541,5.482,5.428,5.372,5.319,5.266,5.215,5.162,5.111,5.057,5.01,4.96,4.911,4.862,4.813,4.765,4.716,4.671,4.625,4.579,4.534,4.486,4.442,4.399,4.354,4.31,4.271,4.227,4.187,4.144,4.105,4.064,4.024,3.985,3.947,3.905,3.87,3.83,3.791,3.756,3.717,3.679,3.644,3.609,3.573,3.539,3.503,3.467,3.435,3.4,3.366,3.335,3.301,3.269,3.236,3.207,3.174,3.142,3.112,3.084,3.053,3.022,2.991,2.966,2.937,2.904,2.88,2.848,2.821,2.793,2.769,2.738,2.714,2.687,2.658,2.635,2.608,2.585,2.559,2.533,2.511,2.485,2.463,2.437,2.413,2.392,2.368,2.345,2.322,2.299,2.277,2.257,2.234,2.213,2.189,2.166,2.149,2.131,2.109,2.091,2.068,2.047,2.03,2.01,1.989,1.971,1.955,1.935,1.912,1.896,1.879,1.86,1.841,1.824,1.806,1.789,1.773,1.756,1.74,1.724,1.709,1.691,1.672,1.659,1.644,1.627,1.612,1.598,1.581,1.566,1.551,1.538,1.524,1.509,1.491,1.479,1.467,1.453,1.438,1.424,1.41,1.396,1.382,1.37,1.359,1.346,1.332,1.319] };
-/* ---------- Modus 1: Vorhersage U_C(t), darüber Kasts Messung in Echtzeit ---------- */
+/* Schwingkreis mit 96 µF: U_C echte Messung (Kast, 05.06.2025, 500 Hz, geglättet, hier alle 0,02 s), t = 0 beim Umschalten. t in s, U in V, I in mA.
+   I ist NICHT gemessen, sondern aus I = C·ΔU/Δt berechnet. Sobald Kast den Strom misst: I ersetzen (gleiche Länge und Schrittweite wie U)
+   und I_gemessen auf true setzen, dann ändern sich alle Texte und Beschriftungen von selbst. Danach nur die Kontrollwerte im Arbeitsplan nachtragen. */
+const MK = { t0: 0, dt: 0.02, I_gemessen: false,
+	U: [9.922,9.826,9.567,9.212,8.775,8.256,7.662,7,6.275,5.499,4.68,3.827,2.949,2.056,1.154,0.256,-0.628,-1.488,-2.315,-3.101,-3.84,-4.525,-5.151,-5.712,-6.202,-6.621,-6.964,-7.23,-7.418,-7.528,-7.556,-7.508,-7.385,-7.192,-6.931,-6.605,-6.218,-5.777,-5.286,-4.752,-4.18,-3.578,-2.948,-2.298,-1.636,-0.968,-0.301,0.357,0.998,1.614,2.2,2.75,3.262,3.729,4.146,4.511,4.823,5.081,5.28,5.42,5.503,5.529,5.498,5.41,5.27,5.08,4.842,4.56,4.238,3.879,3.488,3.067,2.622,2.157,1.678,1.191,0.699,0.205,-0.28,-0.751,-1.204,-1.634,-2.04,-2.414,-2.756,-3.062,-3.33,-3.557,-3.742,-3.884,-3.984,-4.04,-4.054,-4.024,-3.955,-3.846,-3.699,-3.517,-3.302,-3.055,-2.784,-2.489,-2.172,-1.839,-1.492,-1.137,-0.777,-0.413,-0.051,0.304,0.649,0.979,1.289,1.579,1.847,2.089,2.304,2.489,2.643,2.766,2.858,2.918,2.947,2.943,2.906,2.841,2.748,2.626,2.479,2.309,2.118,1.911,1.685,1.444,1.194,0.936,0.671,0.402,0.133,-0.131,-0.387,-0.633,-0.868,-1.086,-1.286,-1.471,-1.636,-1.782,-1.903,-2.001,-2.075,-2.126,-2.154,-2.158,-2.138,-2.096,-2.031,-1.947,-1.845,-1.725,-1.588],
+	I: [0,-0.957,-1.499,-1.891,-2.299,-2.679,-3.02,-3.335,-3.608,-3.839,-4.021,-4.16,-4.256,-4.316,-4.33,-4.287,-4.194,-4.054,-3.881,-3.661,-3.423,-3.154,-2.852,-2.523,-2.185,-1.831,-1.463,-1.09,-0.711,-0.336,0.052,0.416,0.759,1.088,1.414,1.72,1.993,2.237,2.465,2.66,2.821,2.962,3.078,3.152,3.197,3.212,3.188,3.119,3.022,2.887,2.731,2.549,2.355,2.126,1.877,1.626,1.367,1.099,0.815,0.528,0.264,-0.009,-0.291,-0.551,-0.792,-1.027,-1.257,-1.452,-1.634,-1.806,-1.954,-2.08,-2.187,-2.27,-2.321,-2.353,-2.373,-2.36,-2.3,-2.213,-2.125,-2.012,-1.873,-1.722,-1.555,-1.375,-1.193,-0.988,-0.781,-0.581,-0.379,-0.163,0.041,0.236,0.433,0.618,0.788,0.957,1.107,1.245,1.363,1.465,1.563,1.643,1.684,1.718,1.753,1.74,1.722,1.689,1.619,1.532,1.448,1.34,1.225,1.1,0.96,0.811,0.668,0.511,0.369,0.22,0.06,-0.103,-0.241,-0.383,-0.518,-0.645,-0.768,-0.867,-0.95,-1.041,-1.123,-1.184,-1.223,-1.254,-1.28,-1.298,-1.284,-1.245,-1.208,-1.158,-1.087,-1.003,-0.928,-0.841,-0.745,-0.643,-0.527,-0.409,-0.3,-0.189,-0.075,0.037,0.149,0.26,0.358,0.45,0.531,0.618,0.701] };
+/* ---------- Modus 1: Vorhersage U_C(t), darüber Kasts Messung in vierfacher Zeitlupe ---------- */
 const PFAD_VORHERSAGE = (() => {
-	const T = 10, N = 100, KH = 312;
-	const lies = (feld, t0, t) => { const x = klemme((t - t0) / 0.05, 0, feld.length - 1), k = Math.min(feld.length - 2, Math.floor(x)); return feld[k] + (x - k) * (feld[k + 1] - feld[k]); };
-	const mU = t => lies(MK.U, MK.t0, t), mI = t => lies(MK.I, MK.t0, t), wU = t => lies(MW.U, MW.t0, t);
+	const T = 3.5, N = 140, KH = 312, LUPE = 4;   /* T: Ende der Zeitachse, TM: Ende der Messung, LUPE: so viel langsamer als in Wirklichkeit */
+	const lies = (feld, t0, t) => { const x = klemme((t - t0) / MK.dt, 0, feld.length - 1), k = Math.min(feld.length - 2, Math.floor(x)); return feld[k] + (x - k) * (feld[k + 1] - feld[k]); };
+	const mU = t => lies(MK.U, MK.t0, t), mI = t => lies(MK.I, MK.t0, t), TM = MK.t0 + MK.dt * (MK.U.length - 1);
+	const RV = 10e3, wU = t => U0 * Math.exp(-t / (RV * C0));   /* Vergleich Widerstand 10 kΩ: gerechnet, Zeitkonstante 0,96 s */
+	const IG = MK.I_gemessen, INORM = 4.5;   /* INORM in mA: Strompfeile und Feldlinien */
 	/* Nulldurchgänge von U_C in der Messung (linear zwischen zwei Messwerten) */
-	const NULL = []; MK.U.forEach((u, k) => { if (k && MK.U[k - 1] * u < 0) NULL.push(MK.t0 + 0.05 * (k - 1 + MK.U[k - 1] / (MK.U[k - 1] - u))); });
-	const I_NULL = mI(NULL[0]);
+	const NULL = []; MK.U.forEach((u, k) => { if (k && MK.U[k - 1] * u < 0) NULL.push(MK.t0 + MK.dt * (k - 1 + MK.U[k - 1] / (MK.U[k - 1] - u))); });
+	const I_NULL = mI(NULL[0]), T_UM = NULL.length && MK.t0 + MK.dt * MK.U.indexOf(Math.min(...MK.U));
 	const G = { xl: 22, xr: 316, xm: 170, yC: 62, ym: 220, rx: 96, ry: 60, offen: null };
 	function schaltbild(c, t, um) {
-		const q = um ? mU(t) / U0 : 1, i = um ? mI(t) / IMAX : 0;
+		const q = um ? mU(t) / U0 : 1, i = um ? mI(t) / INORM : 0;
 		G.offen = (c, y2, xs, a) => {
 			zug(c, [[G.xm - a, G.yC], [46, G.yC], [46, 96]]);
 			zug(c, [[68, 132], [G.xr, 132]]); zug(c, [[24, 132], [24, y2], [xs, y2]]);
 			zug(c, [[xs + SP.l, y2], [G.xr, y2], [G.xr, G.yC], [G.xm + a, G.yC]]);
-			c.fillStyle = "#fff"; c.strokeStyle = F.draht; c.lineWidth = 1.8; c.beginPath(); c.rect(G.xr - 8, 166, 16, 42); c.fill(); c.stroke();
 			c.fillStyle = F.draht; c.beginPath(); c.arc(G.xr, 132, 3, 0, 7); c.fill();
 			/* Umschalter */
 			strich(c, 46, 96, um ? 24 : 68, 130, F.draht, 2.8); for (const [x, y] of [[46, 96], [24, 132], [68, 132]]) { c.fillStyle = "#fff"; c.strokeStyle = F.draht; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 3.4, 0, 7); c.fill(); c.stroke(); }
 			buchsen(c, 192, 132, U0);
-			ftext(c, "47 Ω", G.xr - 14, 186, 13.5, F.text, "right", true);
 		};
 		kreis(c, G, { q, i }); ucPfeil(c, G.xm, G.yC);
-		ftext(c, "2200 µF", G.xm + 36, G.yC + 22, 13.5, F.text, "left", true);
+		ftext(c, "96 µF", G.xm + 36, G.yC + 22, 13.5, F.text, "left", true);
 		ftext(c, "Spule: 630 H, 280 Ω", G.xm, G.ym + 78, 14, F.text, "center");
 	}
 	function aufteilung(B) {
@@ -4527,37 +4530,37 @@ const PFAD_VORHERSAGE = (() => {
 	}
 	/* o: { t, um, w, malen, bis, ohneMarke } */
 	function bild(c, B, o) {
-		const A = aufteilung(B), tx = [2, 4, 6, 8, 10], xT = [{ t: "t", i: 1 }, { t: " in s" }];
+		const A = aufteilung(B), tx = [0.5, 1, 1.5, 2, 2.5, 3, 3.5], xT = [{ t: "t", i: 1 }, { t: " in s" }];
 		c.save(); c.translate(A.kx, A.ky); c.scale(A.s, A.s); schaltbild(c, o.t, o.um); c.restore();
 		const zeigt = o.um && !o.ohneMarke, wertU = zeigt ? [{ t: "t", i: 1 }, { t: " = " + de(o.t, 2) + " s    " }].concat(TUC, [{ t: " = " + de(mU(o.t), 1) + " V" }]) : null, wertI = zeigt ? TI.concat([{ t: " = " + de(mI(o.t), 1) + " mA", f: F.I }]) : null;
-		const dU = achsen(c, A.d1, { x0: 0, x1: T, tx, y0: -10, y1: 10, ty: [-10, -5, 0, 5, 10], titel: TUC.concat([{ t: " in V" }]), xTitel: xT, xUnten: true, xZahlen: true, wert: wertU }, 12);
-		const dI = achsen(c, A.d2, { x0: 0, x1: T, tx, y0: -15, y1: 5, ty: [-15, -10, -5, 0, 5], titel: TI.concat([{ t: " in mA" }]), xTitel: xT, xZahlen: true, wert: wertI }, 12);
+		const dU = achsen(c, A.d1, { x0: 0, x1: T, tx, y0: -10, y1: 10, ty: [-10, -5, 0, 5, 10], titel: TUC.concat([{ t: " in V" }]), xTitel: xT, xZahlen: true, wert: wertU }, 12);
+		const dI = achsen(c, A.d2, { x0: 0, x1: T, tx, y0: -5, y1: 5, ty: [-5, 0, 5], titel: TI.concat([{ t: IG ? " in mA" : " in mA (berechnet)" }]), xTitel: xT, xUnten: true, xZahlen: true, wert: wertI }, 12);
 		if (zeigt) zeitLinie(c, [dU, dI], o.t);
 		kurve(c, dU, wU, 0, T, F.grau, 2, [6, 4]);
 		if (o.w) {
 			c.strokeStyle = F.vorhersage; c.lineWidth = 2.8; c.lineJoin = c.lineCap = "round"; c.setLineDash([]); c.beginPath(); let an = false, ende = -1;
 			o.w.forEach((v, k) => { if (v === null) { an = false; return; } const x = dU.X(T * k / N), y = dU.Y(v); an ? c.lineTo(x, y) : c.moveTo(x, y); an = true; ende = k; }); c.stroke();
-			if (o.malen) { punktMarke(c, dU.X(T * ende / N), dU.Y(o.w[ende]), F.vorhersage); if (ende === 0) ftext(c, "Hier weiterzeichnen", dU.X(2.6), dU.Y(-5.5), 15, "#7C82CF", "left"); }
+			if (o.malen) { punktMarke(c, dU.X(T * ende / N), dU.Y(o.w[ende]), F.vorhersage); if (ende === 0) ftext(c, "Hier weiterzeichnen", dU.X(0.9), dU.Y(-5.5), 15, "#7C82CF", "left"); }
 		}
 		if (o.um) {
 			kurve(c, dU, mU, 0, o.bis, F.text); kurve(c, dI, mI, 0, o.bis, F.I);
 			if (zeigt) { punktMarke(c, dU.X(o.t), dU.Y(mU(o.t)), F.text); punktMarke(c, dI.X(o.t), dI.Y(mI(o.t)), F.I); }
-		} else ftext(c, "wird mitgemessen", dI.X(5), dI.Y(-7.5), 14, "#8A9098", "center", true);
-		/* Legende unten im Diagramm: dort verläuft keine der Messkurven (U_C bleibt über -3 V) */
-		const y1 = dU.Y(-8.7), xe = A.d1.x + A.d1.b; let x = xe;
-		for (const [t, f, m] of [["Widerstand", F.grau, [6, 4]]].concat(o.um ? [["Spule", F.text, null]] : [], o.w ? [["Vorhersage", F.vorhersage, null]] : [])) { c.font = "12.5px " + KI.SCHRIFT; const bt = c.measureText(t).width; ftext(c, t, x, y1, 12.5, f === F.grau ? "#6A7178" : f, "right", true); strich(c, x - bt - 21, y1, x - bt - 5, y1, f, 2.4, m); x -= bt + 32; }
+		} else ftext(c, IG ? "wird mitgemessen" : "wird aus der Messung berechnet", dI.X(1.75), dI.Y(2.5), 14, "#8A9098", "center", true);
+		/* Legende oben im Diagramm: dort verläuft nach 0,2 s keine der Kurven (U_C bleibt unter 6 V) */
+		let y1 = dU.Y(8.6); const xe = A.d1.x + A.d1.b; let x = xe;
+		for (const [t, f, m] of [["Widerstand (gerechnet)", F.grau, [6, 4]]].concat(o.um ? [["Spule", F.text, null]] : [], o.w ? [["Vorhersage", F.vorhersage, null]] : [])) { c.font = "12.5px " + KI.SCHRIFT; const bt = c.measureText(t).width; if (x - bt - 21 < A.d1.x + 14) { x = xe; y1 += 15; } ftext(c, t, x, y1, 12.5, f === F.grau ? "#6A7178" : f, "right", true); strich(c, x - bt - 21, y1, x - bt - 5, y1, f, 2.4, m); x -= bt + 32; }
 		return A;
 	}
 	/* Vorhersage bewerten: vier Merkmale, keine Zeiten und keine genauen Spannungen (die kann niemand vorher wissen) */
 	function bewerte(w) {
 		let sprung = 0; for (let k = 0; k + 2 <= N; k++) sprung = Math.max(sprung, Math.abs(w[k + 2] - w[k]));
 		const min = Math.min(...w), kMin = w.indexOf(min), danach = Math.max(...w.slice(kMin)), zuerst = Math.max(...w.slice(0, kMin + 1));
-		const sanft = sprung < 5 && zuerst < 11, um = min < -0.5, zur = um && danach - min > 0.4 * -min, klein = zur && -min < 9 && danach < -min * 0.95;
+		const sanft = sprung < 7 && zuerst < 11, um = min < -0.5, zur = um && danach - min > 0.4 * -min, klein = zur && -min < 9 && danach < -min * 0.95;
 		return [
 			{ ok: sanft, t: sanft ? "Die Spannung ändert sich allmählich, ohne Sprung." : "Die Spannung ändert sich allmählich. In der Messung gibt es keinen Sprung." },
 			{ ok: um, t: um ? "Umpolung: Die Spannung wird negativ." : "Bei der Spule bleibt die Spannung nicht bei null stehen, sie wird negativ. Die Platten sind dann umgekehrt geladen." },
 			{ ok: zur, t: zur ? "Die Spannung kehrt wieder um, sie schwingt hin und her." : "Nach der Umpolung kehrt die Spannung wieder um, sie schwingt hin und her." },
-			{ ok: klein, t: klein ? "Die Ausschläge werden immer kleiner." : "Die Ausschläge werden immer kleiner: 10 V, dann 2,9 V, dann 0,7 V." }
+			{ ok: klein, t: klein ? "Die Ausschläge werden immer kleiner." : "Die Ausschläge werden immer kleiner: 10 V, dann 7,6 V, dann 5,5 V, dann 4,1 V." }
 		];
 	}
 	const anzahlOk = w => bewerte(w).filter(x => x.ok).length;
@@ -4566,7 +4569,7 @@ const PFAD_VORHERSAGE = (() => {
 		art: "eigen", id: "kurve", pruefstein: true, fertig: api => !!api.antwort("kurve"),
 		bau(box, api, weiter) {
 			const D = api.S.daten; if (!D.w) D.w = leer();
-			box.appendChild(el("p", "auftrag", "Zeichnen Sie in das obere Diagramm, wie die Spannung " + Z.UC + " bei der Entladung über die <b>Spule</b> verläuft, bis 10 s. Schalten Sie dann um. Danach lässt sich Ihre Kurve nicht mehr ändern."));
+			box.appendChild(el("p", "auftrag", "Zeichnen Sie in das obere Diagramm, wie die Spannung " + Z.UC + " bei der Entladung über die <b>Spule</b> verläuft, bis zum Ende der Zeitachse. Schalten Sie dann um. Danach lässt sich Ihre Kurve nicht mehr ändern."));
 			const zeile = el("div", "lp-zahlzeile"), los = KI.hauptKnopf("play", "Umschalten"), zur = strichWeg(() => { if (alt.length) { D.w = alt.pop(); stand(); } }), weg = KI.symbolKnopf("zurueck", "Kurve löschen", () => { alt.push(D.w); D.w = leer(); stand(); });
 			zeile.append(los, zur, weg); box.appendChild(zeile); const aus = el("div"); box.appendChild(aus);
 			let alt = [], start = null, letzt = null, vor = null;
@@ -4583,61 +4586,61 @@ const PFAD_VORHERSAGE = (() => {
 				zeile.remove(); const n = anzahlOk(D.w);
 				aus.innerHTML = '<p class="urteil ' + (n >= 3 ? "gut" : "schlecht") + '">' + (n >= 3 ? "Ihre Vorhersage trifft das Wesentliche." : "Hier lag Ihre Vermutung noch daneben. Vergleichen Sie die Kurven.") + '</p><ul class="merkmale">' + bewerte(D.w).map(x => '<li class="' + (x.ok ? "ja" : "nein") + '">' + x.t + "</li>").join("") + "</ul>";
 			}
-			function lauf() { los.disabled = zur.disabled = weg.disabled = true; starteLauf(api, "um", 0, T, T, () => { api.S.antw.kurve = { ok: anzahlOk(D.w) >= 3 }; api.geaendert(); zeig(); weiter(); }); }
+			function lauf() { los.disabled = zur.disabled = weg.disabled = true; starteLauf(api, "um", 0, TM, LUPE * TM, () => { api.S.antw.kurve = { ok: anzahlOk(D.w) >= 3 }; api.geaendert(); zeig(); weiter(); }); }
 			los.addEventListener("click", () => { if (voll(D.w)) lauf(); });
 			if (api.antwort("kurve")) zeig(); else if (D.um) lauf(); else stand();
 		}
 	};
 	const zeichne = (c, B, H, api, dt) => {
 		laufWeiter(api, dt);
-		const D = api.S.daten, um = !!D.um, laufend = !!api.lokal.lauf, t = um ? (api.lokal.t === undefined ? (api.S.station ? 0 : T) : api.lokal.t) : 0;
-		const A = bild(c, B, { t, um, w: D.w, malen: !um, bis: laufend ? t : T });
+		const D = api.S.daten, um = !!D.um, laufend = !!api.lokal.lauf, t = um ? (api.lokal.t === undefined ? (api.S.station ? 0 : TM) : api.lokal.t) : 0;
+		const A = bild(c, B, { t, um, w: D.w, malen: !um, bis: laufend ? t : TM });
 		if (!um) { const z = zeitfeld(api, { x: A.d1.x - 14, y: A.d1.y - 12, b: A.d1.b + 28, h: A.d1.h + 24 }, "malen"); api.lokal.feld = { dx: 14, dy: 12, b: A.d1.b, h: A.d1.h }; z.griff = api.lokal.malGriff; }
 		else if (laufend) zeitfeld(api, null, null);
-		else zeitGriff(api, { x: A.d1.x, y: A.d1.y, b: A.d1.b, h: A.d2.y + A.d2.h - A.d1.y }, 0, T);
+		else zeitGriff(api, { x: A.d1.x, y: A.d1.y, b: A.d1.b * TM / T, h: A.d2.y + A.d2.h - A.d1.y }, 0, TM);
 	};
-	const BILD = { hoehe: B => aufteilung(B).H, zeichne, laeuft, nochmal(api) { if (api.S.daten.um === 2) starteLauf(api, "um", 0, T, T); else KI.meldung("Erst vorhersagen und umschalten"); } };
+	const BILD = { hoehe: B => aufteilung(B).H, zeichne, laeuft, nochmal(api) { if (api.S.daten.um === 2) starteLauf(api, "um", 0, TM, LUPE * TM); else KI.meldung("Erst vorhersagen und umschalten"); } };
 	const stationen = [
 		{ name: "Vorhersage", titel: "Entladung über eine Spule", bild: BILD, teile: [
-			{ art: "text", html: "<p>Der Kondensator ist auf 10 V aufgeladen. Grau gestrichelt sehen Sie die gemessene Entladung über einen <b>Widerstand</b>. Nun soll er sich stattdessen über eine große <b>Spule</b> entladen.</p>" },
+			{ art: "text", html: "<p>Der Kondensator ist auf 10 V aufgeladen. Grau gestrichelt sehen Sie die gerechnete Entladung über einen <b>Widerstand</b> (10 kΩ). Nun soll er sich stattdessen über eine große <b>Spule</b> entladen.</p>" },
 			vorhersage,
-			{ art: "text", html: "<p>Das war die echte Messung in Echtzeit. Ziehen Sie im Diagramm nach links und rechts: Ladungen, Strom und Magnetfeld gehen mit.</p>" }
+			{ art: "text", html: "<p>Das war die echte Messung von " + Z.UC + " in vierfacher Zeitlupe. " + (IG ? "" : Z.I + " wurde nicht gemessen, sondern daraus berechnet. ") + "Ziehen Sie im Diagramm nach links und rechts: Ladungen, Strom und Magnetfeld gehen mit.</p>" }
 		] },
 		{ name: "Auswertung", titel: "Was zeigt die Messung?", bild: BILD, teile: [
 			{ art: "zahl", id: "inull", vor: Z.I + " =", einheit: "mA", tol: 0.05,
-				frage: "Schieben Sie die Zeitmarke im Diagramm dorthin, wo der Kondensator zum ersten Mal leer ist. Lesen Sie die Stromstärke in diesem Augenblick ab.",
+				frage: "Schieben Sie die Zeitmarke im Diagramm dorthin, wo der Kondensator zum ersten Mal leer ist. Lesen Sie die " + (IG ? "" : "berechnete ") + "Stromstärke in diesem Augenblick ab.",
 				soll: () => I_NULL,
-				diagnose: w => Math.abs(w) < 0.3 ? "Null ist hier die Spannung " + Z.UC + ", nicht die Stromstärke." : Math.abs(w + I_NULL) < 0.6 ? "Der Betrag stimmt, das Vorzeichen fehlt." : Math.abs(w - mI(NULL[1])) < 0.4 ? "Das ist der zweite Nulldurchgang, gefragt ist der erste." : Math.abs(w + 12) < 0.3 ? "Das ist die größte Stromstärke. Zu diesem Zeitpunkt ist der Kondensator noch nicht leer." : "",
-				erkl: "<p>" + nb(Z.UC + " = 0") + " bei etwa 2,6 s, dort ist " + nb(Z.I + " = " + de(I_NULL, 1) + " mA") + ". Der Kondensator ist leer, aber <b>der Strom fließt weiter</b>. Das ist das Rätsel dieses Versuchs.</p>" },
+				diagnose: w => Math.abs(w) < 0.3 ? "Null ist hier die Spannung " + Z.UC + ", nicht die Stromstärke." : Math.abs(w + I_NULL) < 0.3 ? "Der Betrag stimmt, das Vorzeichen fehlt." : Math.abs(w - mI(NULL[1])) < 0.4 ? "Das ist der zweite Nulldurchgang, gefragt ist der erste." : "",
+				erkl: "<p>" + nb(Z.UC + " = 0") + " bei etwa " + nb(de(NULL[0], 2) + " s") + ", dort ist " + nb(Z.I + " = " + de(I_NULL, 1) + " mA") + ". Der Kondensator ist leer, aber <b>der Strom fließt weiter</b>. Das ist das Rätsel dieses Versuchs.</p>" },
 			{ art: "wahl", id: "umpolung", frage: "Kurz danach ist " + Z.UC + " negativ. Was bedeutet das für den Kondensator?", optionen: [
 				{ t: "Die Platten sind umgekehrt geladen: Jetzt ist die rechte Platte positiv.", ok: true },
 				{ t: "Der Strom fließt jetzt in die andere Richtung als am Anfang." },
 				{ t: "Beide Platten sind jetzt negativ geladen." },
 				{ t: "Der Kondensator ist jetzt noch leerer als vorher." }],
-				erkl: "Der weiterfließende Strom bringt positive Ladung auf die rechte Platte. Seine Richtung behält er dabei noch bis etwa 4,3 s, erst dann wechselt " + Z.I + " das Vorzeichen." },
+				erkl: "Der weiterfließende Strom bringt positive Ladung auf die rechte Platte. Seine Richtung behält er dabei noch bis etwa " + nb(de(T_UM, 1) + " s") + ", erst dann wechselt " + Z.I + " das Vorzeichen." },
 			{ art: "wahl", id: "abklingen", frage: "Die Ausschläge von " + Z.UC + " werden immer kleiner. Woran liegt das?", optionen: [
-				{ t: "Spule und Messwiderstand haben einen Widerstand. Der Strom erwärmt sie, deshalb bleibt immer weniger Energie für die Schwingung.", ok: true },
+				{ t: "Der Draht der Spule hat einen Widerstand. Der Strom erwärmt ihn, deshalb bleibt immer weniger Energie für die Schwingung.", ok: true },
 				{ t: "In der Spule sammelt sich Ladung an. Deshalb kommt bei jeder Umladung immer weniger Ladung auf den Platten an." },
 				{ t: "Die Quelle ist abgetrennt. Ohne Quelle gibt der Kondensator bei jeder Umladung nur noch die Hälfte seiner Ladung ab." },
 				{ t: "Die Spule hemmt jede Änderung des Stroms. Dadurch hält sie den Strom nach und nach vollständig an." }],
-				erkl: "Der Drahtwiderstand der Spule (280 Ω) und der Messwiderstand (47 Ω) wandeln elektrische Energie in innere Energie um. Ohne Widerstand würde die Schwingung nicht abklingen." }
+				erkl: "Im Draht der Spule (280 Ω) wird elektrische Energie in innere Energie umgewandelt, auch der Eisenkern erwärmt sich etwas. Ohne diese Vorgänge würde die Schwingung nicht abklingen." }
 		] }
 	];
 	function uebersicht(api) {
 		const D = api.S.daten, bl = [];
 		if (D.um !== 2) return [UE.offen("Vorhersage und Messung")];
-		bl.push(UE.bild(api, (c, B) => bild(c, B, { t: 2.64, um: true, w: D.w, bis: T }), 760, aufteilung(760).H));
+		bl.push(UE.bild(api, (c, B) => bild(c, B, { t: NULL[0], um: true, w: D.w, bis: TM }), 760, aufteilung(760).H));
 		bl.push(UE.zeile("Meine Vorhersage: " + anzahlOk(D.w) + " von 4 Merkmalen richtig."));
 		if (api.fertig(1)) bl.push({ art: "liste", titel: "Das zeigt die Messung", groesse: 22, punkte: [
-			"<b>Der Strom fließt weiter:</b> Bei etwa 2,6 s ist der Kondensator leer, trotzdem ist " + Z.I + " = " + de(I_NULL, 1) + " mA.",
+			"<b>Der Strom fließt weiter:</b> Bei etwa " + de(NULL[0], 2) + " s ist der Kondensator leer, trotzdem ist " + Z.I + " = " + de(I_NULL, 1) + " mA" + (IG ? "." : " (aus der Messung von " + Z.U + "<sub>C</sub> berechnet)."),
 			"<b>Umpolung:</b> Danach ist " + Z.U + "<sub>C</sub> negativ, die rechte Platte ist positiv geladen.",
-			"<b>Abklingen:</b> Der Widerstand von Spule und Messwiderstand wandelt elektrische Energie in innere Energie um."] });
+			"<b>Abklingen:</b> Im Draht der Spule wird elektrische Energie in innere Energie umgewandelt."] });
 		return bl;
 	}
 	return { id: "vorhersage", name: "Vorhersage", titel: "Vorhersage: Kondensator und Spule", icon: '<path d="M4 3v17h17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6c4 0 4 11 8 11s3-6 7-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
 		bau: b => station(b, "Sagen Sie vorher, wie sich ein Kondensator über eine Spule entlädt. Vergleichen Sie Ihre Kurve mit der echten Messung und werten Sie die Messung aus.",
 			{ id: "vorhersage", datei: "B.10.1_Vorhersage", titel: "Kondensator entlädt sich über eine Spule", variante: () => ({}), stationen, uebersicht },
-			"<p>Messung mit 2200 µF, Spule 630 H (280 Ω) und Messwiderstand 47 Ω, 20 Messwerte pro Sekunde. " + Z.t + " = 0 ist der Zeitpunkt des Umschaltens.</p><p>" + Z.UC + " ist positiv, wenn die linke Platte positiv ist. " + Z.I + " ist positiv, wenn die linke Platte positiv geladen wird. Die violetten Pfeile zeigen die technische Stromrichtung.</p><p>Die echte Spule hat einen geschlossenen Eisenkern. Er ist nicht gezeichnet, die Feldlinien sind schematisch. Vermutlich kommt auch der kleine Knick in " + Z.I + " bei 0,5 s vom Eisenkern.</p>") };
+			"<p>" + Z.UC + " ist gemessen: 96 µF (ungepolter Kondensator), Spule 630 H (280 Ω), 500 Messwerte pro Sekunde, leicht geglättet. " + (IG ? "" : "<b>" + Z.I + " ist nicht gemessen</b>, sondern aus der Änderung von " + Z.UC + " berechnet: " + nb(Z.I + " = <i class=\"gr\">C</i> · Δ" + Z.U + "<sub>C</sub> / Δ" + Z.t) + ". ") + "Die graue Kurve ist für 10 kΩ und 96 µF gerechnet. " + Z.t + " = 0 ist der Zeitpunkt des Umschaltens.</p><p>" + Z.UC + " ist positiv, wenn die linke Platte positiv ist. " + Z.I + " ist positiv, wenn die linke Platte positiv geladen wird. Die violetten Pfeile zeigen die technische Stromrichtung.</p><p>Die echte Spule hat einen geschlossenen Eisenkern. Er ist nicht gezeichnet, die Feldlinien sind schematisch. 630 H steht auf der Spule, der tatsächliche Wert ist hier vermutlich kleiner. Auch deshalb weicht die Messung von einer Rechnung mit 630 H ab.</p>") };
 })();
 /* ---------- Modus 2: ungedämpfter Schwingkreis und Federpendel im gleichen Takt, danach sechs Stopps ---------- */
 const PFAD_ZEITLUPE = (() => {
@@ -4665,11 +4668,11 @@ const PFAD_ZEITLUPE = (() => {
 		if (A.py !== undefined) { c.save(); c.translate(A.kx, A.py); c.scale(A.s, A.s); if (zu && o.nur !== "P") verdeckt(c, 8, 26, 322, 76); else pendel(c, q, i); c.restore(); }
 		const xT = [{ t: "t", i: 1 }], ds = [], zeigU = !zu || o.nur === "U", zeigI = !zu || o.nur === "I";
 		const dU = A.d1 && achsen(c, A.d1, { x0: 0, x1: T2, tx: TX, y0: -10, y1: 10, ty: [-10, 0, 10], titel: TUC.concat([{ t: " in V" }]), xTitel: xT, xZahlen: !A.d2 }, 12);
-		const dI = A.d2 && achsen(c, A.d2, { x0: 0, x1: T2, tx: TX, y0: -20, y1: 20, ty: [-20, 0, 20], titel: TI.concat([{ t: " in mA" }]), xTitel: xT, xZahlen: true }, 12);
+		const dI = A.d2 && achsen(c, A.d2, { x0: 0, x1: T2, tx: TX, y0: -5, y1: 5, ty: [-5, 0, 5], titel: TI.concat([{ t: " in mA" }]), xTitel: xT, xZahlen: true }, 12);
 		if (dU && zeigU) ds.push(dU); if (dI && zeigI) ds.push(dI);
 		if (o.t > 0) zeitLinie(c, ds, o.t);
 		if (dU) { if (zeigU) { kurve(c, dU, t => U0 * qT(t), 0, o.bis, F.text); punktMarke(c, dU.X(o.t), dU.Y(U0 * q), F.text); } else ftext(c, "verdeckt", A.d1.x + A.d1.b / 2, dU.Y(5), 14, "#8A9098", "center", true); }
-		if (dI) { if (zeigI) { kurve(c, dI, t => IMAX * iT(t), 0, o.bis, F.I); punktMarke(c, dI.X(o.t), dI.Y(IMAX * i), F.I); } else ftext(c, "verdeckt", A.d2.x + A.d2.b / 2, dI.Y(10), 14, "#8A9098", "center", true); }
+		if (dI) { if (zeigI) { kurve(c, dI, t => IMAX * iT(t), 0, o.bis, F.I); punktMarke(c, dI.X(o.t), dI.Y(IMAX * i), F.I); } else ftext(c, "verdeckt", A.d2.x + A.d2.b / 2, dI.Y(2.5), 14, "#8A9098", "center", true); }
 		/* beim Stopp bleiben die Pendelenergien offen, sie verrieten die Lösung */
 		const e = { C: q * q, L: i * i, S: q * q, K: i * i, p: wandert(q, i), pp: wandert(q, i) }, nurKreis = !!o.nur && B < 600;
 		let w = e; if (zu) { const k = W.e; w = k === undefined ? {} : { C: [1, 0.5, 0, 0.5][k], L: [0, 0.5, 1, 0.5][k], p: [0, 1, 0, -1][k] }; }
@@ -4688,9 +4691,9 @@ const PFAD_ZEITLUPE = (() => {
 	};
 	const CHEV = n => '<svg width="' + (8 + 7 * n) + '" height="16" viewBox="0 0 ' + (8 + 7 * n) + ' 16" aria-hidden="true">' + Array.from({ length: n }, (_, k) => '<path d="M' + (3 + 7 * k) + ' 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>').join("") + "</svg>";
 	const film = { art: "eigen", fertig: api => !!api.S.daten.film, bau(box, api, weiter) {
-		const l = api.lokal, D = api.S.daten, z = el("div", "filmleiste-b"), los = KI.hauptKnopf("play", "Film ab"), wahl = el("div", "knopfleiste"); let faktor = 0.5, lief = null;
+		const l = api.lokal, D = api.S.daten, z = el("div", "filmleiste-b"), los = KI.hauptKnopf("play", "Film ab"), wahl = el("div", "knopfleiste"); let faktor = 0.1, lief = null;
 		const setze = () => { l.lauf = { t0: 0, t1: T2, dauer: T2 / faktor, fertig() {} }; api.zeichne(); };
-		for (const [f, n, t] of [[0.25, 1, "vierfach verlangsamt"], [0.5, 2, "halb so schnell"], [1, 3, "so schnell wie in Wirklichkeit"]]) { const k = el("button", f === faktor ? "aktiv" : "", CHEV(n)); k.dataset.wert = f; k.title = t; k.setAttribute("aria-label", t); k.addEventListener("click", () => { faktor = f; [...wahl.children].forEach(x => x.classList.toggle("aktiv", x === k)); if (l.lauf) setze(); }); wahl.appendChild(k); }
+		for (const [f, n, t] of [[0.05, 1, "20-fach verlangsamt"], [0.1, 2, "10-fach verlangsamt"], [0.2, 3, "5-fach verlangsamt"]]) { const k = el("button", f === faktor ? "aktiv" : "", CHEV(n)); k.dataset.wert = f; k.title = t; k.setAttribute("aria-label", t); k.addEventListener("click", () => { faktor = f; [...wahl.children].forEach(x => x.classList.toggle("aktiv", x === k)); if (l.lauf) setze(); }); wahl.appendChild(k); }
 		los.addEventListener("click", () => { if (l.lauf) l.lauf = null; else { if (l.t >= T2 - 1e-6) l.t = 0; setze(); const q = api.canvas.getBoundingClientRect(); if (q.top < 0) api.canvas.scrollIntoView({ block: "start", behavior: "smooth" }); } api.zeichne(); });
 		l.knopfStand = () => { const an = !!l.lauf; if (an === lief) return; lief = an; los.innerHTML = KI.icon(an ? "pause" : "play", 18) + "<span>" + (an ? "Anhalten" : "Film ab") + "</span>"; };
 		const h = el("p", "fussnote", "Ziehen Sie im Diagramm nach links und rechts, um einen Augenblick genau anzusehen."); h.hidden = !D.film;
@@ -4762,7 +4765,7 @@ const PFAD_ZEITLUPE = (() => {
 				const a = { ok: ZEILEN.every(z => wahl[z.k] === P[z.k]), wahl: Object.assign({}, wahl) }; api.S.antw[id] = a; api.geaendert(); loese(a); weiter();
 				const q = api.canvas.getBoundingClientRect(); if (q.bottom < 100 && innerWidth >= 600) api.canvas.scrollIntoView({ block: "start", behavior: "smooth" });
 			});
-			const start = () => { los.disabled = true; starteLauf(api, schl, 0, x.t, x.t, frage); };
+			const start = () => { los.disabled = true; starteLauf(api, schl, 0, x.t, 5 * x.t, frage); };
 			los.addEventListener("click", start);
 			if (api.antwort(id)) { frage(); loese(api.antwort(id)); } else if (D[schl] === 2) frage(); else { box.appendChild(los); if (D[schl] === 1) start(); }
 		} };
@@ -4775,7 +4778,7 @@ const PFAD_ZEITLUPE = (() => {
 		return { stopps: KI.mischen(a.map((p, k) => ({ p, nur: g[k], t: teil(p) })).concat(b.map((p, k) => ({ p, nur: h[k], t: teil(p) })))) };
 	}
 	const stationen = [{ name: "Film", titel: "Schwingkreis und Federpendel im gleichen Takt", bild: BILD_FILM, teile: [
-		{ art: "text", html: "<p>Kondensator und Spule sind hier ohne Widerstand gerechnet, das Pendel ohne Reibung. Verfolgen Sie mindestens eine ganze Periode (" + nb(Z.T + " = 7,4 s") + ").</p>" },
+		{ art: "text", html: "<p>Kondensator und Spule sind hier ohne Widerstand gerechnet, das Pendel ohne Reibung. Verfolgen Sie mindestens eine ganze Periode (" + nb(Z.T + " = " + de(TP, 2) + " s") + "). In Wirklichkeit geht es viel schneller: Der Film läuft " + nb("5-fach") + " bis " + nb("20-fach") + " verlangsamt.</p>" },
 		film,
 		{ art: "wahl", id: "imax", frage: "Wann ist der Betrag der Stromstärke " + Z.I + " am größten?", optionen: [
 			{ t: "Wenn der Kondensator gerade leer ist.", ok: true }, { t: "Wenn der Kondensator voll geladen ist." }, { t: "Wenn der Kondensator genau halb entladen ist." }, { t: "Direkt nach dem Start, danach wird er kleiner." }],
@@ -4795,7 +4798,7 @@ const PFAD_ZEITLUPE = (() => {
 	return { id: "zeitlupe", name: "Zeitlupe", titel: "Zeitlupe: Schwingkreis und Federpendel", icon: '<path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9v6l5-3z" fill="currentColor"/>',
 		bau: b => station(b, "Beobachten Sie Ladung, Strom und Energie im Schwingkreis und vergleichen Sie mit dem Federpendel. Legen Sie dann an sechs Stopps den Zustand selbst fest.",
 			{ id: "zeitlupe", datei: "B.10.1_Zeitlupe", titel: "Schwingkreis und Federpendel", variante, stationen, uebersicht },
-			"<p>Gerechnet mit 2200 µF, 630 H und 10 V, aber <b>ohne Widerstand</b>. Im echten Schwingkreis erwärmt der Strom den Draht, die Schwingung klingt deshalb ab.</p><p>Violette Pfeile: technische Stromrichtung, je länger, desto größer die Stromstärke. Fünf Ladungen je Platte stehen für den voll geladenen Kondensator. Die Feldlinien sind schematisch.</p>") };
+			"<p>Gerechnet mit 96 µF, 630 H und 10 V, aber <b>ohne Widerstand</b>. Im echten Schwingkreis erwärmt der Strom den Draht, die Schwingung klingt deshalb ab.</p><p>Violette Pfeile: technische Stromrichtung, je länger, desto größer die Stromstärke. Fünf Ladungen je Platte stehen für den voll geladenen Kondensator. Die Feldlinien sind schematisch.</p>") };
 })();
 /* ---------- Modus 3: Kausalkette einer halben Periode. Oben Anfang und Ende im Bild, nach dem Lösen die Kette Glied für Glied im Bild ---------- */
 const PFAD_KETTE = (() => {
