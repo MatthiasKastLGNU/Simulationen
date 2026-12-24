@@ -937,11 +937,11 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="gruppen">
 				<div class="gr breit"><div class="gt">Beschleunigungsspannung <i class="gr">U</i><sub>B</sub></div>
 					<div class="regler"><span class="rsym" id="sym-ub"></span><input type="range" id="ub" min="0" max="30" step="0.1" value="0" aria-label="Beschleunigungsspannung"><span class="wert" id="ub-wert"></span></div></div>
-				<div class="gr" data-nur="roehre neon"><div class="gt">Gegenspannung <i class="gr">U</i><sub>G</sub></div>
+				<div class="gr" data-nur="roehre"><div class="gt">Gegenspannung <i class="gr">U</i><sub>G</sub></div>
 					<div class="regler"><span class="rsym" id="sym-ug"></span><input type="range" id="ug" min="0" max="3" step="0.1" value="1.5" aria-label="Gegenspannung" style="min-width:90px"><span class="wert" id="ug-wert"></span></div></div>
 				<div class="gr" data-nur="roehre"><div class="gt">Ofen</div>
 					<div class="regler"><span class="rsym" id="sym-ofen"></span><input type="range" id="ofen" min="20" max="200" step="5" value="180" aria-label="Ofentemperatur" style="min-width:90px"><span class="wert" id="ofen-wert"></span></div></div>
-				<div class="gr"><div class="gt">Tempo</div><div class="kn" id="tempo-knoepfe"></div></div>
+				<div class="gr"><div class="gt">Wiedergabe</div><div class="kn" id="tempo-knoepfe"></div></div>
 				<div class="gr" data-nur="kennlinie raetsel"><div class="gt">Messen</div><div class="kn"><button type="button" id="auto" class="dunkel" title="U_B automatisch von 0 hochfahren" aria-label="Automatisch messen"></button></div></div>
 			</div>
 			<div class="wertkarten">
@@ -1011,7 +1011,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<div class="regler"><input type="range" id="e-ub" min="0" max="15" step="0.1" value="3" aria-label="Beschleunigungsspannung"><span class="wert" id="e-ub-wert"></span></div></div>
 				<div class="gr"><div class="gt">Gegenspannung <i class="gr">U</i><sub>G</sub></div>
 					<div class="regler"><input type="range" id="e-ug" min="0" max="3" step="0.1" value="1.5" aria-label="Gegenspannung" style="min-width:90px"><span class="wert" id="e-ug-wert"></span></div></div>
-				<div class="gr"><div class="gt">Tempo</div><div class="kn" id="e-tempo-knoepfe"></div></div>
+				<div class="gr"><div class="gt">Wiedergabe</div><div class="kn" id="e-tempo-knoepfe"></div></div>
 			</div>
 			<div class="wertkarten">
 				<div class="wertkarte spannung"><div class="wk-titel">Kinetische Energie jetzt</div><div class="wk-wert" id="e-k-ekin"></div></div>
@@ -1139,7 +1139,7 @@ function tabellenBild(kopf, zeilen) {
    Unelastischer Stoß, sobald E ≥ ΔE: das Atom nimmt genau ΔE auf. Elastische Stöße ändern E praktisch nicht.
    Zwischen Gitter und Auffänger bremst die Gegenspannung: ankommen nur Elektronen mit E > e·U_G.
    Kontrolle (ideal, U_G = 1,5 V, Hg): 3 V → A erreicht; 6 V → Rest 1,1 eV am Gitter, kehrt um; 8 V → Rest 3,1 eV, erreicht A.
-   Kennlinie Hg (U_K = 2,1 V, U_G = 1,5 V): Minima bei 8,1 V; 13,0 V; 18,0 V; 22,9 V; 27,8 V (wie das Blatt).
+   Kennlinie Hg (U_K = 0, U_G = 1,5 V): Minima bei 6,0 V; 10,9 V; 15,9 V; 20,8 V; 25,7 V (wie das Blatt).
    ========================================================================== */
 const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
 const BLAU = "#3050E0", GRUEN = "#2E8B3A", ROT = "#BF0000", VIOLETT_I = "#6A3D9A", UV = "#7B2FBE", NEON = "#FF7A1A", HILFE = "#808080";
@@ -1168,7 +1168,7 @@ function strom(U, dE, UK, UG, q = 1, T = 180) {
 		tot += g * Math.max(0, (r - UG) / s); frei += g * Math.max(0, Math.min(Ee - UG, 3 * dE) / s); w += g;
 	}
 	tot /= w; frei /= w;
-	const daempf = Math.exp(-Math.max(0, T - 160) / 140);
+	const daempf = Math.exp((20 - Math.max(0, T - 160)) / 140); // 1 bei 180 °C, wie die Kennlinie im Blatt
 	return 9.0 * daempf * ((0.55 + 0.045 * Us) * (q * tot + (1 - q) * frei * 0.6) + 0.02 * E / s + (Us > 12 ? 0.004 * Math.pow(Us - 12, 1.6) : 0));
 }
 /* stabiles Messrauschen je Messpunkt */
@@ -1370,7 +1370,7 @@ function zeichneRoehre() {
 	const xub = (g.kx + g.gx) / 2, xug = g.gx + (g.mx - g.gx) * 0.42;
 	ctx.fillStyle = "#fff"; ctx.fillRect(xub - ab - rb, g.yl - 2, 2 * (ab + rb), 4); ctx.fillRect(xug - ab - rb, g.yl - 2, 2 * (ab + rb), 4);
 	buchsen(ctx, xub, g.yl, ab, rb, false, ab);
-	ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2; pfeil(ctx, xub - ab * 1.3, g.yl + ab * 1.1, xub + ab * 1.4, g.yl - ab * 1.3, "#111", 1.2, 6);
+	ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2; pfeil(ctx, xub - ab * 0.4, g.yl + ab * 1.4, xub + ab * 0.55, g.yl - ab * 1.6, "#111", 1.2, 6);
 	buchsen(ctx, xug, g.yl, ab, rb, true, ab);
 	ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(g.gx, g.yl, 2.6, 0, 2 * Math.PI); ctx.fill();
 	ctx.textBaseline = "alphabetic";
@@ -1431,9 +1431,9 @@ function schritt(dt) {
 let modus = "roehre";
 const MODI = ["roehre", "elektron", "kennlinie", "raetsel", "neon"];
 const HINWEIS = {
-	roehre: ["Röhre", "Erhöhen Sie <i class=\"gr\">U</i><sub>B</sub> langsam. Beobachten Sie, wo die Hg-Atome angeregt werden (violette Ringe; in Wirklichkeit UV-Licht, also unsichtbar) und wie sich die Stromstärke am Auffänger ändert. Senken Sie danach die Ofentemperatur: Was ändert sich?"],
-	elektron: ["Ein Elektron", "Stellen Sie <i class=\"gr\">U</i><sub>B</sub> ein und starten Sie ein Elektron. Im Energiekonto sehen Sie seine kinetische Energie auf dem Weg von K über G nach A. Vergleichen Sie mit Ihren Diagrammen für 3 V, 6 V und 8 V."],
-	kennlinie: ["Kennlinie", "Drehen Sie <i class=\"gr\">U</i><sub>B</sub> langsam von 0 V hoch (oder automatisch messen). Jeder Messpunkt erscheint im Diagramm. Tippen Sie auf die Minima, um ihre Spannungen abzulesen. Die Messung enthält wie im echten Versuch eine Kontaktspannung."],
+	roehre: ["Röhre", "Stellen Sie <i class=\"gr\">U</i><sub>B</sub> auf etwa 4 V und verändern Sie immer nur eine Größe. Erhöhen Sie zuerst die Gegenspannung <i class=\"gr\">U</i><sub>G</sub>: Was geschieht mit den Elektronen hinter dem Gitter? Senken Sie danach die Ofentemperatur: Was ändert sich in der Röhre?"],
+	elektron: ["Ein Elektron", "Stellen Sie <i class=\"gr\">U</i><sub>B</sub> ein und starten Sie ein Elektron. Im Energiekonto sehen Sie seine kinetische Energie auf dem Weg von K über G nach A. Vergleichen Sie mit Ihren Diagrammen für 3 V, 6 V und 8 V. Wie oft regt es bei 11 V ein Atom an?"],
+	kennlinie: ["Kennlinie", "Drehen Sie <i class=\"gr\">U</i><sub>B</sub> langsam von 0 V hoch (oder automatisch messen). Jeder Messpunkt erscheint im Diagramm. Tippen Sie auf die Minima, um ihre Spannungen abzulesen."],
 	raetsel: ["Rätselgas", "In der Röhre ist ein unbekanntes Gas. Nehmen Sie die Kennlinie auf, bestimmen Sie aus den Abständen der Minima die Anregungsenergie und wählen Sie das Gas. Pro Gas haben Sie einen Versuch."],
 	neon: ["Neon", "Erhöhen Sie <i class=\"gr\">U</i><sub>B</sub> langsam bis 80 V. Beobachten Sie, wo die orange Leuchtschicht entsteht, wie sie wandert und wann eine neue dazukommt."]
 };
@@ -1451,7 +1451,7 @@ function setzeModus(m) {
 	ro.teilchen = []; ro.blitze = []; ro.glut.fill(0); ro.neutral = false; ro.dunkel = false;
 	const ub = document.getElementById("ub");
 	if (m === "roehre") { ro.gas = "Hg"; ro.ofen = true; ro.UK = 0; ub.max = 30; ro.T = +document.getElementById("ofen").value; ro.UG = +document.getElementById("ug").value; }
-	if (m === "kennlinie") { ro.gas = "Hg"; ro.ofen = true; ro.T = 180; ro.UK = 2.1; ro.UG = 1.5; ub.max = 30; kl.Umax = 30; kl.punkte = kl.punkteHg; kl.saat = 1; }
+	if (m === "kennlinie") { ro.gas = "Hg"; ro.ofen = true; ro.T = 180; ro.UK = 0; ro.UG = 1.5; ub.max = 30; kl.Umax = 30; kl.punkte = kl.punkteHg; kl.saat = 1; }
 	if (m === "neon") { ro.gas = "Ne"; ro.ofen = false; ro.dunkel = true; ro.UK = 0; ub.max = 80; ro.UG = +document.getElementById("ug").value; }
 	if (m === "raetsel") { ro.ofen = false; ro.neutral = true; ro.UG = 1.5; if (!tr.serie.length) neueSerie(); else rundeEinstellen(); }
 	if (m !== "raetsel") { ro.UB = Math.min(ro.UB, +ub.max); ub.value = ro.UB; }
@@ -1474,7 +1474,7 @@ document.getElementById("sym-ub").innerHTML = SYM.ub; document.getElementById("s
 function tempoKnoepfe(id, ziel) {
 	const k = document.getElementById(id);
 	[["›", 0.5, "langsam"], ["››", 1, "normal"], ["›››", 2, "schnell"]].forEach(([s, f, t]) => {
-		const b = document.createElement("button"); b.type = "button"; b.innerHTML = '<span class="tempo">' + s + "</span>"; b.title = t; b.setAttribute("aria-label", "Tempo " + t);
+		const b = document.createElement("button"); b.type = "button"; b.innerHTML = '<span class="tempo">' + s + "</span>"; b.title = t; b.setAttribute("aria-label", "Wiedergabe " + t);
 		if (f === 1) b.classList.add("aktiv");
 		b.addEventListener("click", () => { ziel.tempo = f; k.querySelectorAll("button").forEach(x => x.classList.toggle("aktiv", x === b)); });
 		k.appendChild(b);
@@ -1553,7 +1553,7 @@ function zeichneKennlinie() {
 		ctx.strokeStyle = "#1F3AA8"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, g.y0); ctx.lineTo(x, y); ctx.stroke();
 		ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1F3AA8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
 	}
-	if (!ks.length) { ctx.fillStyle = "#999"; ctx.font = schrift(W, gs + 1); ctx.textAlign = "center"; ctx.fillText("Noch keine Messwerte: Drehen Sie U_B hoch.".replace("U_B", "die Spannung"), (g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2); }
+	if (!ks.length) { ctx.fillStyle = "#999"; ctx.font = schrift(W, gs + 1); ctx.textAlign = "center"; ctx.fillText("Noch keine Messwerte:", (g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2 - 10); ctx.fillText("Drehen Sie die Spannung hoch.", (g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2 + 10); }
 }
 function cursorSetzen(ev) {
 	const r = cK.getBoundingClientRect(), g = kGeom(WK, HK), u = (ev.clientX - r.left - g.x0) / (g.x1 - g.x0) * kl.Umax;
@@ -1657,7 +1657,7 @@ function pruefe() {
 	document.getElementById("t-weg-text").innerHTML =
 		"<p>Minima der Kennlinie bei " + m.map(u => de(u) + " V").join("; ") + ".</p>" +
 		"<p>Mittlerer Abstand: Δ<i class=\"gr\">U</i> = (" + de(m[n - 1]) + " V − " + de(m[0]) + " V) / " + (n - 1) + " = " + de(dU, 2) + " V, also Δ<i class=\"gr\">E</i> = <i class=\"gr\">e</i>·Δ<i class=\"gr\">U</i> = " + de(dU, 2) + " eV.</p>" +
-		"<p>Das erste Minimum liegt nicht bei Δ<i class=\"gr\">E</i>: Die Kontaktspannung verschiebt alle Minima gleich. Deshalb zählen nur die Abstände.</p>";
+		"<p>Das erste Minimum allein genügt nicht: Gegenspannung und Eigenheiten der Röhre verschieben alle Minima um denselben Betrag. Deshalb zählen nur die Abstände.</p>";
 	const weg = document.getElementById("t-weg"); weg.hidden = false; weg.open = !richtig;
 	punkteZeigen();
 	const treffer = tr.ergebnisse.filter(e => e && e.richtig).length, neu = STERNGRENZEN.filter(g => treffer >= g).length;
@@ -1860,7 +1860,7 @@ function zeichneEnergie() {
 }
 (function eKnoepfe() {
 	const k = document.getElementById("e-ub-knoepfe");
-	[3, 6, 8].forEach(u => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.u = u; b.innerHTML = '<span class="zahl">' + u + " V</span>"; b.addEventListener("click", () => { el.UB = u; document.getElementById("e-ub").value = u; eWerte(); }); k.appendChild(b); });
+	[3, 6, 8, 11].forEach(u => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.u = u; b.innerHTML = '<span class="zahl">' + u + " V</span>"; b.addEventListener("click", () => { el.UB = u; document.getElementById("e-ub").value = u; eWerte(); }); k.appendChild(b); });
 	tempoKnoepfe("e-tempo-knoepfe", el);
 	document.getElementById("e-ub").addEventListener("input", e => { el.UB = +e.target.value; eWerte(); });
 	document.getElementById("e-ug").addEventListener("input", e => { el.UG = +e.target.value; eWerte(); });

@@ -3774,13 +3774,13 @@ function sieForm(behaelter) {
 }
 
 /* ==========================================================================
-   Kausalkette (KI.kette): zwei Stufen, je zwei bis drei Glieder, die nicht dazugehören
+   Kausalkette (KI.kette): drei Stufen, je zwei bis drei Glieder, die nicht dazugehören
    ========================================================================== */
 BAU.kette = (b) => KI.kette(b, {
 	id: "kette",
 	ketten: [
 		{
-			name: "Einbruch", titel: "Warum sinkt die Stromstärke bei etwa 8 V?",
+			name: "Einbruch", titel: "Warum sinkt die Stromstärke bis etwa 6 V?",
 			auftrag: "Ordnen Sie die Glieder der Kausalkette in die richtige Reihenfolge. Drei Kärtchen gehören nicht dazu: Legen Sie sie in den Korb.",
 			schritte: [
 				"Die Glühkathode setzt Elektronen frei.",
@@ -3793,7 +3793,7 @@ BAU.kette = (b) => KI.kette(b, {
 			],
 			falsche: [
 				"Die Hg-Atome werden ionisiert und fangen die Elektronen ein.",
-				"Die Elektronen geben beim Stoß ihre gesamte Energie ab.",
+				"Die Hg-Atome bremsen die Elektronen durch elastische Stöße ab.",
 				"Die Spannung am Gitter bricht zusammen."
 			]
 		},
@@ -3811,12 +3811,28 @@ BAU.kette = (b) => KI.kette(b, {
 				"Die angeregten Hg-Atome geben die Energie an die Elektronen zurück.",
 				"Bei höherer Spannung stoßen die Elektronen nicht mehr mit Hg-Atomen."
 			]
+		},
+		{
+			name: "Nächster Einbruch", titel: "Warum bricht die Stromstärke bis etwa 11 V erneut ein?",
+			auftrag: "Ordnen Sie die Glieder der Kausalkette in die richtige Reihenfolge. Zwei Kärtchen gehören nicht dazu: Legen Sie sie in den Korb.",
+			schritte: [
+				"Die Elektronen erreichen etwa auf halbem Weg zum Gitter 4,9 eV.",
+				"Erster unelastischer Stoß: Ein Hg-Atom wird angeregt.",
+				"Die Elektronen werden erneut beschleunigt und erreichen kurz vor dem Gitter wieder 4,9 eV.",
+				"Zweiter unelastischer Stoß: Ein weiteres Hg-Atom wird angeregt.",
+				"Die Restenergie am Gitter reicht nicht gegen die Gegenspannung.",
+				"Weniger Elektronen erreichen den Auffänger: Die Stromstärke sinkt erneut."
+			],
+			falsche: [
+				"Ein Hg-Atom nimmt beim ersten Stoß gleich 9,8 eV auf.",
+				"Die Gegenspannung wird größer."
+			]
 		}
 	]
 });
 
 /* ==========================================================================
-   Fachsprache (KI.fachsprache): Cäcilias Erklärung, bei jedem Start 5 der 7 Stellen falsch
+   Fachsprache (KI.fachsprache): Cäcilias Erklärung, bei jedem Start 5 der falschen Stellen
    ========================================================================== */
 const FS_TEXTE = [
 	{
@@ -3829,7 +3845,7 @@ const FS_TEXTE = [
 			" beschleunigt sie zum Gitter. Unterwegs stoßen sie mit Hg-Atomen zusammen. Solange ihre kinetische Energie kleiner als 4,9 eV ist, sind die Stöße ",
 			{ f: "unelastisch", r: "elastisch", w: ["zentral", "verboten"], e: "Unter 4,9 eV kann das Hg-Atom keine Energie aufnehmen: Die Stöße sind elastisch, das Elektron behält praktisch seine ganze Energie." },
 			": Die Elektronen behalten praktisch ihre ganze Energie. Erreicht ein Elektron 4,9 eV, kann es ein Hg-Atom ",
-			{ f: "ionisieren", r: "anregen", w: ["abbremsen", "aufladen"], e: "Mit 4,9 eV wird das Hg-Atom angeregt, nicht ionisiert (Ionisierung braucht 10,4 eV)." },
+			{ f: "ionisieren", r: "anregen", w: ["abbremsen", "aufladen"], e: "Mit 4,9 eV wird das Hg-Atom angeregt, nicht ionisiert (Ionisierung erfordert 10,4 eV)." },
 			". Dabei gibt es genau 4,9 eV ab und fliegt mit der ",
 			{ f: "Spannung", r: "Restenergie", w: ["Ladung", "Masse"], e: "Was übrig bleibt, ist kinetische Energie: die Restenergie. Spannung hat ein Elektron nicht." },
 			" weiter. Zwischen Gitter und Auffänger ",
@@ -3842,9 +3858,7 @@ const FS_TEXTE = [
 			{ f: "eV", r: "V", w: ["J", "nm"], e: "Auf der Spannungsachse liegen die Minima 4,9 V auseinander; die Energie ist dann ΔE = e·ΔU = 4,9 eV." },
 			" auseinander. Der Versuch zeigt, dass Atome Energie nur in bestimmten ",
 			{ t: "Portionen", e: "Diskrete Energieniveaus: Atome nehmen Energie nur in bestimmten Portionen auf." },
-			" aufnehmen. Die angeregten Atome senden dabei ",
-			{ f: "sichtbares", r: "ultraviolettes", w: ["rotes", "infrarotes"], e: "4,9 eV entsprechen 253 nm: ultraviolettes Licht, für das Auge unsichtbar." },
-			" Licht aus."
+			" aufnehmen."
 		]
 	}
 ];
