@@ -2070,34 +2070,103 @@ function sym(g, z, idx, xm, ym, farbe, gr) {
 /* Freier Platz für die Formelzeichen: jedes Zeichen steht neben seiner Pfeilspitze und weicht Pfeilen, Bahn, Teilchen und anderen Zeichen aus.
    zeichen: [{ id, z, idx, farbe, gr, x1, y1, x2, y2 }] (Pfeil), hart/weich: [[x, y, Radius], …], kasten: [[x, y, w, h], …] */
 const symLetzte = {};
+let symUhr = () => performance.now();
+let symUnruhig = false, symGeplant = false;
+/* Gleiten auch dann zu Ende führen, wenn die Simulation gerade steht */
+function symNachlauf(laeuft, zeichne) {
+	if (laeuft || !symUnruhig || symGeplant) return;
+	symGeplant = true; requestAnimationFrame(() => { symGeplant = false; zeichne(); });
+}
 function pfeilPunkte(x1, y1, x2, y2) {
 	const l = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(l / 3)), aus = [];
 	for (let k = 0; k <= n; k++) aus.push([x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, l * (1 - k / n) < 14 ? Math.min(7, 1.5 + l * (1 - k / n) * 0.5) : 3]);
 	return aus;
 }
 function symPlaetze(g, W, H, zeichen, hart, weich, kasten) {
-	const spitzen = zeichen.map(q => [q.x2, q.y2]), fertig = [];
+	const spitzen = zeichen.map(q => [q.x2, q.y2]), fertig = [], jetzt = symUhr(), GR = Math.PI / 180;
 	const tiefe = (x, y, m, ps, luft) => { let s = 0; for (const [a, b, r] of ps) { const d = Math.hypot(Math.max(0, Math.abs(a - x) - m.w / 2), Math.max(0, Math.abs(b - y) - m.h / 2)); if (d < r + luft) s += r + luft - d; } return s; };
+	const dreh = w => Math.atan2(Math.sin(w), Math.cos(w));
+	/* Mitte des Zeichens: Winkel w um die Spitze, Abstand nach der Größe des Zeichens (runde Ecken, damit es ruhig läuft) */
+	const ort = (q, m, w, grad, weit) => {
+		const c = Math.cos(w), s = Math.sin(w), ab = Math.pow(Math.pow(Math.abs(c) / (m.w / 2 + 6), 4) + Math.pow(Math.abs(s) / (m.h / 2 + 6), 4), -0.25) + weit + 3 * Math.min(1, Math.abs(grad) / 60);
+		return [q.x2 + c * ab, q.y2 + s * ab];
+	};
+	symUnruhig = false;
 	zeichen.forEach((q, nr) => {
 		const m = symMass(g, q.z, q.idx, q.gr), l = Math.hypot(q.x2 - q.x1, q.y2 - q.y1), w0 = l > 4 ? Math.atan2(q.y2 - q.y1, q.x2 - q.x1) : -Math.PI / 4;
+		const nah = ps => ps.filter(([a, b]) => Math.abs(a - q.x2) < 100 && Math.abs(b - q.y2) < 100), h = nah(hart), wc = nah(weich);
+		let z = symLetzte[q.id]; if (z && (jetzt - z.zeit > 400 || jetzt < z.zeit)) z = null;
 		let best = null;
-		[0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].forEach(grad => [0, 6, 13, 21].forEach(weit => {
-			const w = w0 + grad * Math.PI / 180, c = Math.cos(w), s = Math.sin(w);
-			const ab = Math.min((m.w / 2 + 5) / Math.max(1e-6, Math.abs(c)), (m.h / 2 + 5) / Math.max(1e-6, Math.abs(s))) + weit + (Math.abs(grad) > 45 ? 3 : 0);
-			const x = q.x2 + c * ab, y = q.y2 + s * ab, key = grad + "/" + weit;
-			let k = Math.abs(grad) * 0.12 + weit * 1.2 - (symLetzte[q.id] === key ? 24 : 0);
-			k += tiefe(x, y, m, hart, 2) * 40 + tiefe(x, y, m, weich, 1) * 6;
+		for (let grad = -150; grad <= 150; grad += 15) for (const weit of [0, 6, 13, 21]) {
+			const [x, y] = ort(q, m, w0 + grad * GR, grad, weit);
+			let k = Math.abs(grad) * 0.12 + weit * 1.2 + (z ? Math.min(24, Math.abs(grad - z.zg) * 0.4 + Math.abs(weit - z.zw) * 0.5) : 0);   /* möglichst am alten Platz bleiben */
+			k += tiefe(x, y, m, h, 2) * 40 + tiefe(x, y, m, wc, 1) * 6;
 			for (const [a, b, bw, bh] of kasten.concat(fertig.map(f => [f.x, f.y, f.m.w, f.m.h]))) { const ux = (m.w + bw) / 2 + 4 - Math.abs(a - x), uy = (m.h + bh) / 2 + 3 - Math.abs(b - y); if (ux > 0 && uy > 0) k += 60 * Math.min(ux, uy); }
 			const rand = Math.max(0, m.w / 2 + 3 - x, x + m.w / 2 + 3 - W) + Math.max(0, m.h / 2 + 3 - y, y + m.h / 2 + 3 - H); k += rand * 200;
 			const eigen = Math.hypot(x - q.x2, y - q.y2);
 			spitzen.forEach((sp, i) => { if (i !== nr && Math.hypot(x - sp[0], y - sp[1]) < eigen + 3) k += 25; });
-			if (!best || k < best.k) best = { k, x, y, key };
-		}));
-		symLetzte[q.id] = best.key;
-		if (tiefe(best.x, best.y, m, hart, 0) > 0.5) return;   /* kein freier Platz: lieber kein Zeichen als eines auf den Pfeilen */
-		fertig.push({ ...q, x: best.x, y: best.y, m });
+			if (!best || k < best.k) best = { k, x, y, grad, weit };
+		}
+		const da = tiefe(best.x, best.y, m, h, 0) > 0.5 ? 0 : 1;   /* kein freier Platz: lieber kein Zeichen als eines auf den Pfeilen */
+		if (!z) z = { grad: best.grad, weit: best.weit, nach: 0, deck: da, w0, zeit: jetzt };
+		/* weich zum neuen Platz gleiten: über die Vorderseite der Spitze, nie durch den eigenen Pfeil */
+		const dt = Math.min(50, jetzt - z.zeit) / 1000, f = 1 - Math.exp(-dt / 0.16);
+		const geh = (ist, soll, tempo) => { const d = soll - ist; return Math.abs(d) < 0.01 ? soll : ist + Math.sign(d) * Math.min(Math.abs(d) * f, tempo * dt); };
+		const dw = dreh(w0 - z.w0); if (Math.abs(dw) > 0.12) z.nach = dreh(z.nach - dw);   /* sehr kurzer Pfeil klappt um: Zeichen folgt nach */
+		z.nach = geh(z.nach, 0, 5); z.grad = geh(z.grad, best.grad, 260); z.weit = geh(z.weit, best.weit, 90); z.deck = geh(z.deck, da, 6);
+		z.w0 = w0; z.zeit = jetzt; z.zg = best.grad; z.zw = best.weit; symLetzte[q.id] = z;
+		if (z.nach !== 0 || z.grad !== best.grad || z.weit !== best.weit || z.deck !== da) symUnruhig = true;
+		if (z.deck < 0.02) return;
+		const [x, y] = ort(q, m, w0 + z.nach + z.grad * GR, z.grad, z.weit);
+		fertig.push({ ...q, x, y, m, deck: z.deck });
 	});
 	return fertig;
+}
+
+/* Schraubenbahn: Die Pfeile wiederholen sich nach jedem Umlauf. Darum wird der Weg jedes Formelzeichens für einen ganzen Umlauf
+   vorausgeplant (kürzester Weg mit Kosten für Überdeckung und Bewegung): ruhig und trotzdem neben den Pfeilen (Kast 2026-12-24).
+   lage(phase) liefert { pfeile, weich } mit dem Teilchen im Ursprung */
+function symUmlauf(g, lage, N) {
+	const WI = 24, AB = [0, 8, 18], S = WI * AB.length, plan = {}, lagen = [];
+	for (let k = 0; k < N; k++) { const q = lage(2 * Math.PI * k / N), hart = [[0, 0, 7]]; q.pfeile.forEach(f => hart.push(...pfeilPunkte(f.x1, f.y1, f.x2, f.y2))); lagen.push({ ...q, hart, belegt: [] }); }
+	const tief = (x, y, m, ps, luft, summe) => { let s = 0; for (const [a, b, r] of ps) { const u = Math.max(0, Math.abs(a - x) - m.w / 2), v = Math.max(0, Math.abs(b - y) - m.h / 2), R = r + luft; if (u < R && v < R) { const d = R - Math.sqrt(u * u + v * v); if (d > 0) s = summe ? s + d : Math.max(s, d); } } return s; };
+	const reihe = ["sv", "sF", "ss", "sp"].map(id => lagen[0].pfeile.findIndex(f => f.id === id)).filter(i => i >= 0);
+	for (const i of reihe) {
+		const q0 = lagen[0].pfeile[i], m = symMass(g, q0.z, q0.idx, q0.gr), off = [];
+		for (let w = 0; w < WI; w++) for (const weit of AB) {
+			const c = Math.cos(2 * Math.PI * w / WI), s = Math.sin(2 * Math.PI * w / WI), ab = Math.pow(Math.pow(Math.abs(c) / (m.w / 2 + 6), 4) + Math.pow(Math.abs(s) / (m.h / 2 + 6), 4), -0.25) + weit;
+			off.push([c * ab, s * ab, weit]);
+		}
+		const kosten = lagen.map(L => {
+			const f = L.pfeile[i], l = Math.hypot(f.x2 - f.x1, f.y2 - f.y1) || 1;
+			return off.map(([dx, dy, weit]) => {
+				const x = f.x2 + dx, y = f.y2 + dy, r = Math.hypot(dx, dy);
+				let k = weit * 0.6 + 3 * (1 - (dx * (f.x2 - f.x1) + dy * (f.y2 - f.y1)) / (l * r)) + tief(x, y, m, L.hart, 2, true) * 12 + tief(x, y, m, L.weich, 1, true) * 0.6;
+				for (const b of L.belegt) { const ux = (m.w + b.w) / 2 + 4 - Math.abs(b.x - x), uy = (m.h + b.h) / 2 + 3 - Math.abs(b.y - y); if (ux > 0 && uy > 0) k += 12 * Math.min(ux, uy); }
+				L.pfeile.forEach((o, j) => { if (j !== i && Math.hypot(x - o.x2, y - o.y2) < r) k += 5; });
+				return k;
+			});
+		});
+		/* erlaubte Schritte: höchstens drei Winkelstufen je Zeitschritt */
+		const nachbar = off.map((o, a) => { const aus = []; for (let d = -3; d <= 3; d++) for (let v = 0; v < AB.length; v++) { const b = ((Math.floor(a / AB.length) + d + WI) % WI) * AB.length + v, u = off[b]; aus.push([b, 0.35 * ((o[0] - u[0]) ** 2 + (o[1] - u[1]) ** 2)]); } return aus; });
+		let bis = kosten[0].slice(); const woher = [];
+		for (let k = 1; k < 3 * N; k++) {
+			const neu = new Array(S), von = new Array(S), ko = kosten[k % N];
+			for (let a = 0; a < S; a++) { let b = Infinity, w = 0; for (const [c, d] of nachbar[a]) { const s = bis[c] + d; if (s < b) { b = s; w = c; } } neu[a] = b + ko[a]; von[a] = w; }
+			woher[k] = von; bis = neu;
+		}
+		let a = bis.indexOf(Math.min(...bis)); const weg = new Array(N);
+		for (let k = 3 * N - 1; k >= N; k--) { if (k < 2 * N) weg[k] = a; a = woher[k][a]; }
+		let roh = weg.slice(0); roh = Array.from({ length: N }, (_, k) => off[weg[N + k]].slice(0, 2));
+		for (let r = 0; r < 2; r++) roh = roh.map((o, k) => { const v = roh[(k + N - 1) % N], h = roh[(k + 1) % N]; return [(v[0] + 2 * o[0] + h[0]) / 4, (v[1] + 2 * o[1] + h[1]) / 4]; });
+		/* wo ein Pfeil unvermeidlich über das Zeichen streicht, wird es kurz ausgeblendet */
+		let deck = roh.map((o, k) => { const L = lagen[k], f = L.pfeile[i]; return Math.max(0, Math.min(1, 1 - (tief(f.x2 + o[0], f.y2 + o[1], m, L.hart, 0, false) - 0.3) / 1.5)); });
+		deck = deck.map((d, k) => Math.min(d, deck[(k + 1) % N], deck[(k + N - 1) % N]));
+		for (let r = 0; r < 2; r++) deck = deck.map((d, k) => (deck[(k + N - 1) % N] + 2 * d + deck[(k + 1) % N]) / 4);
+		lagen.forEach((L, k) => { const f = L.pfeile[i]; L.belegt.push({ x: f.x2 + roh[k][0], y: f.y2 + roh[k][1], w: m.w, h: m.h }); });
+		plan[q0.id] = { m, punkte: roh.map((o, k) => [o[0], o[1], deck[k]]) };
+	}
+	return plan;
 }
 
 /* ================= Modus Kreisbahn ================= */
@@ -2170,7 +2239,7 @@ function zeichneKraft() {
 		if (kz.feld === "ein") { g.beginPath(); g.moveTo(X - d, Y - d); g.lineTo(X + d, Y + d); g.moveTo(X - d, Y + d); g.lineTo(X + d, Y - d); g.stroke(); }
 		else { g.beginPath(); g.arc(X, Y, Math.max(2, 0.09 * s), 0, 2 * Math.PI); g.fill(); g.beginPath(); g.arc(X, Y, d * 1.25, 0, 2 * Math.PI); g.lineWidth = 1; g.stroke(); g.lineWidth = eng ? 1.4 : 1.6; }
 	}
-	zeichen.forEach(q => symGrund(g, q.m, q.x, q.y));
+	zeichen.forEach(q => { g.globalAlpha = q.deck; symGrund(g, q.m, q.x, q.y); g.globalAlpha = 1; });
 	/* Leuchtspur bis zur aktuellen Stelle */
 	if (kz.weg > 0) {
 		const n = Math.max(2, Math.ceil(kz.weg / 0.08));
@@ -2197,7 +2266,7 @@ function zeichneKraft() {
 	if (kz.weg > 0 || kz.laeuft) {
 		const b = bahnpunkt(kz.weg, ph.r);
 		if (kz.pfeile && jetzt) pfeilPaar(jetzt, 1);
-		zeichen.forEach(q => sym(g, q.z, q.idx, q.x, q.y, q.farbe, q.gr));
+		zeichen.forEach(q => { g.globalAlpha = q.deck; sym(g, q.z, q.idx, q.x, q.y, q.farbe, q.gr); g.globalAlpha = 1; });
 		if (!kz.getroffen) {
 			g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(px(b.x), py(b.y), 7, 0, 2 * Math.PI); g.fill();
 			g.fillStyle = FARBE.minus; g.beginPath(); g.arc(px(b.x), py(b.y), 6, 0, 2 * Math.PI); g.fill();
@@ -2212,6 +2281,7 @@ function zeichneKraft() {
 	sym(g, "B", "", BX, BY, FARBE.B, grB);
 	if (kz.getroffen) P.text(g, "Die Bahn trifft das Glas: Radius zu groß.", W / 2, 20, { groesse: fs, farbe: "#BF0000", ausrichtung: "center" });
 	else if (!kz.laeuft && kz.weg === 0) P.text(g, "▶ startet die Elektronen", W / 2, 20, { groesse: fs, farbe: "#555", ausrichtung: "center" });
+	if (zeichen.length) symNachlauf(kz.laeuft, zeichneKraft);
 }
 /* gefüllter Pfeil mit dünner dunkler Kontur in derselben Farbfamilie (kein weißer Rand) */
 function pfeilForm(g, x1, y1, x2, y2, farbe, kontur, deck) {
@@ -2280,6 +2350,7 @@ K.bindeKnopfgruppe("k-feld", w => { kz.feld = w; neuKraft(); }, aktualisiereKraf
 const sz = { a: 60, B: 1.5, zerl: true, kraft: false, laeuft: false, t: 0 };
 const cS = document.getElementById("c-schraube"), gS = cS.getContext("2d");
 let WS = 760, HS = 360;
+const planS = { schluessel: "", plan: null, uhr: 0, jetzt: false };
 const U_S = 250;
 function physikS() {
 	const v = Math.sqrt(2 * E_LAD * U_S / M_E), B = sz.B * 1e-3, a = sz.a * Math.PI / 180;
@@ -2293,7 +2364,7 @@ function geoS(W, H, ph) {
 	const sR = (H * 0.30) / Math.max(ph.r, 0.05);
 	const sH = ph.h > 0.01 ? (W - x0 - 50) / (2.6 * ph.h) : 1e9;
 	const s = Math.max(2, Math.min(sR, sH, 60));
-	const xEnde = (W - x0 - 40) / s;
+	const xEnde = (W - x0 - (W < 560 ? 76 : 96)) / s;   /* rechts Platz für Pfeile und Formelzeichen */
 	const tMax = ph.h > 0.01 ? 2 * Math.PI * xEnde / ph.h : 2.2 * Math.PI;
 	return { s, x0, y0, tMax };
 }
@@ -2322,21 +2393,53 @@ function zeichneSchraube() {
 	/* Elektron und Pfeile */
 	const p = punkt(phase), [ex, ey] = proj(p.x, p.y, p.z);
 	const L = eng ? 46 : 60, vges = ph.v;
-	const vx = ph.vp / vges, vys = -Math.sin(phase + W0) * ph.vs / vges, vzs = -Math.cos(phase + W0) * ph.vs / vges;
-	const pv = (fx, fy, fz) => { const [qx, qy] = proj(p.x + fx, p.y + fy, p.z + fz); return [qx - ex, qy - ey]; };
 	const einheit = L / s, teil = sz.zerl && sz.a > 0 && sz.a < 90;   /* bei 0° und 90° gibt es nichts zu zerlegen */
-	const pfeile = [], neu = (id, z, idx, farbe, kontur, gr, d, fuell) => pfeile.push({ id, z, idx, farbe, kontur, gr, x1: ex, y1: ey, x2: ex + d[0], y2: ey + d[1], fuell: fuell || farbe });
-	if (teil) {
-		neu("sp", "v", "∥", FARBE.v, FARBE.v, 14, pv(vx * einheit, 0, 0), "rgba(120,190,128,0.95)");
-		neu("ss", "v", "⊥", FARBE.v, FARBE.v, 14, pv(0, vys * einheit, vzs * einheit), "rgba(120,190,128,0.95)");
+	const pfeileBei = (w, X, Y) => {
+		const vx = ph.vp / vges, vys = -Math.sin(w + W0) * ph.vs / vges, vzs = -Math.cos(w + W0) * ph.vs / vges;
+		const pv = (fx, fy, fz) => [(fx + fz * dxz) * s, (-fy + fz * dyz) * s];
+		const liste = [], neu = (id, z, idx, farbe, kontur, gr, d, fuell) => liste.push({ id, z, idx, farbe, kontur, gr, x1: X, y1: Y, x2: X + d[0], y2: Y + d[1], fuell: fuell || farbe });
+		if (teil) {
+			neu("sp", "v", "∥", FARBE.v, FARBE.v, 14, pv(vx * einheit, 0, 0), "rgba(120,190,128,0.95)");
+			neu("ss", "v", "⊥", FARBE.v, FARBE.v, 14, pv(0, vys * einheit, vzs * einheit), "rgba(120,190,128,0.95)");
+		}
+		neu("sv", "v", "", FARBE.v, FARBE.vk, 15, pv(vx * einheit, vys * einheit, vzs * einheit));
+		if (sz.kraft && sz.a > 0) neu("sF", "F", "L", FARBE.F, FARBE.Fk, 14, pv(0, -Math.cos(w + W0) * einheit * 0.8, Math.sin(w + W0) * einheit * 0.8));
+		return liste;
+	};
+	const pfeile = pfeileBei(phase, ex, ey);
+	const schluessel = [sz.a, sz.B, sz.zerl, sz.kraft, W].join();
+	clearTimeout(planS.uhr);
+	if (planS.schluessel !== schluessel && !sz.laeuft && !planS.jetzt) {   /* im Stand wird der Plan nicht gebraucht: rechnen, sobald Ruhe ist */
+		if (zustandModus === "schraube") planS.uhr = setTimeout(() => { planS.jetzt = true; zeichneSchraube(); }, 150);
+	} else if (planS.schluessel !== schluessel) {
+		planS.jetzt = false;
+		planS.schluessel = schluessel;
+		planS.plan = symUmlauf(g, w => {
+			const p1 = punkt(w), [qx, qy] = proj(p1.x, p1.y, p1.z), weich = [];
+			for (let u = w; u > w - 2 * Math.PI; u -= 0.2) { const b = punkt(u), [bx, by] = proj(b.x, b.y, b.z); weich.push([bx - qx, by - qy, 2]); }
+			return { pfeile: pfeileBei(w, 0, 0), weich };
+		}, 48);
 	}
-	neu("sv", "v", "", FARBE.v, FARBE.vk, 15, pv(vx * einheit, vys * einheit, vzs * einheit));
-	if (sz.kraft && sz.a > 0) neu("sF", "F", "L", FARBE.F, FARBE.Fk, 14, pv(0, -Math.cos(phase + W0) * einheit * 0.8, Math.sin(phase + W0) * einheit * 0.8));
-	const hart = [[ex, ey, 7]], weich = [];
-	pfeile.forEach(q => hart.push(...pfeilPunkte(q.x1, q.y1, q.x2, q.y2)));
-	for (let w = 0; w < phase; w += 0.12) { const b = punkt(w), [bx, by] = proj(b.x, b.y, b.z); weich.push([bx, by, 2]); }
-	const zeichen = symPlaetze(g, W, H, pfeile, hart, weich, [[BSx, BSy, mBS.w, mBS.h]]);
-	zeichen.forEach(q => symGrund(g, q.m, q.x, q.y));
+	const kk = ((phase / (2 * Math.PI)) % 1) * 48, k0 = Math.floor(kk) % 48, k1 = (k0 + 1) % 48, ka = kk - Math.floor(kk), uhr = symUhr();
+	/* Im Stand (Pause, Regler) steht jedes Zeichen am besten freien Platz, in Bewegung folgt es dem Plan; dazwischen gleitet es */
+	const stand = {};
+	if (!sz.laeuft) {
+		const hart = [[ex, ey, 7]], weich = [];
+		pfeile.forEach(q => { hart.push(...pfeilPunkte(q.x1, q.y1, q.x2, q.y2)); delete symLetzte["st" + q.id]; });
+		for (let w = Math.max(0, phase - 7); w < phase; w += 0.12) { const b = punkt(w), [bx, by] = proj(b.x, b.y, b.z); weich.push([bx, by, 2]); }
+		symPlaetze(g, W, H, pfeile.map(q => ({ ...q, id: "st" + q.id })), hart, weich, [[BSx, BSy, mBS.w, mBS.h]]).forEach(q => { stand[q.id.slice(2)] = [q.x - q.x2, q.y - q.y2, 1]; });
+	}
+	symUnruhig = false;
+	const zeichen = pfeile.map(q => {
+		const pl = sz.laeuft ? planS.plan[q.id] : null, ziel = stand[q.id] || !pl ? (stand[q.id] || [12, -12, 0]) : pl.punkte[k0].map((c, i) => c + (pl.punkte[k1][i] - c) * ka);
+		let z = symLetzte[q.id];
+		if (!z || uhr - z.zeit > 400 || uhr < z.zeit) z = symLetzte[q.id] = { o: ziel.slice() };
+		const f = z.zeit === undefined ? 1 : 1 - Math.exp(-(uhr - z.zeit) / (z.ruhig = sz.laeuft ? Math.max(40, (z.ruhig || 40) - 2) : 160));
+		z.o = z.o.map((c, i) => Math.abs(ziel[i] - c) < 0.02 ? ziel[i] : c + (ziel[i] - c) * f); z.zeit = uhr;
+		if (z.o.some((c, i) => c !== ziel[i])) symUnruhig = true;
+		return { ...q, m: symMass(g, q.z, q.idx, q.gr), x: q.x2 + z.o[0], y: q.y2 + z.o[1], deck: Math.max(0, Math.min(1, z.o[2])) };
+	});
+	zeichen.forEach(q => { g.globalAlpha = q.deck; symGrund(g, q.m, q.x, q.y); g.globalAlpha = 1; });
 	const n = Math.max(2, Math.ceil(phase / 0.05));
 	for (let k = 1; k <= n; k++) {
 		const a = punkt(phase * (k - 1) / n), b = punkt(phase * k / n);
@@ -2346,7 +2449,7 @@ function zeichneSchraube() {
 		g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
 	}
 	pfeile.forEach(q => pfeilForm(g, q.x1, q.y1, q.x2, q.y2, q.fuell, q.kontur, 1));
-	zeichen.forEach(q => sym(g, q.z, q.idx, q.x, q.y, q.farbe, q.gr));
+	zeichen.forEach(q => { g.globalAlpha = q.deck; sym(g, q.z, q.idx, q.x, q.y, q.farbe, q.gr); g.globalAlpha = 1; });
 	sym(g, "B", "", BSx, BSy, FARBE.B, 17);
 	g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(ex, ey, 7, 0, 2 * Math.PI); g.fill();
 	g.fillStyle = FARBE.minus; g.beginPath(); g.arc(ex, ey, 6, 0, 2 * Math.PI); g.fill();
@@ -2356,6 +2459,7 @@ function zeichneSchraube() {
 	g.strokeStyle = "#555"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(10, H - 14); g.lineTo(10 + ml * s, H - 14); g.moveTo(10, H - 18); g.lineTo(10, H - 10); g.moveTo(10 + ml * s, H - 18); g.lineTo(10 + ml * s, H - 10); g.stroke();
 	P.text(g, ml + " cm", 16 + ml * s, H - 10, { groesse: fs, farbe: "#555" });
 	if (sz.t === 0 && !sz.laeuft) P.text(g, "▶ startet das Elektron", W / 2, 20, { groesse: fs, farbe: "#555", ausrichtung: "center" });
+	symNachlauf(sz.laeuft, zeichneSchraube);
 }
 function aktualisiereSchraube() {
 	document.getElementById("s-a-w").innerHTML = sz.a + "&deg;";
