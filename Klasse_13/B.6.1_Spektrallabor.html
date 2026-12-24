@@ -1318,7 +1318,7 @@ function karteSp() {
 	r.innerHTML =
 		'<div class="zeile">Übergang von <b>' + de(Eo, 2) + " eV</b> nach <b>" + de(Eu, 2) + " eV</b>" + (d.u === 0 ? " (Grundzustand)" : "") + "</div>" +
 		'<div class="zeile"><i class="gr">E</i><sub>Ph</sub> = ' + de(Eo, 2) + " eV − " + de(Eu, 2) + " eV = " + de(Eo - Eu, 2) + " eV</div>" +
-		'<div class="zeile"><i class="gr">λ</i> = <i class="gr">h</i>·<i class="gr">c</i> / <i class="gr">E</i><sub>Ph</sub> ≈ ' + de(HC / (Eo - Eu), 0) + " nm: <b>" + bereich(d.l) + "</b></div>" +
+		'<div class="zeile"><i class="gr">λ</i> = <span style="display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25"><span style="border-bottom:1.2px solid currentColor;padding:0 0.25em"><i class="gr">h</i> · <i class="gr">c</i></span><span style="padding:0 0.25em"><i class="gr">E</i><sub>Ph</sub></span></span> ≈ ' + de(HC / (Eo - Eu), 0) + " nm: <b>" + bereich(d.l) + "</b></div>" +
 		'<div class="zeile">' + (abs ? "Das " + (sp.temp === "heiss" ? "sehr heiße" : "kalte") + " Gas <b>absorbiert</b> diese Photonen" + (d.u === 0 ? " (Anregung aus dem Grundzustand)." : " (das Niveau " + de(Eu, 2) + " eV ist im heißen Gas besetzt).") : "Das kalte Gas absorbiert diese Photonen <b>nicht</b>: Fast kein Atom ist im Zustand " + de(Eu, 2) + " eV.") + "</div>";
 }
 function zeichneSp() {
@@ -1473,8 +1473,8 @@ function zeichneV() {
 	}
 	// Beschriftung
 	ctx.fillStyle = "#eee"; ctx.font = schrift(W, 12); ctx.textAlign = "center"; ctx.textBaseline = "top";
-	ctx.fillText(L.name, lx + 10 * s, tisch + 8 * s);
-	ctx.fillText(FLAMMEN[vs.flamme] === "aus" ? "Brenner aus" : FLAMMEN[vs.flamme], fx, tisch + 8 * s);
+	const lname = W < 400 ? L.name.replace("dampflampe", "lampe") : L.name; ctx.fillText(lname, Math.max(lx + 10 * s, ctx.measureText(lname).width / 2 + 6), tisch + 8 * s);
+	const fname = FLAMMEN[vs.flamme] === "aus" ? "Brenner aus" : FLAMMEN[vs.flamme]; ctx.fillText(W < 400 ? fname.replace("Flamme ", "") : fname, fx, tisch + 8 * s);
 	ctx.fillText("Schirm", sx + sb / 2, tisch + 8 * s);
 	zeichneVs();
 }
@@ -1571,7 +1571,7 @@ function zeichneTraining() {
 	ctxTn.clearRect(0, 0, WTn, HTn); ctxTn.fillStyle = "#fff"; ctxTn.fillRect(0, 0, WTn, HTn);
 	const ein = eingaben();
 	zeichneMini(ctxTn, 6, 6, WTn - 12, HTn - 12, a, { eigen: ein, soll: tr.geprueft, bewertet: tr.geprueft });
-	if (!tr.geprueft && ein.every(v => v === null)) { ctxTn.fillStyle = "#888"; ctxTn.font = schrift(WTn, 12); ctxTn.textAlign = "center"; ctxTn.fillText("Tragen Sie die Energien rechts ein.", WTn / 2, HTn / 2); }
+	if (!tr.geprueft && ein.every(v => v === null)) { ctxTn.fillStyle = "#888"; ctxTn.font = schrift(WTn, 12); ctxTn.textAlign = "center"; ctxTn.fillText("Tragen Sie die Energien in die Felder ein.", WTn / 2, HTn / 2); }
 }
 ["t-E1", "t-E2", "t-E3"].forEach(id => document.getElementById(id).addEventListener("input", () => { if (!tr.geprueft) zeichneTraining(); }));
 function punkteZeigen() {
@@ -1665,7 +1665,7 @@ function zeichneHeft(ctx, W) {
    Hinweise, Modi, Bildleisten, Layout
    ========================================================================== */
 const HINWEIS = {
-	spektren: ["Spektren", "Wählen Sie ein Gas. Links sehen Sie sein Energieniveauschema, unten das Emissions- und das Absorptionsspektrum. Tippen Sie Übergänge oder Linien an. Vergleichen Sie: Welche Linien fehlen im Absorptionsspektrum des <b>kalten</b> Gases, und warum? Schalten Sie dann auf <b>sehr heiß</b>."],
+	spektren: ["Spektren", "Wählen Sie ein Gas. Sie sehen sein Energieniveauschema, sein Emissions- und sein Absorptionsspektrum. Tippen Sie Übergänge oder Linien an. Vergleichen Sie: Welche Linien absorbiert das <b>kalte</b> Gas nicht, und warum? Schalten Sie dann auf <b>sehr heiß</b>."],
 	schatten: ["Schattenversuch", "Wählen Sie Lampe und Brenner. Geben Sie zuerst Ihre Vorhersage ab, erst dann sehen Sie den Schirm. Probieren Sie alle Kombinationen, besonders die Natriumdampflampe, die Quecksilberdampflampe und die Glühlampe mit Kochsalz in der Flamme."],
 	bauen: ["Schema bauen", "Bestimmen Sie aus den gemessenen Photonenenergien die drei angeregten Zustände. Tipp: Das kalte Gas absorbiert nur aus dem Grundzustand. Sie haben je Gas einen Versuch."]
 };
