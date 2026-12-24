@@ -165,6 +165,9 @@ details.loesungsweg p { margin: 0.35rem 0; }
 </style>
 <style>
 /* Zusätze B.6.2 Röntgenspektrum */
+.bruch { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.25; }
+.bruch > span { padding: 0 0.2em; } .bruch > span:first-child { border-bottom: 1.2px solid currentColor; }
+.rechnung .zeile { line-height: 2; }
 .metall { display: inline-block; width: 1.05rem; height: 1.05rem; border-radius: 2px; border: 1px solid rgba(0,0,0,0.35); vertical-align: -3px; }
 .chip-el { flex-direction: column; gap: 0 !important; min-width: 3.6rem !important; line-height: 1.1; }
 .chip-el b { font-size: 1.1rem; }
@@ -933,7 +936,6 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="wertkarten">
 				<div class="wertkarte energie"><div class="wk-titel">Energie der Elektronen <i class="gr">e</i>·<i class="gr">U</i><sub>B</sub></div><div class="wk-wert" id="k-ekin">&nbsp;</div></div>
 				<div class="wertkarte welle"><div class="wk-titel">Grenzwellenlänge <i class="gr">λ</i><sub>G</sub></div><div class="wk-wert" id="k-lg">&nbsp;</div></div>
-				<div class="wertkarte grau"><div class="wk-titel">K-Linien ab</div><div class="wk-wert" id="k-kante">&nbsp;</div></div>
 			</div>
 			<div class="bildtitel" style="margin-top:0.8rem"><b>Spektrum</b> der Röhre</div>
 			<div class="leinwand" id="s-leinwand"><canvas id="s-canvas" class="sim"></canvas></div>
@@ -1130,6 +1132,18 @@ function skaliere(canvas, ctx, verhaeltnis) {
 	return { W, H };
 }
 function schrift(W, g = 13, art = "") { return (art ? art + " " : "") + (W < 400 ? g + 1 : g) + "px " + SCHRIFT; }
+/* Text mit Index: "K_α" setzt das Zeichen nach _ tief */
+function itextTeile(ctx, s) {
+	const f = ctx.font, g = parseFloat(f.match(/([\d.]+)px/)[1]), klein = f.replace(/[\d.]+px/, (0.76 * g).toFixed(1) + "px");
+	const teile = s.split(/(_.)/).filter(Boolean).map(q => { const tief = q.length === 2 && q[0] === "_"; ctx.font = tief ? klein : f; const z = tief ? q[1] : q; return { z, tief, w: ctx.measureText(z).width }; });
+	ctx.font = f; return { teile, f, klein, g, w: teile.reduce((u, q) => u + q.w, 0) };
+}
+function itext(ctx, s, x, y) {
+	const T = itextTeile(ctx, s), al = ctx.textAlign; let u = al === "right" ? x - T.w : al === "center" ? x - T.w / 2 : x;
+	const dy = T.g * ({ bottom: 0.14, middle: 0.28, top: 0.42 }[ctx.textBaseline] || 0.2);
+	ctx.textAlign = "left"; T.teile.forEach(q => { ctx.font = q.tief ? T.klein : T.f; ctx.fillText(q.z, u, y + (q.tief ? dy : 0)); u += q.w; });
+	ctx.font = T.f; ctx.textAlign = al;
+}
 function pfeil(ctx, x1, y1, x2, y2, farbe = "#111", breite = 1.4, l = 8, strich = null) {
 	ctx.strokeStyle = farbe; ctx.fillStyle = farbe; ctx.lineWidth = breite;
 	const a = Math.atan2(y2 - y1, x2 - x1);
@@ -1188,8 +1202,9 @@ function zeichneSpektrumRo() {
 	const kurven = ro.gemerkt.map((g, i) => ({ U: g.U, farbe: KURVENFARBEN[i % 4], alt: true })).concat([{ U: ro.U, farbe: "#111", alt: false }]);
 	const werte = U => { const p = []; for (let i = 0; i <= 800; i++) { const l = 200 * i / 800; p.push([l, spektrumI(a, U, l)]); } return p; };
 	const daten = kurven.map(k => werte(k.U));
-	let ymax = Math.max(...daten.map(d => Math.max(...d.map(q => q[1]))), 0.05);
-	if (ro.lupeY) ymax = Math.max(...kurven.map(k => { let m = 0; for (let i = 1; i <= 400; i++) m = Math.max(m, bremsI(a, k.U, i / 2)); return m; })) * 1.25 || 0.05;
+	// feste Skala je Anode (unabhängig von U_B), damit Kurven vergleichbar bleiben; sehr hohe Linien werden oben abgeschnitten
+	let brems = 0; for (let i = 1; i <= 400; i++) brems = Math.max(brems, bremsI(a, 50, i / 2));
+	const ymax = 2.2 * brems / (ro.lupeY ? 5 : 1);
 	const Y = v => oben + h - Math.min(v, ymax * 1.04) / ymax * h;
 	// Gitter
 	ctx.strokeStyle = "#eee"; ctx.lineWidth = 1;
@@ -1206,21 +1221,27 @@ function zeichneSpektrumRo() {
 	const schritt = W < 480 ? 50 : 20;
 	for (let l = 0; l <= 200; l += schritt) ctx.fillText(String(l), X(l), oben + h + 4);
 	ctx.textAlign = "right"; ctx.fillText("λ in pm", links + b, oben + h + 20);
-	ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("Intensität" + (ro.lupeY ? " (vergrößert, Linien abgeschnitten)" : ""), links + 6, oben - 4);
+	ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("Intensität" + (ro.lupeY ? " (5-fach vergrößert)" : ""), links + 6, oben - 4);
 	// λG und Linien beschriften (nur aktuelle Kurve), überlappungsfrei
 	const lg = HC / ro.U;
 	if (lg < 200) {
 		ctx.strokeStyle = "#1F3AA8"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(lg), oben + h); ctx.lineTo(X(lg), oben + h - 42); ctx.stroke(); ctx.setLineDash([]);
-		ctx.fillStyle = "#1F3AA8"; ctx.font = schrift(W, 12, "bold"); ctx.textAlign = lg < 30 ? "left" : "right"; ctx.textBaseline = "bottom";
-		ctx.fillText("λG = " + de(lg, 1) + " pm", X(lg) + (lg < 30 ? 4 : -4), oben + h - 30);
-	} else { ctx.fillStyle = "#1F3AA8"; ctx.font = schrift(W, 12); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("λG = " + de(lg, 0) + " pm liegt rechts außerhalb des Diagramms", links + b / 2, oben + h / 2); }
+		ctx.fillStyle = "#1F3AA8"; ctx.font = schrift(W, 12, "bold"); ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+		itext(ctx, "λ_G", X(lg) - 4, oben + h - 26);
+	} else { ctx.fillStyle = "#1F3AA8"; ctx.font = schrift(W, 12); ctx.textAlign = "center"; ctx.textBaseline = "middle"; itext(ctx, "λ_G = " + de(lg, 0) + " pm liegt rechts außerhalb", links + b / 2, oben + h / 2); }
 	if (ro.U > a.K && !ro.lupeY) {
 		const la = HC / ka(a), lb = HC / kb(a), ya = Y(spektrumI(a, ro.U, la)), yb = Y(spektrumI(a, ro.U, lb));
 		ctx.font = schrift(W, 13, "bold"); ctx.textBaseline = "bottom"; ctx.fillStyle = ROENTGEN;
-		const eng = X(la) - X(lb) < 34;
-		ctx.textAlign = "left"; ctx.fillText("Kα", X(la) + 5, Math.max(oben + 14, ya + 4));
-		ctx.textAlign = "right"; ctx.fillText("Kβ", X(lb) - 5, Math.max(oben + 14, yb + (eng ? 4 : 4)));
+		ctx.textAlign = "left"; itext(ctx, "K_α", X(la) + (ya < oben + 1 ? 13 : 6), Math.max(oben + 16, ya + 4));
+		ctx.textAlign = "right"; itext(ctx, "K_β", X(lb) - 6, Math.max(oben + 16, yb + 4));
 	}
+	// abgeschnittene Linien: Bruchzeichen am oberen Rand
+	if (ro.U > a.K) [HC / ka(a), HC / kb(a)].forEach(l => {
+		if (spektrumI(a, ro.U, l) <= ymax * 1.02) return;
+		const x = X(l), y = oben + 9;
+		ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 7, y + 3); ctx.lineTo(x + 7, y - 3); ctx.stroke();
+		ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2; [-2.5, 2.5].forEach(d => { ctx.beginPath(); ctx.moveTo(x - 7, y + 3 + d); ctx.lineTo(x + 7, y - 3 + d); ctx.stroke(); });
+	});
 	// Legende der festgehaltenen Kurven
 	if (kurven.length > 1) {
 		ctx.font = schrift(W, 11); ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -1228,7 +1249,7 @@ function zeichneSpektrumRo() {
 	}
 }
 /* Atom mit Schalen und Stoßionisation */
-function atomGeo(W, H) { const r = Math.min(W, H) * 0.43; return { cx: W * 0.52, cy: H * 0.52, rK: r * 0.36, rL: r * 0.66, rM: r * 0.94 }; }
+function atomGeo(W, H) { const r = Math.min(W, H) * 0.43; return { cx: W * 0.52, cy: H * 0.485, rK: r * 0.36, rL: r * 0.66, rM: r * 0.94 }; }
 function schalenElektronen(g) {
 	const e = [];
 	[90, 270].forEach(w => e.push({ s: "K", w, r: g.rK }));
@@ -1243,7 +1264,10 @@ function zeichneAtom(t) {
 	[g.rK, g.rL, g.rM].forEach(r => { ctx.beginPath(); ctx.arc(g.cx, g.cy, r, 0, 2 * Math.PI); ctx.stroke(); });
 	ctx.setLineDash([]);
 	ctx.fillStyle = "#777"; ctx.font = schrift(W, 12, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-	[["K", g.rK], ["L", g.rL], ["M", g.rM]].forEach(([s, r]) => ctx.fillText(s, g.cx + r * Math.cos(-0.6) + 9, g.cy + r * Math.sin(-0.6) + 2));
+	[["K", g.rK, 180], ["L", g.rL, 180], ["M", g.rM, 202.5]].forEach(([s, r, w]) => {
+		const x = g.cx + r * Math.cos(w * Math.PI / 180), y = g.cy - r * Math.sin(w * Math.PI / 180);
+		ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = "#555"; ctx.fillText(s, x, y + 1);
+	});
 	kugel(ctx, g.cx, g.cy, Math.max(9, g.rK * 0.32), "#E03030", "#ffb0b0");
 	ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(Math.max(8, g.rK * 0.22)) + "px " + SCHRIFT; ctx.fillText("+" + a.Z, g.cx, g.cy + 1);
 	const an = ro.anim, ph = t;// t: 0..1 oder null
@@ -1255,7 +1279,7 @@ function zeichneAtom(t) {
 	el.forEach(e => {
 		let [x, y] = pos(e.w, e.r);
 		if (an && an.k && ph !== null) {
-			if (e === ziel && ph > 0.32) { const q = Math.min(1, (ph - 0.32) / 0.35); x += q * (W * 0.55); y -= q * (H * 0.55); }
+			if (e === ziel && ph > 0.32) { const q = Math.min(1, (ph - 0.32) / 0.35); x += q * (W * 0.55); y -= q * (H * 0.06); }
 			if (e === fueller && ph > 0.5) { const q = Math.min(1, (ph - 0.5) / 0.18); const [zx, zy] = pos(ziel.w, ziel.r); x += q * (zx - x); y += q * (zy - y); }
 		}
 		kugel(ctx, x, y, re, ELEKTRON, "#c9d3ff");
@@ -1266,15 +1290,15 @@ function zeichneAtom(t) {
 		let ex, ey;
 		if (an.k) {
 			if (ph < 0.32) { const q = ph / 0.32; ex = sx + q * (zx - sx - re * 2); ey = sy; }
-			else { const q = Math.min(1, (ph - 0.32) / 0.4); ex = zx - re * 2 - q * W * 0.3; ey = zy - q * H * 0.45; }
+			else { const q = Math.min(1, (ph - 0.32) / 0.4); ex = zx - re * 2 + q * W * 0.25; ey = zy - q * H * 0.5; }
 			if (ph > 0.3 && ph < 0.42) { ctx.fillStyle = "rgba(255,200,0,0.6)"; ctx.beginPath(); ctx.arc(zx - re, zy, re * 3, 0, 2 * Math.PI); ctx.fill(); }
 			if (ph > 0.42 && ph < 0.6) { ctx.strokeStyle = ROT; ctx.setLineDash([2, 2]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(zx, zy, re + 2, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = ROT; ctx.font = schrift(W, 11, "bold"); ctx.textAlign = "left"; ctx.fillText("Loch", zx + re + 4, zy - 2); }
-			if (ph > 0.66) { const q = Math.min(1, (ph - 0.66) / 0.3); const x2 = zx + 10 + q * (W - zx - 22), y2 = zy + q * (H * 0.42); welle(ctx, zx + 6, zy + 4, x2, y2, ROENTGEN, 2, 4, 10); if (q > 0.5) { ctx.fillStyle = ROENTGEN; ctx.font = schrift(W, 13, "bold"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText((an.art === "b" ? "Kβ: " + de(kb(a), 2) : "Kα: " + de(ka(a), 2)) + " keV", W - 6, Math.min(H - 18, y2 + 6)); } }
+			if (ph > 0.66) { const q = Math.min(1, (ph - 0.66) / 0.3); const x2 = zx + 10 + q * (W - zx - 22), y2 = zy - q * (H * 0.065); welle(ctx, zx + re + 3, zy, x2, y2, ROENTGEN, 2, 4, 10); if (q > 0.5) { ctx.fillStyle = ROENTGEN; ctx.font = schrift(W, 13, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; itext(ctx, (an.art === "b" ? "K_β: " + de(kb(a), 2) : "K_α: " + de(ka(a), 2)) + " keV", W / 2, H - 4); } }
 		} else {
 			// nur Ablenkung am Kern: Bremsstrahlung
-			const q = ph; ex = sx + q * (g.cx - sx - 8); ey = g.cy + g.rK * 0.6 + (q > 0.5 ? (q - 0.5) * H * 0.6 : 0);
-			if (q > 0.5) { const p = Math.min(1, (q - 0.5) / 0.4); welle(ctx, g.cx - 4, g.cy + g.rK * 0.7, g.cx + p * W * 0.42, g.cy + g.rK * 0.7 + p * H * 0.2, "#888", 1.6, 3, 8); }
-			if (q > 0.6) { ctx.fillStyle = "#555"; ctx.font = schrift(W, 12); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("Energie reicht nicht für ein Loch in K: nur Bremsstrahlung", W / 2, H - 4); }
+			const y0 = g.cy + g.rK * 0.6, q = ph, s = Math.max(0, (q - 0.5) / 0.5); ex = q < 0.5 ? sx + q / 0.5 * (g.cx - sx) : g.cx + s * W * 0.44; ey = y0 - s * H * 0.19;// zum Kern hin abgelenkt und abgebremst
+			if (q > 0.5) { const p = Math.min(1, (q - 0.5) / 0.4); welle(ctx, g.cx + 4, g.cy + g.rK * 0.7, g.cx + 12 + p * W * 0.4, g.cy + g.rK * 0.7 + p * H * 0.16, "#888", 1.6, 3, 8); }
+			if (q > 0.6) { ctx.fillStyle = "#555"; ctx.font = schrift(W, 12); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("kein Loch in K: nur Bremsstrahlung", W / 2, H - 4); }
 		}
 		kugel(ctx, ex, ey, re, "#0b8a3a", "#b6f0c8");
 	}
@@ -1296,36 +1320,36 @@ function zeichneNiveausRo(t = null) {
 	const ctx = ctxE, W = WE, H = HE, a = ANODEN[ro.an], x1 = 46, x2 = W - 76;
 	ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
 	const y0 = 22, yM = 62, yL = 108, yK = H - 26;
-	pfeil(ctx, 30, H - 8, 30, 8, "#111", 1.3, 8);
-	const yb = (yL + yK) / 2; ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(30, yb - 6); ctx.lineTo(30, yb + 6); ctx.stroke();
-	ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(25, yb - 2); ctx.lineTo(35, yb - 6); ctx.moveTo(25, yb + 6); ctx.lineTo(35, yb + 2); ctx.stroke();
-	ctx.fillStyle = "#111"; ctx.font = schrift(W, 13, "italic"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("E", 26, 2);
+	pfeil(ctx, 18, H - 8, 18, 8, "#111", 1.3, 8);
+	const yb = (yL + yK) / 2; ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(18, yb - 6); ctx.lineTo(18, yb + 6); ctx.stroke();
+	ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(13, yb - 2); ctx.lineTo(23, yb - 6); ctx.moveTo(13, yb + 6); ctx.lineTo(23, yb + 2); ctx.stroke();
+	ctx.fillStyle = "#111"; ctx.font = schrift(W, 13, "italic"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("E", 13, 2);
 	const niv = [["", 0, y0, true], ["M", -a.M, yM], ["L", -a.L, yL], ["K", -a.K, yK]];
 	niv.forEach(([n, E, y, gestr]) => {
 		ctx.strokeStyle = "#111"; ctx.lineWidth = 1.6; if (gestr) ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
 		ctx.fillStyle = "#333"; ctx.font = schrift(W, 12, "bold"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; if (n) ctx.fillText(n, x1 - 4, y);
-		ctx.font = schrift(W, 11); ctx.textAlign = "left"; ctx.fillText(de(E, E === 0 ? 0 : 3) + " keV", x2 + 4, y);
+		ctx.font = schrift(W, 11); ctx.textAlign = "left"; ctx.fillText(de(E, E === 0 ? 0 : 2) + " keV", x2 + 4, y);
 	});
 	const k = ro.U > a.K, akt = ro.anim && t !== null && t > 0.5 && ro.anim.k ? ro.anim.art : null;
 	const xa = x1 + (x2 - x1) * 0.38, xb = x1 + (x2 - x1) * 0.7;
 	pfeil(ctx, xa, yL, xa, yK - 1, k ? ROENTGEN : "#ccc", akt === "a" ? 3 : 1.8, 9);
 	pfeil(ctx, xb, yM, xb, yK - 1, k ? ROENTGEN : "#ccc", akt === "b" ? 3 : 1.8, 9);
 	ctx.font = schrift(W, 12, "bold"); ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillStyle = k ? ROENTGEN : "#aaa";
-	ctx.fillText("Kα", xa + 6, (yL + yK) / 2 + 14); ctx.fillText("Kβ", xb + 6, (yL + yK) / 2 - 14);
+	itext(ctx, "K_α", xa + 7, (yL + yK) / 2); itext(ctx, "K_β", xb + 7, (yL + yK) / 2);
 	ctx.font = schrift(W, 10); ctx.fillStyle = "#888"; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("zwischen L und K nicht maßstäblich", W - 4, H - 2);
 	if (!k && W >= 480) { ctx.fillStyle = "#666"; ctx.font = schrift(W, 11); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("kein Loch in K: Elektronen haben weniger als " + de(a.K, 2) + " keV", (x1 + x2) / 2, (yL + yK) / 2 + 36); }
 }
+const bruch = (z, n) => '<span class="bruch"><span>' + z + "</span><span>" + n + "</span></span>";
 function zeichneRo() {
 	const a = ANODEN[ro.an];
 	document.getElementById("u-wert").textContent = de(ro.U, 1) + " kV";
 	document.getElementById("k-ekin").textContent = de(ro.U, 1) + " keV";
 	document.getElementById("k-lg").textContent = de(HC / ro.U, 1) + " pm";
-	document.getElementById("k-kante").textContent = de(a.K, 1) + " kV";
 	zeichneSpektrumRo(); ro.anim = null; zeichneAtom(null); zeichneNiveausRo(null);
 	const k = ro.U > a.K;
 	document.getElementById("rechnung").innerHTML =
-		'<div class="zeile"><i class="gr">λ</i><sub>G</sub> = <i class="gr">h</i>·<i class="gr">c</i> / (<i class="gr">e</i>·<i class="gr">U</i><sub>B</sub>) = 6,626·10<sup>−34</sup> Js · 3,00·10<sup>8</sup> m/s / (1,602·10<sup>−19</sup> C · ' + de(ro.U, 1) + "·10<sup>3</sup> V) = " + sci(6.626e-34 * 3e8 / (1.602e-19 * ro.U * 1e3)) + " m</div>" +
-		'<div class="zeile">' + (k ? "K-Linien: <b>K<sub>α</sub></b> = " + de(ka(a), 2) + " keV (" + de(HC / ka(a), 1) + " pm), <b>K<sub>β</sub></b> = " + de(kb(a), 2) + " keV (" + de(HC / kb(a), 1) + " pm). Ihre Lage hängt nur vom Anodenmetall ab." : "Keine K-Linien: Die Elektronen haben " + de(ro.U, 1) + " keV, für ein Loch in der K-Schale von " + a.name + " braucht man " + de(a.K, 2) + " keV.") + "</div>";
+		'<div class="zeile"><i class="gr">λ</i><sub>G</sub> = ' + bruch('<i class="gr">h</i>·<i class="gr">c</i>', '<i class="gr">e</i>·<i class="gr">U</i><sub>B</sub>') + " = " + bruch("6,626·10<sup>−34</sup> Js · 3,00·10<sup>8</sup> " + bruch("m", "s"), "1,602·10<sup>−19</sup> C · " + de(ro.U, 1) + "·10<sup>3</sup> V") + " = " + sci(6.626e-34 * 3e8 / (1.602e-19 * ro.U * 1e3)) + " m</div>" +
+		'<div class="zeile">' + (k ? "K-Linien: <b>K<sub>α</sub></b> = " + de(ka(a), 2) + " keV (" + de(HC / ka(a), 1) + " pm), <b>K<sub>β</sub></b> = " + de(kb(a), 2) + " keV (" + de(HC / kb(a), 1) + " pm). Ihre Lage hängt nur vom Anodenmetall ab." : "Keine K-Linien: Die Elektronen haben " + de(ro.U, 1) + " keV, für ein Loch in der K-Schale von " + a.name + " sind " + de(a.K, 2) + " keV nötig.") + "</div>";
 }
 
 /* ==========================================================================
@@ -1394,19 +1418,20 @@ function zeichneRfa(ctx, W, H, p, opt = {}) {
 	if (opt.loesung) {
 		// Beschriftung ohne Überlappung: Kα vor Kβ, jede nur, wenn ihr Kasten frei ist (sonst eine Stufe höher, notfalls weglassen)
 		const marken = [];
-		Object.keys(p.teile).sort((m1, m2) => p.teile[m2] - p.teile[m1]).forEach(m => { const M = METALLE[m]; if (M.a >= e0 && M.a <= e1) marken.push({ E: M.a, t: m + " Kα", w: 0 }); });
-		Object.keys(p.teile).forEach(m => { const M = METALLE[m]; if (M.b >= e0 && M.b <= e1) marken.push({ E: M.b, t: m + " Kβ", w: 1 }); });
+		Object.keys(p.teile).sort((m1, m2) => p.teile[m2] - p.teile[m1]).forEach(m => { const M = METALLE[m]; if (M.a >= e0 && M.a <= e1) marken.push({ E: M.a, t: m + " K_α", w: 0 }); });
+		Object.keys(p.teile).forEach(m => { const M = METALLE[m]; if (M.b >= e0 && M.b <= e1) marken.push({ E: M.b, t: m + " K_β", w: 1 }); });
 		ctx.font = schrift(W, 11, "bold"); ctx.textBaseline = "bottom"; ctx.textAlign = "center";
 		const belegt = [], kurveFrei = (x1, x2, yu) => { for (let x = x1; x <= x2; x += 2) { const E = e0 + (x - links) / b * (e1 - e0); if (Y(rfaI(p, E)) < yu + 2) return false; } return true; };
 		marken.forEach(mk => {
-			const x = X(mk.E), bw = ctx.measureText(mk.t).width + 4, hh = 13;
+			let x = X(mk.E); const x0 = x, bw = itextTeile(ctx, mk.t).w + 4, hh = 15;
+			x = Math.min(links + b - bw / 2 - 1, Math.max(links + bw / 2 + 1, x));// am Rand nach innen rücken
 			for (let y = Y(rfaI(p, mk.E)) - 3; y >= oben + hh; y -= 6) {
 				const k = { x1: x - bw / 2, x2: x + bw / 2, y1: y - hh, y2: y };
 				if (k.x1 < links || k.x2 > links + b) break;
 				if (belegt.some(q => k.x1 < q.x2 && k.x2 > q.x1 && k.y1 < q.y2 && k.y2 > q.y1)) continue;
 				if (!kurveFrei(k.x1, k.x2, k.y2)) continue;
-				belegt.push(k); ctx.fillStyle = GRUEN; ctx.fillText(mk.t, x, y);
-				if (y < Y(rfaI(p, mk.E)) - 8) { ctx.strokeStyle = "rgba(46,139,58,0.5)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.lineTo(x, Y(rfaI(p, mk.E)) - 2); ctx.stroke(); }
+				belegt.push(k); ctx.fillStyle = GRUEN; itext(ctx, mk.t, x, y - 2);
+				if (y < Y(rfaI(p, mk.E)) - 8) { ctx.strokeStyle = "rgba(46,139,58,0.5)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x0, y + 1); ctx.lineTo(x0, Y(rfaI(p, mk.E)) - 2); ctx.stroke(); }
 				break;
 			}
 		});
@@ -1468,7 +1493,7 @@ function pruefe() {
 	const f = document.getElementById("t-E"); f.className = "zahlfeld " + (okE ? "richtig" : "falsch"); f.disabled = true;
 	tr.ergebnisse[tr.nr] = { richtig, p, wahl: Array.from(tr.wahl), E };
 	st.hidden = false; st.className = "status " + (richtig ? "gut" : "schlecht");
-	const liste = soll.map(s => METALLE[s].name + " (" + p.teile[s] + " %)").join(", ");
+	const liste = soll.map(s => METALLE[s].name + " (" + String(p.teile[s]).replace(".", ",") + " %)").join(", ");
 	st.innerHTML = "<span>" + (richtig ? "Richtig: " : "Leider nicht ganz. Es ist ") + p.name + (p.rein ? "" : ": " + liste) + ".</span>";
 	// Fehldiagnose
 	let diag = "";
@@ -1531,7 +1556,7 @@ function zeichneHeft(ctx, W) {
 		ctx.strokeStyle = e.richtig ? GRUEN : ROT; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 3, y, bk - 6, hk + 40, 6); ctx.stroke();
 		ctx.fillStyle = e.richtig ? GRUEN : ROT; ctx.font = "bold 13px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "top";
 		ctx.fillText((e.richtig ? "✓ " : "✗ ") + (k + 1) + ". " + e.p.name + ": " + Object.keys(e.p.teile).join(", "), x + 10, y + 5, bk - 20);
-		if (!e.richtig) { ctx.font = "12px " + SCHRIFT; ctx.fillText("Ihre Antwort: " + e.wahl.join(", ") + ", Kα " + de(e.E, 2) + " keV", x + 10, y + 22, bk - 20); }
+		if (!e.richtig) { ctx.font = "12px " + SCHRIFT; itext(ctx, "Ihre Antwort: " + e.wahl.join(", ") + ", K_α " + de(e.E, 2) + " keV", x + 10, y + 22); }
 		const ms = Object.keys(e.p.teile).map(m => METALLE[m]), lo = Math.max(0, Math.min(...ms.map(M => M.a)) - 1.2), hi = Math.min(30, Math.max(...ms.map(M => M.b)) + 1.2), mi = (lo + hi) / 2, sp2 = Math.max(4, hi - lo);
 		ctx.save(); ctx.translate(x + 6, y + 36); zeichneRfa(ctx, bk - 12, hk, e.p, { loesung: true, bereich: [Math.max(0, mi - sp2 / 2), Math.min(30, mi + sp2 / 2)] }); ctx.restore();
 	});
@@ -1542,7 +1567,7 @@ function zeichneHeft(ctx, W) {
    Hinweise, Modi, Bildleisten, Layout
    ========================================================================== */
 const HINWEIS = {
-	roehre: ["Röhre und Spektrum", "Wählen Sie die Anode und verändern Sie die Beschleunigungsspannung. Ab welcher Spannung erscheinen die K-Linien? Verschieben sie sich mit <i class=\"gr\">U</i><sub>B</sub>? Halten Sie Kurven fest, um zu vergleichen. Schießen Sie unten ein Elektron auf ein Atom der Anode, einmal unter und einmal über der K-Kante."],
+	roehre: ["Röhre und Spektrum", "Verändern Sie die Beschleunigungsspannung: Wann erscheinen die Spitzen K<sub>α</sub> und K<sub>β</sub>, und verschieben sie sich? Schießen Sie unten ein Elektron auf ein Atom der Anode, einmal knapp unter und einmal knapp über dieser Spannung."],
 	schrottplatz: ["Schrottplatz", "Die RFA-Pistole zeigt das Spektrum über der Photonenenergie. Antippen vergrößert eine Stelle (Lupe). K<sub>α</sub> ist bei jedem Metall die höhere Spitze bei der kleineren Energie. Ein Versuch je Teil; erst reine Metalle, dann Legierungen."]
 };
 let modus = "roehre";
