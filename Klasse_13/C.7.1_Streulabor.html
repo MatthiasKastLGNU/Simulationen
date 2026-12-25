@@ -4392,7 +4392,7 @@ const GOLD = (() => {
 	const wT = w => w < 0.01 ? "unter 0,01°" : w < 1 ? de(w, 2) + "°" : de(w, w < 10 ? 1 : 0) + "°";
 	function modellteil(box, zeige, merke) {
 		let lauf = null;
-		box.appendChild(el("p", "auftrag", "Schießen Sie α\u2060-\u2060Teilchen mit verschiedenen Stoßparametern " + zeichen("b") + " auf beide Atommodelle. Beide Modelle bekommen immer dasselbe α\u2060-\u2060Teilchen. Der Stoßparameter ist der Abstand der geraden Flugbahn von der Mitte des Atoms. Beginnen Sie mit dem ganzen Atom und lösen Sie dann die drei Aufgaben."));
+		box.appendChild(el("p", "auftrag", "Schießen Sie α\u2060-\u2060Teilchen mit verschiedenen Stoßparametern " + zeichen("b") + " auf beide Atommodelle. Beide Modelle bekommen immer dasselbe α\u2060-\u2060Teilchen. Der Stoßparameter ist der Abstand der geraden Flugbahn von der Mitte des Atoms. Beginnen Sie mit dem ganzen Atom, wechseln Sie dann in die Umgebung des Kerns und vergleichen Sie die Bahnen."));
 		const eng = B => B < 560, g0 = B => eng(B) ? Math.min(300, B - 2) : (B - 18) / 2, bild = flaeche(box, B => eng(B) ? 2 * (g0(B) * 0.8 + 32) : g0(B) * 0.86 + 32, zeichne);
 		leiste(box, heft, "C.7.1_Streulabor_Blick_ins_Atom", [werkzeug(KI.icon("muell"), "Bahnen löschen", () => { if (lauf) return; S.spur[S.sicht] = []; S.letzt = null; merke(); neu(); })]);
 		const karte = el("div"), leisteB = el("div", "bedienleiste"), wS = wahl("Ausschnitt", [["atom", "ganzes Atom"], ["kern", "Umgebung des Kerns"]], S.sicht, w => { S.sicht = w; S.letzt = null; stellRegler(); merke(); neu(); });
@@ -4435,7 +4435,7 @@ const GOLD = (() => {
 		}
 		/* ---- drei Aufgaben nacheinander ---- */
 		function aufgaben() {
-			erg.innerHTML = ""; const e = el("div", "ergebnis"), kr = KI.kreise(S.erst, 3, S.auf); erg.appendChild(e); e.innerHTML = '<div class="etitel"><span>' + (S.auf < 3 ? "Aufgabe " + (S.auf + 1) : "Ihr Ergebnis") + "</span>" + kr + "</div>";
+			erg.innerHTML = ""; const e = el("div", "ergebnis"), kr = KI.kreise(S.erst, 3, S.auf); erg.appendChild(e); e.innerHTML = '<div class="etitel"><span>' + (S.auf < 3 ? "Für Schnelle: Aufgabe " + (S.auf + 1) : "Ihr Ergebnis") + "</span>" + kr + "</div>";
 			const fest = AUFG.slice(0, S.auf).map((a, i) => '<div class="geprueft">' + ["90° Ablenkung bei " + zeichen("b") + " ≈ 20,7 fm", "kleinster Abstand vom Mittelpunkt: 41 fm", "Trefferfläche im Stadion: Radius 1,4 cm"][i] + "</div>").join(""); e.insertAdjacentHTML("beforeend", fest);
 			if (S.auf >= 3) { schluss(e); return; }
 			const a = AUFG[S.auf], p = el("p", "", a.frage), z = el("div", "eingabereihe"), f = el("span", "feld"), i = el("input", "eingabe"), k = KI.hauptKnopf("pruefen", "Prüfen"), r = el("div"); i.type = "text"; i.inputMode = "decimal"; i.setAttribute("aria-label", "Antwort in " + a.ein); f.append(i, el("span", "einheit", a.ein)); z.append(f, k); e.append(p, z, r);
