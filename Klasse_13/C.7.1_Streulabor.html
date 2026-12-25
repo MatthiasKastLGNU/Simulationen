@@ -4392,7 +4392,7 @@ const GOLD = (() => {
 	const wT = w => w < 0.01 ? "unter 0,01°" : w < 1 ? de(w, 2) + "°" : de(w, w < 10 ? 1 : 0) + "°";
 	function modellteil(box, zeige, merke) {
 		let lauf = null;
-		box.appendChild(el("p", "auftrag", "Schießen Sie α\u2060-\u2060Teilchen mit verschiedenen Stoßparametern " + zeichen("b") + " auf beide Atommodelle. Beide Modelle bekommen immer dasselbe α\u2060-\u2060Teilchen. Beginnen Sie mit dem ganzen Atom und lösen Sie dann die drei Aufgaben."));
+		box.appendChild(el("p", "auftrag", "Schießen Sie α\u2060-\u2060Teilchen mit verschiedenen Stoßparametern " + zeichen("b") + " auf beide Atommodelle. Beide Modelle bekommen immer dasselbe α\u2060-\u2060Teilchen. Der Stoßparameter ist der Abstand der geraden Flugbahn von der Mitte des Atoms. Beginnen Sie mit dem ganzen Atom und lösen Sie dann die drei Aufgaben."));
 		const eng = B => B < 560, g0 = B => eng(B) ? Math.min(300, B - 2) : (B - 18) / 2, bild = flaeche(box, B => eng(B) ? 2 * (g0(B) * 0.8 + 32) : g0(B) * 0.86 + 32, zeichne);
 		leiste(box, heft, "C.7.1_Streulabor_Blick_ins_Atom", [werkzeug(KI.icon("muell"), "Bahnen löschen", () => { if (lauf) return; S.spur[S.sicht] = []; S.letzt = null; merke(); neu(); })]);
 		const karte = el("div"), leisteB = el("div", "bedienleiste"), wS = wahl("Ausschnitt", [["atom", "ganzes Atom"], ["kern", "Umgebung des Kerns"]], S.sicht, w => { S.sicht = w; S.letzt = null; stellRegler(); merke(); neu(); });
