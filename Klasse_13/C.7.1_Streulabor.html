@@ -4064,7 +4064,7 @@ const BRETT = (() => {
 	function deckung(ring, riss) { let u = 0, o = 0; for (let x = 0.1; x < G; x += 0.2) for (let y = 0.1; y < G; y += 0.2) { const a = innen(ring, x, y), b = innen(riss, x, y); if (a && b) u++; if (a || b) o++; } return o ? u / o : 0; }
 	const sterneVon = p => p >= 0.85 ? 3 : p >= 0.75 ? 2 : p >= 0.65 ? 1 : 0;
 
-	const SERIE = KI.serie("brett"), POOL = [["kreis", "quadrat", "raute", "dreieck"], ["kreis", "quadrat", "raute", "dreieck"], ["rechteck", "halbkreis", "sechseck", "kerbe"], ["winkel", "tform", "kreuz", "kerbe"]];
+	const SERIE = KI.serie("brett"), POOL = [["kreis", "halbkreis"], ["kerbe"], ["quadrat", "raute", "dreieck", "rechteck", "sechseck"], ["winkel", "tform", "kreuz"]];
 	const formen = [];
 	/* Form Nummer nr dieser Reihe: feste Saat, übersteht Neuladen; keine Art kommt doppelt vor */
 	function form(nr) { if (!formen[nr]) { const schon = []; for (let i = 0; i < nr; i++) schon.push(form(i).art); formen[nr] = SERIE.aufgabe("a", nr, () => { const art = aus(POOL[nr].filter(a => !schon.includes(a))); return baue(art, FORM[art](), rnd(11.5, 18.5), rnd(11.5, 18.5)); }); } return formen[nr]; }
@@ -4333,7 +4333,7 @@ const GOLD = (() => {
 
 	/* 2 Zählen */
 	function messung(box, zeige, merke) {
-		box.appendChild(el("p", "auftrag", "Stellen Sie den Detektor nacheinander auf jeden Winkel und zählen Sie jeweils 10 Minuten lang. Übertragen Sie die Messwerte ins Heft und vergleichen Sie mit " + (S.ab ? "Ihrer Vorhersage." : "der Erwartung.")));
+		box.appendChild(el("p", "auftrag", "Stellen Sie den Detektor nacheinander auf jeden Winkel und zählen Sie jeweils 10 Minuten lang. Vergleichen Sie mit " + (S.ab ? "Ihrer Vorhersage." : "der Erwartung.")));
 		let lauf = null, vorher = null; const eng = B => B < 560, Rad = B => eng(B) ? B / 2 - 34 : 150, oben = B => eng(B) ? 2 * Rad(B) + 62 : 362, hz = B => eng(B) ? 92 : 0;
 		const bild = flaeche(box, B => oben(B) + hz(B), (c, B) => {
 			const R = Rad(B), cx = eng(B) ? B / 2 : R + 46, cy = R + 31, Z = { w: S.w, namen: true }; let n = S.mess[S.w] === undefined ? 0 : S.mess[S.w];
