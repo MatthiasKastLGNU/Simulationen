@@ -4009,7 +4009,7 @@ function bauenBau(body) {
 	let S = KI.speicher.lies("bauen", null); if (!S || S.v !== 1) S = NEU();
 	const merke = () => KI.speicher.schreib("bauen", S);
 	const box = el("div", "kb"); body.appendChild(box);
-	box.appendChild(el("div", "auftrag", "<ol><li>Bauen Sie Schritt für Schritt einen Kern " + nb("<sup>12</sup>C") + ".</li><li>Berechnen Sie nach jedem Einbau " + EBA + " und tragen Sie den Wert ein.</li><li>Testen Sie bei " + nb("<sup>4</sup>He") + " alle drei Bausteine. Was hält, was nicht?</li></ol>"));
+	box.appendChild(el("div", "auftrag", "<ol><li>Bauen Sie aus Protonen, Neutronen und Deuteronen (" + nb("<sup>2</sup>H") + ") Schritt für Schritt einen Kohlenstoffkern " + nb("<sup>12</sup>C") + ".</li><li>Lesen Sie für " + ["<sup>2</sup>H", "<sup>4</sup>He", "<sup>6</sup>Li"].map(nb).join(", ") + " und " + nb("<sup>12</sup>C") + " die Bindungsenergie ab, berechnen Sie " + EBA + " und tragen Sie den Wert ein.</li><li>Nicht jeder Kern hält! Testen Sie bei " + nb("<sup>4</sup>He") + " alle drei Bausteine.</li></ol>"));
 	const bild = el("div"); box.appendChild(bild);
 
 	/* Zustand der Zeichnung: links freie Nukleonen, rechts der Kern (Einheit Nukleonenradius) */
@@ -4170,13 +4170,15 @@ function bauenBau(body) {
 	const ausw = el("div"); box.appendChild(ausw);
 	box.appendChild(MODELL("<p>Der Massenunterschied beträgt in Wirklichkeit weniger als 1&nbsp;%. Die Neigung der Waage ist stark überhöht und nicht maßstäblich, einen einzelnen Kern kann man so nicht wiegen.</p><p>„Hält“ heißt hier: Der Kern fällt nicht sofort in kleinere Teile auseinander. Manche dieser Kerne sind trotzdem radioaktiv, zum Beispiel " + nb("<sup>3</sup>H") + " und " + nb("<sup>8</sup>Li") + ". Die Anordnung der Kugeln ist nur ein Bild.</p><p>Messwerte: Atommassentabelle AME2020 (IAEA).</p>"));
 
+	/* Pflicht sind nur die vier Kerne der Tabelle auf dem Blatt (S. 4), alle anderen freiwillig */
+	const PFLICHT = ["1,1", "2,2", "3,3", "6,6"], muss = () => offen() && PFLICHT.includes(S.Z + "," + S.N);
 	const offen = () => S.Z + S.N > 1 && !S.punkte[S.Z + "," + S.N];
-	function sperren() { const zu = !!A || offen() || S.Z + S.N === 12; for (const t in knoepfe) knoepfe[t].disabled = zu; }
+	function sperren() { const zu = !!A || muss() || S.Z + S.N === 12; for (const t in knoepfe) knoepfe[t].disabled = zu; }
 	function einbau(t) {
-		if (A || offen() || S.Z + S.N === 12) return;
+		if (A || muss() || S.Z + S.N === 12) return;
 		const T = TEIL[t], Z = S.Z + T.dz, N = S.N + T.dn;
 		if (Z > 6 || N > 6) { melde.innerHTML = '<p class="urteil neutral">' + nb("<sup>12</sup>C") + " hat nur sechs " + (Z > 6 ? "Protonen" : "Neutronen") + ". Mit diesem Baustein kämen Sie nicht mehr ans Ziel.</p>"; return; }
-		const neu = (T.dz ? ["p"] : []).concat(T.dn ? ["n"] : []), bruch = BRUCH[Z + "," + N]; melde.innerHTML = ""; werte.innerHTML = "";
+		const neu = (T.dz ? ["p"] : []).concat(T.dn ? ["n"] : []), bruch = BRUCH[Z + "," + N]; melde.innerHTML = ""; werte.innerHTML = ""; eingabe.innerHTML = "";
 		if (bruch) {
 			const vZ = S.Z, vN = S.N, vorher = kern.map(p => Object.assign({}, p)), fertig = () => { if (!S.fehl.some(f => f[0] === Z && f[1] === N)) S.fehl.push([Z, N]); merke(); haeltNicht(Z, N, bruch, vZ, vN); alles(); };
 			A = { t: 0, neu, haelt: false, ziel: [Z, N], produkte: bruch, vorher, neuLinks: 0, ende: fertig };
@@ -4222,7 +4224,7 @@ function bauenBau(body) {
 		eingabe.innerHTML = ""; if (!offen() || A) return;
 		const Z = S.Z, N = S.N, k = Z + "," + N, e = e0(Z, N), soll = e / (Z + N);
 		const z = el("div", "eingabezeile", '<span class="formel">' + EBA + ' = <input class="eingabe" type="text" inputmode="decimal" autocomplete="off" aria-label="Bindungsenergie pro Nukleon in MeV"> <span class="einheit">MeV</span></span>');
-		const f = z.querySelector("input"), p = KI.hauptKnopf("pruefen", "Prüfen"), r = el("div"); z.appendChild(p); eingabe.append(z, r);
+		const f = z.querySelector("input"), p = KI.hauptKnopf("pruefen", "Prüfen"), r = el("div"); z.appendChild(p); if (!muss()) z.appendChild(el("span", "fussnote", "freiwillig, für Ihr Diagramm")); eingabe.append(z, r);
 		const ruf = (ok, text) => { r.innerHTML = '<p class="urteil ' + (ok ? "gut" : "schlecht") + '">' + text + "</p>"; };
 		function tipps(v) {
 			if (v < 2) return;
@@ -4324,7 +4326,7 @@ function rekordBau(body) {
 	const NEU = () => ({ v: 1, Z: 8, N: 8, liste: [], runde: 1, benutzt: 0, wahl: null, urteile: [], fertig: false });
 	let S = KI.speicher.lies("rekord", null); if (!S || S.v !== 1) S = NEU();
 	const merke = () => KI.speicher.schreib("rekord", S), box = el("div", "kb"); body.appendChild(box);
-	box.appendChild(el("div", "auftrag", "<ol><li>Finden Sie den Kern mit der größten mittleren Bindungsenergie pro Nukleon " + EBA + ".</li><li>Sie haben sechs Wägungen. Wählen Sie die Kerne mit Bedacht und berechnen Sie " + EBA + " selbst.</li><li>Legen Sie sich auf einen Kern und seinen Wert mit drei Nachkommastellen fest. Sie haben einen Versuch.</li></ol>"));
+	box.appendChild(el("div", "auftrag", "<ol><li>In vielen Büchern steht: " + nb("<sup>56</sup>Fe") + " ist der am festesten gebundene Kern. Prüfen Sie das mit höchstens sechs Wägungen.</li><li>Berechnen Sie " + EBA + " selbst auf drei Nachkommastellen.</li><li>Legen Sie sich auf den Kern fest, der am festesten gebunden ist. Sie haben einen Versuch.</li></ol>"));
 	const bild = el("div"); box.appendChild(bild);
 	const L = leinwand(bild, B => B >= 560 ? 366 : Math.round((B - 44) * 0.66) + 62 + 290, zeichne);
 	bildleiste(bild, async () => KI.canvasKopie(L.canvas), () => "Kernbaukasten_Rekord_" + (S.Z + S.N) + SYM[S.Z]);
@@ -4429,7 +4431,7 @@ function rekordBau(body) {
 		schluss.innerHTML = ""; const letzt = S.urteile[S.urteile.length - 1];
 		if (S.fertig) {
 			const s = letzt.sterne; schluss.appendChild(el("div", "", '<p class="urteil gut">Richtig. ' + nuk(letzt.z, letzt.n) + " ist der am festesten gebundene Kern.</p>")); schluss.appendChild(el("div", "sternzeile", KI.sterneHtml(s) + (S.runde > 1 ? ' <b class="durchgang">' + S.runde + ". Runde</b>" : "")));
-			const r = rangliste().slice(0, 3); schluss.appendChild(el("div", "erkl", "<p>Die drei Besten: " + r.map(q => nuk(q.z, q.n) + " mit " + mev(q.q, 3)).join(", ") + ". In vielen Büchern steht " + nb("<sup>56</sup>Fe") + " auf " + nb("Platz&nbsp;1") + ". Der Unterschied ist winzig.</p><p>Blei und Uran haben ein viel größeres " + EBH + ". Es verteilt sich aber auf sehr viele Nukleonen.</p>"));
+			const r = rangliste().slice(0, 3); schluss.appendChild(el("div", "erkl", "<p>Die drei Besten: " + r.map(q => nuk(q.z, q.n) + " mit " + mev(q.q, 3)).join(", ") + ". Beurteilen Sie damit auf dem Blatt, wie falsch die Bücher liegen.</p><p>Blei und Uran haben ein viel größeres " + EBH + ". Es verteilt sich aber auf sehr viele Nukleonen.</p>"));
 			KI.heftleiste(schluss, heft, "Kernbaukasten_Rekord"); return;
 		}
 		if (letzt && letzt.runde === S.runde) {
