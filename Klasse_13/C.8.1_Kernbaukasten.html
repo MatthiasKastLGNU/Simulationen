@@ -4009,7 +4009,7 @@ function bauenBau(body) {
 	let S = KI.speicher.lies("bauen", null); if (!S || S.v !== 1) S = NEU();
 	const merke = () => KI.speicher.schreib("bauen", S);
 	const box = el("div", "kb"); body.appendChild(box);
-	box.appendChild(el("div", "auftrag", "<ol><li>Bauen Sie aus Protonen, Neutronen und Deuteronen (" + nb("<sup>2</sup>H") + ") Schritt für Schritt einen Kohlenstoffkern " + nb("<sup>12</sup>C") + ".</li><li>Lesen Sie für " + ["<sup>2</sup>H", "<sup>4</sup>He", "<sup>6</sup>Li"].map(nb).join(", ") + " und " + nb("<sup>12</sup>C") + " die Bindungsenergie ab, berechnen Sie " + EBA + " und tragen Sie den Wert ein.</li><li>Nicht jeder Kern hält! Testen Sie bei " + nb("<sup>4</sup>He") + " alle drei Bausteine.</li></ol>"));
+	box.appendChild(el("div", "auftrag", "<ol><li>Beginnen Sie mit einem Deuteron (" + nb("<sup>2</sup>H") + "). Bauen Sie Protonen, Neutronen und weitere Deuteronen ein, bis ein Kohlenstoffkern " + nb("<sup>12</sup>C") + " entsteht.</li><li>Lesen Sie für " + ["<sup>2</sup>H", "<sup>4</sup>He", "<sup>6</sup>Li"].map(nb).join(", ") + " und " + nb("<sup>12</sup>C") + " die Bindungsenergie ab, berechnen Sie " + EBA + " und tragen Sie den Wert ein.</li><li>Nicht jeder Kern hält! Testen Sie bei " + nb("<sup>4</sup>He") + " alle drei Bausteine.</li></ol>"));
 	const bild = el("div"); box.appendChild(bild);
 
 	/* Zustand der Zeichnung: links freie Nukleonen, rechts der Kern (Einheit Nukleonenradius) */
@@ -4280,19 +4280,16 @@ function bauenBau(body) {
 		for (const f of FRAGEN) if (S.ab[f.id]) bl.push({ art: "text", groesse: 23, teile: [{ t: (S.ab[f.id].ok ? "✓ " : "✗ "), farbe: S.ab[f.id].ok ? "#2E7D32" : "#C62828", fett: true }, { t: f.kurz }] });
 		return await KI.blattBild(bl);
 	}
-	/* ---------- Zum Schluss: zwei Fragen, je eine Antwort ---------- */
+	/* ---------- Zum Schluss: eine Frage, eine Antwort ---------- */
 	const FRAGEN = [
 		{ id: "neu", frage: "Von " + nb("<sup>4</sup>He") + " zu " + nb("<sup>6</sup>Li") + " wächst " + EBH + ", trotzdem sinkt " + EBA + ". Berechnen Sie, wie viel Bindungsenergie im Mittel auf jedes der beiden neuen Nukleonen kommt.", soll: (31.994 - 28.296) / 2, tol: 0.03,
 			erkl: nb(KI.bruch("31,99&nbsp;MeV − 28,30&nbsp;MeV", "2") + " = 1,85&nbsp;MeV") + ". Das ist viel weniger als der bisherige Mittelwert " + nb("7,07&nbsp;MeV") + ". Deshalb sinkt der Mittelwert, obwohl beim Einbau Energie frei wird.",
-			kurz: "<sup>4</sup>He zu <sup>6</sup>Li: Jedes neue Nukleon bringt nur 1,85 MeV, weniger als der Mittelwert 7,07 MeV. Der Mittelwert sinkt." },
-		{ id: "zerlegen", frage: "Sie zerlegen " + nb("<sup>12</sup>C") + " wieder vollständig in einzelne Nukleonen. Entscheiden Sie, was mit der Energie passiert, und geben Sie den Betrag an.", wahl: ["Energie wird frei", "Energie muss zugeführt werden"], richtig: 1, soll: 92.162, tol: 0.5,
-			erkl: "Beim Zusammenbau wurden insgesamt " + nb("92,16&nbsp;MeV") + " abgegeben. Genau diese Energie fehlt dem Kern jetzt. Zum Zerlegen muss sie wieder zugeführt werden. Bindungsenergie steckt also nicht im Kern.",
-			kurz: "<sup>12</sup>C zerlegen: 92,16 MeV müssen zugeführt werden. So viel wurde beim Zusammenbau abgegeben." }
+			kurz: "<sup>4</sup>He zu <sup>6</sup>Li: Jedes neue Nukleon bringt nur 1,85 MeV, weniger als der Mittelwert 7,07 MeV. Der Mittelwert sinkt." }
 	];
 	function zeigAuswertung() {
 		ausw.innerHTML = ""; if (!S.fertig || (S.Z + S.N === 12 && offen())) return;
 		const e = FRAGEN.map(f => S.ab[f.id] ? S.ab[f.id].ok : undefined);
-		ausw.appendChild(el("p", "zwischentitel", "Auswertung " + KI.kreise(e, 2, e.indexOf(undefined))));
+		ausw.appendChild(el("p", "zwischentitel", "Auswertung " + KI.kreise(e, FRAGEN.length, e.indexOf(undefined))));
 		for (const f of FRAGEN) {
 			ausw.appendChild(el("p", "auftrag", f.frage)); const a = S.ab[f.id]; let wahl = a ? a.wahl : null;
 			const z = el("div", "eingabezeile"); ausw.appendChild(z);
