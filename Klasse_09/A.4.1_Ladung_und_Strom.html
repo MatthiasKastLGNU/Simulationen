@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -603,6 +611,7 @@ canvas.sim { display: block; width: 100%; height: auto; touch-action: none; bord
 /* Bedienleiste in Gruppen mit kleinem grauem Titel */
 .bedienleiste { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; margin-top: 0.7rem; align-items: flex-start; }
 .bgruppe { display: flex; flex-direction: column; gap: 0.2rem; }
+.bgruppe > .gtitel b { color: #333; }
 .bgruppe > .gtitel { font-size: 0.78rem; color: #808080; }
 .knopfreihe { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; }
 .wahl {
@@ -649,8 +658,8 @@ table.mess .leer td { color: #999; font-style: italic; }
 /* Zehnerpotenz-Eingabe */
 .potenz { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 1.1rem; }
 .potenz input.exp { width: 3.2em; font-size: 0.9rem; padding: 0.15rem 0.3rem; align-self: flex-start; margin-top: -0.6rem; }
-.wahl.tempo { font-weight: bold; letter-spacing: -0.12em; min-width: 2.6rem; height: 2.3rem; line-height: 1; font-size: 1.15rem; color: #333; }
-.wahl.tempo.aktiv { color: var(--blue-frame); }
+.wahl.geschw { font-weight: bold; letter-spacing: -0.12em; min-width: 2.6rem; height: 2.3rem; line-height: 1; font-size: 1.15rem; color: #333; }
+.wahl.geschw.aktiv { color: var(--blue-frame); }
 @media (max-width: 560px) {
 	.blatt { padding: 1rem 0.8rem 1.4rem; }
 	.bildleiste { position: static; justify-content: flex-end; margin-top: 0.3rem; }
@@ -2548,12 +2557,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2563,14 +2574,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2590,6 +2601,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2611,11 +2659,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2624,7 +2676,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2636,35 +2689,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2674,9 +2737,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3901,7 +3970,7 @@ function bildLeiste(behaelter, erzeuger, dateiname, vorne = []) {
 
 /* ==========================================================================
    Reiter 1: Zählstelle (Autobahn im Zeitraffer und Draht; ein Punkt = 1 C)
-   Modell: Dichte d (Punkte pro m), Tempo v (m/s) ⇒ pro Sekunde passieren d · v Punkte, I = d · v · 1 C
+   Modell: Dichte d (Punkte pro m), Geschwindigkeit v (m/s) ⇒ pro Sekunde passieren d · v Punkte, I = d · v · 1 C
    ========================================================================== */
 const DICHTEN = [1, 2, 4];          /* Autos bzw. Ladungspunkte pro m */
 const TEMPI = [0.5, 1, 2];          /* m/s (Autobahn: Zeitraffer, 1 s ≙ 1 min) */
@@ -3911,7 +3980,7 @@ const TMESS = 10;                  /* Messdauer in s (Autobahn: 10 min im Zeitra
 const ROT = "#BF0000", KUPFER = "#B87333", KUPFERHELL = "#F6D6B4", ELEKTRON = "#3050E0";   /* minus im Farbschema */
 
 function BAU_ZAEHL(b) {
-	b.appendChild(KI.el("p", "hinweis", "Stelle Dichte und Tempo ein und tippe auf <b>Messen</b>: Beide Zählstellen zählen dann " + TMESS + "&nbsp;s lang, was vorbeikommt (auf der Autobahn im Zeitraffer " + TMESS + "&nbsp;min). Vergleiche lockeren Verkehr, schnellen Verkehr und Stau. Im Draht steht ein Punkt für 1&nbsp;C."));
+	b.appendChild(KI.el("p", "auftrag", "Stelle Dichte und Geschwindigkeit wie in deiner Tabelle ein und tippe auf <b>Messen</b>. Beide Zählstellen zählen dann " + TMESS + "&nbsp;s lang (auf der Autobahn im Zeitraffer " + TMESS + "&nbsp;min). Übertrage Δ" + I("Q") + " in die Tabelle und berechne die Ladung pro Sekunde."));
 	const rahmen = KI.el("div", "bildrahmen"); b.appendChild(rahmen);
 	const cv = KI.el("canvas", "sim"); rahmen.appendChild(cv);
 	/* m: null (keine Messung), sonst { s0: Weg beim Start, t: Messzeit, fertig } */
@@ -3930,27 +3999,28 @@ function BAU_ZAEHL(b) {
 	}
 	function messungWeg() { z.m = null; knopfZustand(); }
 
-	bildLeiste(rahmen, async () => KI.canvasKopie(cv), () => "Zaehlstelle_Dichte_" + DICHTEN[z.di] + "_Tempo_" + de(TEMPI[z.vi], 1),
+	bildLeiste(rahmen, async () => KI.canvasKopie(cv), () => "Zaehlstelle_Dichte_" + DICHTEN[z.di] + "_Geschwindigkeit_" + de(TEMPI[z.vi], 1),
 		[KI.symbolKnopf("zurueck", "Messung löschen", messungWeg)]);
 
 	/* Bedienleiste */
 	const leiste = KI.el("div", "bedienleiste"); b.appendChild(leiste);
-	const g1 = KI.el("div", "bgruppe", '<span class="gtitel">Dichte</span>'); const r1 = KI.el("div", "knopfreihe"); g1.appendChild(r1); leiste.appendChild(g1);
+	const g1 = KI.el("div", "bgruppe", '<span class="gtitel">Dichte: <b></b></span>'); const r1 = KI.el("div", "knopfreihe"); g1.appendChild(r1); leiste.appendChild(g1);
 	const dichteSvg = (n) => {
 		let s = '<svg width="40" height="22" viewBox="0 0 40 22" aria-hidden="true"><rect x="0.5" y="4" width="39" height="14" rx="3" fill="' + KUPFERHELL + '" stroke="' + KUPFER + '"/>';
 		for (let k = 0; k < n; k++) { const x = (k + 0.5) * 40 / n; s += '<circle cx="' + x + '" cy="11" r="3.2" fill="' + ELEKTRON + '"/><line x1="' + (x - 1.8) + '" y1="11" x2="' + (x + 1.8) + '" y2="11" stroke="#fff" stroke-width="1"/>'; }
 		return s + "</svg>";
 	};
+	const DNAMEN = ["locker", "mittel", "dicht"], VNAMEN = ["langsam", "mittel", "schnell"];
 	const dichteKnoepfe = DICHTEN.map((d, i) => {
 		const k = KI.el("button", "wahl", dichteSvg([2, 4, 8][i]));
-		k.title = ["locker", "mittel", "dicht"][i] + " (" + d + " pro Meter)"; k.setAttribute("aria-label", k.title);
+		k.title = DNAMEN[i] + " (" + d + " pro Meter)"; k.setAttribute("aria-label", k.title);
 		k.addEventListener("click", () => { z.di = i; neueTeilchen(); messungWeg(); markiere(); });
 		r1.appendChild(k); return k;
 	});
-	const g2 = KI.el("div", "bgruppe", '<span class="gtitel">Tempo</span>'); const r2 = KI.el("div", "knopfreihe"); g2.appendChild(r2); leiste.appendChild(g2);
-	const tempoKnoepfe = TEMPI.map((v, i) => {
-		const k = KI.el("button", "wahl tempo", ["›", "››", "›››"][i]);
-		k.title = ["langsam", "mittel", "schnell"][i]; k.setAttribute("aria-label", k.title);
+	const g2 = KI.el("div", "bgruppe", '<span class="gtitel">Geschwindigkeit: <b></b></span>'); const r2 = KI.el("div", "knopfreihe"); g2.appendChild(r2); leiste.appendChild(g2);
+	const vKnoepfe = TEMPI.map((v, i) => {
+		const k = KI.el("button", "wahl geschw", ["›", "››", "›››"][i]);
+		k.title = VNAMEN[i]; k.setAttribute("aria-label", k.title);
 		k.addEventListener("click", () => { z.vi = i; messungWeg(); markiere(); });
 		r2.appendChild(k); return k;
 	});
@@ -3965,33 +4035,37 @@ function BAU_ZAEHL(b) {
 	messKnopf.addEventListener("click", () => { z.m = { s0: z.s, t: 0, fertig: false }; knopfZustand(); });
 	function markiere() {
 		dichteKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", i === z.di));
-		tempoKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", i === z.vi));
+		vKnoepfe.forEach((k, i) => k.classList.toggle("aktiv", i === z.vi));
+		g1.querySelector("b").textContent = DNAMEN[z.di]; g2.querySelector("b").textContent = VNAMEN[z.vi];
 	}
 	b.appendChild(KI.el("details", "mehr", "<summary>Modell</summary><div class='mehr-inhalt'><p>Die Elektronen sind hier stark beschleunigt dargestellt. In Wirklichkeit kommen sie in einem Draht nur weniger als 1&nbsp;mm pro Sekunde voran.</p></div>"));
 
 	/* Bewegung und Messung */
 	let letzte = null;
 	function schritt(zeit) {
-		const dt = letzte === null ? 1 / 60 : Math.min(0.05, (zeit - letzte) / 1000); letzte = zeit;
-		const v = TEMPI[z.vi];
+		const dt = letzte === null ? 1 / 60 : Math.min(0.25, (zeit - letzte) / 1000); letzte = zeit;
+		/* Alles steht still, bis Messen angetippt wird, und bleibt nach der Messung stehen */
+		let weg = 0;
 		if (z.m && !z.m.fertig) {
-			const rest = TMESS - z.m.t;
-			if (dt >= rest) { z.m.t = TMESS; z.m.s1 = z.s + v * rest; z.m.fertig = true; setTimeout(knopfZustand, 0); }
+			const rest = TMESS - z.m.t, tt = Math.min(dt, rest);
+			weg = TEMPI[z.vi] * tt;
+			if (dt >= rest) { z.m.t = TMESS; z.m.s1 = z.m.s0 + TEMPI[z.vi] * TMESS; weg = z.m.s1 - z.s; z.m.fertig = true; setTimeout(knopfZustand, 0); }
 			else z.m.t += dt;
 		}
-		z.s += v * dt;
-		const nA = gezaehlt(z.autos, z.s - v * dt, z.s), nQ = gezaehlt(z.ladungen, z.s - v * dt, z.s);
+		const nA = gezaehlt(z.autos, z.s, z.s + weg), nQ = gezaehlt(z.ladungen, z.s, z.s + weg);
+		z.s += weg;
 		z.blitzA = nA > 0 ? 0.25 : Math.max(0, z.blitzA - dt); z.blitzQ = nQ > 0 ? 0.25 : Math.max(0, z.blitzQ - dt);
 		zeichne(); requestAnimationFrame(schritt);
 	}
 	function anzeige(c, x, y, w, h, zeilen, gr, hell) {
 		c.fillStyle = "#26292E"; c.beginPath(); c.roundRect(x, y, w, h, 4); c.fill();
 		if (hell) { c.strokeStyle = ROT; c.lineWidth = 2; c.stroke(); }
-		zeilen.forEach((t, i) => KI.text(c, t, x + w / 2, y + h * (i + 0.5) / zeilen.length, 15 * gr, i === 2 ? "#FFE066" : "#7CFF7C", "center"));
+		zeilen = zeilen.filter(t => t);
+		zeilen.forEach((t, i) => KI.text(c, t, x + w / 2, y + 5 + (h - 10) * (i + 0.5) / zeilen.length, 15 * gr, i === 2 ? "#FFE066" : "#7CFF7C", "center"));
 	}
 	/* Lage aller Teile in Abhängigkeit von der Breite B (Handy: Anzeigen unter den Bahnen, sonst rechts daneben) */
 	function lage(B) {
-		const schmal = B < 560, rand = 12, dispW = schmal ? B - 2 * rand : 175, dispH = 64;
+		const schmal = B < 560, rand = 12, dispW = schmal ? B - 2 * rand : 175, dispH = 74;
 		const laneW = schmal ? B - 2 * rand : B - 2 * rand - dispW - 16;
 		const L = schmal ? 4 : 6, s = laneW / L;
 		const yA = schmal ? 34 : 58, hA = Math.max(64, 0.72 * s), hD = Math.max(34, 0.3 * s);
@@ -4065,10 +4139,10 @@ function BAU_ZAEHL(b) {
 		c.restore();
 		c.strokeStyle = ROT; c.lineWidth = z.blitzQ > 0 ? 4 : 2.5; c.beginPath(); c.ellipse(xz, yD + hD / 2, rx, hD / 2, 0, Math.PI / 2, 3 * Math.PI / 2); c.stroke();
 		KI.text(c, schmal ? "Zählstelle" : "Zählstelle (Querschnitt)", schmal ? B - rand : xz + 6, yD - 16, 13 * gr, ROT, schmal ? "right" : "left");
-		/* Anzeigen: Zählerstand, Zeit und nach der Messung das Ergebnis */
+		/* Anzeigen: Zählerstand, Zeit; die Stromstärke berechnen die Schüler selbst (Tabelle auf dem Blatt) */
 		const t = z.m ? z.m.t : 0, fertig = z.m && z.m.fertig;
-		const zA = !z.m ? ["Autos: …", "Zeit: … min", "Messen antippen"] : ["Autos: " + nA, "Zeit: " + de(t, 1) + " min", fertig ? nA + " : " + TMESS + " min = " + de(nA / TMESS, 1) + " pro min" : ""];
-		const zQ = !z.m ? ["ΔQ = … C", "Δt = … s", "Messen antippen"] : ["ΔQ = " + nQ + " C", "Δt = " + de(t, 1) + " s", fertig ? "I = " + nQ + " C : " + TMESS + " s = " + de(nQ / TMESS, 1) + " A" : ""];
+		const zA = !z.m ? ["Autos: …", "Zeit: … min", "Messen antippen"] : ["Autos: " + nA, "Zeit: " + de(t, 1) + " min", fertig ? "Messung fertig" : ""];
+		const zQ = !z.m ? ["ΔQ = … C", "Δt = … s", "Messen antippen"] : ["ΔQ = " + nQ + " C", "Δt = " + de(t, 1) + " s", fertig ? "Messung fertig" : ""];
 		anzeige(c, k.autoBox[0], k.autoBox[1], k.dispW, k.dispH, zA, gr, z.blitzA > 0 && z.m && !fertig);
 		anzeige(c, k.ladBox[0], k.ladBox[1], k.dispW, k.dispH, zQ, gr, z.blitzQ > 0 && z.m && !fertig);
 	}
