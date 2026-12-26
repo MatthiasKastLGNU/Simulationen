@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -669,9 +677,9 @@ canvas.sim { display: block; width: 100%; height: auto; touch-action: none; bord
 .nwtabelle th { font-size: 0.85rem; border-bottom: 1.5px solid #333; background: #fff; }
 .nwtabelle td:first-child, .nwtabelle th:first-child { text-align: left; }
 .nwtabelle tfoot td { border-top: 1.5px solid #333; background: #fff; font-size: 1rem; }
-.nwtabelle .pkt { font-size: 0.78rem; color: #555; white-space: nowrap; }
+.nwtabelle .nwpkt { font-size: 0.78rem; color: #555; white-space: nowrap; }
 .nwtabelle td.gew { white-space: nowrap; }
-.nwtabelle button.gw { font: inherit; width: 1.9rem; height: 1.9rem; margin: 0 1px; border: 1.5px solid #BDBDBD; border-radius: 1mm; background: #fff; color: #333; cursor: pointer; }
+.nwtabelle button.gw { font: inherit; width: 2rem; height: 2rem; margin: 0 1px; border: 1.5px solid #BDBDBD; border-radius: 1mm; background: #fff; color: #333; cursor: pointer; }
 .nwtabelle button.gw.aktiv { border-color: var(--blue-frame); background: var(--blue-title); color: var(--blue-frame); box-shadow: inset 0 0 0 1px var(--blue-frame); }
 .nwbalken { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .nwbalken .bz { display: grid; grid-template-columns: 9.5rem 1fr 2.5rem; align-items: center; gap: 0.5rem; }
@@ -688,10 +696,10 @@ canvas.sim { display: block; width: 100%; height: auto; touch-action: none; bord
 .nwkarte { border-radius: 1.5mm; padding: 0.35rem 0.5rem; margin-bottom: 0.35rem; }
 .nwkopf { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 0.92rem; }
 .nwkopf .gew { white-space: nowrap; }
-.nwkarte button.gw { font: inherit; width: 1.9rem; height: 1.9rem; margin: 0 1px; border: 1.5px solid #BDBDBD; border-radius: 1mm; background: #fff; color: #333; cursor: pointer; }
+.nwkarte button.gw { font: inherit; width: 2rem; height: 2rem; margin: 0 1px; border: 1.5px solid #BDBDBD; border-radius: 1mm; background: #fff; color: #333; cursor: pointer; }
 .nwkarte button.gw.aktiv { border-color: var(--blue-frame); background: var(--blue-title); color: var(--blue-frame); box-shadow: inset 0 0 0 1px var(--blue-frame); }
 .nwvier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.2rem; text-align: center; font-size: 0.8rem; margin-top: 0.25rem; }
-.nwvier .pkt { font-size: 0.72rem; color: #555; }
+.nwvier .nwpkt { font-size: 0.72rem; color: #555; }
 .nwsumme { border-top: 1.5px solid #333; border-radius: 0; font-size: 1rem; }
 .nwsumme .nwvier { font-size: 0.9rem; }
 </style>
@@ -2582,12 +2590,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2597,14 +2607,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2624,6 +2634,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2645,11 +2692,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2658,7 +2709,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2670,35 +2722,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2708,9 +2770,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -4033,7 +4101,7 @@ const BAU = {};
 /* ==========================================================================
    Reiter 1: Gewichtung. Daten wie auf dem Blatt A.5.4 (Kühlschrankkauf, Modelle A bis C;
    D fällt wegen der Höhe als Ausschlusskriterium weg). Für jedes Kriterium bekommen die Modelle
-   nach Rangfolge 3, 2, 1 Punkte. Die Gewichte (1 bis 3) stellt man selbst ein.
+   nach Rangfolge 3, 2, 1 Punkte. Die Gewichte (0 = zählt nicht, bis 3) stellt man selbst ein: Auswahl und Gewichtung.
    Die Daten sind so gewählt, dass bei gleichen Gewichten alle Modelle 10 Punkte haben
    und jedes Modell bei einer passenden Gewichtung gewinnt.
    Ziel (Lehrplan): erleben, dass Bewertungen von Auswahl und Gewichtung der Kriterien abhängen.
@@ -4058,7 +4126,7 @@ function punkteVon(k) {
 	return k.werte.map(w => 3 - sortiert.indexOf(w));
 }
 BAU.gewichtung = function (b) {
-	b.appendChild(KI.el("p", "auftrag", "Modell D passt nicht in die Nische (Ausschlusskriterium), es bleiben A, B und C. Stelle für jedes Kriterium ein, wie wichtig es dir ist (1: weniger wichtig, 3: sehr wichtig). Die Punkte der Modelle (3 für das beste, 1 für das schlechteste) werden mit deiner Gewichtung malgenommen und zum Nutzwert addiert. Probiere danach die Gewichtungen der Familie aus: Wer gewinnt jeweils? Deine eigene Gewichtung bleibt unter „meine“ erhalten."));
+	b.appendChild(KI.el("p", "auftrag", "Stelle ein, wie wichtig dir jedes Kriterium ist: 0 (zählt nicht) bis 3 (sehr wichtig). Tippe dann auf die Familienmitglieder: Welches Modell gewinnt jeweils? Finde danach unter „meine“ eine Gewichtung, mit der Modell A gewinnt."));
 	const pers = KI.el("div", "bedienleiste"); b.appendChild(pers);
 	const pg = KI.el("div", "bgruppe"); pg.appendChild(KI.el("div", "gtitel", "Gewichtung von …")); const pr = KI.el("div", "knopfreihe"); pg.appendChild(pr); pers.appendChild(pg);
 	const tab = KI.el("div", "nwtabelle"); b.appendChild(tab);
@@ -4072,8 +4140,8 @@ BAU.gewichtung = function (b) {
 	const nutzwerte = () => GERAETE.map((_, j) => KRIT.reduce((s, k, i) => s + P[i][j] * g[i], 0));
 	function zeige() {
 		pKn.forEach((k, i) => k.classList.toggle("aktiv", person === i)); eigen.classList.toggle("aktiv", person === null);
-		const knoepfe = (i) => [1, 2, 3].map(w => '<button class="gw' + (g[i] === w ? " aktiv" : "") + '" data-i="' + i + '" data-w="' + w + '">' + w + "</button>").join("");
-		const zelle = (i, j) => KRIT[i].text[j] + '<br><span class="pkt">' + P[i][j] + " P. · " + g[i] + " = " + P[i][j] * g[i] + "</span>";
+		const knoepfe = (i) => [0, 1, 2, 3].map(w => '<button class="gw' + (g[i] === w ? " aktiv" : "") + '" data-i="' + i + '" data-w="' + w + '">' + w + "</button>").join("");
+		const zelle = (i, j) => KRIT[i].text[j] + '<br><span class="nwpkt">' + P[i][j] + " P. · " + g[i] + " = " + P[i][j] * g[i] + "</span>";
 		const summe = nutzwerte();
 		let h;
 		if (b.clientWidth < 560) {   /* Handy: je Kriterium eine Karte, Modelle darunter in drei Spalten */
@@ -4093,7 +4161,7 @@ BAU.gewichtung = function (b) {
 		const gleich = summe.filter(s => s === summe[sieger]).length;
 		const wer = person === null ? "Mit deiner Gewichtung" : "Mit der Gewichtung von " + PERSONEN[person].name + " (" + PERSONEN[person].wer + ")";
 		fazit.className = "rueck";
-		fazit.innerHTML = wer + (gleich === 3 ? " liegen alle drei Modelle gleichauf: Ohne unterschiedliche Gewichtung gibt es keine Entscheidung." : gleich === 2 ? " liegen zwei Modelle gleichauf." : " gewinnt <b>" + GERAETE[sieger] + "</b>.");
+		fazit.innerHTML = wer + (g.every(x => x === 0) ? " zählt kein Kriterium: So gibt es keine Entscheidung." : gleich === 3 ? " liegen alle drei Modelle gleichauf" + (g.every(x => x === g[0]) ? ": Sind alle Kriterien gleich wichtig, gibt es keine Entscheidung." : ".") : gleich === 2 ? " liegen zwei Modelle gleichauf." : " gewinnt <b>" + GERAETE[sieger] + "</b>.");
 	}
 	KI.heftleiste(b, () => {
 		const summe = nutzwerte();
@@ -4120,8 +4188,8 @@ BAU.kette = (b) => KI.kette(b, {
 	ketten: [{
 		name: "Nutzwertanalyse", titel: "Schritte einer begründeten Entscheidung",
 		auftrag: "Bringe die Schritte einer Nutzwertanalyse in die richtige Reihenfolge. Zwei Kärtchen gehören nicht dazu: Lege sie in den Korb.",
-		schritte: ["Möglichkeiten und Kriterien sammeln", "Möglichkeiten streichen, die ein Ausschlusskriterium verletzen", "Kriterien gewichten", "jede Möglichkeit für jedes Kriterium bepunkten", "Punkte mal Gewichtung, Nutzwert addieren", "Ergebnis prüfen und begründen"],
-		falsche: ["das Gerät mit der schönsten Farbe sofort kaufen", "das Ergebnis auslosen"]
+		schritte: ["Möglichkeiten und Kriterien sammeln", "Möglichkeiten sofort streichen, die ein Ausschlusskriterium verletzen", "Kriterien gewichten, bevor man Punkte vergibt", "jede Möglichkeit für jedes Kriterium bepunkten", "Punkte mal Gewichtung, Nutzwert addieren", "Ergebnis prüfen und begründen"],
+		falsche: ["Gewichtung nachträglich ändern, bis das Lieblingsmodell gewinnt", "das Modell mit dem niedrigsten Preis nehmen, ohne zu rechnen"]
 	}]
 });
 
