@@ -4572,7 +4572,7 @@ const PFAD_TUNNEL = (() => {
 const PFAD_ZTOEPFE = (() => {
 	const N = { n: [-36, -32, -28, -24, -20, -16, -12, -8, -4], p: [-26, -22, -18, -14, -10, -6, -2] }, WALL = 15, OBEN = 19, PX = 6.2, H0 = 402, H = 452;
 	const voll = (n, p) => { const f = { n: N.n.map(() => [0, 0]), p: N.p.map(() => [0, 0]) }; for (const [k, z] of [["n", n], ["p", p]]) for (let i = 0; i < z; i++) f[k][i >> 1][i % 2] = 1; return f; };
-	const angeregt = () => { const f = voll(14, 8); f.n[7][0] = 1; f.n[8][0] = 1; return f; };
+	const angeregt = () => { const f = voll(14, 10); f.n[7][0] = 1; f.n[8][0] = 1; return f; };
 	const kopie = f => ({ n: f.n.map(q => q.slice()), p: f.p.map(q => q.slice()) });
 	const ART = { n: "Neutron", p: "Proton" }, GF = "#A67C00", NF = "#6B7A3A";
 	const NU = '<i class="gr" style="color:' + NF + '">ν</i>', ANU = '<span class="ov" style="color:' + NF + '"><i class="gr">ν</i></span>';
@@ -4587,8 +4587,8 @@ const PFAD_ZTOEPFE = (() => {
 			text: "Dieser Kern hat 12 Protonen und 12 Neutronen. Für einen so leichten Kern sind das viele Protonen, denn ihr Topf ist flacher.", auftrag: "Bringen Sie das Nukleon, das am höchsten sitzt, in den tiefsten freien Zustand.",
 			erkl: "Der tiefste freie Zustand liegt im Topf der Neutronen bei " + mev(-12) + ". Das Proton bei " + mev(-6) + " wandelt sich in ein Neutron um.", zn: 1, znE: "Aus einem Proton wird ein Neutron: ein Proton weniger, die Zahl der Nukleonen bleibt gleich." },
 		{ id: "ga", chip: "Angeregter Kern", titel: "Ein angeregter Kern", name: "γ-Übergang", f: angeregt, art: "n", ziel: "n", aus: -4, ein: -8, dE: 4, raus: ["ga"], datei: "Gamma",
-			text: "Dieser Kern ist nach einem Zerfall angeregt: Ein Neutron sitzt höher als nötig.", auftrag: "Der Kern gibt Energie ab, <b>ohne</b> dass sich ein Nukleon umwandelt. Bringen Sie das passende Nukleon in einen tieferen freien Zustand.",
-			erkl: "Das Neutron fällt von " + mev(-4) + " auf " + mev(-8) + ". Dort war noch ein Platz frei.", zn: 2, znE: "Es bleibt ein Neutron. Der Kern ändert nur seine Energie." }];
+			text: "Dieser Kern hat 16 Neutronen und 10 Protonen. Er ist nach einem Zerfall angeregt: Ein Neutron sitzt höher als nötig.", auftrag: "Der Kern gibt Energie ab, <b>ohne</b> dass sich ein Nukleon umwandelt. Bringen Sie das passende Nukleon in einen tieferen freien Zustand.",
+			erkl: "Das Neutron fällt von " + mev(-4) + " auf " + mev(-8) + ". Dort war noch ein Platz frei. Jetzt hat der Kern die kleinste mögliche Energie.", zn: 2, znE: "Es bleibt ein Neutron. Der Kern ändert nur seine Energie." }];
 	const ZN = [["Z", "wird um 1 größer", "A", "bleibt gleich"], ["Z", "wird um 1 kleiner", "A", "bleibt gleich"], ["Z", "bleibt gleich", "A", "bleibt gleich"], ["Z", "bleibt gleich", "A", "wird um 1 kleiner"]].map(q => '<i class="gr">' + q[0] + "</i> " + q[1] + ', <i class="gr">' + q[2] + "</i> " + q[3]);
 
 	/* ---------- Bild ---------- */
@@ -4738,7 +4738,7 @@ const PFAD_ZTOEPFE = (() => {
 		KERN.forEach(() => { const d = el("div"); d.hidden = true; b.append(d); boxen.push(d); }); KI.chipsBeschraenken(chips, kn);
 		function zeige(i) { kn.forEach((k, j) => k.classList.toggle("aktiv", j === i)); boxen.forEach((d, j) => { d.hidden = j !== i; }); if (!boxen[i].firstChild) LP.pfad(boxen[i], pfad(KERN[i], i)); else window.dispatchEvent(new Event("resize")); KI.speicher.schreib("kern", i); }
 		const s = KI.speicher.lies("kern", 0); zeige(KI.festeStufen && KI.festeStufen.length || !KERN[s] ? KI.startStufe(KERN.length) : s);
-		b.append(MODELL("<p>Schematisch wie im Kernlabor: Topftiefen und Niveaus sind gerundet, die Niveaus haben alle denselben Abstand. Neutron und Proton haben verschiedene Massen, und auch für Elektron oder Positron wird Energie \u201Egebraucht\u201C. Beides zeigt das Topfbild nicht. Die wirklich frei werdende Energie ist deshalb bei β⁻ etwas größer und bei β⁺ etwas kleiner als der Abstand der Niveaus.</p><p>Nach dem Übergang sind oft noch weitere tiefere Zustände frei. Dann folgt später der nächste Übergang.</p>"));
+		b.append(MODELL("<p>Schematisch wie im Kernlabor: Topftiefen und Niveaus sind gerundet, die Niveaus haben alle denselben Abstand. Neutron und Proton haben verschiedene Massen, und auch für Elektron oder Positron wird Energie \u201Egebraucht\u201C. Beides zeigt das Topfbild nicht. Die wirklich frei werdende Energie ist deshalb bei β⁻ etwas größer und bei β⁺ etwas kleiner als der Abstand der Niveaus.</p><p>Bei den beiden β-Zerfällen sind danach noch weitere tiefere Zustände frei. Dann folgt später der nächste Zerfall. Der angeregte Kern hat nach dem γ-Übergang seinen Grundzustand erreicht.</p>"));
 	}
 	return { id: "toepfe", name: "β und γ", titel: "β-Zerfall und γ-Übergang in den Töpfen", test: { KERN, TEIL, pruefeZug, pruefeTeilchen, N, plan, platz, ort }, bau, icon: '<path d="M2 5h3v15h7V5M12 16h7V3l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' };
 })();
