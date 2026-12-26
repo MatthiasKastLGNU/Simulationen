@@ -3892,7 +3892,7 @@ window.KI = (function () {
 <script>
 /* ==========================================================================
    Klasse 13 gA, C.7.2 Teilchenbaukasten. Diese Datei: Farben, Text, Bildflächen, Bedienhelfer (wie C.7.1), Quarks und Teilchen.
-     C.7.2_hadronen.js           Hadronen aus Quarks bauen, Ladung und Baryonenzahl vorhersagen
+     C.7.2_hadronen.js           Hadronen aus Quarks bauen, Ladung vorhersagen
      C.7.2_wechselwirkungen.js   Zuordnen (KI.paare) und Sortieren (KI.sortieren)
      C.7.2_reaktionen.js         Reaktionswaage: Ladung, Baryonenzahl, Leptonenzahl
      C.7.2_trennen.js            Quark und Antiquark auseinanderziehen, ruft am Ende KI.seite auf
@@ -4125,21 +4125,21 @@ const HADRONEN = (() => {
 
 		function kopfzeile() {
 			kopf.innerHTML = "<span>" + (S.nr < N ? "Auftrag " + (S.nr + 1) + ": <b>" + AUF[S.nr].name + "</b>" : S.nr === N ? (S.ende ? "<b>Alle Aufträge erledigt</b>" : "<b>Für Schnelle</b>") : "<b>Frei bauen</b>") + (S.durch > 1 ? ' <b class="durchgang">' + S.durch + ". Durchgang</b>" : "") + "</span>" + KI.kreise(S.erg, N, S.nr < N ? S.nr : -1);
-			auf.innerHTML = S.nr === N && S.ende ? "Sehen Sie sich Ihre Sammlung an. Übertragen Sie das Bild ins Heft." : (S.nr === FREI ? "Bauen Sie weitere Teilchen." : AUF[S.nr].text) + " Sagen Sie <b>Ladung und Baryonenzahl</b> vorher und prüfen Sie dann.";
+			auf.innerHTML = S.nr === N && S.ende ? "Sehen Sie sich Ihre Sammlung an. Übertragen Sie das Bild ins Heft." : (S.nr === FREI ? "Bauen Sie weitere Teilchen." : AUF[S.nr].text) + " Sagen Sie die <b>Ladung</b> vorher und prüfen Sie dann.";
 		}
 		function eingabe() {
 			erg.innerHTML = '<div class="etitel">Ihre Vorhersage</div>'; const z = el("div", "eingabereihe"), felder = [];
-			for (const [name, eh] of [["Ladung", '&nbsp;<i>e</i>'], ["Baryonenzahl", ""]]) { const f = el("label", "feld", name + "&nbsp;= "), i = el("input", "eingabe kurz"); i.type = "text"; i.autocomplete = "off"; i.setAttribute("aria-label", name); f.appendChild(i); if (eh) f.appendChild(el("span", "einheit", eh)); z.appendChild(f); felder.push(i); }
+			for (const [name, eh] of [["Ladung", '&nbsp;<i>e</i>']]) { const f = el("label", "feld", name + "&nbsp;= "), i = el("input", "eingabe kurz"); i.type = "text"; i.autocomplete = "off"; i.setAttribute("aria-label", name); f.appendChild(i); if (eh) f.appendChild(el("span", "einheit", eh)); z.appendChild(f); felder.push(i); }
 			const k = KI.hauptKnopf("pruefen", "Prüfen"); z.appendChild(k); erg.appendChild(z); wach.start();
 			const los = () => {
 				if (zu()) return; if (!S.bau.length) { KI.meldung("Legen Sie zuerst Quarks auf die Baufläche"); return; }
-				const v = felder.map(i => drittelLesen(i.value)); if (v.some(x => !isFinite(x))) { KI.meldung(felder.some(i => !i.value.trim()) ? "Bitte Ladung und Baryonenzahl eintragen" : "Bitte ganze Zahlen oder Drittel eintragen, zum Beispiel 1/3"); return; }
-				S.gab = { q: v[0], b: v[1] }; const d = deute(S.bau), u = urteil(d); if (S.nr < N && S.erg[S.nr] === undefined) S.erg[S.nr] = u.ganz; if (u.geschafft && S.nr < FREI) S.samm[S.nr] = S.bau.slice(); if (u.geschafft && S.nr === FREI && !S.samm.some(l => l && schluessel(l) === schluessel(S.bau)) && S.samm.length < 12) S.samm[Math.max(FREI, S.samm.length)] = S.bau.slice();
+				const v = felder.map(i => drittelLesen(i.value)); if (v.some(x => !isFinite(x))) { KI.meldung(felder.some(i => !i.value.trim()) ? "Bitte die Ladung eintragen" : "Bitte ganze Zahlen oder Drittel eintragen, zum Beispiel 1/3"); return; }
+				S.gab = { q: v[0] }; const d = deute(S.bau), u = urteil(d); if (S.nr < N && S.erg[S.nr] === undefined) S.erg[S.nr] = u.ganz; if (u.geschafft && S.nr < FREI) S.samm[S.nr] = S.bau.slice(); if (u.geschafft && S.nr === FREI && !S.samm.some(l => l && schluessel(l) === schluessel(S.bau)) && S.samm.length < 12) S.samm[Math.max(FREI, S.samm.length)] = S.bau.slice();
 				if (!u.geschafft) S.fehl++; merke(); if (wach.antwort(u.ganz, 2.5)) KI.raten.strafe(); felder.forEach(i => { i.disabled = true; }); k.disabled = true; spiele(d, () => ergebnis(d, u));
 			};
-			k.addEventListener("click", los); felder.forEach((i, j) => i.addEventListener("keydown", x => { if (x.key !== "Enter") return; x.preventDefault(); if (x.repeat) return; if (j === 0 && felder[1].value === "") felder[1].focus(); else los(); }));
+			k.addEventListener("click", los); felder.forEach(i => i.addEventListener("keydown", x => { if (x.key !== "Enter") return; x.preventDefault(); if (x.repeat) return; los(); }));
 		}
-		function urteil(d) { const qok = Math.abs(S.gab.q - d.q) < 0.05, bok = Math.abs(S.gab.b - d.b) < 0.05, ziel = S.nr === FREI || schluessel(S.bau) === AUF[S.nr].ziel; return { qok, bok, ziel, geschafft: d.haelt && ziel, ganz: d.haelt && ziel && qok && bok }; }
+		function urteil(d) { const qok = Math.abs(S.gab.q - d.q) < 0.05, ziel = S.nr === FREI || schluessel(S.bau) === AUF[S.nr].ziel; return { qok, ziel, geschafft: d.haelt && ziel, ganz: d.haelt && ziel && qok }; }
 		/* zusammenziehen; hält es nicht, federn die Quarks wieder auseinander */
 		function spiele(d, dann) {
 			lauf = true; bild.haelt = d.haelt; ablauf(d.haelt ? 0.9 : 1.3, t => { bund = d.haelt ? 1 - Math.pow(1 - t, 3) : t < 0.45 ? 0.75 * Math.sin(t / 0.45 * Math.PI / 2) : 0.75 * Math.pow(1 - (t - 0.45) / 0.55, 2); wackel = !d.haelt && t > 0.3 && t < 0.5 ? Math.sin(t * 90) * 4 : 0; bild.neu(); }, () => { lauf = false; bund = d.haelt ? 1 : 0; wackel = 0; bild.neu(); dann(); });
@@ -4147,23 +4147,23 @@ const HADRONEN = (() => {
 		function ergebnis(d, u) {
 			kopfzeile(); const l = S.bau, fr = sperre(); let s;
 			const wer = d.haelt ? (d.z ? "Das ist " + ({ Meson: "ein " + d.name, Baryon: "ein " + d.name, Antibaryon: "ein " + d.name })[d.art] : "Das ist ein neutrales Meson") + " (" + d.art + ")." : "";
-			if (u.ganz) s = "Richtig! " + wer; else if (u.geschafft) s = wer + " Die Vorhersage stimmt aber nicht ganz."; else if (d.haelt) s = wer + " Gesucht ist ein anderes Teilchen."; else s = "Das hält nicht zusammen.";
-			if (d.haelt && S.nr === FREI) s = (u.qok && u.bok ? "Richtig vorhergesagt! " : "Die Vorhersage stimmt nicht ganz. ") + wer;
-			const zeile = (n, r, w, eh, ok) => '<tr><td>' + n + ':</td><td><span class="nb">' + (l.length > 1 ? r + " = " : "") + "<b>" + w + "</b>" + eh + '</span></td><td class="' + (ok ? 'ok">✓' : 'nein">✗ nicht ' + drittel(S.gab[n === "Ladung" ? "q" : "b"])) + "</td></tr>";
-			const rechnung = '<table class="bilanz rechn">' + zeile("Ladung", l.length > 1 ? "(" + summeDrittel(l.map(k => QUARK[k].q)) + ")&nbsp;<i>e</i>" : "", drittel(d.q), "&nbsp;<i>e</i>", u.qok) + zeile("Baryonenzahl", summeDrittel(l.map(k => istAnti(k) ? -1 : 1)), drittel(d.b), "", u.bok) + "</table>";
+			if (u.ganz) s = "Richtig! " + wer; else if (u.geschafft) s = wer + " Die Vorhersage der Ladung stimmt aber nicht."; else if (d.haelt) s = wer + " Gesucht ist ein anderes Teilchen."; else s = "Das hält nicht zusammen.";
+			if (d.haelt && S.nr === FREI) s = (u.qok ? "Richtig vorhergesagt! " : "Die Vorhersage der Ladung stimmt nicht. ") + wer;
+			const zeile = (n, r, w, eh, ok) => '<tr><td>' + n + ':</td><td><span class="nb">' + (l.length > 1 ? r + " = " : "") + "<b>" + w + "</b>" + eh + '</span></td><td class="' + (ok ? 'ok">✓' : 'nein">✗ nicht ' + drittel(S.gab.q)) + "</td></tr>";
+			const rechnung = '<table class="bilanz rechn">' + zeile("Ladung", l.length > 1 ? "(" + summeDrittel(l.map(k => QUARK[k].q)) + ")&nbsp;<i>e</i>" : "", drittel(d.q), "&nbsp;<i>e</i>", u.qok) + "</table>";
 			let t = "";
 			if (!d.haelt) t = "Die Ladung wäre keine ganze Zahl. So etwas wurde noch nie frei beobachtet. Zusammen halten nur drei Quarks, drei Antiquarks oder ein Quark mit einem Antiquark.";
 			else if (!u.geschafft) t = S.nr === 5 ? "Beim Antiteilchen wird jedes Quark durch sein Antiquark ersetzt." : S.nr === 2 ? "Ersetzen Sie jeden Baustein des π⁺ durch sein Antiteilchen." : S.nr === 1 ? "Ein Meson besteht aus einem Quark und einem Antiquark. Die Summe der Ladungen muss +1&nbsp;<i>e</i> sein." : S.nr === 3 ? "Welches Quark hat die größte Ladung?" : "Vergleichen Sie Ladung und Bausteine mit dem Auftrag.";
-			else { if (!u.bok) t = "Jedes Quark trägt die Baryonenzahl " + KI.bruch(1, 3) + ", jedes Antiquark −" + KI.bruch(1, 3) + "."; if (S.nr < FREI && AUF[S.nr].nach) t += " " + AUF[S.nr].nach; }
+			else if (S.nr < FREI && AUF[S.nr].nach) t = AUF[S.nr].nach;
 			if (d.haelt && !d.z) t = "Ein Quark und sein eigenes Antiquark können sich gegenseitig vernichten. Solche Mesonen, zum Beispiel das π⁰, sind deshalb besonders kurzlebig." + (S.nr === FREI ? "" : " " + t);
-			const zeigRechnung = d.haelt || !u.qok || !u.bok;
+			const zeigRechnung = d.haelt || !u.qok;
 			erg.innerHTML = '<div class="etitel">Ergebnis</div><p class="urteil ' + (u.ganz ? "gut" : "schlecht") + '">' + s + "</p>" + (zeigRechnung ? rechnung : "") + (t ? '<p class="erkl">' + t + "</p>" : "");
 			const r = el("div", "knopfpaar"); erg.appendChild(r);
 			const w = KI.hauptKnopf(u.geschafft ? "weiter" : "zurueck", u.geschafft ? (S.nr === FREI ? "Neues Teilchen" : S.nr === N ? "Zur Sammlung" : "Weiter") : "Umbauen"); r.appendChild(w); if (u.ganz) KI.funken(w, 8);
 			w.addEventListener("click", () => { if (!fr() || KI.raten.aktiv()) return; if (u.geschafft) naechster(); else { S.gab = null; merke(); loese(() => zeige()); } });
 			if (!u.geschafft && S.fehl >= 3 && S.nr <= N) {
 				const z = el("button", "neben", KI.icon("auge") + "<span>Lösung zeigen und weiter</span>"); z.type = "button"; r.appendChild(z);
-				z.addEventListener("click", () => { if (!fr() || KI.raten.aktiv()) return; const a = AUF[S.nr].ziel.split(""); S.bau = a; lage = []; S.samm[S.nr] = a.slice(); S.gab = { q: deute(a).q, b: deute(a).b }; merke(); bund = 1; bild.neu(); gelost(); });
+				z.addEventListener("click", () => { if (!fr() || KI.raten.aktiv()) return; const a = AUF[S.nr].ziel.split(""); S.bau = a; lage = []; S.samm[S.nr] = a.slice(); S.gab = { q: deute(a).q }; merke(); bund = 1; bild.neu(); gelost(); });
 			}
 		}
 		function gelost() { const d = deute(S.bau); erg.innerHTML = '<div class="etitel">Lösung</div><p>' + S.bau.map(k => (istAnti(k) ? "Anti-" : "") + k.toLowerCase()).join(", ") + ": " + d.name + "</p>"; const f = sperre(), w = KI.hauptKnopf("weiter", "Weiter"); w.addEventListener("click", () => { if (f()) naechster(); }); erg.appendChild(w); }
@@ -4220,14 +4220,14 @@ const HADRONEN = (() => {
 		if (bund > 0.95 && S.gab) { const d = deute(l); if (d.haelt) { const y = H - 20; if (d.z) { const g = 19, bn = textBreite(c, d.name, g); tzeichen(c, d.z, m.x + bn / 2 + 8, y, 23, F.ui); ftext(c, d.name, m.x - bn / 2 - 14, y, g, F.text); } else ftext(c, d.name, m.x, y, 19, F.text, "center"); } }
 	}
 	const spalten = (B, l) => B < 560 ? Math.min(l, 2) : Math.min(l, 4);
-	/* Sammlung: je Teilchen Quarks, Name, Ladung, Baryonenzahl */
+	/* Sammlung: je Teilchen Quarks, Name, Ladung, Art */
 	function sammelZeichnen(c, l, B, H) {
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); const sp = spalten(B, l.length), z = Math.ceil(l.length / sp), bw = B / sp, bh = H / z, r = Math.min(bw * 0.15, bh * 0.115);
 		l.forEach((q, i) => {
 			const x0 = (i % sp) * bw, y0 = Math.floor(i / sp) * bh, d = deute(q), g = Math.min(17, bw * 0.115, bh * 0.12), m = { x: x0 + bw / 2, y: y0 + bh * (q.length === 3 ? 0.29 : 0.32), r, eng: r * 1.22, weit: r * 2 };
 			rund(c, x0 + 3, y0 + 3, bw - 6, bh - 6, 6, "#FAFBFE", "#C6D0E2", 1.1); hadron(c, q, m);
 			const y = y0 + bh - g * 3.35, zb = g * 1.9, bn = textBreite(c, d.name, g); if (d.z) { ftext(c, d.name, x0 + bw / 2 - (bn + zb) / 2, y, g, F.text); tzeichen(c, d.z, x0 + bw / 2 + (bn + zb) / 2 - zb * 0.36, y, g * 1.1, F.ui); } else ftext(c, d.name, x0 + bw / 2, y, g, F.text, "center");
-			ftext(c, [{ t: "Ladung " + mitPlus(d.q / 3) + "\u00A0" }, { t: "e", i: 1 }], x0 + bw / 2, y + g * 1.3, g * 0.92, "#444", "center"); ftext(c, "Baryonenzahl " + mitPlus(d.b / 3), x0 + bw / 2, y + g * 2.5, g * 0.92, "#444", "center");
+			ftext(c, [{ t: "Ladung " + mitPlus(d.q / 3) + "\u00A0" }, { t: "e", i: 1 }], x0 + bw / 2, y + g * 1.3, g * 0.92, "#444", "center"); ftext(c, d.art, x0 + bw / 2, y + g * 2.5, g * 0.92, "#444", "center");
 		});
 	}
 	function sammlung(l) { const f = 2.6, B = 928, z = Math.ceil(l.length / Math.min(4, l.length)), H = z * 210, k = document.createElement("canvas"); k.width = B * f; k.height = H * f; const c = k.getContext("2d"); c.scale(f, f); sammelZeichnen(c, l, B, H); return k; }
