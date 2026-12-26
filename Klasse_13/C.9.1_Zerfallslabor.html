@@ -4580,9 +4580,9 @@ const PFAD_ZTOEPFE = (() => {
 	const TEIL = { em: { n: "Elektron", s: '<span style="color:#3050E0">e⁻</span>', q: -1, l: 1 }, ep: { n: "Positron", s: '<span style="color:#E03030">e⁺</span>', q: 1, l: -1 }, nu: { n: "Neutrino", s: NU, q: 0, l: 1 }, anu: { n: "Antineutrino", s: ANU, q: 0, l: -1 }, ga: { n: "γ-Photon", s: '<i class="gr" style="color:' + GF + '">γ</i>', q: 0, l: 0 } };
 	/* von, nach: [Art, Niveau, Platz] der Lösung; kein: Umwandlung hier nicht gefragt */
 	const KERN = [
-		{ id: "bm", chip: "Viele Neutronen", titel: "Ein Kern mit vielen Neutronen", name: "β⁻-Zerfall", f: () => voll(18, 8), art: "n", ziel: "p", aus: -4, ein: -10, dE: 6, raus: ["em", "anu"], datei: "Beta_minus",
-			text: "Dieser Kern hat 18 Neutronen, aber nur 8 Protonen. Er kann Energie abgeben, wenn sich ein Nukleon in ein anderes umwandelt.", auftrag: "Bringen Sie das Nukleon, das am höchsten sitzt, in den tiefsten freien Zustand.",
-			erkl: "Der tiefste freie Zustand liegt im Topf der Protonen bei " + mev(-10) + ". Das Neutron bei " + mev(-4) + " wandelt sich in ein Proton um.", zn: 0, znE: "Aus einem Neutron wird ein Proton: ein Proton mehr, die Zahl der Nukleonen bleibt gleich." },
+		{ id: "bm", chip: "Viele Neutronen", titel: "Ein Kern mit vielen Neutronen", name: "β⁻-Zerfall", f: () => voll(16, 6), art: "n", ziel: "p", aus: -8, ein: -14, dE: 6, raus: ["em", "anu"], datei: "Beta_minus",
+			text: "Dieser Kern hat 16 Neutronen, aber nur 6 Protonen. Er kann Energie abgeben, wenn sich ein Nukleon in ein anderes umwandelt.", auftrag: "Bringen Sie das Nukleon, das am höchsten sitzt, in den tiefsten freien Zustand.",
+			erkl: "Der tiefste freie Zustand liegt im Topf der Protonen bei " + mev(-14) + ". Das Neutron bei " + mev(-8) + " wandelt sich in ein Proton um.", zn: 0, znE: "Aus einem Neutron wird ein Proton: ein Proton mehr, die Zahl der Nukleonen bleibt gleich." },
 		{ id: "bp", chip: "Viele Protonen", titel: "Ein Kern mit vielen Protonen", name: "β⁺-Zerfall", f: () => voll(10, 12), art: "p", ziel: "n", aus: -6, ein: -16, dE: 10, raus: ["ep", "nu"], datei: "Beta_plus",
 			text: "Dieser Kern hat 12 Protonen, aber nur 10 Neutronen. Er kann Energie abgeben, wenn sich ein Nukleon in ein anderes umwandelt.", auftrag: "Bringen Sie das Nukleon, das am höchsten sitzt, in den tiefsten freien Zustand.",
 			erkl: "Der tiefste freie Zustand liegt im Topf der Neutronen bei " + mev(-16) + ". Das Proton bei " + mev(-6) + " wandelt sich in ein Neutron um.", zn: 1, znE: "Aus einem Proton wird ein Neutron: ein Proton weniger, die Zahl der Nukleonen bleibt gleich." },
@@ -4730,7 +4730,7 @@ const PFAD_ZTOEPFE = (() => {
 			const bl = z.raus ? [UE.zeile("<b>" + K.name + "</b>")] : []; bl.push(UE.bild(api, c => male(c, 780, z), 780, z.raus ? H : H0));
 			if (z.zahl) bl.push(UE.zeile("Abgegebene Energie: " + K.dE + "&nbsp;MeV")); if (api.antwort("zn")) bl.push(UE.zeile(ZN[K.zn].replace(/ class="gr"/g, ""))); else bl.push(UE.offen("Ausgesandte Teilchen")); return bl;
 		}
-		return { id: "toepfe_" + K.id, datei: "C.9.1_" + K.datei, titel: "Übergang im Kern", variante: () => ({}), stationen, uebersicht, modus: "toepfe", wort: "Schritt", version: K.id === "bp" ? 2 : 1 };
+		return { id: "toepfe_" + K.id, datei: "C.9.1_" + K.datei, titel: "Übergang im Kern", variante: () => ({}), stationen, uebersicht, modus: "toepfe", wort: "Schritt", version: K.id === "ga" ? 1 : 2 };
 	}
 	function bau(b) {
 		b.append(el("p", "auftrag", "Untersuchen Sie, wie ein Kern Energie abgibt, wenn in den Töpfen tiefere Zustände frei sind."));
