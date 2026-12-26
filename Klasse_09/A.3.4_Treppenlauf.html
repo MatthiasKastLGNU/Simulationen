@@ -3935,7 +3935,7 @@ function ohneHtml(h) {
 	const d = document.createElement("div");
 	h = h.replace(/<sup>2<\/sup>/g, "²").replace(/<sub>(\d)<\/sub>/g, (m, z) => "₀₁₂₃₄₅₆₇₈₉"[z]);
 	h = h.replace(/<span class="bruch"><span>([^<]*?)<\/span><span>([^<]*?)<\/span><\/span>/g, (_, a, b) => a + "/" + b);
-	h = h.replace(/<span class="bruch"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "($1) : ($2)");
+	h = h.replace(/<span class="bruch"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, (_, a, b) => { const kl = x => /[·+]/.test(x) ? "(" + x + ")" : x; return kl(a) + " : " + kl(b); });
 	d.innerHTML = h;
 	return d.textContent.replace(/[ \t\n]+/g, " ").trim();
 }
