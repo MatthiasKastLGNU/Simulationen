@@ -3907,6 +3907,8 @@ const SCHRIFT = KI.SCHRIFT;
 const FARBE = { a: "#1E5AC8", a_d: "#123C8C", a_h: "#E3ECFA", b: "#D9730D", b_d: "#8A4500", b_h: "#FCEBD9", treppe: "#C9A27A", treppe_d: "#7A5530", wand: "#F1F1F1", boden: "#9AA3AD", hoehe: "#444444" };
 const NAMEN = ["Chrysogonus", "Felicitas", "Cletus", "Agatha", "Kosmas", "Lucia", "Damian", "Perpetua", "Cornelius", "Cäcilia", "Linus", "Agnes", "Sixtus", "Anastasia", "Laurentius", "Cyprian", "Barnabas", "Ignatius"];
 const zufall = (a, b, s = 1) => a + s * Math.floor(Math.random() * (Math.round((b - a) / s) + 1));
+/* Steiggeschwindigkeit in m/s: nur Werte, die ein Mensch schafft (das Blatt zeigt gerade, dass 2 kW über Sekunden unmöglich sind) */
+const tempo = (a, b) => zufall(a * 100, b * 100) / 100;
 const wahl = (l) => l[Math.floor(Math.random() * l.length)];
 const gr = (t) => "<i class=\"gr\">" + t + "</i>";
 const faktorText = (x) => String(Math.round(x * 100) / 100).replace(".", ",");   /* 2 statt 2,00 */
@@ -4002,6 +4004,7 @@ function erzeugeDuell(anders, letzte) {
 			}
 		}
 		if (B.t > 2.5 * A.t || A.t > 2.5 * B.t) continue;     /* Läufe nicht zu ungleich lang (Animation) */
+		if ([A, B].some(X => X.h / X.t > 1 || X.h / X.t < 0.2)) continue;   /* menschenmöglich: 0,2 bis 1 m Höhe pro Sekunde */
 		if (p !== "=") { const q = Math.max(PA, PB) / Math.min(PA, PB); if (!GLATT.some(n => Math.abs(q - n) < 1e-9)) continue; }
 		const k = letzte ? letzte.A.m + "/" + letzte.B.m : "";
 		if (k === A.m + "/" + B.m && anders > 1) continue;
@@ -4291,20 +4294,20 @@ const R_STUFEN = [
 			const art = wahl(["treppe", "treppe", "seil", "sprossen"]);
 			const name = wahl(NAMEN);
 			if (art === "treppe") {
-				const m = zufall(40, 85), n = zufall(36, 80), cm = zufall(15, 19), t = zufall(80, 300) / 10, h = n * cm / 100, W = m * G * h, P = W / t;
+				const m = zufall(40, 85), n = zufall(36, 80), cm = zufall(15, 19), h = n * cm / 100, t = Math.round(h / tempo(0.35, 1) * 10) / 10, W = m * G * h, P = W / t;
 				return { text: name + " (" + m + "&nbsp;kg) rennt " + n + " Stufen mit je " + cm + "&nbsp;cm Höhe in " + zahl(t, 1) + "&nbsp;s hoch. Berechne die Leistung.", gesucht: gr("P"), einheit: "W", wert: P,
 					weg: [DH + " = " + n + " · " + zahl(cm / 100, 2) + "&nbsp;m = " + zahl(h, 2) + "&nbsp;m", gr("P") + " = " + bruch(gr("m") + " · " + gr("g") + " · " + DH, DT) + " = " + bruch(m + "&nbsp;kg · " + GE + " · " + zahl(h, 2) + "&nbsp;m", zahl(t, 1) + "&nbsp;s") + " = " + zahl(P, 0) + "&nbsp;W"],
 					tipp: "Zuerst die Höhe: Anzahl der Stufen mal Stufenhöhe (in m!). Dann " + gr("P") + " = " + bruch(gr("m") + "·" + gr("g") + "·" + DH, DT) + ".",
 					fallen: [{ wert: m * G * n * cm / t, hinweis: "Die Stufenhöhe muss in m eingesetzt werden: " + cm + " cm = " + zahl(cm / 100, 2) + " m." }, { wert: m * h / t, hinweis: "Fast! Für die Hubarbeit fehlt " + gr("g") + ": " + gr("W") + " = " + gr("m") + "·" + gr("g") + "·" + DH + "." }, { wert: W, hinweis: "Das ist die Hubarbeit " + gr("W") + ". Die Leistung ist Arbeit pro Zeit." }, { wert: m * G * cm / 100 / t, hinweis: "Das ist nur eine Stufe. Gesucht ist die ganze Treppe: " + n + " Stufen." }] };
 			}
 			if (art === "seil") {
-				const m = zufall(40, 80), h = zufall(4, 8), t = zufall(40, 150) / 10, W = m * G * h, P = W / t;
+				const m = zufall(40, 80), h = zufall(4, 8), t = Math.round(h / tempo(0.3, 0.8) * 10) / 10, W = m * G * h, P = W / t;
 				return { text: name + " (" + m + "&nbsp;kg) klettert in der Turnhalle in " + zahl(t, 1) + "&nbsp;s ein " + h + "&nbsp;m hohes Seil hinauf. Berechne die Leistung.", gesucht: gr("P"), einheit: "W", wert: P,
 					weg: [gr("P") + " = " + bruch(gr("m") + " · " + gr("g") + " · " + DH, DT) + " = " + bruch(m + "&nbsp;kg · " + GE + " · " + h + "&nbsp;m", zahl(t, 1) + "&nbsp;s") + " = " + zahl(P, 0) + "&nbsp;W"],
 					tipp: gr("P") + " = " + bruch(gr("W"), DT) + " mit der Hubarbeit " + gr("W") + " = " + gr("m") + "·" + gr("g") + "·" + DH + ".",
 					fallen: [{ wert: m * h / t, hinweis: "Fast! Für die Hubarbeit fehlt " + gr("g") + "." }, { wert: W, hinweis: "Das ist die Hubarbeit " + gr("W") + ". Teile noch durch die Zeit." }, { wert: m * G * t / h, hinweis: "Höhe und Zeit vertauscht: " + gr("P") + " = " + bruch(gr("m") + "·" + gr("g") + "·" + DH, DT) + "." }] };
 			}
-			const m = zufall(40, 80), n = zufall(8, 20), cm = 25, t = zufall(30, 90) / 10, h = n * cm / 100, P = m * G * h / t;
+			const m = zufall(40, 80), n = zufall(8, 20), cm = 25, h = n * cm / 100, t = Math.round(h / tempo(0.35, 0.9) * 10) / 10, P = m * G * h / t;
 			return { text: name + " (" + m + "&nbsp;kg) klettert an der Sprossenwand " + n + " Sprossen (Abstand je " + cm + "&nbsp;cm) in " + zahl(t, 1) + "&nbsp;s hinauf. Berechne die Leistung.", gesucht: gr("P"), einheit: "W", wert: P,
 				weg: [DH + " = " + n + " · 0,25&nbsp;m = " + zahl(h, 2) + "&nbsp;m", gr("P") + " = " + bruch(m + "&nbsp;kg · " + GE + " · " + zahl(h, 2) + "&nbsp;m", zahl(t, 1) + "&nbsp;s") + " = " + zahl(P, 0) + "&nbsp;W"],
 				tipp: "Höhe = Anzahl der Sprossen mal Abstand (in m). Dann " + gr("P") + " = " + bruch(gr("m") + "·" + gr("g") + "·" + DH, DT) + ".",
@@ -4324,13 +4327,13 @@ const R_STUFEN = [
 					fallen: [{ wert: P / (m * G * h), hinweis: "Bruch umgedreht: " + DT + " = " + bruch(gr("W"), gr("P")) + ", nicht " + bruch(gr("P"), gr("W")) + "." }, { wert: P * m * G * h, hinweis: "Beim Umstellen musst du durch " + gr("P") + " teilen." }, { wert: m * h / P, hinweis: "Fast! Für die Hubarbeit fehlt " + gr("g") + "." }] };
 			}
 			if (art === "zeit") {
-				const m = zufall(45, 85), h = zufall(6, 15), P = zufall(25, 70) * 10, t = m * G * h / P;
+				const m = zufall(45, 85), h = zufall(6, 15), P = Math.round(m * G * tempo(0.4, 1) / 10) * 10, t = m * G * h / P;
 				return { text: name + " (" + m + "&nbsp;kg) schafft beim Treppenlauf eine Leistung von " + P + "&nbsp;W. Wie lange braucht " + name + " für " + h + "&nbsp;m Höhe?", gesucht: DT, einheit: "s", wert: t,
 					weg: [DT + " = " + bruch(gr("W"), gr("P")) + " = " + bruch(gr("m") + " · " + gr("g") + " · " + DH, gr("P")) + " = " + bruch(m + "&nbsp;kg · " + GE + " · " + h + "&nbsp;m", P + "&nbsp;W") + " = " + zahl(t, 1) + "&nbsp;s"],
 					tipp: "Aus " + gr("P") + " = " + bruch(gr("W"), DT) + " folgt " + DT + " = " + bruch(gr("W"), gr("P")) + ". Erst die Hubarbeit berechnen.",
 					fallen: [{ wert: P / (m * G * h), hinweis: "Bruch umgedreht: " + DT + " = " + bruch(gr("W"), gr("P")) + "." }, { wert: m * h / P, hinweis: "Fast! Für die Hubarbeit fehlt " + gr("g") + "." }] };
 			}
-			const m = zufall(45, 85), t = zufall(8, 20), P = zufall(30, 80) * 10, h = P * t / (m * G);
+			const m = zufall(45, 85), t = zufall(8, 20), P = Math.round(m * G * tempo(0.4, 1) / 10) * 10, h = P * t / (m * G);
 			return { text: name + " (" + m + "&nbsp;kg) rennt " + t + "&nbsp;s lang mit einer Leistung von " + P + "&nbsp;W eine Treppe hinauf. Wie viele Meter Höhe schafft " + name + "?", gesucht: DH, einheit: "m", wert: h,
 				weg: [gr("P") + " = " + bruch(gr("m") + " · " + gr("g") + " · " + DH, DT) + " &nbsp;⇒&nbsp; " + DH + " = " + bruch(gr("P") + " · " + DT, gr("m") + " · " + gr("g")), DH + " = " + bruch(P + "&nbsp;W · " + t + "&nbsp;s", m + "&nbsp;kg · " + GE) + " = " + zahl(h, 1) + "&nbsp;m"],
 				tipp: gr("P") + " · " + DT + " ist die verrichtete Arbeit. Sie ist gleich " + gr("m") + "·" + gr("g") + "·" + DH + ".",
@@ -4342,7 +4345,7 @@ const R_STUFEN = [
 		erzeuge() {
 			const art = wahl(["berg", "aufzug", "kran"]);
 			if (art === "berg") {
-				const name = wahl(NAMEN), m = zufall(70, 95), hm = zufall(6, 16) * 100, std = zufall(2, 5), min = wahl([0, 15, 30, 45]), t = std * 3600 + min * 60, P = m * G * hm / t;
+				const name = wahl(NAMEN), m = zufall(70, 95), std = zufall(2, 5), min = wahl([0, 15, 30, 45]), t = std * 3600 + min * 60, hm = Math.round(t / 3600 * zufall(250, 450) / 50) * 50, P = m * G * hm / t;
 				return { text: name + " steigt mit Rucksack (zusammen " + m + "&nbsp;kg) " + hm + " Höhenmeter in " + std + "&nbsp;h" + (min ? " " + min + "&nbsp;min" : "") + " auf einen Gipfel. Berechne die mittlere Leistung.", gesucht: gr("P"), einheit: "W", wert: P,
 					weg: [DT + " = " + std + " · 3600&nbsp;s" + (min ? " + " + min + " · 60&nbsp;s" : "") + " = " + t + "&nbsp;s", gr("P") + " = " + bruch(m + "&nbsp;kg · " + GE + " · " + hm + "&nbsp;m", t + "&nbsp;s") + " = " + zahl(P, 0) + "&nbsp;W"],
 					tipp: "Rechne die Zeit zuerst in Sekunden um: 1&nbsp;h = 3600&nbsp;s.",
