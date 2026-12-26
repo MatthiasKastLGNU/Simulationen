@@ -988,7 +988,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<section id="m-kraefte" hidden>
 		<div class="tcb gruen auftrag-kasten"><div class="tcb-title">Dein Auftrag: Kraftsensoren</div><div class="tcb-body auftrag-text"><ol>
 			<li>Wähle, wer zieht.</li>
-			<li>Halte <b>Ziehen</b> gedrückt: einmal lange und sanft, einmal kurz und ruckartig.</li>
+			<li>Halte <b>Ziehen</b> gedrückt: einmal lang, einmal kurz.</li>
 			<li>Vergleiche die Kraft-Zeit-Kurven der beiden Kraftsensoren.</li>
 		</ol></div></div>
 		<div class="tcb blau"><div class="tcb-title">Simulation: Seilziehen mit Kraftsensoren</div><div class="tcb-body">
@@ -1018,7 +1018,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<button class="neben" type="button" data-teilen="k-diagramm" title="Teilen" aria-label="Teilen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1 0 15 5c0 .24.04.47.09.7L8.04 9.81A2.99 2.99 0 1 0 6 15c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/></svg></button>
 				<button class="neben" type="button" data-speichern="k-diagramm" title="Diagramm speichern" aria-label="Diagramm speichern"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg></button>
 			</div>
-			<div class="legende"><span id="k-leg1">Kraftsensor links: Kraft auf Person 1</span><span class="zwei" id="k-leg2">Kraftsensor rechts: Kraft auf Person 2</span></div>
+			<div class="legende"><span id="k-leg1">Kraftsensor links: Kraft auf Person 1 (<i class="gr" style="color:#BF0000">F</i><sub style="color:#BF0000">2→1</sub>)</span><span class="zwei" id="k-leg2">Kraftsensor rechts: Kraft auf Person 2</span></div>
 			<div class="bedienleiste" style="margin-top:0.5rem">
 				<div class="bgruppe"><span class="btitel">Diagramm</span><span class="knopfleiste">
 					<button type="button" id="k-betrag" aria-pressed="false" title="Nur die Beträge der Kräfte zeigen">nur Beträge</button>
@@ -1103,10 +1103,12 @@ function person(g, x, yBoden, dir, u, hemd, zieht, maedchen, rollt) {
 		g.save(); g.translate(s * 0.36, 0.072); g.rotate(-rollt / 0.072); g.fillStyle = "#888"; g.fillRect(-0.05, -0.008, 0.1, 0.016); g.restore(); }
 	g.strokeStyle = "#8C5A2B"; g.lineWidth = 0.12; g.lineCap = "round"; g.beginPath(); g.moveTo(-0.63, 0.27); g.quadraticCurveTo(-0.55, 0.17, -0.47, 0.17); g.lineTo(0.47, 0.17); g.quadraticCurveTo(0.55, 0.17, 0.63, 0.27); g.stroke();
 	g.strokeStyle = "#D9A56E"; g.lineWidth = 0.035; g.beginPath(); g.moveTo(-0.45, 0.185); g.lineTo(0.45, 0.185); g.stroke();
-	g.translate(0, 0.21); g.rotate((zieht ? 13 : 3) * Math.PI / 180);
-	/* Beine, Schuhe */
-	linie(g, [[0, 0.82], [-0.17, 0.08]], "#434A57", 0.16); linie(g, [[0, 0.82], [0.19, 0.08]], "#434A57", 0.16);
-	g.fillStyle = "#3A3A3A"; rr(g, -0.27, 0, 0.22, 0.08, 0.04); g.fill(); rr(g, 0.1, 0, 0.22, 0.08, 0.04); g.fill();
+	g.translate(0, 0.21);
+	/* Beine, Schuhe: nicht mitgedreht, beide Sohlen stehen flach auf (wie im Blatt) */
+	const neig = (zieht ? 13 : 3) * Math.PI / 180, huefte = [-0.82 * Math.sin(neig), 0.82 * Math.cos(neig)], fh = zieht ? -0.27 : -0.19, fv = 0.17;
+	linie(g, [huefte, [fh, 0.08]], "#434A57", 0.16); linie(g, [huefte, [fv, 0.08]], "#434A57", 0.16);
+	g.fillStyle = "#3A3A3A"; for (const f of [fh, fv]) { rr(g, f - 0.1, 0, 0.22, 0.08, 0.04); g.fill(); }
+	g.rotate(neig);
 	/* Rumpf */
 	linie(g, [[0, 0.92], [0, 1.38]], hemd, 0.3); linie(g, [[0.1, 0.86], [0.1, 1.0]], dunkler(hemd, 0.75), 0.018);
 	/* Pferdeschwanz (Mädchen) */
@@ -1310,14 +1312,14 @@ function kDiagramm() {
 function kWerte() {
 	const z = K.z, pK = z.m1 * z.v1, pR = z.m2 * z.v2, n = rechtsName(), iR = "2";
 	KastWerte.karten($("k-werte"), [
-		{ titel: 'Gesamtimpuls <i class="gr gp">p</i>', wert: de(pK + pR + 0, 0).replace("−0", "0") + "&nbsp;Ns", betont: true },
-		{ titel: 'Impuls Person 1 <i class="gr gp">p</i><sub>1</sub>', wert: de(pK, 0) + "&nbsp;Ns" },
-		{ titel: 'Impuls ' + n + ' <i class="gr gp">p</i><sub>' + iR + '</sub>', wert: de(pR, 0) + "&nbsp;Ns" },
+		{ titel: 'Gesamtimpuls <i class="gr gp">p</i>', wert: de(pK + pR + 0, 0).replace("−0", "0") + "&nbsp;kg·" + bruch("m", "s"), betont: true },
+		{ titel: 'Impuls Person 1 <i class="gr gp">p</i><sub>1</sub>', wert: de(pK, 0) + "&nbsp;kg·" + bruch("m", "s") },
+		{ titel: 'Impuls ' + n + ' <i class="gr gp">p</i><sub>' + iR + '</sub>', wert: de(pR, 0) + "&nbsp;kg·" + bruch("m", "s") },
 		{ titel: 'Seilkraft (beide Sensoren)', wert: Math.round(z.T) + "&nbsp;N", klein: true }
 	]);
 }
 function kZeichnen() { kSzene(); kDiagramm(); }
-function kLegende() { $("k-leg2").textContent = "Kraftsensor rechts: Kraft auf " + (K.partner === "M" ? "das Mädchen" : "Person 2"); }
+function kLegende() { $("k-leg2").innerHTML = "Kraftsensor rechts: Kraft auf " + (K.partner === "M" ? "das Mädchen" : "Person 2") + ' (<i class="gr" style="color:#BF0000">F</i><sub style="color:#BF0000">1→2</sub>)'; }
 let kLetzt = 0, kLaeuft = false;
 function kTakt(ts) {
 	const dt = Math.min(0.05, (ts - kLetzt) / 1000 || 0.016); kLetzt = ts;
@@ -1389,7 +1391,7 @@ function tSzene(vorhersage) {
 	const hR = person(g, xm(z.x2), yB, -1, u * s2, a.h2, zr, FRAUEN.has(a.n2), -z.roll2);
 	seil(g, hL, hR, z.T > 0.5 || z.fertig ? 0 : Math.min(u * 0.2, 3 + (hR[0] - hL[0]) * 0.01), u);
 	const rolle1 = a.wer === "rechts" ? "hält fest" : "zieht", rolle2 = a.wer === "links" ? "hält fest" : "zieht";
-	namenPaar(g, W, xm(z.x1), xm(z.x2), yB - u * 2.35 - fs * 1.2,
+	namenPaar(g, W, xm(z.x1), xm(z.x2), yB - u * 2.12 * Math.max(s1, s2) - fs * 2.6,
 		[{ t: a.n1 + "  " + a.m1 + " kg", gr: fs + 1, farbe: "#222", fett: true }, { t: rolle1, gr: fs, farbe: "#666" }],
 		[{ t: a.n2 + "  " + a.m2 + " kg", gr: fs + 1, farbe: "#222", fett: true }, { t: rolle2, gr: fs, farbe: "#666" }], fs * 1.4);
 	const nah = z.fertig && T.antwort != null && Math.abs(xm(z.treff) - xm(T.antwort)) < (eng ? 150 : 210);
