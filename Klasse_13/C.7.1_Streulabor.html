@@ -4009,7 +4009,7 @@ const BRETT = (() => {
 		rechteck: () => { const a = rnd(6, 7), b = rnd(2.6, 3.4); return { p: dreh([[-a, -b], [a, -b], [a, b], [-a, b]], rnd(0.3, 1.25) * aus([1, -1])) }; },
 		sechseck: () => ({ p: dreh(vieleck(6, rnd(6.2, 7.6)), rnd(0, 1)) }),
 		halbkreis: () => { const r = rnd(7, 8), w = viertel() + rnd(-0.3, 0.3); return { halb: [r, w] }; },
-		kerbe: () => { const a = rnd(5.6, 6.6); return { p: dreh([[-a, -a], [a, -a], [a, a], [1.5, a], [1.5, a - 6], [-1.5, a - 6], [-1.5, a], [-a, a]], viertel()) }; },
+		kerbe: () => { const a = rnd(5.6, 6.6); return { p: dreh([[-a, -a], [a, -a], [a, a], [1.5, a], [1.5, a - 6], [-1.5, a - 6], [-1.5, a], [-a, a]], viertel() + rnd(0.18, 0.23) * aus([1, -1])) }; },
 		winkel: () => { const a = rnd(5.8, 6.8), d = 5; return { p: dreh([[-a, -a], [a, -a], [a, -a + d], [-a + d, -a + d], [-a + d, a], [-a, a]], schraeg()) }; },
 		tform: () => { const a = rnd(6, 6.8), d = 2.3; return { p: dreh([[-d, -a], [d, -a], [d, a - 2 * d], [a, a - 2 * d], [a, a], [-a, a], [-a, a - 2 * d], [-d, a - 2 * d]], schraeg()) }; },
 		kreuz: () => { const a = rnd(6, 7), d = 2.3; return { p: dreh([[-d, -a], [d, -a], [d, -d], [a, -d], [a, d], [d, d], [d, a], [-d, a], [-d, d], [-a, d], [-a, -d], [-d, -d]], schraeg()) }; }
@@ -4023,7 +4023,7 @@ const BRETT = (() => {
 		rechteck: "Aus parallelen Bahnen werden wieder parallele Bahnen: Die Kanten sind gerade. Die lange Seite lenkt mehr Kugeln ab als die kurze.",
 		sechseck: "Mehrere gerade Kanten ergeben mehrere feste Richtungen, keinen gleichmäßigen Fächer wie beim Kreis.",
 		halbkreis: "Von einer Seite kommt die Salve parallel zurück (gerade Kante), von der anderen aufgefächert (runde Fläche).",
-		kerbe: "Kleine Kugeln, die in die Kerbe fliegen, legen einen längeren Weg zurück und kommen später wieder heraus als ihre Nachbarn.",
+		kerbe: "Die schrägen Kanten lenken die Kugeln zur Seite ab. Kleine Kugeln, die in die Kerbe fliegen, prallen dort an Wand und Boden ab und kommen meist genau entgegen der Schussrichtung zurück.",
 		winkel: "In einer einspringenden rechten Ecke prallt eine kleine Kugel zweimal ab und fliegt genau dorthin zurück, wo sie herkam, obwohl die Kanten schräg liegen. Daran erkennt man die Stufe im L.",
 		tform: "In einer einspringenden rechten Ecke prallt eine kleine Kugel zweimal ab und fliegt genau dorthin zurück, wo sie herkam, obwohl die Kanten schräg liegen. Daran erkennt man die beiden Winkel im T.",
 		kreuz: "In einer einspringenden rechten Ecke prallt eine kleine Kugel zweimal ab und fliegt genau dorthin zurück, wo sie herkam, obwohl die Kanten schräg liegen. Daran erkennt man die vier Winkel im Kreuz."
@@ -4114,7 +4114,7 @@ const BRETT = (() => {
 			const e = S.erg[S.nr], f = form(S.nr), letzte = S.nr === ANZ - 1;
 			erg.innerHTML = '<div class="etitel"><span>' + NAME[f.art] + "</span>" + KI.sterneHtml(e.st) + "</div>" + karten([{ titel: "Überdeckung", wert: Math.round(e.p * 100) + "&nbsp;%", betont: true }, { titel: "Schüsse", wert: e.n }])
 				+ '<p class="urteil ' + (e.st ? "gut" : "schlecht") + '">' + (e.st === 3 ? "Sehr genau erschlossen." : e.st ? "Gestalt und Lage im Wesentlichen erkannt." : e.p > 0.4 ? "Die Lage stimmt ungefähr, die Gestalt noch nicht." : "Lage oder Größe passen nicht.") + "</p>"
-				+ '<p class="erkl">' + SPUR[f.art] + (e.g > e.n / 2 ? " Sie haben meist die große Kugel benutzt: " : f.art === "kerbe" ? " Die Kerbe ist 3 cm breit. " : "") + (e.g > e.n / 2 || f.art === "kerbe" ? "Kugeln mit 4 cm Durchmesser " + (f.art === "kerbe" ? "passen nicht hinein, für sie sieht die Form wie ein volles Quadrat aus." : "gleiten über alle Einzelheiten hinweg, die kleiner sind als sie selbst.") : "") + "</p>";
+				+ '<p class="erkl">' + SPUR[f.art] + (e.g > e.n / 2 ? " Sie haben meist die große Kugel benutzt: " : f.art === "kerbe" ? " Die Kerbe ist 3 cm breit. " : "") + (e.g > e.n / 2 || f.art === "kerbe" ? "Kugeln mit 4 cm Durchmesser " + (f.art === "kerbe" ? "passen nicht hinein und prallen schon an ihrem Rand ab: Wie tief die Kerbe ist und welche Form sie hat, erfahren Sie mit ihnen nicht." : "gleiten über alle Einzelheiten hinweg, die kleiner sind als sie selbst.") : "") + "</p>";
 			if (!letzte) { const w = KI.hauptKnopf("weiter", "Nächste Form"), frei = sperre(); w.addEventListener("click", () => { if (!frei() || laeuft) return; S.nr++; S.auf = false; S.riss = []; S.schuss = []; sicht = 1; karte(); neu(); }); erg.appendChild(w); }
 			else {
 				const sum = S.erg.reduce((a, x) => a + x.st, 0); erg.appendChild(el("p", "", "<b>Reihe geschafft: " + sum + " von " + 3 * ANZ + " Sternen.</b>")); KI.bestwert("brett", Math.floor(sum / ANZ));
