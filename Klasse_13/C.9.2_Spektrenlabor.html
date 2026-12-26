@@ -4389,17 +4389,17 @@ function szene(c, B, Z) {
 }
 /* feste Stufen für die Hochachse, damit Balken nie springen, sondern nur beim Überlaufen neu eingeteilt werden */
 function stufe(m) { for (let z = 10; ; z *= 10) for (const k of [1, 2, 3, 4, 6, 8]) if (m <= k * z) return k * z; }
-/* Histogramm in r = {x, y, b, h}: o = { x0, x1, tick, st, n: [Anzahl je Balken], farbe, kante, xTitel, q, qText, jetzt } */
+/* Histogramm in r = {x, y, b, h}: o = { x0, x1, tick, st, n: [Anzahl je Balken], anteil: Hochachse 0 bis 100 % statt Anzahl, b0/db: linker Rand des ersten Balkens und Balkenbreite, farbe, kante, xTitel, q, qText, jetzt } */
 function histogramm(c, r, o) {
-	const X = v => r.x + (v - o.x0) / (o.x1 - o.x0) * r.b, max = stufe(Math.max(...o.n)), Y = v => r.y + r.h - v / max * r.h, g = 13, db = (o.x1 - o.x0) / o.n.length, bb = r.b / o.n.length;
+	const X = v => r.x + (v - o.x0) / (o.x1 - o.x0) * r.b, ges = o.anteil ? Math.max(1, o.n.reduce((a, b) => a + b, 0)) / 100 : 1, max = o.anteil ? 100 : stufe(Math.max(...o.n)), Y = v => r.y + r.h - v / max * r.h, g = 13, db = o.db || (o.x1 - o.x0) / o.n.length, b0 = o.b0 === undefined ? o.x0 : o.b0, bb = db / (o.x1 - o.x0) * r.b;
 	for (let i = 0; i <= 5; i++) { const v = max / 5 * i; strich(c, r.x, Y(v), r.x + r.b, Y(v), F.gitter, 1); if (r.h > 110 || i % 5 === 0) ftext(c, zahlT(v), r.x - 6, Y(v), g, "#444", "right"); }
 	const nt = Math.round((o.x1 - o.x0) / o.tick); for (let i = 0; i <= nt; i++) { const v = o.x0 + i * o.tick; strich(c, X(v), r.y, X(v), r.y + r.h, F.gitter, 1); strich(c, X(v), r.y + r.h, X(v), r.y + r.h + 4, "#222", 1); ftext(c, de(v, o.st), X(v), r.y + r.h + 13, g, "#222", "center"); }
 	if (o.fein) for (let v = o.x0; v < o.x1 - 1e-6; v += o.fein) strich(c, X(v), r.y + r.h, X(v), r.y + r.h + 2.5, "#777", 0.8);
-	o.n.forEach((n, i) => { if (!n) return; const x = r.x + i * bb, w = Math.max(1.6, bb - (bb > 3 ? 0.8 : 0)), y = Y(n); c.fillStyle = i === o.jetzt ? o.kante : o.farbe; c.fillRect(x + (bb - w) / 2, y, w, r.y + r.h - y); if (max <= 20 && bb > 3) for (let k = 1; k < n; k++) strich(c, x, Y(k), x + bb, Y(k), "#fff", 1.2); });
+	o.n.forEach((n, i) => { if (!n) return; const x = X(b0 + i * db), w = Math.max(1.6, bb - (bb > 3 ? 0.8 : 0)), y = Y(n / ges); c.fillStyle = i === o.jetzt ? o.kante : o.farbe; c.fillRect(x + (bb - w) / 2, y, w, r.y + r.h - y); if (!o.anteil && max <= 20 && bb > 3) for (let k = 1; k < n; k++) strich(c, x, Y(k), x + bb, Y(k), "#fff", 1.2); });
 	if (o.q) { strich(c, X(o.q), r.y - 2, X(o.q), r.y + r.h, F.hilfe, 1.6, [6, 4]); ftext(c, o.qText, X(o.q), r.y - 11, g, "#444", "center"); }
 	strich(c, r.x, r.y + r.h, r.x + r.b, r.y + r.h, "#222", 1.5); pfeil(c, r.x, r.y + r.h, r.x, r.y - 14, "#222", null, 1.5);
-	ftext(c, "Anzahl", r.x + 9, r.y - 11, g, F.text); if (o.xTitel) ftext(c, o.xTitel, r.x + r.b, r.y + r.h + 31, g + 0.5, F.text, "right");
-	return { X, Y, mitte: i => X(o.x0 + (i + 0.5) * db), max };
+	ftext(c, o.anteil ? "Anteil in %" : "Anzahl", r.x + 9, r.y - 11, g, F.text); if (o.xTitel) ftext(c, o.xTitel, r.x + r.b, r.y + r.h + 31, g + 0.5, F.text, "right");
+	return { X, Y, mitte: i => X(b0 + (i + 0.5) * db), oben: i => Y(o.n[i] / ges), max };
 }
 /* Ablauf: n Zerfälle nacheinander. ziehe() liefert ein Ereignis { E, … }, land(e) trägt es ein */
 const LAUF = {
@@ -4426,10 +4426,10 @@ function ausloeser(api, o) {
 }
 /* Teil, der erst weitergeht, wenn genug beobachtet ist (bleibt danach offen, auch wenn das Diagramm geleert wird) */
 const tor = (name, bed, html) => ({ art: "eigen", fertig: api => !!api.S.daten[name], bau(box, api, weiter) { box.innerHTML = html; if (api.S.daten[name]) return; api.beobachte(() => { if (!api.S.daten[name] && bed(api)) { api.S.daten[name] = true; api.merke(); weiter(); } }); } });
-/* ---------- Modus alpha: Ra-226 ---------- Linien 4,784 MeV (94,0 %) und 4,601 MeV (6,0 %), Detektor σ = 0,008 MeV */
+/* ---------- Modus alpha: Ra-226 ---------- Linien 4,784 MeV (94,0 %) und 4,601 MeV (6,0 %), Messwerte σ = 0,0011 MeV, Balken 0,02 MeV breit und auf 4,40; 4,42; … zentriert: jede Linie ist genau ein Balken (94 % und 6 %) wie auf dem Blatt */
 const PFAD_ALPHA = (() => {
-	const E1 = 4.7843, E2 = 4.601, P1 = 0.94, SIGMA = 0.008, Q = 4.87, NB = 60, TOL = 0.0185, GRENZ = 4.69;
-	const leer = () => new Array(NB).fill(0), n = api => api.S.daten.n || (api.S.daten.n = leer()), summe = a => a.reduce((x, y) => x + y, 0), balken = E => klemme(Math.floor((E - 4.4) / 0.01 + 1e-9), 0, NB - 1);
+	const E1 = 4.7843, E2 = 4.601, P1 = 0.94, SIGMA = 0.0011, Q = 4.87, NB = 31, SCHWARZ = "#1A1A1A", TOL = 0.0185, GRENZ = 4.69;
+	const leer = () => new Array(NB).fill(0), n = api => api.S.daten.n && api.S.daten.n.length === NB ? api.S.daten.n : (api.S.daten.n = leer()), summe = a => a.reduce((x, y) => x + y, 0), balken = E => klemme(Math.round((E - 4.4) / 0.02), 0, NB - 1);
 	const ziehe = () => { const stark = Math.random() < P1; return { E: (stark ? E1 : E2) + SIGMA * normal(), stark }; };
 	const anteil = a => { const s = summe(a), i = balken(GRENZ); return s ? 100 * summe(a.slice(i)) / s : 0; };
 	const gefunden = api => !!(api.S.antw.E1 && api.S.antw.E2);
@@ -4437,20 +4437,20 @@ const PFAD_ALPHA = (() => {
 	const E_ = i => '<span class="nb"><i class="gr">E</i><sub>' + i + "</sub></span>";
 	/* beide Diagramme: 0 bis 6 MeV und Ausschnitt 4,4 bis 5,0 MeV */
 	function diagramme(c, P, a, Z) {
-		const X = v => P.a.x + v / 6 * P.a.b, grob = new Array(300).fill(0); a.forEach((v, i) => { grob[220 + (i >> 1)] += v; });
+		const X = v => P.a.x + v / 6 * P.a.b, art = { n: a, anteil: true, b0: 4.39, db: 0.02, farbe: SCHWARZ, kante: FT.alpha, q: Q };
 		c.fillStyle = "#EEF0FA"; c.beginPath(); c.moveTo(X(4.4), P.a.y); c.lineTo(X(5), P.a.y); c.lineTo(X(5), P.a.y + P.a.h); c.lineTo(P.z.x + P.z.b, P.z.y); c.lineTo(P.z.x + P.z.b, P.z.y + P.z.h); c.lineTo(P.z.x, P.z.y + P.z.h); c.lineTo(P.z.x, P.z.y); c.lineTo(X(4.4), P.a.y + P.a.h); c.closePath(); c.fill();
-		histogramm(c, P.a, { x0: 0, x1: 6, tick: 1, st: 0, n: grob, farbe: FT.alpha, kante: "#8E1515", q: Q, qText: [{ t: "Q", i: 1 }] });
-		const h = histogramm(c, P.z, { x0: 4.4, x1: 5, tick: 0.1, fein: 0.02, st: 1, n: a, farbe: FT.alpha, kante: "#8E1515", q: Q, qText: [{ t: "Q", i: 1 }, { t: " = 4,87 MeV" }], jetzt: Z.jetzt, xTitel: "Energie der α-Teilchen in MeV" });
-		if (Z.linien && summe(a)) { const s = anteil(a), g = 15, hoch = Math.max(...a.slice(balken(4.56), balken(4.64))); const y1 = h.Y(Math.max(...a.slice(balken(GRENZ)))) + 10, x1 = h.X(4.752);
+		histogramm(c, P.a, Object.assign({ x0: 0, x1: 6, tick: 1, st: 0, qText: [{ t: "Q", i: 1 }] }, art));
+		const h = histogramm(c, P.z, Object.assign({ x0: 4.4, x1: 5, tick: 0.1, fein: 0.02, st: 1, qText: [{ t: "Q", i: 1 }, { t: " = 4,87 MeV" }], jetzt: Z.jetzt, xTitel: "Energie der α-Teilchen in MeV" }, art));
+		if (Z.linien && summe(a)) { const s = anteil(a), g = 15, y1 = h.oben(balken(E1)) + 10, x1 = h.X(4.752);
 			ftext(c, [{ t: "E", i: 1 }, { t: "1", tief: 1 }], x1, Math.min(y1, P.z.y + P.z.h - 50), g + 1, FT.ui, "right", true); ftext(c, de(s, 0) + " %", x1, Math.min(y1, P.z.y + P.z.h - 50) + 19, g, FT.ui, "right", true);
-			const y2 = Math.max(P.z.y + 24, h.Y(hoch) - 31); ftext(c, [{ t: "E", i: 1 }, { t: "2", tief: 1 }], h.X(E2), y2, g + 1, FT.ui, "center", true); ftext(c, de(100 - s, 0) + " %", h.X(E2), y2 + 19, g, FT.ui, "center", true); }
+			const y2 = Math.max(P.z.y + 24, h.oben(balken(E2)) - 31); ftext(c, [{ t: "E", i: 1 }, { t: "2", tief: 1 }], h.X(E2), y2, g + 1, FT.ui, "center", true); ftext(c, de(100 - s, 0) + " %", h.X(E2), y2 + 19, g, FT.ui, "center", true); }
 		return h;
 	}
 	const land = api => e => { const b = balken(e.E); n(api)[b]++; e.b = b; };
 	const bild1 = { hoehe: B => plan(B).H, laeuft: api => !!api.lokal.lauf, zeichne(c, B, H, api, dt) {
 		LAUF.weiter(api, dt || 0); const P = plan(B), z = LAUF.bild(api); szene(c, B, Object.assign({ art: "alpha", impuls: true }, z));
-		const h = diagramme(c, P, n(api), { linien: gefunden(api), jetzt: z.phase === "ende" && z.drop === undefined && z.e ? z.e.b : -1 });
-		if (z.e) { const b = balken(z.e.E); tropfen(c, B, z, [h.mitte(b), h.Y(n(api)[b])], FT.alpha); }
+		const h = diagramme(c, P, n(api), { linien: gefunden(api), jetzt: -1 });
+		if (z.e) { const b = balken(z.e.E); tropfen(c, B, z, [h.mitte(b), h.oben(b)], FT.alpha); }
 	} };
 	const kartenA = api => { const a = n(api), l = [{ titel: "Zerfälle", wert: zahlT(summe(a)), betont: true }]; if (gefunden(api) && summe(a)) l.push({ titel: "Anteil bei " + E_(1), wert: de(anteil(a), 1) + "&nbsp;%" }, { titel: "Anteil bei " + E_(2), wert: de(100 - anteil(a), 1) + "&nbsp;%" }); return l; };
 
@@ -4478,7 +4478,7 @@ const PFAD_ALPHA = (() => {
 			if (D.ok[1] && D.ok[2] && !falsch.length) { fertig(false); return; }
 			D.fehl++; api.merke(); bauFelder(); felder.querySelectorAll("input").forEach((f, i) => { if (falsch.some(x => x.i === i)) f.classList.add("falsch"); });
 			const w = falsch.map(x => zahl(x.t)); let t = !falsch.length ? "Was Sie eingetragen haben, stimmt. Das Spektrum ist damit aber noch nicht vollständig beschrieben." : falsch.length === 1 ? "Ein Wert passt nicht." : falsch.length + " Werte passen nicht.";
-			if (w.some(v => Math.abs(v - Q) < 0.006)) t += " Bei 4,87 MeV liegt die insgesamt freie Energie <i class=\"gr\">Q</i>, dort kommt kein α-Teilchen an."; else if (w.some(v => Math.abs(v - E1) < 0.036 || Math.abs(v - E2) < 0.036)) t += " Benachbarte Balken gehören zu derselben Linie, denn der Detektor misst nicht beliebig genau. Lesen Sie beim höchsten Balken ab."; else if (falsch.length) t += " Lesen Sie im vergrößerten Ausschnitt ab, die kleinen Striche haben einen Abstand von 0,02 MeV.";
+			if (w.some(v => Math.abs(v - Q) < 0.006)) t += " Bei 4,87 MeV liegt die insgesamt freie Energie <i class=\"gr\">Q</i>, dort kommt kein α-Teilchen an."; else if (w.some(v => Math.abs(v - E1) < 0.036 || Math.abs(v - E2) < 0.036)) t += " Lesen Sie in der Mitte des Balkens ab."; else if (falsch.length) t += " Lesen Sie im vergrößerten Ausschnitt ab, die kleinen Striche haben einen Abstand von 0,02 MeV.";
 			if (D.fehl >= 2 && !falsch.length) t += " Lösen Sie noch mehr Zerfälle aus und achten Sie auch auf sehr kleine Balken.";
 			aus.innerHTML = '<p class="urteil schlecht">' + t + "</p>"; if (D.fehl >= 3) { const b = el("button", "neben", KI.icon("auge") + "<span>Lösung zeigen und weiter</span>"); b.addEventListener("click", () => fertig(true)); aus.appendChild(b); }
 		}
@@ -4512,7 +4512,7 @@ const PFAD_ALPHA = (() => {
 	return { id: "alpha", name: "α-Zerfall", titel: "α-Zerfall von Radium-226", test: { ziehe, balken, plan, anteil, E1, E2, TOL }, icon: '<path d="M3 3v18h18" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 20v-4M16 20V5" stroke="currentColor" stroke-width="3"/>',
 		bau: b => station(b, "Lösen Sie Zerfälle ruhender Radiumkerne aus, erst einzelne, dann sehr viele. Der Detektor misst jedes Mal die Energie des α-Teilchens. So entsteht aus vielen Zerfällen das Energiespektrum.",
 			{ id: "alpha", datei: "C.9.2_Spektrum_alpha", titel: "Energiespektrum der α-Teilchen", variante: () => ({}), stationen, uebersicht },
-			"<p>Simulierte Messwerte: Energien und Häufigkeiten stammen aus echten Messungen. Gezeigt werden nur Zerfälle, deren α-Teilchen den Detektor trifft. Kerne und Teilchen sind viel zu groß gezeichnet, die Bewegung des Tochterkerns ist stark übertrieben. Die braunen Pfeile sind die Impulse. Der Detektor misst auf etwa 0,02&nbsp;MeV genau.</p>") };
+			"<p>Simulierte Messwerte: Energien und Häufigkeiten stammen aus echten Messungen. Gezeigt werden nur Zerfälle, deren α-Teilchen den Detektor trifft. Kerne und Teilchen sind viel zu groß gezeichnet, die Bewegung des Tochterkerns ist stark übertrieben. Die braunen Pfeile sind die Impulse. Jeder Balken fasst einen Bereich von 0,02&nbsp;MeV zusammen. Bei echten Detektoren sind die Linien etwas breiter.</p>") };
 })();
 /* ---------- Modus beta: Bi-210 ---------- Form dN/dW ~ F(Z=84,W)·p·W·(W0−W)²·C(W), W = 1 + E/0,511 MeV, Endpunkt 1,162 MeV,
    gemessener Formfaktor C(W) = 1 − 0,4378·W + 0,0526·W² (arXiv 2005.08481); Gegenrechnung: C.9.2_physik_pruefung.py */
@@ -4528,7 +4528,7 @@ const PFAD_BETA = (() => {
 	function zieheE() { const { v, M } = VERT, u = Math.random() * v[M]; let a = 0, b = M; while (b - a > 1) { const m = (a + b) >> 1; if (v[m] <= u) a = m; else b = m; } return (a + (u - v[a]) / (v[a + 1] - v[a])) / M * E0; }
 	const leer = () => new Array(NB).fill(0), n = api => api.S.daten.n || (api.S.daten.n = leer()), summe = a => a.reduce((x, y) => x + y, 0), balken = E => klemme(Math.floor(E / 0.05), 0, NB - 1), rund2 = E => Math.round(E * 100) / 100;
 	const plan = B => { const L = lage(B), h = L.eng ? 200 : 230, y = L.H + 26; return { L, r: { x: L.eng ? 44 : 56, b: B - (L.eng ? 58 : 80), y, h }, H: y + h + 42 }; };
-	const diagramm = (c, P, a, jetzt) => histogramm(c, P.r, { x0: 0, x1: 1.3, tick: 0.2, st: 1, n: a, farbe: "#5B76EA", kante: "#1A2F9A", q: Q, qText: [{ t: "Q", i: 1 }, { t: " = 1,16 MeV" }], jetzt, xTitel: "Energie der Elektronen in MeV" });
+	const diagramm = (c, P, a, jetzt) => histogramm(c, P.r, { x0: 0, x1: 1.3, tick: 0.2, st: 1, n: a, farbe: FT.beta, kante: "#1A2F9A", q: Q, qText: [{ t: "Q", i: 1 }, { t: " = 1,16 MeV" }], jetzt, xTitel: "Energie der Elektronen in MeV" });
 	const bild1 = { hoehe: B => plan(B).H, laeuft: api => !!api.lokal.lauf, zeichne(c, B, H, api, dt) {
 		LAUF.weiter(api, dt || 0); const z = LAUF.bild(api); szene(c, B, Object.assign({ art: "beta" }, z)); const h = diagramm(c, plan(B), n(api), z.phase === "ende" && z.drop === undefined && z.e ? balken(z.e.E) : -1);
 		if (z.e) { const b = balken(z.e.E); tropfen(c, B, z, [h.mitte(b), h.Y(n(api)[b])], FT.beta); }
@@ -4574,7 +4574,7 @@ const PFAD_BETA = (() => {
 		{ name: "Energiebilanz", titel: "Energiebilanz einzelner Zerfälle", bild: bild2, start: frisch, teile: [
 			{ art: "text", html: '<p>Bei jedem Zerfall wird dieselbe Energie frei: <span class="nb"><i class="gr">Q</i> = 1,16 MeV</span>. Der schwere Tochterkern bekommt davon höchstens <span class="nb">0,00001 MeV</span>, das ist vernachlässigbar.</p>' }, bilanz(0), bilanz(1), bilanz(2)] },
 		{ name: "Auflösung", titel: "Ein drittes Teilchen", bild: bild3, start(api) { frisch(api); ausloeser(api, { wort: "Zerfall auslösen", zahlen: [1], ziehe: () => ({ E: klemme(rund2(zieheE()), 0.01, 1.15) }), land: e => { const r = reihe(api); r.push(e.E); if (r.length > 8) r.shift(); }, anzahl: () => 0 }); }, teile: [
-			tor("nu", api => reihe(api).length >= 3, "<p>Jetzt ist auch das " + NU + " zu sehen. Der Detektor kann es nicht messen, es fliegt einfach davon.</p>" + '<p class="auftrag">Lösen Sie mindestens drei Zerfälle aus. Beobachten Sie, wie sich <i class="gr">Q</i> auf die Teilchen verteilt.</p>'),
+			tor("nu", api => reihe(api).length >= 3, "<p>Jetzt ist auch das " + NU + " zu sehen, das Sie aus C.9.1 kennen. Der Detektor kann es nicht messen, es fliegt einfach davon.</p>" + '<p class="auftrag">Lösen Sie mindestens drei Zerfälle aus. Beobachten Sie, wie sich <i class="gr">Q</i> auf die Teilchen verteilt.</p>'),
 			{ art: "text", html: "<p>Energie des Elektrons und Energie des " + NU + 's ergeben zusammen jedes Mal <i class="gr">Q</i>. Erklären Sie damit auf dem Blatt die Form des Spektrums.</p>' }] }
 	];
 	function uebersicht(api) {
