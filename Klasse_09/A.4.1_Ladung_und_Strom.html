@@ -4199,7 +4199,7 @@ const STUFEN = [
 			if (art === "anzahl") {
 				const [n] = wahl(NAMEN), m = zufall(1.0, 9.5, 0.5), ex = zufall(10, 13), N = m * Math.pow(10, ex), Q = N * E0;
 				return {
-					text: n + " reibt einen Pullover. Dabei gehen " + zahl(N, 2) + " Elektronen über. Berechne den Betrag der Ladung des Pullovers.",
+					text: n + " reibt einen Luftballon an einem Pullover. Dabei gehen " + zahl(N, 2) + " Elektronen auf den Luftballon über. Berechne den Betrag seiner Ladung.",
 					gesucht: I("Q"), einheit: "C", wert: Q, potenz: true,
 					weg: [I("Q") + " = " + I("n") + " · " + I("e") + " = " + zahl(N, 2) + " · " + EW, "= " + zahl(Q, 3) + "&nbsp;C"],
 					tipp: "Multipliziere die Anzahl der Elektronen mit " + I("e") + " = " + EW + ".",
@@ -4224,7 +4224,8 @@ const STUFEN = [
 		erzeuge() {
 			const art = wahl(["I_s", "I_min", "Q_min", "t_s"]);
 			if (art === "I_s") {
-				const t = zufall(2, 20), Iw = zufall(0.1, 2.5, 0.1), Q = Number((Iw * t).toFixed(2));
+				let Iw; do { Iw = zufall(0.1, 2.5, 0.1); } while (Math.abs(Iw - 1) < 0.03);   /* bei 1 A wäre auch der falsche Rechenweg richtig */
+				const t = zufall(2, 20), Q = Number((Iw * t).toFixed(2));
 				return {
 					text: "In " + t + "&nbsp;s fließt eine Ladung von " + zahl(Q, 3) + "&nbsp;C durch den Querschnitt eines Drahts. Berechne die Stromstärke.",
 					gesucht: I("I"), einheit: "A", wert: Q / t, potenz: false,
@@ -4253,7 +4254,8 @@ const STUFEN = [
 					fallen: [{ wert: Iw * t, hinweis: "Rechne die Zeit zuerst in Sekunden um: 1 min = 60 s." }, { wert: t * 60 / Iw, hinweis: "Beim Umstellen: " + DQ + " = " + I("I") + " · " + DT + "." }]
 				};
 			}
-			const Iw = zufall(0.2, 2, 0.1), Q = zufall(2, 60, 2);
+			let Iw; do { Iw = zufall(0.2, 2, 0.1); } while (Math.abs(Iw - 1) < 0.03);
+			const Q = zufall(4, 60, 2);
 			return {
 				text: "Ein Strom der Stärke " + zahl(Iw, 2) + "&nbsp;A fließt durch einen Draht. Berechne, wie lange es dauert, bis " + Q + "&nbsp;C durch den Querschnitt geflossen sind (in s).",
 				gesucht: DT, einheit: "s", wert: Q / Iw, potenz: false,
@@ -4271,9 +4273,9 @@ const STUFEN = [
 			if (art === "laufzeit") {
 				const Qm = zufall(geraet[1], geraet[2], geraet[3]), Im = wahl([20, 25, 40, 50, 100, 150, 200, 250]);
 				return {
-					text: "Der Akku " + geraet[0] + " hat " + zahl(Qm, 4) + "&nbsp;mAh. Das Gerät braucht " + I("I") + "&nbsp;=&nbsp;" + Im + "&nbsp;mA. Berechne, wie viele Stunden der Akku reicht.",
+					text: "Der Akku " + geraet[0] + " hat " + zahl(Qm, Qm < 1000 ? 3 : 4) + "&nbsp;mAh. Es fließt ein Strom der Stärke " + Im + "&nbsp;mA. Berechne, wie viele Stunden der Akku reicht.",
 					gesucht: DT, einheit: "h", wert: Qm / Im, potenz: false,
-					weg: [DT + " = " + BR(DQ, I("I")) + " = " + BR(zahl(Qm, 4) + "&nbsp;mAh", Im + "&nbsp;mA") + " = " + zahl(Qm / Im, 3) + "&nbsp;h"],
+					weg: [DT + " = " + BR(DQ, I("I")) + " = " + BR(zahl(Qm, Qm < 1000 ? 3 : 4) + "&nbsp;mAh", Im + "&nbsp;mA") + " = " + zahl(Qm / Im, 3) + "&nbsp;h"],
 					tipp: "mAh geteilt durch mA ergibt h.",
 					fallen: [{ wert: Qm * Im, hinweis: "Beim Umstellen: " + DT + " = " + DQ + " : " + I("I") + "." }, { wert: Im / Qm, hinweis: "Bruch umgedreht: Ladung durch Stromstärke." }]
 				};
@@ -4281,9 +4283,9 @@ const STUFEN = [
 			if (art === "inC") {
 				const Qm = zufall(geraet[1], geraet[2], geraet[3]);
 				return {
-					text: "Auf dem Akku " + geraet[0] + " steht " + zahl(Qm, 4) + "&nbsp;mAh. Gib die Ladung in Coulomb an.",
+					text: "Auf dem Akku " + geraet[0] + " steht " + zahl(Qm, Qm < 1000 ? 3 : 4) + "&nbsp;mAh. Gib die Ladung in Coulomb an.",
 					gesucht: I("Q"), einheit: "C", wert: Qm * 3.6, potenz: false,
-					weg: ["1&nbsp;mAh = 0,001&nbsp;A · 3600&nbsp;s = 3,6&nbsp;C", I("Q") + " = " + zahl(Qm, 4) + " · 3,6&nbsp;C = " + zahl(Qm * 3.6, 4) + "&nbsp;C"],
+					weg: ["1&nbsp;mAh = 0,001&nbsp;A · 3600&nbsp;s = 3,6&nbsp;C", I("Q") + " = " + zahl(Qm, Qm < 1000 ? 3 : 4) + " · 3,6&nbsp;C = " + zahl(Qm * 3.6, 4) + "&nbsp;C"],
 					tipp: "1&nbsp;mAh = 1&nbsp;mA · 1&nbsp;h. Schreibe mA in A und h in s.",
 					fallen: [{ wert: Qm * 3600, hinweis: "Fast: 1 Ah sind 3600 C, aber 1 mAh nur 3,6 C." }, { wert: Qm / 3.6, hinweis: "Mit 3,6 multiplizieren, nicht teilen." }, { wert: Qm * 60, hinweis: "1 h = 3600 s, nicht 60 s." }]
 				};
@@ -4291,7 +4293,7 @@ const STUFEN = [
 			if (art === "noetig") {
 				const [n] = wahl(NAMEN), Im = wahl([30, 40, 60, 80, 120]), h = zufall(4, 12);
 				return {
-					text: "Die Kopfhörer von " + n + " brauchen " + Im + "&nbsp;mA. Sie sollen " + h + "&nbsp;h durchhalten. Berechne, wie viel mAh der Akku mindestens haben muss.",
+					text: "In den Kopfhörern von " + n + " fließt ein Strom der Stärke " + Im + "&nbsp;mA. Sie sollen " + h + "&nbsp;h durchhalten. Berechne, wie viel mAh der Akku mindestens haben muss.",
 					gesucht: DQ, einheit: "mAh", wert: Im * h, potenz: false,
 					weg: [DQ + " = " + I("I") + " · " + DT + " = " + Im + "&nbsp;mA · " + h + "&nbsp;h = " + Im * h + "&nbsp;mAh"],
 					tipp: "Stelle " + I("I") + " = " + DQ + " : " + DT + " nach " + DQ + " um. mA mal h ergibt mAh.",
@@ -4300,9 +4302,9 @@ const STUFEN = [
 			}
 			const Qm = zufall(geraet[1], geraet[2], geraet[3]), h = wahl([10, 20, 25, 50, 100]);
 			return {
-				text: "Ein Akku mit " + zahl(Qm, 4) + "&nbsp;mAh ist nach " + h + "&nbsp;h leer. Berechne die mittlere Stromstärke in mA.",
+				text: "Ein Akku mit " + zahl(Qm, Qm < 1000 ? 3 : 4) + "&nbsp;mAh ist nach " + h + "&nbsp;h leer. Berechne die mittlere Stromstärke in mA.",
 				gesucht: I("I"), einheit: "mA", wert: Qm / h, potenz: false,
-				weg: [I("I") + " = " + BR(DQ, DT) + " = " + BR(zahl(Qm, 4) + "&nbsp;mAh", h + "&nbsp;h") + " = " + zahl(Qm / h, 3) + "&nbsp;mA"],
+				weg: [I("I") + " = " + BR(DQ, DT) + " = " + BR(zahl(Qm, Qm < 1000 ? 3 : 4) + "&nbsp;mAh", h + "&nbsp;h") + " = " + zahl(Qm / h, 3) + "&nbsp;mA"],
 				tipp: "mAh geteilt durch h ergibt mA.",
 				fallen: [{ wert: Qm * h, hinweis: "Die Stromstärke ist Ladung pro Zeit: teilen, nicht multiplizieren." }, { wert: Qm / h / 1000, hinweis: "Gefragt ist das Ergebnis in mA." }]
 			};
