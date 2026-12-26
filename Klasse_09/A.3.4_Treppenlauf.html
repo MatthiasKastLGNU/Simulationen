@@ -3983,8 +3983,13 @@ function vergleich(a, b) { return a > b ? "A" : a < b ? "B" : "="; }
 const GLATT = [1.2, 1.25, 1.5, 1.6, 1.75, 2, 2.4, 2.5, 3, 4, 5];
 function faktorP(d) { const PA = d.A.m * d.A.h * d.B.t, PB = d.B.m * d.B.h * d.A.t; return Math.max(PA, PB) / Math.min(PA, PB); }
 /* Ein Duell erzeugen: genau "anders" Größen verschieden; "gleich" soll regelmäßig vorkommen */
-function erzeugeDuell(anders, letzte) {
-	const ziel = anders === 1 ? wahl(["m", "h", "t"]) : wahl(["W=", "P=", "frei", "frei"]);
+/* Plan je Serie: jeder Fall kommt sicher vor, Reihenfolge gemischt (2026-12-26): "t" = gleiche Arbeit, "W=" gleiche Arbeit, "P=" gleiche Leistung */
+function duellPlan(anders) {
+	const l = anders === 1 ? ["m", "h", "t", "t", wahl(["m", "h"])] : ["W=", "P=", "frei", "frei", "frei"];
+	for (let i = l.length - 1; i > 0; i--) { const j = zufall(0, i); [l[i], l[j]] = [l[j], l[i]]; }
+	return l;
+}
+function erzeugeDuell(anders, letzte, ziel) {
 	for (let versuch = 0; versuch < 20000; versuch++) {
 		const A = { m: wahl(MASSEN), h: wahl(HOEHEN), t: wahl(ZEITEN) };
 		const B = { m: A.m, h: A.h, t: A.t };
@@ -4012,7 +4017,7 @@ function erzeugeDuell(anders, letzte) {
 		A.name = nA; B.name = nB;
 		return { A, B, w, p };
 	}
-	return erzeugeDuell(anders, null);
+	return erzeugeDuell(anders, null, ziel);
 }
 
 BAU.duell = function (behaelter) {
@@ -4062,8 +4067,8 @@ BAU.duell = function (behaelter) {
 	const ende = KI.el("div", ""); behaelter.appendChild(ende);
 	/* kein Neustart mitten in der Serie; Neuladen oder Stufenwechsel setzen sie fort (offenes Duell bleibt dasselbe) */
 	const SERIE = KI.serie(id);
-	let stufeNr = 0, nr = 0, duell = null, geprueft = false, treffer = 0, protokoll = [], ergebnisse = [];
-	function merke() { SERIE.merke(stufeNr, { nr: geprueft ? nr + 1 : nr, treffer, protokoll, ergebnisse, duell: geprueft ? null : duell }); }
+	let stufeNr = 0, nr = 0, duell = null, plan = [], geprueft = false, treffer = 0, protokoll = [], ergebnisse = [];
+	function merke() { SERIE.merke(stufeNr, { nr: geprueft ? nr + 1 : nr, treffer, protokoll, ergebnisse, plan, duell: geprueft ? null : duell }); }
 	let fortschritt = 0, animStart = 0, animDauer = 0, animId = 0;   /* Fortschritt: simulierte Zeit in s */
 
 	const heft = KI.heftleiste(behaelter, () => {
@@ -4091,15 +4096,15 @@ BAU.duell = function (behaelter) {
 		status.innerHTML = "";
 	}
 	function starte(i) {
-		stufeNr = i; nr = 0; treffer = 0; protokoll = []; ergebnisse = []; duell = null;
+		stufeNr = i; nr = 0; treffer = 0; protokoll = []; ergebnisse = []; duell = null; plan = duellPlan(D_STUFEN[i].anders);
 		markiere(); ende.innerHTML = ""; heft.hidden = true; frage.hidden = false; fussLeiste.hidden = false; rahmen.hidden = false;
 		const alt = SERIE.lies(i);
-		if (alt) { nr = alt.nr; treffer = alt.treffer; protokoll = alt.protokoll; ergebnisse = alt.ergebnisse; KI.meldung("Deine angefangene Serie geht weiter."); }
+		if (alt) { nr = alt.nr; treffer = alt.treffer; protokoll = alt.protokoll; ergebnisse = alt.ergebnisse; plan = alt.plan || plan; KI.meldung("Deine angefangene Serie geht weiter."); }
 		if (nr >= D_STUFEN[i].anzahl) { nr--; weiter(); return; }
 		neuesDuell(alt && alt.duell);
 	}
 	function neuesDuell(gespeichert) {
-		duell = gespeichert || erzeugeDuell(D_STUFEN[stufeNr].anders, duell);
+		duell = gespeichert || erzeugeDuell(D_STUFEN[stufeNr].anders, duell, plan[nr]);
 		if (!gespeichert && Math.random() < 0.5) { const t = duell.A; duell.A = duell.B; duell.B = t; duell.w = vergleich(duell.A.m * duell.A.h, duell.B.m * duell.B.h); duell.p = vergleich(duell.A.m * duell.A.h * duell.B.t, duell.B.m * duell.B.h * duell.A.t); }
 		geprueft = false; fortschritt = 0; cancelAnimationFrame(animId);
 		for (const g of ["w", "p"]) {
@@ -4290,8 +4295,8 @@ BAU.duell = function (behaelter) {
 const R_STUFEN = [
 	{
 		name: "Leistung", titel: "Leistung beim Treppensteigen und Klettern", anzahl: 5,
-		erzeuge() {
-			const art = wahl(["treppe", "treppe", "seil", "sprossen"]);
+		erzeuge(nr) {
+			const art = ["treppe", "seil", "sprossen"][nr % 3];   /* feste Abfolge: nie zweimal derselbe Aufgabentyp hintereinander (2026-12-26) */
 			const name = wahl(NAMEN);
 			if (art === "treppe") {
 				const m = zufall(40, 85), n = zufall(36, 80), cm = zufall(15, 19), h = n * cm / 100, t = Math.round(h / tempo(0.35, 1) * 10) / 10, W = m * G * h, P = W / t;
@@ -4316,8 +4321,8 @@ const R_STUFEN = [
 	},
 	{
 		name: "Umstellen", titel: "Zeit oder Höhe gesucht", anzahl: 5,
-		erzeuge() {
-			const art = wahl(["toaster", "zeit", "hoehe"]);
+		erzeuge(nr) {
+			const art = ["zeit", "hoehe", "toaster"][nr % 3];
 			const name = wahl(NAMEN);
 			if (art === "toaster") {
 				const m = zufall(45, 85), h = zufall(80, 140) / 10, P = 700, t = m * G * h / P;
@@ -4342,8 +4347,8 @@ const R_STUFEN = [
 	},
 	{
 		name: "Große Werte", titel: "Mit Einheiten umrechnen", anzahl: 5,
-		erzeuge() {
-			const art = wahl(["berg", "aufzug", "kran"]);
+		erzeuge(nr) {
+			const art = ["kran", "berg", "aufzug"][nr % 3];
 			if (art === "berg") {
 				const name = wahl(NAMEN), m = zufall(70, 95), std = zufall(2, 5), min = wahl([0, 15, 30, 45]), t = std * 3600 + min * 60, hm = Math.round(t / 3600 * zufall(250, 450) / 50) * 50, P = m * G * hm / t;
 				return { text: name + " steigt mit Rucksack (zusammen " + m + "&nbsp;kg) " + hm + " Höhenmeter in " + std + "&nbsp;h" + (min ? " " + min + "&nbsp;min" : "") + " auf einen Gipfel. Berechne die mittlere Leistung.", gesucht: gr("P"), einheit: "W", wert: P,
@@ -4419,7 +4424,7 @@ BAU.rechnen = function (behaelter) {
 		if (nr >= R_STUFEN[i].anzahl) { nr--; geprueftUm = 0; weiter(); return; }
 		neueAufgabe(alt && alt.aufgabe); }
 	function neueAufgabe(gespeichert) {
-		zaehlerVorher = fehler; aufgabe = gespeichert || SERIE.aufgabe(stufeNr, nr, () => R_STUFEN[stufeNr].erzeuge()); merke(false);
+		zaehlerVorher = fehler; aufgabe = gespeichert || SERIE.aufgabe(stufeNr, nr, () => R_STUFEN[stufeNr].erzeuge(nr)); merke(false);
 		aufgabeEl.innerHTML = aufgabe.text; gesuchtEl.innerHTML = aufgabe.gesucht + " ="; einheitEl.textContent = aufgabe.einheit;
 		eingabe.value = ""; eingabe.disabled = false; pruefKnopf.disabled = false; tippKnopf.disabled = false;
 		tippEl.innerHTML = KI.icon("tipp", 15) + " " + aufgabe.tipp; tippEl.hidden = true;
