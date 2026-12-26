@@ -247,10 +247,10 @@ details.loesungsweg { margin-top: 0.5rem; border: 1.5px solid #d6d6d6; border-ra
 details.loesungsweg summary { cursor: pointer; font-weight: bold; color: #444; }
 details.loesungsweg p { margin: 0.35rem 0; }
 .formelzeile { display: flex; align-items: center; justify-content: flex-start; gap: 0.35em; flex-wrap: wrap; font-size: 1.02rem; line-height: 1.3; margin: 0.45rem 0 0.3rem; }
-.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; }
+.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; }
 .bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.3em 0.1em; }
 .bruch > .n { padding: 0.1em 0.3em 0; }
-p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, li .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
+p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, li .bruch, details .bruch { font-size: 0.72em; vertical-align: middle; line-height: 1.05; }
 .formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
 .gv { color: #2E8B3A; }
 .mi { white-space: nowrap; display: inline-block; }
@@ -1010,7 +1010,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	</div>
 
 	<div class="modusleiste" id="modi">
-		<button type="button" data-modus="vorhersage" class="aktiv">Vorhersage</button>
+		<button type="button" data-modus="vorhersage" class="aktiv">Film und Diagramm</button>
 		<button type="button" data-modus="laeufer">Graph-Läufer</button>
 		<button type="button" data-modus="strasse">Verkehrsdetektiv</button>
 		<button type="button" data-modus="flaeche">Fläche</button>
@@ -1087,7 +1087,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="gr" data-st="vorhersage"><div class="gt">Anzeige</div><div class="kn">
 					<button type="button" id="spur" aria-pressed="false" title="Spur: Ort zu jeder vollen Sekunde markieren" aria-label="Spur: Ort zu jeder vollen Sekunde markieren">Spur jede Sekunde</button>
 				</div></div>
-				<div class="gr" data-st="laeufer"><div class="gt">Tempo und Richtung (auch mit ← und →)</div><div class="tempo-leiste" id="tempo">
+				<div class="gr" data-st="laeufer"><div class="gt">Geschwindigkeit und Richtung (auch mit ← und →)</div><div class="tempo-leiste" id="tempo">
 					<button type="button" class="beweg" data-v="-2" title="schnell nach links (2 m/s)" aria-label="schnell nach links">◀◀</button>
 					<button type="button" class="beweg" data-v="-1" title="langsam nach links (1 m/s)" aria-label="langsam nach links">◀</button>
 					<button type="button" class="beweg" data-v="0" title="stehen bleiben" aria-label="stehen bleiben">■</button>
@@ -1234,7 +1234,7 @@ function achsenText(x, y, gr, rest, farbe, ausr = "left", bruch) {
 }
 /* Diagramm: R = äußerer Kasten. o: t1, y0, y1, tH (Hauptlinie), tN (Nebenlinie), yH, yN, gr, einheit/bruch */
 function diagramm(R, o) {
-	const links = schmal ? 34 : 40, rechts = schmal ? 50 : 58, oben = 24, unten = 24;
+	const links = schmal ? 34 : 40, rechts = schmal ? 50 : 58, oben = o.bruch ? 32 : 24, unten = 24;
 	const P = { x: R.x + links, y: R.y + oben, b: R.b - links - rechts, h: R.h - oben - unten };
 	const X = t => P.x + t / o.t1 * P.b;
 	const Y = v => P.y + P.h - (v - o.y0) / (o.y1 - o.y0) * P.h;
@@ -1268,7 +1268,7 @@ function diagramm(R, o) {
 	const n0 = Math.ceil(o.y0 / yl - 1e-9), n1 = Math.floor(o.y1 / yl + 1e-9);
 	for (let n = n0; n <= n1; n++) { const v = n * yl; if (v === 0 && o.y0 >= 0) { ctx.fillText("0", P.x - 4, P.y + P.h); continue; } ctx.fillText(vz(v), P.x - 4, Y(v)); }
 	/* Beschriftung */
-	achsenText(P.x + 8, P.y - 6, o.gr, " in " + (o.bruch ? "" : o.einheit), o.farbe, "left", o.bruch);
+	achsenText(P.x + 8, P.y - (o.bruch ? 14 : 6), o.gr, " in " + (o.bruch ? "" : o.einheit), o.farbe, "left", o.bruch);
 	achsenText(P.x + P.b + 22, y0 + 5, "t", " in s", "#222", "left");
 	ctx.restore();
 	return { P, X, Y, o, inv: (px, py) => ({ t: (px - P.x) / P.b * o.t1, y: o.y0 + (P.y + P.h - py) / P.h * (o.y1 - o.y0) }) };
@@ -1450,10 +1450,10 @@ function vorZeigen() {
 	}
 	const a = vorAktuell(), fig = FIGUREN[a.fig];
 	if (vs.xok === null) {
-		T.innerHTML = "<b>" + fig.name + ".</b> Sieh dir den Film an (so oft du willst). Zeichne dann mit dem Finger oder der Maus das <i>t</i>-<i>x</i>-Diagramm von 0 s bis 10 s.";
+		T.innerHTML = "<b>" + fig.name + ".</b> Sieh dir den Film an (so oft du willst). Zeichne dann mit dem Finger oder der Maus das <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> von 0 s bis 10 s.";
 		vf.hidden = true; $("vor-pruefen-x").hidden = false; $("vor-status").hidden = true; $("vor-weg").hidden = true;
 	} else {
-		T.innerHTML = "<b>" + fig.name + ".</b> Das richtige <i>t</i>-<i>x</i>-Diagramm ist jetzt schwarz eingezeichnet. Bestimme daraus die Geschwindigkeit in jedem Abschnitt (nach links negativ).";
+		T.innerHTML = "<b>" + fig.name + ".</b> Das richtige <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> ist jetzt schwarz eingezeichnet. Bestimme daraus die Geschwindigkeit in jedem Abschnitt (nach links negativ).";
 		vf.hidden = false; vfelderBauen();
 		if (vs.vok === null) $("vor-pruefen-v").hidden = false;
 		else $(vs.nr + 1 >= VRUNDEN ? "vor-weiter" : "vor-weiter").hidden = false;
@@ -1743,7 +1743,7 @@ function laufLos() {
 	if (lauf.phase === "ende") { ls.ziel = laufZiel(ls.stufe); merke("ls", ls); laufBereit(); }
 	lauf.phase = "countdown"; lauf.countdown = 3; lauf.v = 0; lauf.spur = [{ t: 0, x: lauf.x }]; lauf.vspur = [];
 	$("lauf-los").hidden = true; laufStufenZeigen(); tempoZeigen();
-	$("lauf-status").className = "status neutral"; $("lauf-status").textContent = "Gleich geht es los. Wähle schon dein Anfangstempo.";
+	$("lauf-status").className = "status neutral"; $("lauf-status").textContent = "Gleich geht es los. Wähle schon deine Anfangsgeschwindigkeit.";
 	letzteZeit = performance.now(); cancelAnimationFrame(schleife); schleife = requestAnimationFrame(laufSchritt);
 }
 function laufSchritt(jetzt) {
@@ -2104,7 +2104,7 @@ function flZeigen() {
 	const F1 = $("fl-felder"), F2 = $("fl-felder2"); F1.innerHTML = ""; F2.innerHTML = "";
 	if (ende) { $("fl-text").innerHTML = "<b>" + fs.erg.filter(Boolean).length + " von " + FRUNDEN + " Runden ganz richtig.</b>"; $("fl-neu").hidden = false; $("fl-status").hidden = true; $("fl-weg").hidden = true; zeichne(); return; }
 	const a = fs.aufg[fs.nr], geprueft = fs.erg[fs.nr] !== undefined, an = fs.antw[fs.nr];
-	$("fl-text").innerHTML = "Ein Körper startet bei <i>x</i> = 0 m. Bestimme aus dem <i>t</i>-<i>v</i>-Diagramm die Ortsänderung in jedem Abschnitt (Fläche, mit Vorzeichen), dann die Ortsänderung insgesamt und den zurückgelegten Weg.";
+	$("fl-text").innerHTML = "Ein Körper startet bei <i>x</i> = 0 m. Bestimme aus dem <span style='white-space:nowrap'><i>t</i>-<i>v</i>-Diagramm</span> die Ortsänderung in jedem Abschnitt (Fläche, mit Vorzeichen), dann die Ortsänderung insgesamt und den zurückgelegten Weg.";
 	const feld = (platz, k, html, soll) => {
 		const sp = document.createElement("span"); sp.className = "feld";
 		sp.innerHTML = html + ' = <input class="zahlfeld" inputmode="decimal" autocomplete="off" data-k="' + k + '"> <span class="einheit">m</span>';
@@ -2115,8 +2115,8 @@ function flZeigen() {
 	};
 	a.seg.forEach((s, i) => feld(F1, "d" + i, '<span class="mi">Δ<i>x</i><sub>' + (i + 1) + "</sub></span>", s.v * (s.t1 - s.t0)));
 	const ges = ortBei(a, FT), weg = a.seg.reduce((q, s) => q + Math.abs(s.v) * (s.t1 - s.t0), 0);
-	feld(F2, "ges", "Ortsänderung Δ<i>x</i>", ges);
-	feld(F2, "weg", "Weg <i>s</i>", weg);
+	feld(F2, "ges", '<span>Ortsänderung</span> <span class="mi">Δ<i>x</i></span>', ges);
+	feld(F2, "weg", '<span>Weg</span> <span class="mi"><i>s</i></span>', weg);
 	if (!geprueft) { $("fl-pruefen").hidden = false; $("fl-status").hidden = true; $("fl-weg").hidden = true; }
 	else { $("fl-weiter").hidden = false; $("fl-weiter").textContent = fs.nr + 1 >= FRUNDEN ? "Zur Auswertung" : "Nächste Runde"; flRueckmeldung(); }
 	zeichne();
@@ -2143,8 +2143,8 @@ function flRueckmeldung() {
 	const ges = ortBei(a, FT), weg = a.seg.reduce((q, s) => q + Math.abs(s.v) * (s.t1 - s.t0), 0);
 	st.textContent = (ok ? "Richtig! " : "Nicht alles stimmt. ") + "Ortsänderung " + vz(ges) + " m, zurückgelegter Weg " + dek(weg) + " m.";
 	let t = "";
-	a.seg.forEach((s, i) => { t += '<div class="formelzeile"><span class="mi">Δ<i>x</i><sub>' + (i + 1) + '</sub></span> = <span class="mi"><i class="gr gv">v</i><sub class="gv">' + (i + 1) + '</sub></span> · <span class="mi">Δ<i>t</i><sub>' + (i + 1) + "</sub></span> = " + (s.v < 0 ? "(" + vz(s.v) + " " + MS + ")" : vz(s.v) + " " + MS) + " · " + dek(s.t1 - s.t0) + " s = " + vz(s.v * (s.t1 - s.t0)) + " m</div>"; });
-	t += '<div class="formelzeile">Δ<i>x</i> = ' + a.seg.map(s => { const d = s.v * (s.t1 - s.t0); return d < 0 ? "(" + vz(d) + " m)" : vz(d) + " m"; }).join(" + ") + " = " + vz(ges) + " m</div>";
+	a.seg.forEach((s, i) => { t += '<div class="formelzeile"><span class="mi">Δ<i>x</i><sub>' + (i + 1) + '</sub></span> = <span class="mi"><i class="gr gv">v</i><sub class="gv">' + (i + 1) + '</sub></span> · <span class="mi">Δ<i>t</i><sub>' + (i + 1) + "</sub></span> = " + "<span style='display:inline-flex;align-items:center;gap:0.2em;white-space:nowrap'>" + (s.v < 0 ? "(" + vz(s.v) + " " + MS + ")" : vz(s.v) + " " + MS) + " · " + dek(s.t1 - s.t0) + " s</span> = " + vz(s.v * (s.t1 - s.t0)) + " m</div>"; });
+	t += '<div class="formelzeile"><span class="mi">Δ<i>x</i></span> = ' + a.seg.map(s => { const d = s.v * (s.t1 - s.t0); return d < 0 ? "(" + vz(d) + " m)" : vz(d) + " m"; }).join(" + ") + " = " + vz(ges) + " m</div>";
 	t += '<div class="formelzeile"><i>s</i> = ' + a.seg.map(s => dek(Math.abs(s.v * (s.t1 - s.t0))) + " m").join(" + ") + " = " + dek(weg) + " m</div>";
 	t += "<p>Flächen unter der <i>t</i>-Achse zählen negativ (Bewegung nach links). Für den Weg zählen alle Flächen positiv.</p>";
 	$("fl-weg-text").innerHTML = t; const w = $("fl-weg"); w.hidden = false; w.open = !ok;
@@ -2214,14 +2214,14 @@ $("spur").setAttribute("aria-pressed", z.spur ? "true" : "false");
    Modus und Gesamtbild
    ========================================================================== */
 const AUFTRAG = {
-	vorhersage: { titel: "Dein Auftrag: Diagramme vorhersagen", sim: "Simulation: Film und Diagramme",
-		html: "<ol><li>Sieh dir den Film an. Stoppuhr und Maßband helfen dir.</li><li>Zeichne das <i>t</i>-<i>x</i>-Diagramm mit dem Finger oder der Maus und prüfe es.</li><li>Bestimme dann aus dem richtigen Diagramm die Geschwindigkeiten. Daraus entsteht das <i>t</i>-<i>v</i>-Diagramm.</li></ol>" },
+	vorhersage: { titel: "Dein Auftrag: Vom Film zum Diagramm", sim: "Simulation: Film und Diagramme",
+		html: "<ol><li>Sieh dir den Film an. Stoppuhr und Maßband helfen dir.</li><li>Zeichne das <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> mit dem Finger oder der Maus und prüfe es.</li><li>Bestimme dann aus dem richtigen Diagramm die Geschwindigkeiten. Daraus entsteht das <span style='white-space:nowrap'><i>t</i>-<i>v</i>-Diagramm</span>.</li></ol>" },
 	laeufer: { titel: "Dein Auftrag: Lauf den Graphen nach", sim: "Spiel: Graph-Läufer",
 		html: "<ol><li>Lies im grauen Zielgraphen ab, wann du wie schnell in welche Richtung gehen musst.</li><li>Drücke „Los“ und steuere die Figur mit den Pfeilknöpfen (oder ← und →) so, dass dein blauer Graph auf dem grauen liegt.</li></ol>" },
 	strasse: { titel: "Dein Auftrag: Verkehrsdetektiv", sim: "Spiel: Verkehrsdetektiv",
-		html: "<ol><li>Lies die Antwort aus dem <i>t</i>-<i>x</i>-Diagramm ab. Den Film siehst du erst nach dem Prüfen.</li><li>Prüfe: Dann fahren die Fahrzeuge, und du siehst, ob es stimmt.</li></ol>" },
+		html: "<ol><li>Lies die Antwort aus dem <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> ab. Den Film siehst du erst nach dem Prüfen.</li><li>Prüfe: Dann fahren die Fahrzeuge, und du siehst, ob es stimmt.</li></ol>" },
 	flaeche: { titel: "Dein Auftrag: Vom t-v- zum t-x-Diagramm", sim: "Simulation: Fläche unter dem t-v-Graphen",
-		html: "<ol><li>Berechne für jeden Abschnitt die Ortsänderung Δ<i>x</i> = <i>v</i> · Δ<i>t</i> (das ist die Fläche, unter der Achse negativ).</li><li>Gib die Ortsänderung insgesamt und den zurückgelegten Weg an und prüfe. Dann wächst das <i>t</i>-<i>x</i>-Diagramm.</li></ol>" }
+		html: "<ol><li>Berechne für jeden Abschnitt die Ortsänderung Δ<i>x</i> = <i>v</i> · Δ<i>t</i> (das ist die Fläche, unter der Achse negativ).</li><li>Gib die Ortsänderung insgesamt und den zurückgelegten Weg an und prüfe. Dann wächst das <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span>.</li></ol>" }
 };
 const HINWEIS = {
 	vorhersage: "Zeichnen geht nur vor dem Prüfen. Mit dem Papierkorb unter dem Bild löschst du deine Zeichnung.",
@@ -2231,7 +2231,7 @@ const HINWEIS = {
 };
 const MODELL = {
 	vorhersage: "In jedem Abschnitt ist die Geschwindigkeit konstant. Die Wechsel sind idealisiert (sofort, ohne Anfahren und Abbremsen). Bewertet wird die mittlere Abweichung deiner Kurve vom richtigen Graphen; bis 1,2 m gilt sie als passend.",
-	laeufer: "Die Figur ändert ihr Tempo sofort. Bewertet wird die mittlere Abweichung vom Zielgraphen; eine kleine Verspätung bis 0,3 s wird verziehen. Ein Stern bis 1,2 m, zwei bis 0,7 m, drei bis 0,35 m.",
+	laeufer: "Die Figur ändert ihre Geschwindigkeit sofort. Bewertet wird die mittlere Abweichung vom Zielgraphen; eine kleine Verspätung bis 0,3 s wird verziehen. Ein Stern bis 1,2 m, zwei bis 0,7 m, drei bis 0,35 m.",
 	strasse: "Alle Fahrzeuge fahren abschnittsweise mit konstanter Geschwindigkeit. Toleranz beim Ablesen: Zeit ±0,5 s, Ort ±8 m, Geschwindigkeit ±1 m/s.",
 	flaeche: "Die Fläche zwischen dem t-v-Graphen und der t-Achse ist die Ortsänderung Δx. Liegt sie unter der Achse, bewegt sich der Körper nach links (negativ)."
 };
@@ -2257,7 +2257,7 @@ function modusSetzen(m) {
 	stopp(); if (lauf.phase === "countdown" || lauf.phase === "lauf") { lauf.phase = "bereit"; }
 	z.modus = m; z.t = 0; merke("modus", m);
 	document.querySelectorAll("#modi button").forEach(b => b.classList.toggle("aktiv", b.dataset.modus === m));
-	$("auftrag-titel").textContent = AUFTRAG[m].titel; $("auftrag").innerHTML = AUFTRAG[m].html; $("sim-titel").textContent = AUFTRAG[m].sim;
+	const fest = s => s.replace(/t-[xv]-(Diagramm|Graphen)/g, "<span style='white-space:nowrap'>$&</span>"); $("auftrag-titel").innerHTML = "<span>" + fest(AUFTRAG[m].titel) + "</span>"; $("auftrag").innerHTML = AUFTRAG[m].html; $("sim-titel").innerHTML = fest(AUFTRAG[m].sim);
 	$("hinweis").textContent = HINWEIS[m]; $("hinweis").hidden = !HINWEIS[m]; $("modell-text").textContent = MODELL[m];
 	document.querySelectorAll("[data-st]").forEach(g => { g.hidden = !g.dataset.st.split(" ").includes(m); });
 	document.querySelectorAll(".bildleiste .neben[data-nur]").forEach(b => { b.hidden = !b.dataset.nur.split(" ").includes(m); });
