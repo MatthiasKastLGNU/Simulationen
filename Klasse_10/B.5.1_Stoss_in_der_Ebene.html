@@ -1081,7 +1081,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 
 			<div class="gruppen" id="bedienung">
-				<div class="gr" data-st="entdecken impuls energie"><div class="gt">Puck 1 (wird angestoßen)</div><div class="kn" id="wahl-m1">
+				<div class="gr" data-st="entdecken impuls energie"><div class="gt">Puck 1 (bewegt sich)</div><div class="kn" id="wahl-m1">
 					<button type="button" data-wert="0.1" class="aktiv" title="Puck 1: 100 g" aria-label="Puck 1: 100 g"></button>
 					<button type="button" data-wert="0.2" title="Puck 1: 200 g" aria-label="Puck 1: 200 g"></button>
 					<button type="button" data-wert="0.3" title="Puck 1: 300 g" aria-label="Puck 1: 300 g"></button>
@@ -1400,13 +1400,28 @@ function stroboskop(bisT) {
 /* ---------- Geschwindigkeitspfeile (Entdecken) ---------- */
 function pfeileAnlegen() {
 	const s = z.s, k = T.k * PF;
-	const Lv = lage(s, TC - 0.55), Lu = lage(s, TC + 0.3);
-	const a1 = px(Lv.p1), a2 = px(Lu.p1), a3 = px(Lu.p2);
-	z.pfeile = [
-		{ name: "v", idx: "1,A", a: [a1[0], a1[1] + 34], d: [s.v1[0] * k, -s.v1[1] * k], m: s.m1 },
-		{ name: "v", idx: "1,E", a: [a2[0], a2[1] + (s.u1[1] >= 0 ? 34 : -34)], d: [s.u1[0] * k, -s.u1[1] * k], m: s.m1 },
-		{ name: "v", idx: "2,E", a: [a3[0], a3[1] + (s.u2[1] >= 0 ? 34 : -34)], d: [s.u2[0] * k, -s.u2[1] * k], m: s.m2 }
-	];
+	/* Startlage: nächster freier Platz neben dem Puck, Pfeil und Beschriftung weder auf Spuren noch auf Pucks noch auf anderen Pfeilen */
+	const spur = [];
+	for (let t = 0; t <= TEND + 1e-9; t += BLITZ) { const L = lage(s, t); spur.push(px(L.p1), px(L.p2)); }
+	const r = R * T.k, fertig = [];
+	const pf = (idx, v, wunsch, m) => {
+		const d = [v[0] * k, -v[1] * k], l = Math.hypot(d[0], d[1]), se = d[1] <= 0 ? 1 : -1;
+		let best = null, bw = 1e9;
+		for (const eng of [1, 0.55, 0.1]) if (!best) for (let x = T.x + 24; x < T.x + T.w - 24; x += 8) for (let y = T.y + 24; y < T.y + T.h - 24; y += 8) {
+			const a = [x - d[0] / 2, y - d[1] / 2], e = [x + d[0] / 2, y + d[1] / 2];
+			if (Math.min(a[0], e[0]) < T.x + 18 || Math.max(a[0], e[0]) > T.x + T.w - 18 || Math.min(a[1], e[1]) < T.y + 18 || Math.max(a[1], e[1]) > T.y + T.h - 18) continue;
+			const w = Math.hypot(x - wunsch[0], y - wunsch[1]);
+			if (w >= bw) continue;
+			const tx = l > 2 ? [x - d[1] / l * se * 16, y + d[0] / l * se * 16] : [x, y];
+			if (spur.some(q => abstandZuStrecke(q, a, e) < r + 5 || Math.hypot(q[0] - tx[0], q[1] - tx[1]) < r + 14 * eng)) continue;
+			if (fertig.some(g => [0, 0.25, 0.5, 0.75, 1].some(i => abstandZuStrecke([a[0] + i * d[0], a[1] + i * d[1]], g.a, spitze(g)) < 34 * eng))) continue;
+			bw = w; best = a;
+		}
+		const p = { name: "v", idx, a: best || [wunsch[0] - d[0] / 2, wunsch[1] - d[1] / 2], d, m };
+		fertig.push(p); return p;
+	};
+	const Lv = lage(s, TC - 0.6), Lu = lage(s, TC + 0.6), unten = p => [p[0], p[1] + r + 20];
+	z.pfeile = [pf("1,A", s.v1, unten(px(Lv.p1)), s.m1), pf("1,E", s.u1, px(Lu.p1), s.m1), pf("2,E", s.u2, px(Lu.p2), s.m2)];
 	/* in den Tisch klemmen */
 	for (const p of z.pfeile) klemmen(p);
 }
@@ -1431,11 +1446,17 @@ function kette() {
 }
 function pfeileZeichnen() {
 	const k = kette();
+	let G = null;
+	if (k) {
+		const [v, a, c] = z.pfeile, S = spitze(v), nah = Math.hypot(a.a[0] - v.a[0], a.a[1] - v.a[1]) <= Math.hypot(c.a[0] - v.a[0], c.a[1] - v.a[1]) ? a : c, E = spitze(nah);
+		G = [(v.a[0] + S[0] + E[0]) / 3, (v.a[1] + S[1] + E[1]) / 3];
+	}
 	for (const p of z.pfeile) {
 		const b = spitze(p);
 		ctx.save(); ctx.fillStyle = "rgba(46,139,58,0.12)"; ctx.beginPath(); ctx.arc(p.a[0], p.a[1], 5, 0, 7); ctx.fill(); ctx.restore();
 		pfeil(p.a, b, GRUEN, schmal ? 3 : 3.5);
-		pfeilText(p.a, b, p.name, p.idx, GRUEN, p.d[1] <= 0 ? 1 : -1);
+		if (G) textWeg(p.a, b, G, p.name, p.idx, GRUEN, schmal ? 13 : 15);   /* aneinandergelegt: Beschriftung außen am Dreieck */
+		else pfeilText(p.a, b, p.name, p.idx, GRUEN, p.d[1] <= 0 ? 1 : -1);
 	}
 	if (k && !k.zu) {
 		ctx.save(); ctx.strokeStyle = ROT; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
@@ -1463,9 +1484,9 @@ function dreieckZeichnen(F, faktoren, titel, farbe, buchst) {
 	const pts = [[0, 0], v, a, [a[0] + c[0], a[1] + c[1]]];
 	const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
 	const bx = Math.max(...xs) - Math.min(...xs) || 1, by = Math.max(...ys) - Math.min(...ys) || 1;
-	const k = Math.min((F.w - 60) / bx, (F.h - 62) / by);
-	const ox = F.x + 30 + ((F.w - 60) - bx * k) / 2 - Math.min(...xs) * k;
-	const oy = F.y + 34 + ((F.h - 62) - by * k) / 2 + Math.max(...ys) * k;
+	const k = Math.min((F.w - 80) / bx, (F.h - 74) / by);   /* Rand für die Beschriftung */
+	const ox = F.x + 40 + ((F.w - 80) - bx * k) / 2 - Math.min(...xs) * k;
+	const oy = F.y + 38 + ((F.h - 74) - by * k) / 2 + Math.max(...ys) * k;
 	const P = q => [ox + q[0] * k, oy - q[1] * k];
 	const O = P([0, 0]), V = P(v), A = P(a), C = P([a[0] + c[0], a[1] + c[1]]);
 	pfeil(O, V, farbe, 3.2);
@@ -1718,8 +1739,10 @@ function impulsPruefen() {
 	st.hidden = false; st.className = "status " + (ok ? "gut" : "schlecht");
 	st.innerHTML = ok ? "Das Dreieck schließt sich!" : "Das Dreieck schließt sich noch nicht.";
 	const g = Math.round(r.m1 * 1000), h = Math.round(r.m2 * 1000);
-	document.getElementById("ik-weg-text").innerHTML =
-		"<p>Der schwerere Puck muss stärker zählen. Es klappt, wenn sich die Faktoren wie die Massen verhalten:</p>" +
+	const fehler = imp.erg.filter(e => e === false).length;
+	document.getElementById("ik-weg-text").innerHTML = !ok && fehler < 2
+		? "<p>" + (ist < soll ? "Der Pfeil von Puck 2 ist im Vergleich zu denen von Puck 1 noch zu kurz." : "Der Pfeil von Puck 2 ist im Vergleich zu denen von Puck 1 jetzt zu lang.") + " Es kommt nur darauf an, wie groß <i class=\"gr\">k</i><sub>2</sub> im Vergleich zu <i class=\"gr\">k</i><sub>1</sub> ist.</p><p>Überlege vor der nächsten Runde: Worin unterscheiden sich die beiden Pucks?</p>"
+		: "<p>Der schwerere Puck muss stärker zählen. Es klappt, wenn sich die Faktoren wie die Massen verhalten:</p>" +
 		'<div class="formelzeile"><span class="bruch"><span class="z"><i class="gr">k</i><sub>2</sub></span><span class="n"><i class="gr">k</i><sub>1</sub></span></span> = <span class="bruch"><span class="z"><i class="gr">m</i><sub>2</sub></span><span class="n"><i class="gr">m</i><sub>1</sub></span></span> = <span class="bruch"><span class="z">' + h + ' g</span><span class="n">' + g + " g</span></span></div>" +
 		"<p>Am einfachsten nimmt man als Faktor die Masse selbst: <i class=\"gr\">k</i><sub>1</sub> = " + g + " und <i class=\"gr\">k</i><sub>2</sub> = " + h + ". Deine Faktoren: " + de(k1, 2).replace(/,00$/, "") + " und " + de(k2, 2).replace(/,00$/, "") + ".</p>";
 	const weg = document.getElementById("ik-weg"); weg.hidden = false; weg.open = !ok;
@@ -2079,7 +2102,8 @@ function unfallZeichnen() {
 		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 0.6, 1.3);
 		ctx.strokeText("Auto 1", qb[0], qb[1] - 15); ctx.fillText("Auto 1", qb[0], qb[1] - 15);
 		ctx.strokeText("kam von Westen", qb[0], qb[1]); ctx.fillText("kam von Westen", qb[0], qb[1]);
-		ctx.fillStyle = "#B71C1C"; const qa = P(1.7, yMin + 1.6); ctx.strokeText("Auto 2 kam von Süden", qa[0] + 4, qa[1]); ctx.fillText("Auto 2 kam von Süden", qa[0] + 4, qa[1]);
+		ctx.fillStyle = "#B71C1C"; const qa = P(xm + 3.5, yMin + 3);
+		["Auto 2", "kam von Süden"].forEach((zl, i) => { ctx.strokeText(zl, qa[0] + 6, qa[1] - 15 + 15 * i); ctx.fillText(zl, qa[0] + 6, qa[1] - 15 + 15 * i); });
 	} else {
 		/* Zeitachse: bis 0,45 Anfahrt, danach gemeinsames Rutschen (gleichmäßig gebremst) */
 		const v1 = f.v1 / 3.6, v2 = f.v2 / 3.6, u = f.uKmh / 3.6;
