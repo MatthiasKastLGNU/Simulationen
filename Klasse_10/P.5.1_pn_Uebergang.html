@@ -228,10 +228,10 @@ button.symbol.aktiv { border-color: var(--blue-frame); color: var(--blue-frame);
 .bruch > .n { padding: 0 0.2em; }
 .legende { display: flex; gap: 0.4rem 1.1rem; flex-wrap: wrap; font-size: 0.88rem; color: #333; margin: 0.35rem 0 0.1rem; align-items: center; }
 .legende span { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
-.lg-e { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #3050E0; display: inline-block; }
-.lg-h { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px dashed #E03030; display: inline-block; box-sizing: border-box; }
-.lg-ip { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #E03030; color: #E03030; font-size: 0.8rem; line-height: 0.75rem; text-align: center; display: inline-block; font-weight: bold; box-sizing: border-box; }
-.lg-im { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #3050E0; color: #3050E0; font-size: 0.8rem; line-height: 0.75rem; text-align: center; display: inline-block; font-weight: bold; box-sizing: border-box; }
+.lg-e { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: linear-gradient(#fff, #fff) center / 0.5rem 0.12rem no-repeat, radial-gradient(circle at 34% 30%, #B4C1FA 0, #3050E0 55%, #1B2F96 100%); display: inline-block; }
+.lg-h { width: 1rem; height: 1rem; border-radius: 50%; border: 1.6px dashed #E03030; background: linear-gradient(#E03030, #E03030) center / 0.5rem 0.1rem no-repeat, linear-gradient(#E03030, #E03030) center / 0.1rem 0.5rem no-repeat, #fff; display: inline-block; box-sizing: border-box; }
+.lg-ip { width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 2px solid #E03030; background: linear-gradient(#E03030, #E03030) center / 0.55rem 0.12rem no-repeat, linear-gradient(#E03030, #E03030) center / 0.12rem 0.55rem no-repeat, #F8D0D0; font-size: 0; display: inline-block; box-sizing: border-box; }
+.lg-im { width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 2px solid #3050E0; background: linear-gradient(#3050E0, #3050E0) center / 0.55rem 0.12rem no-repeat, #D0D8F8; font-size: 0; display: inline-block; box-sizing: border-box; }
 .ergebnis-karte { border: 2px solid var(--blue-frame); border-radius: 1.5mm; background: var(--blue-title); padding: 0.7rem 0.9rem; margin: 0.6rem 0; }
 .ergebnis-karte .titel { font-weight: bold; color: var(--blue-frame); margin-bottom: 0.35rem; }
 .ergebnis-karte .eingabe-zeile { display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; font-size: 1.05rem; }
@@ -1034,7 +1034,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 /* ---------- gemeinsame Helfer der Halbleiter-Simulationen (Kast, Kl. 10 Profil P.5.1) ---------- */
 const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
 const FARBE = { plus: "#E03030", plushell: "#F8D0D0", minus: "#3050E0", minushell: "#D0D8F8", E: "#D46A00", I: "#6A3D9A", blau: "#0000BF",
-	hilfe: "#808080", donator: "#2E8B3A", akzeptor: "#D46A00", pfeld: "#FBE3E3", nfeld: "#E1E7FB", licht: "#F2B400" };
+	hilfe: "#808080", donator: "#2E8B3A", akzeptor: "#D46A00", pfeld: "#FBE1E1", nfeld: "#DEE5FB", licht: "#F2B400" };
 const $ = id => document.getElementById(id);
 const de = (z, s = 1) => (Math.round(z * Math.pow(10, s)) / Math.pow(10, s)).toFixed(s).replace(".", ",").replace("-", "−");
 const schmal = W => W < 560;
@@ -1205,6 +1205,38 @@ function zone() {
 	return [a * DX, b * DX];
 }
 
+/* ---------------- Teilchen wie auf den Arbeitsblättern (Bauteilkasten: \\bkElektron, \\bkLoch, \\bkSiGitter, \\bkLadung) ---------------- */
+const TEILCHEN = {
+	/* Kugel mit Glanzlicht oben links: hell, Grundfarbe, dunkler Rand */
+	kugel(g, x, y, r, hell, farbe, dunkel) {
+		const v = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.05, x - r * 0.1, y - r * 0.12, r * 1.15);
+		v.addColorStop(0, hell); v.addColorStop(0.55, farbe); v.addColorStop(1, dunkel);
+		g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = v; g.fill();
+	},
+	zeichen(g, x, y, l, plus, farbe, b) {
+		g.save(); g.strokeStyle = farbe; g.lineWidth = b; g.lineCap = "round"; g.beginPath(); g.moveTo(x - l, y); g.lineTo(x + l, y);
+		if (plus) { g.moveTo(x, y - l); g.lineTo(x, y + l); } g.stroke(); g.restore();
+	},
+	elektron(g, x, y, r) {
+		g.beginPath(); g.arc(x, y, r + 1, 0, 7); g.fillStyle = "#fff"; g.fill();
+		this.kugel(g, x, y, r, "#B4C1FA", "#3050E0", "#1B2F96"); this.zeichen(g, x, y, r * 0.52, false, "#fff", Math.max(1.1, r * 0.3));
+	},
+	loch(g, x, y, r, stark) {
+		g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "#fff"; g.fill();
+		g.setLineDash([r * 0.45, r * 0.34]); g.lineWidth = stark ? 2.2 : Math.max(1.2, r * 0.22); g.strokeStyle = "#E03030"; g.stroke(); g.restore();
+		this.zeichen(g, x, y, r * 0.47, true, "#E03030", stark ? 1.8 : Math.max(1.1, r * 0.22));
+	},
+	/* ortsfestes Ion: hell gefüllt, Rand und Zeichen in der Ladungsfarbe */
+	ion(g, x, y, r, plus) {
+		const f = plus ? "#E03030" : "#3050E0";
+		g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = plus ? "#F8D0D0" : "#D0D8F8"; g.fill(); g.lineWidth = Math.max(1.1, r * 0.17); g.strokeStyle = f; g.stroke();
+		this.zeichen(g, x, y, r * 0.55, plus, f, Math.max(1.2, r * 0.2));
+	},
+	atom(g, x, y, r, art) {
+		const f = art === "P" ? ["#F2FAF3", "#A3D1A9", "#5E9A67"] : art === "B" ? ["#FFF6EC", "#EFBC8C", "#B97C42"] : ["#FFFFFF", "#DEDEDE", "#9C9C9C"];
+		this.kugel(g, x, y, r, f[0], f[1], f[2]);
+	}
+};
 /* ---------------- Zeichnen ---------------- */
 const cv = $("pn");
 function geometrie(W, H) {
@@ -1216,7 +1248,7 @@ function geometrie(W, H) {
 	return { eng, dio, a, x0, y0, hk, rand, kontakt, oben, W, H, band: y0 + hk + 28 };
 }
 function verh(W) { const eng = schmal(W), dio = S.modus === "diode", Ls = eng ? 10 : 16, Hs = eng ? 7 : 6; const a = (W - 2 * (eng ? 10 : 16) - 2 * (dio ? (eng ? 9 : 13) : 0) - 4) / (Ls + (dio ? 0 : (eng ? 1.6 : 2.6)));
-	return ((dio ? (eng ? 96 : 108) : (eng ? 26 : 30)) + Hs * a + 28 + (eng ? 86 : 98)) / W; }
+	return ((dio ? (eng ? 96 : 108) : (eng ? 26 : 30)) + Hs * a + 28 + (S.zLadung || S.zFeld ? (eng ? 86 : 98) : 4)) / W; }
 function zeichne() {
 	const { g, W, H } = canvasGroesse(cv, verh);
 	const neuEng = schmal(W), wechsel = !S.geo || S.geo.eng !== neuEng;
@@ -1228,6 +1260,7 @@ function zeichne() {
 	const off = dio ? 0 : (1 - S.fuegen) * 1.3 * a;   /* Versatz der Hälften vor dem Zusammenfügen */
 	const X = (x) => x0 + x * a + (x < L / 2 ? -off : off), Y = y => y0 + y * a;
 	/* Gebiete */
+	g.fillStyle = "#E0E0E0"; g.fillRect(X(0) + 3, y0 + 3, L / 2 * a, hk); g.fillRect(X(L / 2 + 1e-6) + 3, y0 + 3, L / 2 * a, hk);
 	g.fillStyle = FARBE.pfeld; g.fillRect(X(0), y0, L / 2 * a, hk);
 	g.fillStyle = FARBE.nfeld; g.fillRect(X(L / 2 + 1e-6), y0, L / 2 * a, hk);
 	g.strokeStyle = "#999"; g.lineWidth = 1; g.strokeRect(X(0), y0, L / 2 * a, hk); g.strokeRect(X(L / 2 + 1e-6), y0, L / 2 * a, hk);
@@ -1242,7 +1275,7 @@ function zeichne() {
 	if (S.zZone && S.fuegen >= 1) {
 		const [za, zb] = zone();
 		if (zb - za > 0.3) {
-			g.fillStyle = "rgba(120,120,120,0.10)"; g.fillRect(X(za), y0, (zb - za) * a, hk);
+			g.fillStyle = "rgba(255,255,255,0.65)"; g.fillRect(X(za), y0, (zb - za) * a, hk);
 			g.setLineDash([4, 3]); g.strokeStyle = "#555"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(za), y0 - 4); g.lineTo(X(za), y0 + hk + 4); g.moveTo(X(zb), y0 - 4); g.lineTo(X(zb), y0 + hk + 4); g.stroke(); g.setLineDash([]);
 			const ys = y0 + hk + (eng ? 9 : 11);
 			g.strokeStyle = "#555"; g.beginPath(); g.moveTo(X(za), ys); g.lineTo(X(zb), ys); g.stroke();
@@ -1251,15 +1284,13 @@ function zeichne() {
 		}
 	}
 	/* Ionen */
-	const rI = Math.max(5, a * 0.19), rE = Math.max(2.4, a * 0.08), rH = Math.max(3.3, a * 0.11);
+	const rI = Math.max(5, a * 0.17), rE = Math.max(3.1, a * 0.1), rH = Math.max(3.7, a * 0.118);
 	for (const t of S.ionen) {
-		const x = X(t.x), y = Y(t.y), f = t.q > 0 ? FARBE.plus : FARBE.minus;
-		g.beginPath(); g.arc(x, y, rI, 0, 7); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 1.1; g.strokeStyle = f; g.stroke();
-		g.strokeStyle = f; g.lineWidth = Math.max(1.1, rI * 0.2); g.beginPath(); g.moveTo(x - rI * 0.5, y); g.lineTo(x + rI * 0.5, y); if (t.q > 0) { g.moveTo(x, y - rI * 0.5); g.lineTo(x, y + rI * 0.5); } g.stroke();
+		TEILCHEN.ion(g, X(t.x), Y(t.y), rI, t.q > 0);
 	}
 	/* Löcher und Elektronen */
-	for (const h of S.lo) { const x = X(h.x), y = Y(h.y); g.beginPath(); g.arc(x, y, rH, 0, 7); g.fillStyle = "rgba(255,255,255,0.85)"; g.fill(); g.setLineDash([2.2, 1.8]); g.lineWidth = 1.5; g.strokeStyle = FARBE.plus; g.stroke(); g.setLineDash([]); }
-	for (const e of S.el) { g.beginPath(); g.arc(X(e.x), Y(e.y), rE, 0, 7); g.fillStyle = FARBE.minus; g.fill(); }
+	for (const h of S.lo) TEILCHEN.loch(g, X(h.x), Y(h.y), rH);
+	for (const e of S.el) TEILCHEN.elektron(g, X(e.x), Y(e.y), rE);
 	/* Rekombination: Blitz, bei der LED rotes Licht */
 	for (const b of S.blitze) {
 		const q = b.t / 0.5, x = X(b.x), y = Y(b.y), r = rH * (1 + 2.5 * q);

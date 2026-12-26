@@ -1414,7 +1414,7 @@ function zeichneSchaltung() {
 	g.beginPath(); g.moveTo(xd - dw / 2, yk); g.lineTo(xd + dw / 2, yk); g.lineWidth = 2.2; g.stroke(); g.lineWidth = 1.6;
 	if (led) for (const d of [0, 7]) { g.strokeStyle = b.farbe; g.beginPath(); g.moveTo(xd + dw / 2 + 2, dy0 + dl * 0.35 + d); g.lineTo(xd + dw / 2 + 11, dy0 + dl * 0.35 + d - 7); g.stroke(); }
 	g.strokeStyle = "#222";
-	text(g, b.name + (S.umgedreht ? " (umgedreht)" : ""), xd - dw / 2 - 6, dy0 + dl / 2, eng ? 10 : 12, "#333", "right");
+	text(g, b.name + (S.umgedreht ? " (umgedreht)" : ""), xd - (eng ? 8 : dw / 2 + 6), eng ? yu - 11 : dy0 + dl / 2, eng ? 11 : 12, "#333", "right");
 	g.fillStyle = "#222"; for (const y of [yn, yu]) { g.beginPath(); g.arc(xd, y, 3, 0, 7); g.fill(); }
 	/* Spannungsmesser parallel */
 	const vm = KastMessgeraet.digital(g, xv, (yn + yu) / 2, { text: de(m.U, 2), einheit: "V", titel: "Spannung", groesse: eng ? 14 : 17, stellen: 4, farbe: "#0000BF", anker: "mitte" });

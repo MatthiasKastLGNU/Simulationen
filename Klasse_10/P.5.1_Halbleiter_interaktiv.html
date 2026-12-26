@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -2479,12 +2487,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2494,14 +2504,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2521,6 +2531,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2542,11 +2589,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2555,7 +2606,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2567,35 +2619,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2605,9 +2667,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3761,60 +3829,97 @@ window.KI = (function () {
    schon an der Grammatik erkennbar; hier sind alle blauen Karten ganze Sätze).
    ========================================================================== */
 
-/* ---------- Gitterbilder (Elektronenpaarbindung, Farben wie Farbschema: Elektron #3050E0) ---------- */
+/* ---------- Teilchen wie auf den Arbeitsblättern (Bauteilkasten \\bkElektron, \\bkLoch, \\bkLadung, \\bkSiGitter; Kast 2026-12-26: „TikZ und Simulationen sollten gleich aussehen“) ---------- */
+const TEIL = (function () {
+	const F = 'font-family="Libertinus Sans, sans-serif"';
+	let nr = 0;
+	const verlauf = (id, f) => '<radialGradient id="' + id + '" cx="0.45" cy="0.44" r="0.58" fx="0.32" fy="0.3"><stop offset="0" stop-color="' + f[0] + '"/><stop offset="0.55" stop-color="' + f[1] + '"/><stop offset="1" stop-color="' + f[2] + '"/></radialGradient>';
+	const zeichen = (x, y, l, plus, f, b) => '<path d="M' + (x - l) + " " + y + "h" + 2 * l + (plus ? "M" + x + " " + (y - l) + "v" + 2 * l : "") + '" stroke="' + f + '" stroke-width="' + b + '" stroke-linecap="round" fill="none"/>';
+	const rund = q => Math.round(q * 10) / 10;
+	return {
+		F,
+		/* rahmen(breite, hoehe, z => Inhalt): eigene Verlaufsnamen je Bild */
+		bild(b, h, inhalt) {
+			const k = "tl" + (++nr), d = verlauf(k + "e", ["#B4C1FA", "#3050E0", "#1B2F96"]) + verlauf(k + "s", ["#FFFFFF", "#DEDEDE", "#9C9C9C"]) + verlauf(k + "n", ["#F2FAF3", "#A3D1A9", "#5E9A67"]) + verlauf(k + "p", ["#FFF6EC", "#EFBC8C", "#B97C42"]);
+			const z = {
+				elektron: (x, y, r = 4.2) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r + 0.8) + '" fill="#fff"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + k + 'e)"/>' + zeichen(x, y, rund(r * 0.52), false, "#fff", 1.3),
+				loch: (x, y, r = 4.8) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="#E03030" stroke-width="1.2" stroke-dasharray="2.1 1.6"/>' + zeichen(x, y, rund(r * 0.47), true, "#E03030", 1.1),
+				ion: (x, y, plus, r = 6.5) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (plus ? "#F8D0D0" : "#D0D8F8") + '" stroke="' + (plus ? "#E03030" : "#3050E0") + '" stroke-width="1.2"/>' + zeichen(x, y, rund(r * 0.55), plus, plus ? "#E03030" : "#3050E0", 1.4),
+				atom: (x, y, name, art) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="url(#' + k + (art === "n" ? "n" : art === "p" ? "p" : "s") + ')"/><text x="' + x + '" y="' + (y + 4.3) + '" font-size="12.5" text-anchor="middle" fill="#222" ' + F + (art ? ' font-weight="bold"' : "") + ">" + name + "</text>"
+			};
+			return '<svg width="' + b + '" height="' + h + '" viewBox="0 0 ' + b + " " + h + '" xmlns="http://www.w3.org/2000/svg"><defs>' + d + "</defs>" + inhalt(z) + "</svg>";
+		}
+	};
+})();
+
+/* ---------- Gitterbilder ---------- */
 const GIT = (function () {
-	const E = "#3050E0";
-	const xs = [40, 100, 160], ys = [32, 85, 138];
-	function atom(x, y, name, fremd) {
-		const hg = fremd === "n" ? "#F6D5D5" : fremd === "p" ? "#D9E4F7" : "#E4E4E4";
-		const rand = fremd === "n" ? "#B04848" : fremd === "p" ? "#4A6FB0" : "#8A8A8A";
-		return '<circle cx="' + x + '" cy="' + y + '" r="15" fill="' + hg + '" stroke="' + rand + '" stroke-width="1.4"/>' +
-			'<text x="' + x + '" y="' + (y + 4.5) + '" font-size="13" text-anchor="middle" fill="#333" font-family="Libertinus Sans, sans-serif">' + name + "</text>";
-	}
-	function elektron(x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="' + E + '"/>'; }
-	function loch(x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="#fff" stroke="' + E + '" stroke-width="1.3" stroke-dasharray="2 1.6"/>'; }
-	/* Bindung zwischen (x1,y1) und (x2,y2): zwei Elektronen quer versetzt; fehlt = Index des fehlenden (Loch) */
-	function bindung(x1, y1, x2, y2, fehlt) {
-		const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, waag = y1 === y2;
-		const p = waag ? [[mx, my - 5], [mx, my + 5]] : [[mx - 5, my], [mx + 5, my]];
-		const linie = '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#C8C8C8" stroke-width="1.2"/>';
-		return linie + p.map((q, i) => i === fehlt ? loch(q[0], q[1]) : elektron(q[0], q[1])).join("");
-	}
-	function frei(x, y) {
-		return elektron(x, y) + '<path d="M' + (x - 12) + " " + (y + 7) + " q4 -5 8 -2" + '" fill="none" stroke="' + E + '" stroke-width="1" opacity="0.7"/>' +
-			'<path d="M' + (x + 7) + " " + (y - 10) + " q3 3 7 1" + '" fill="none" stroke="' + E + '" stroke-width="1" opacity="0.7"/>';
-	}
+	const xs = [44, 100, 156], ys = [29, 85, 141], R = 13;
+	const linie = (x1, y1, x2, y2, rand) => { const w = y1 === y2, v = [-2.7, 2.7].map(q => w ? "M" + x1 + " " + (y1 + q) + "H" + x2 : "M" + (x1 + q) + " " + y1 + "V" + y2).join("");
+		return '<path d="' + v + '" stroke="' + (rand ? "#BBB" : "#A6A6A6") + '" stroke-width="1"' + (rand ? ' stroke-dasharray="2 2"' : "") + ' fill="none"/>'; };
 	/* art: "rein", "eigen" (Elektron-Loch-Paar), "n" (P in der Mitte), "p" (B in der Mitte) */
 	function bild(art, fremd) {
-		let s = "";
-		const mitte = (i, j) => i === 1 && j === 1;
-		/* Bindungen nach rechts und unten, dazu halbe Bindungen zum Rand */
-		for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-			const x = xs[i], y = ys[j];
-			const fehltR = art === "p" && mitte(i, j) ? 1 : art === "eigen" && i === 0 && j === 2 ? 0 : -1;
-			if (i < 2) s += bindung(x, y, xs[i + 1], y, fehltR);
-			if (j < 2) s += bindung(x, y, x, ys[j + 1], -1);
-			if (i === 0) s += bindung(x, y, 2, y, -1);
-			if (i === 2) s += bindung(x, y, 198, y, -1);
-			if (j === 0) s += bindung(x, y, x, 2, -1);
-			if (j === 2) s += bindung(x, y, x, 168, -1);
-		}
-		for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-			const m = mitte(i, j);
-			s += atom(xs[i], ys[j], m && art === "n" ? fremd || "P" : m && art === "p" ? fremd || "B" : "Si", m && (art === "n" || art === "p") ? art : "");
-		}
-		if (art === "n") s += frei(118, 66);
-		if (art === "eigen") s += frei(136, 112);
-		return '<svg width="200" height="170" viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg">' + s + "</svg>";
+		return TEIL.bild(200, 170, z => {
+			let s = "";
+			const paar = (x, y, waag, fehlt) => [-6.2, 6.2].map((q, i) => (i === fehlt ? z.loch : z.elektron)(waag ? x : x + q, waag ? y + q : y)).join("");
+			for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+				const x = xs[i], y = ys[j], m = i === 1 && j === 1;
+				if (i < 2) s += linie(x + R, y, xs[i + 1] - R, y) + paar(x + 28, y, true, art === "p" && m ? 0 : art === "eigen" && i === 1 && j === 1 ? 0 : -1);
+				if (j < 2) s += linie(x, y + R, x, ys[j + 1] - R) + paar(x, y + 28, false, -1);
+				if (i === 0) s += linie(x - 25, y, x - R, y, true); if (i === 2) s += linie(x + R, y, x + 25, y, true);
+				if (j === 0) s += linie(x, y - 25, x, y - R, true); if (j === 2) s += linie(x, y + R, x, y + 25, true);
+			}
+			for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+				const f = i === 1 && j === 1 && (art === "n" || art === "p");
+				s += z.atom(xs[i], ys[j], f ? fremd || (art === "n" ? "P" : "B") : "Si", f ? art : "");
+			}
+			if (art === "n") s += '<circle cx="100" cy="85" r="22" fill="none" stroke="#7F92EE" stroke-width="1" stroke-dasharray="1.5 2"/>' + z.elektron(115.6, 69.4);
+			if (art === "eigen") s += '<path d="M128 73V63" fill="none" stroke="#3050E0" stroke-width="1.1" stroke-dasharray="3 2"/>' + z.elektron(128, 56);
+			return s;
+		});
 	}
 	return {
 		rein: { svg: bild("rein"), alt: "Siliziumgitter, alle Bindungen vollständig" },
 		eigen: { svg: bild("eigen"), alt: "Siliziumgitter mit einem freien Elektron und einem Loch" },
-		n: { svg: bild("n"), alt: "Siliziumgitter mit Phosphoratom und freiem Elektron" },
+		n: { svg: bild("n"), alt: "Siliziumgitter mit Phosphoratom und fünftem Elektron" },
 		p: { svg: bild("p"), alt: "Siliziumgitter mit Boratom und Loch" },
-		nAs: { svg: bild("n", "As"), alt: "Siliziumgitter mit Arsenatom und freiem Elektron" },
+		nAs: { svg: bild("n", "As"), alt: "Siliziumgitter mit Arsenatom und fünftem Elektron" },
 		pAl: { svg: bild("p", "Al"), alt: "Siliziumgitter mit Aluminiumatom und Loch" },
 		pGa: { svg: bild("p", "Ga"), alt: "Siliziumgitter mit Galliumatom und Loch" }
+	};
+})();
+
+/* ---------- pn-Übergang und Diode (Stufe 4, wie \\pnblock und die Schaltpläne auf dem Blatt) ---------- */
+const PN = (function () {
+	/* zone: halbe Breite der Sperrschicht in Spalten; pole: "", "+-", "-+" */
+	const block = (zone, pole) => TEIL.bild(204, 128, z => {
+		const x0 = 18, b = 168, y0 = 20, h = 102, sp = b / 8, ze = h / 3, xm = x0 + b / 2;
+		let s = '<rect x="' + (x0 + 2.5) + '" y="' + (y0 + 2.5) + '" width="' + b + '" height="' + h + '" fill="#DDD"/><rect x="' + x0 + '" y="' + y0 + '" width="' + b / 2 + '" height="' + h + '" fill="#FBE1E1"/><rect x="' + xm + '" y="' + y0 + '" width="' + b / 2 + '" height="' + h + '" fill="#DEE5FB"/>';
+		if (zone) s += '<rect x="' + (xm - zone * sp) + '" y="' + y0 + '" width="' + 2 * zone * sp + '" height="' + h + '" fill="#fff" opacity="0.65"/><path d="M' + (xm - zone * sp) + " " + y0 + "v" + h + "M" + (xm + zone * sp) + " " + y0 + "v" + h + '" stroke="#777" stroke-dasharray="3 2"/>';
+		for (let k = 0; k < 4; k++) for (let l = 0; l < 3; l++) {
+			const d = (k + 0.5) * sp, y = y0 + (l + 0.5) * ze;
+			s += z.ion(xm - d + 4, y + 6, false, 5.8) + z.ion(xm + d - 4, y + 6, true, 5.8);
+			if (k >= zone) s += z.loch(xm - d - 5, y - 7, 4.4) + z.elektron(xm + d + 5, y - 7, 3.9);
+		}
+		s += '<path d="M' + x0 + " " + y0 + "h" + b + "v" + h + "h-" + b + "zM" + xm + " " + y0 + "v" + h + '" fill="none" stroke="#555"/>';
+		for (const [x, t] of [[xm - b / 4, "p"], [xm + b / 4, "n"]]) s += '<text x="' + x + '" y="15" font-size="14" font-weight="bold" text-anchor="middle" fill="#333" ' + TEIL.F + ">" + t + "</text>";
+		const ya = y0 + h / 2; s += '<path d="M' + x0 + " " + ya + "h-9M" + (x0 + b) + " " + ya + 'h9" stroke="#222" stroke-width="1.4"/>';
+		for (const [x, i] of [[x0 - 10, 0], [x0 + b + 10, 1]]) { s += '<circle cx="' + x + '" cy="' + ya + '" r="3" fill="#fff" stroke="#222" stroke-width="1.3"/>'; if (pole) s += '<text x="' + x + '" y="' + (ya - 9) + '" font-size="17" font-weight="bold" text-anchor="middle" fill="' + (pole[i] === "+" ? "#E03030" : "#3050E0") + '" ' + TEIL.F + ">" + (pole[i] === "+" ? "+" : "−") + "</text>"; }
+		return s;
+	});
+	const svg = (b, h, s) => '<svg width="' + b + '" height="' + h + '" viewBox="0 0 ' + b + " " + h + '" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#222" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + s + "</g></svg>";
+	/* Stromkreis: Quelle (zwei Buchsen) links, Diode oben, Lampe rechts */
+	const kreis = um => svg(200, 130, '<path d="M30 55V24H76M112 24H168V50M168 80V108H30V77"/><circle cx="30" cy="58" r="3" fill="#fff"/><circle cx="30" cy="74" r="3" fill="#fff"/><circle cx="168" cy="65" r="15" fill="#fff"/><path d="M157.4 54.4l21.2 21.2M178.6 54.4l-21.2 21.2"/>' +
+		(um ? '<path d="M76 24h7M106 24h6M106 12v24L83 24zM83 12v24" fill="#fff"/>' : '<path d="M76 24h7M106 24h6M83 12v24L106 24zM106 12v24" fill="#fff"/>') +
+		'<path d="M9 58h9M13.5 53.5v9" stroke="#E03030" stroke-width="2"/><path d="M9 74h9" stroke="#3050E0" stroke-width="2"/>');
+	const led = svg(150, 90, '<path d="M15 55H55M95 55H135M55 34V76L95 55zM95 34V76" fill="#fff"/><path d="M80 30L92 14M92 14l-7.5 3.5M92 14l-1.5 8M93 33L105 17M105 17l-7.5 3.5M105 17l-1.5 8"/>');
+	return {
+		ohne: { svg: block(1, ""), alt: "p- und n-Gebiet ohne Spannung, dazwischen eine schmale Zone ohne bewegliche Ladungsträger" },
+		durchlass: { svg: block(0, "+-"), alt: "Pluspol am p-Gebiet, Minuspol am n-Gebiet, keine Zone ohne bewegliche Ladungsträger" },
+		sperr: { svg: block(2, "-+"), alt: "Minuspol am p-Gebiet, Pluspol am n-Gebiet, breite Zone ohne bewegliche Ladungsträger" },
+		led: { svg: led, alt: "Schaltzeichen: Diode mit zwei Pfeilen nach außen" },
+		kreisDurch: { svg: kreis(false), alt: "Stromkreis mit Lampe, Pfeil der Diode zeigt vom Pluspol weg" },
+		kreisSperr: { svg: kreis(true), alt: "Stromkreis mit Lampe, Pfeil der Diode zeigt zum Pluspol" }
 	};
 })();
 
@@ -3853,6 +3958,8 @@ const DIA = (function () {
 		pseIII: { svg: pse(["B", "Ga"]), alt: "Ausschnitt Periodensystem, B und Ga markiert" }
 	};
 })();
+
+const LEGENDE = [["elektron", "Elektron,"], ["loch", "Loch"]].map(([a, n]) => '<span style="white-space:nowrap">' + TEIL.bild(14, 14, z => z[a](7, 7, 5)).replace("<svg ", '<svg style="vertical-align:-2px" ') + " " + n + "</span>").join(" ");
 
 const BAU = {};
 
@@ -3901,7 +4008,7 @@ BAU.paare = (b) => KI.paare(b, {
 		},
 		{
 			name: "Gitterbilder", titel: "Gitterbild, Begriff, Erklärung", anzahl: 4,
-			auftrag: "Jetzt gehören immer <b>drei</b> Karten zusammen: Gitterbild (<b style=\"color:#E0771B\">orange</b>), Begriff (<b style=\"color:#2F86D6\">blau</b>) und Erklärung (<b style=\"color:#388E3C\">grün</b>). Ziehe sie aufeinander. <span style=\"white-space:nowrap\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" fill=\"#3050E0\"/></svg> Elektron,</span> <span style=\"white-space:nowrap\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\" fill=\"#fff\" stroke=\"#3050E0\" stroke-dasharray=\"2 1.6\"/></svg> Loch</span>",
+			auftrag: "Jetzt gehören immer <b>drei</b> Karten zusammen: Gitterbild (<b style=\"color:#E0771B\">orange</b>), Begriff (<b style=\"color:#2F86D6\">blau</b>) und Erklärung (<b style=\"color:#388E3C\">grün</b>). Ziehe sie aufeinander. " + LEGENDE,
 			gruppen: [
 				[GIT.rein, { text: "Reiner Kristall, sehr kalt" }, { text: "Es gibt weder freie Elektronen noch Löcher. Der Kristall leitet nicht." }],
 				[GIT.eigen, { text: "Eigenleitung" }, { text: "Freies Elektron und Loch entstehen immer gemeinsam, wenn eine Bindung aufbricht." }],
@@ -3910,6 +4017,26 @@ BAU.paare = (b) => KI.paare(b, {
 				[GIT.nAs, { text: "n-Dotierung" }, { text: "Ein Elektron wird frei, ohne dass dabei ein Loch entsteht." }],
 				[GIT.pAl, { text: "p-Dotierung" }, { text: "Ein Loch entsteht, ohne dass dabei ein Elektron frei wird." }],
 				[GIT.pGa, { text: "p-Dotierung" }, { text: "Ein Loch entsteht, ohne dass dabei ein Elektron frei wird." }]
+			]
+		},
+		{
+			name: "Diode", titel: "pn-Übergang und Diode", anzahl: 6,
+			auftrag: "Ziehe jede Karte mit <b style=\"color:#E0771B\">oranger</b> Nadel (Begriff, Bild oder Diagramm) auf die Karte mit <b style=\"color:#2F86D6\">blauer</b> Nadel, die dazugehört. Karten, die im Weg liegen, schiebst du zur Seite.",
+			/* Bild „ohne Spannung“ nie zusammen mit Sätzen, die auch dazu passen */
+			nie: [[0, 4], [0, 5]],
+			gruppen: [
+				[PN.ohne, { text: "Es liegt keine Spannung an. An der Grenze gibt es eine schmale Zone ohne bewegliche Ladungsträger." }],
+				[PN.durchlass, { text: "Die Quelle schiebt Löcher und Elektronen zur Grenze. Die Sperrschicht verschwindet." }],
+				[PN.sperr, { text: "Die Quelle zieht Löcher und Elektronen von der Grenze weg. Die Sperrschicht wird breiter." }],
+				[{ text: "Rekombination an der Grenzfläche" }, { text: "Elektronen aus dem n-Gebiet füllen Löcher aus dem p-Gebiet. Beide fallen als Ladungsträger weg." }],
+				[{ text: "Raumladungszone" }, { text: "Hier sitzen nur noch ortsfeste Rümpfe: negative auf der p-Seite, positive auf der n-Seite." }],
+				[{ text: "Gleichgewicht am pn-Übergang" }, { text: "Die Ladung der Rümpfe stößt weitere Elektronen und Löcher zurück. Die Zone wächst nicht mehr." }],
+				[{ text: "Anode einer LED" }, { text: "Das ist das lange Bein. Es gehört an den Pluspol." }],
+				[{ text: "Kathode einer LED" }, { text: "Das ist das kurze Bein am abgeflachten Rand. Es gehört an den Minuspol." }],
+				[PN.led, { text: "Beim Rekombinieren wird Energie frei. Dieses Bauteil gibt sie als Licht ab." }],
+				[{ text: "Vorwiderstand" }, { text: "Er begrenzt die Stromstärke. Ohne ihn geht eine LED sofort kaputt." }],
+				[PN.kreisDurch, { text: "Das Lämpchen leuchtet, denn die Diode ist in Durchlassrichtung gepolt." }],
+				[PN.kreisSperr, { text: "Das Lämpchen bleibt dunkel, denn die Diode ist in Sperrrichtung gepolt." }]
 			]
 		}
 	]
