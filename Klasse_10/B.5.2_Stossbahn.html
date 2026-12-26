@@ -1225,6 +1225,7 @@ function ablauf(a) {
 			if (a.puffer === "knete" && F > 0) Ei += F * (v1 - v2) * dt;
 			v1 += a1 * dt; v2 += a2 * dt;
 		}
+		const vorX = [x1, x2];
 		x1 += v1 * dt; x2 += v2 * dt;
 		/* Prellböcke */
 		if (x1 - LG / 2 < 0.02) { x1 = 0.02 + LG / 2; v1 = 0; if (klebt) v2 = 0; }
@@ -1233,8 +1234,11 @@ function ablauf(a) {
 		[x1, x2].forEach((x, g) => {
 			LS.forEach((ls, l) => {
 				const drin = Math.abs(x - ls) < FAHNE / 2;
-				if (drin && dunkel[l][g] === null) dunkel[l][g] = { t, v: g ? v2 : v1 };
-				if (!drin && dunkel[l][g] !== null) { durch.push({ ls: l, g, t0: dunkel[l][g].t, dt: t - dunkel[l][g].t, richtung: Math.sign((g ? v2 : v1) || dunkel[l][g].v) }); dunkel[l][g] = null; }
+				/* genauer Zeitpunkt der Fahnenkante zwischen zwei Rechenschritten */
+				const d0 = Math.abs(vorX[g] - ls) - FAHNE / 2, d1 = Math.abs(x - ls) - FAHNE / 2;
+				const tk = t + (d0 !== d1 ? Math.min(1, Math.max(0, d0 / (d0 - d1))) : 0) * dt;
+				if (drin && dunkel[l][g] === null) dunkel[l][g] = { t: tk, v: g ? v2 : v1 };
+				if (!drin && dunkel[l][g] !== null) { durch.push({ ls: l, g, t0: dunkel[l][g].t, dt: tk - dunkel[l][g].t, richtung: Math.sign((g ? v2 : v1) || dunkel[l][g].v) }); dunkel[l][g] = null; }
 			});
 		});
 		/* Ende: nach dem Stoß hat jeder Gleiter alle Lichtschranken hinter sich, die er noch erreicht, oder steht */
@@ -1287,12 +1291,12 @@ function groesse() {
 	cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
 	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-const BAHNH = () => schmal ? 220 : 256;   /* Höhe des Bahnbilds samt Tisch mit Zählern */
+const BAHNH = () => schmal ? 170 : 198;   /* Höhe des Bahnbilds samt Tisch mit Zählern */
 let K = 1, X0 = 0, YB = 0;   /* Pixel pro Meter, linker Rand, Oberkante Bahn */
 const X = x => X0 + x * K;
 
 function bahnZeichnen() {
-	K = (W - 24) / BAHN; X0 = 12; YB = schmal ? 132 : 162;
+	K = (W - 24) / BAHN; X0 = 12; YB = schmal ? 82 : 104;
 	/* Tisch */
 	ctx.fillStyle = "#EFE6D8"; ctx.fillRect(0, YB + 34, W, H);
 	ctx.fillStyle = "#D9C9B0"; ctx.fillRect(0, YB + 34, W, 3);
@@ -1309,14 +1313,6 @@ function bahnZeichnen() {
 	/* Gebläseanschluss links, Prellböcke */
 	ctx.fillStyle = "#333"; rrect(X(0) - 10, YB + 4, 12, 12, 2); ctx.fill();
 	ctx.fillStyle = "#555"; ctx.fillRect(X(0.0), YB - 16, 5, 16); ctx.fillRect(X(BAHN) - 5, YB - 16, 5, 16);
-	/* Skala */
-	ctx.strokeStyle = "#555"; ctx.fillStyle = "#555"; font(10); ctx.textAlign = "center";
-	for (let x = 0; x <= BAHN + 1e-9; x += 0.1) {
-		const lang = Math.abs(x * 10 - Math.round(x * 10 / 5) * 5) < 1e-6;
-		ctx.beginPath(); ctx.moveTo(X(x), YB + 20); ctx.lineTo(X(x), YB + 20 + (lang ? 7 : 4)); ctx.stroke();
-		if (lang && (!schmal || Math.abs(x * 2 - Math.round(x * 2)) < 1e-6)) ctx.fillText(de(x, 1).replace(",0", ""), X(x), YB + 31);
-	}
-	ctx.textAlign = "right"; ctx.fillText("m", W - 4, YB + 31);
 }
 function lichtschrankeHinten(l, an) {
 	/* Gabellichtschranke, nach oben offen (Kast 2026-12-05: „Unterer Teil natürlich UNTER Bahn"):
@@ -1430,17 +1426,24 @@ function balkenZeichnen(s, y0) {
 	/* Impuls */
 	let F = felder[0];
 	ctx.fillStyle = "#fff"; ctx.strokeStyle = "#ccc"; rrect(F.x, F.y, F.w, F.h, 6); ctx.fill(); ctx.stroke();
-	font(13, "bold"); ctx.fillStyle = "#444"; ctx.textAlign = "left"; ctx.fillText("Impuls (nach rechts positiv)", F.x + 8, F.y + 17);
-	const p1 = a.m1 * s.v1, p2 = a.m2 * s.v2, pmax = 0.4 * 0.6 + 0.4 * 0.3;
-	const nullX = F.x + F.w * 0.46, sk = (F.w * 0.5) / pmax, bh = Math.min(22, (F.h - 40) / 3 - 8);
+	/* Titel mit Einheit als Bruch; die Zahlen an den Balken kommen dann ohne Einheit aus */
+	font(13, "bold"); ctx.fillStyle = "#444"; ctx.textAlign = "left";
+	let tx = F.x + 8; const ty = F.y + 19;
+	for (const teil of ["Impuls in g · ", null, " (nach rechts positiv)"]) {
+		if (teil !== null) { font(13, "bold"); ctx.textAlign = "left"; ctx.fillText(teil, tx, ty); tx += ctx.measureText(teil).width; continue; }
+		font(11, "bold"); ctx.textAlign = "center"; ctx.fillText("m", tx + 6, ty - 6); ctx.fillText("s", tx + 6, ty + 7);
+		ctx.fillRect(tx, ty - 4, 12, 1.2); tx += 12;
+	}
+	/* Platz: links die Namen, dann bis −120 und +240 (größte mögliche Werte), daneben je Platz für die Zahl */
+	const p1 = a.m1 * s.v1, p2 = a.m2 * s.v2, name = 58, rest = 34;
+	const sk = (F.w - name - 2 * rest - 6) / 0.36, nullX = F.x + name + rest + 0.12 * sk, bh = Math.min(22, (F.h - 44) / 3 - 8);
 	const zeilen = [["Gleiter 1", p1, G1.dunkel], ["Gleiter 2", p2, G2.dunkel], ["Summe", p1 + p2, BRAUN]];
-	ctx.strokeStyle = "#999"; ctx.beginPath(); ctx.moveTo(nullX, F.y + 24); ctx.lineTo(nullX, F.y + F.h - 6); ctx.stroke();
+	ctx.strokeStyle = "#999"; ctx.beginPath(); ctx.moveTo(nullX, F.y + 32); ctx.lineTo(nullX, F.y + F.h - 6); ctx.stroke();
 	zeilen.forEach(([n, p, farbe], i) => {
-		const y = F.y + 30 + i * (bh + 10);
+		const y = F.y + 36 + i * (bh + 9), text = de(p * 1000, 0).replace("-", "−").replace(/^−0$/, "0");
 		ctx.fillStyle = farbe; ctx.fillRect(Math.min(nullX, nullX + p * sk), y, Math.abs(p * sk), bh);
-		font(11); ctx.fillStyle = "#333"; ctx.textAlign = "right"; ctx.fillText(n, nullX - 4 + Math.min(0, p * sk), y + bh * 0.7);
-		ctx.textAlign = p >= 0 ? "left" : "right"; font(11, "bold");
-		ctx.fillText(de(p * 1000, 0) + " g·m/s", nullX + p * sk + (p >= 0 ? 4 : -4) + (p < 0 && Math.min(0, p * sk) < 0 ? -60 : 0), y + bh * 0.7);
+		font(12); ctx.fillStyle = "#333"; ctx.textAlign = "left"; ctx.fillText(n, F.x + 8, y + bh * 0.5 + 4);
+		font(12, "bold"); ctx.textAlign = p >= 0 ? "left" : "right"; ctx.fillText(text, nullX + p * sk + (p >= 0 ? 4 : -4), y + bh * 0.5 + 4);
 	});
 	/* Energie */
 	F = felder[1];
@@ -1607,7 +1610,7 @@ function vhZeigen() {
 	document.getElementById("vk-weiter").textContent = vh.nr + 1 >= VH_RUNDEN ? "Zur Auswertung" : "Nächste Aufgabe";
 	document.getElementById("vk-neu").hidden = !ende;
 	if (!geprueft) { document.getElementById("vk-status").hidden = true; document.getElementById("vk-weg").hidden = true; z.r = null; z.t = 0; }
-	else { vhRueckmeldung(false); if (!z.r) { z.r = ablauf(a); z.t = z.r.ende; } }
+	else { vhRueckmeldung(false); if (!z.r) { z.r = ablauf(a); z.t = z.r.ende; } vhMessung(); }
 	zeichne();
 }
 function vhPruefen() {
@@ -1622,7 +1625,16 @@ function vhPruefen() {
 	z.geprueftUm = performance.now(); document.getElementById("vk-weiter").focus({ preventScroll: true });
 	starten(true);
 }
-function vhNachAnimation() { /* nichts weiter: die Lichtschranken zeigen die Messung */ }
+function vhNachAnimation() { vhMessung(); }
+/* Gegenprobe: Durchgang des gesuchten Gleiters nach dem Stoß, falls er noch eine Lichtschranke erreicht */
+function vhMessung() {
+	if (!z.r || vh.nr >= VH_RUNDEN || document.getElementById("vk-messung")) return;
+	const a = vh.aufg[vh.nr], d = z.r.durch.find(q => q.t0 >= z.r.tStossEnde && (a.puffer === "knete" || q.g === 1));
+	if (!d) return;
+	const el = document.createElement("div"); el.id = "vk-messung"; el.style.marginTop = "0.35rem"; el.style.fontWeight = "normal"; el.style.color = "#333";
+	el.innerHTML = 'Gemessen: Δ<i>t</i> = ' + de(d.dt * 1000, 1) + ' ms ⇒ Betrag der Geschwindigkeit <span class="bruch"><span class="z">0,100 m</span><span class="n">' + de(d.dt, 4) + ' s</span></span> = ' + de(FAHNE / d.dt, 3) + " " + MS;
+	document.getElementById("vk-status").appendChild(el);
+}
 function vhRueckmeldung(neu) {
 	const a = vh.aufg[vh.nr], e = exakt(a), ok = vh.erg[vh.nr], st = document.getElementById("vk-status");
 	const soll = a.puffer === "knete" ? e.u1 : e.u2;
