@@ -4283,7 +4283,7 @@ const R_STUFEN = [
 			}
 			if (art === "usb") {
 				const mA = zufall(5, 30) * 100, P = 5 * mA / 1000;
-				return { text: "Ein Ladegerät liefert 5,0&nbsp;V. Das Handy zieht " + mA + "&nbsp;mA. Berechne die Ladeleistung in W.", gesucht: gr("P"), einheit: "W", wert: P,
+				return { text: "Ein Ladegerät liefert dem Handy 5,0&nbsp;V. Durch das Kabel fließt ein Strom der Stärke " + mA + "&nbsp;mA. Berechne die Ladeleistung in W.", gesucht: gr("P"), einheit: "W", wert: P,
 					weg: [gr("I") + " = " + mA + "&nbsp;mA = " + zahl(mA / 1000, 1) + "&nbsp;A", gr("P") + " = " + gr("U") + " · " + gr("I") + " = 5,0&nbsp;V · " + zahl(mA / 1000, 1) + "&nbsp;A = " + zahl(P, 1) + "&nbsp;W"],
 					tipp: "Erst mA in A umrechnen (1000&nbsp;mA = 1&nbsp;A), dann " + gr("P") + " = " + gr("U") + " · " + gr("I") + ".",
 					fallen: [{ wert: 5 * mA, hinweis: "Rechne die Stromstärke in A um: 1000 mA = 1 A." }, { wert: mA / 5000, hinweis: "Die Leistung ist das Produkt aus U und I." }] };
@@ -4326,14 +4326,14 @@ const R_STUFEN = [
 			const art = wahl(["kwh", "joule", "kosten"]);
 			if (art === "kwh") {
 				const I = zufall(20, 90) / 10, min = wahl([30, 45, 90, 120]), E = 230 * I * min / 60 / 1000;
-				return { text: "Ein Gerät an 230&nbsp;V zieht " + zahl(I, 1) + "&nbsp;A und läuft " + min + "&nbsp;min. Berechne die Energie in kWh.", gesucht: gr("E"), einheit: "kWh", wert: E,
+				return { text: "Durch ein Gerät an 230&nbsp;V fließt " + min + "&nbsp;min lang ein Strom der Stärke " + zahl(I, 1) + "&nbsp;A. Berechne die Energie in kWh.", gesucht: gr("E"), einheit: "kWh", wert: E,
 					weg: [gr("P") + " = " + gr("U") + " · " + gr("I") + " = 230&nbsp;V · " + zahl(I, 1) + "&nbsp;A = " + zahl(230 * I, 0) + "&nbsp;W = " + zahl(230 * I / 1000, 3) + "&nbsp;kW", gr("E") + " = " + gr("P") + " · Δ" + gr("t") + " = " + zahl(230 * I / 1000, 3) + "&nbsp;kW · " + zahl(min / 60, 2) + "&nbsp;h = " + zahl(E, 3) + "&nbsp;kWh"],
 					tipp: "Leistung in kW, Zeit in h: dann kommt kWh heraus (" + min + "&nbsp;min = " + zahl(min / 60, 2) + "&nbsp;h).",
 					fallen: [{ wert: E * 1000, hinweis: "Das ist Wh. Für kWh durch 1000 teilen." }, { wert: E * 60, hinweis: "Die Zeit muss in Stunden eingesetzt werden." }] };
 			}
 			if (art === "joule") {
 				const U = wahl([1.5, 3, 4.5, 9]), mA = zufall(1, 9) * 50, s = zufall(2, 12) * 10, E = U * mA / 1000 * s;
-				return { text: wahl(NAMEN).replace(/$/, "s").replace(/ss$/, "s’") + " Taschenlampe (" + zahl(U, 1) + "&nbsp;V) zieht " + mA + "&nbsp;mA und leuchtet " + s + "&nbsp;s. Berechne die umgesetzte Energie in J.", gesucht: gr("E"), einheit: "J", wert: E,
+				return { text: "Durch " + wahl(NAMEN).replace(/$/, "s").replace(/ss$/, "s’") + " Taschenlampe (" + zahl(U, 1) + "&nbsp;V) fließt " + s + "&nbsp;s lang ein Strom der Stärke " + mA + "&nbsp;mA. Berechne die umgesetzte Energie in J.", gesucht: gr("E"), einheit: "J", wert: E,
 					weg: [gr("E") + " = " + gr("U") + " · " + gr("I") + " · Δ" + gr("t") + " = " + zahl(U, 1) + "&nbsp;V · " + zahl(mA / 1000, 2) + "&nbsp;A · " + s + "&nbsp;s = " + zahl(E, 1) + "&nbsp;J"],
 					tipp: "mA in A umrechnen, Zeit in s: " + gr("E") + " = " + gr("U") + " · " + gr("I") + " · Δ" + gr("t") + ".",
 					fallen: [{ wert: E * 1000, hinweis: "Rechne die Stromstärke in A um: 1000 mA = 1 A." }, { wert: U * mA / 1000, hinweis: "Das ist die Leistung. Für die Energie noch mit der Zeit malnehmen." }] };
