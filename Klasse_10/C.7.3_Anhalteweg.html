@@ -1224,30 +1224,20 @@ function geometrie() {
 	G.k = (W - 16 - P0) / xEnde; G.P0 = P0;
 }
 const SX = x => G.P0 + x * G.k;
+/* Häuserzeile wie auf dem Arbeitsblatt: gleiche Farben, Dächer, Fenster, Türen */
 function haeuser() {
-	const farben = ["#E9DCC3", "#DCC7A6", "#D3E1E7", "#ECD2C8", "#DFE6CD", "#E6E0D6"], dach = ["#9C4A3A", "#7D4A3B", "#5E646B"];
-	let x = -10, k = 0;
+	const farben = ["#FFD9A6", "#CFE0BC", "#FFC7C7", "#FFFFA6", "#DBDBFF"], breit = [1.9, 2.0, 1.7, 1.8, 1.6], hoch = [1.4, 1.65, 1.25, 1.7, 1.35], e = Math.min((G.haus - 6) / 2, schmal ? 34 : 44);
+	let x = -0.4 * e, k = 0;
+	ctx.lineWidth = 0.7;
+	const teil = (f, a, b, c, d) => { ctx.fillStyle = f; ctx.fillRect(a, b, c, d); ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.strokeRect(a, b, c, d); };
 	while (x < W + 10) {
-		const w = (schmal ? 56 : 70) + hash(k) * (schmal ? 30 : 46), h = (schmal ? 48 : 60) + hash(k + 9) * (schmal ? 26 : 34), y = G.haus - h;
-		ctx.fillStyle = farben[k % farben.length]; ctx.fillRect(x, y, w - 2, h);
-		ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 3, h - 1);
-		ctx.fillStyle = dach[k % dach.length];
-		if (hash(k + 4) < 0.55) { ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + (w - 2) / 2, y - 16 - hash(k + 2) * 8); ctx.lineTo(x + w + 1, y); ctx.closePath(); ctx.fill(); }
-		else ctx.fillRect(x - 2, y - 5, w + 2, 5);
-		const fw = schmal ? 9 : 11, fh = schmal ? 11 : 13, sp = Math.max(2, Math.floor((w - 12) / (fw + 9))), zr = Math.max(1, Math.floor((h - 26) / (fh + 9)));
-		for (let i = 0; i < sp; i++) for (let j = 0; j < zr; j++) {
-			const fx = x + 8 + i * ((w - 16 - fw) / Math.max(1, sp - 1)), fy = y + 8 + j * (fh + 9);
-			ctx.fillStyle = "#F7F7F2"; ctx.fillRect(fx - 1.5, fy - 1.5, fw + 3, fh + 3);
-			ctx.fillStyle = hash(k * 7 + i * 3 + j) < 0.2 ? "#F4E4A8" : "#9EC3D8"; ctx.fillRect(fx, fy, fw, fh);
-		}
-		if (hash(k + 13) < 0.6) { ctx.fillStyle = "#7A5638"; ctx.fillRect(x + w / 2 - 6, G.haus - 18, 12, 18); }
-		x += w + (hash(k + 5) < 0.3 ? 18 : 2); k++;
-	}
-	/* Bäume vor den Häusern */
-	for (let i = 0; i < 4; i++) {
-		const bx = W * (0.12 + i * 0.27) + hash(i + 40) * 30, by = G.weg + 2, s = schmal ? 0.75 : 0.95;
-		ctx.fillStyle = "#6E5034"; ctx.fillRect(bx - 2 * s, by - 26 * s, 4 * s, 26 * s);
-		[[-8, -34, 12, "#5E9B47"], [8, -36, 12, "#4F8A3C"], [0, -46, 14, "#6FAE55"]].forEach(([dx, dy, r, f]) => { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(bx + dx * s, by + dy * s, r * s, 0, 7); ctx.fill(); });
+		const w = breit[k % 5] * e, h = hoch[k % 5] * e, y = G.haus - h, m = 0.13 * e;
+		teil(farben[k % 5], x, y, w, h);
+		ctx.fillStyle = "#964C4C"; ctx.beginPath(); ctx.moveTo(x - 0.05 * e, y); ctx.lineTo(x + 0.2 * e, y - 0.3 * e); ctx.lineTo(x + w - 0.2 * e, y - 0.3 * e); ctx.lineTo(x + w + 0.05 * e, y); ctx.closePath(); ctx.fill();
+		[0.2, 0.5, 0.8].forEach(q => teil("#D1FFFF", x + q * w - m, y + 0.16 * e, 2 * m, 0.34 * e));
+		[0.2, 0.8].forEach(q => teil("#D1FFFF", x + q * w - m, G.haus - 0.6 * e, 2 * m, 0.35 * e));
+		teil("#734D26", x + 0.5 * w - m, G.haus - 0.6 * e, 2 * m, 0.6 * e);
+		x += w + 0.05 * e; k++;
 	}
 }
 function szene() {
@@ -1373,13 +1363,13 @@ function bemassung(x1, x2, y, text, farbe) {
 function szeneObjekte() {
 	const f = aktF(), r = z.r || fahrt(f), e = zustand(r, z.t), s = G.autoL / 1.98;
 	const laufend = z.t > 0, fertig = z.t >= r.ende - 1e-9 && laufend;
-	/* Spuren auf der Straße: Reaktionsweg orange, Bremsweg rot (halbdurchsichtig), Bremsspuren dunkel */
+	/* Spuren auf der Straße: Reaktionsweg blau, Bremsweg orange (Flächenfarben wie auf dem Blatt), Bremsspuren dunkel */
 	const yS = G.strU - 9;
 	if (laufend) {
 		const xr = Math.min(e.x, r.xR);
-		ctx.fillStyle = "rgba(227,154,30,0.45)"; ctx.fillRect(SX(0), yS - 5, SX(xr) - SX(0), 10);
+		ctx.fillStyle = "rgba(150,150,255,0.75)"; ctx.fillRect(SX(0), yS - 5, SX(xr) - SX(0), 10);
 		if (e.x > r.xR) {
-			ctx.fillStyle = "rgba(198,40,40,0.40)"; ctx.fillRect(SX(r.xR), yS - 5, SX(e.x) - SX(r.xR), 10);
+			ctx.fillStyle = "rgba(255,165,70,0.75)"; ctx.fillRect(SX(r.xR), yS - 5, SX(e.x) - SX(r.xR), 10);
 			ctx.strokeStyle = "rgba(20,20,20,0.55)"; ctx.lineWidth = 2.2;
 			[0.42, 1.66].forEach(dw => { const v = SX(r.xR) - dw * s, b = SX(e.x) - dw * s; if (b > v) { ctx.beginPath(); ctx.moveTo(v, G.strU - 4); ctx.lineTo(b, G.strU - 4); ctx.stroke(); } });
 		}
@@ -1399,8 +1389,8 @@ function szeneObjekte() {
 	/* Nach der Fahrt: Reaktionsweg und Bremsweg bemaßen */
 	if (fertig && z.zeigeWerte) {
 		const yb = G.strO + 12;
-		bemassung(0, Math.min(r.xR, f.d), yb, "Reaktionsweg " + de(Math.min(r.xR, f.d), 1) + " m", "#A86A00");
-		if (e.x > r.xR + 0.3) bemassung(r.xR, e.x, yb, (r.prall ? "Bremsstrecke " : "Bremsweg ") + de(e.x - r.xR, 1) + " m", "#B71C1C");
+		bemassung(0, Math.min(r.xR, f.d), yb, "Reaktionsweg " + de(Math.min(r.xR, f.d), 1) + " m", "#0000A6");
+		if (e.x > r.xR + 0.3) bemassung(r.xR, e.x, yb, (r.prall ? "Bremsstrecke " : "Bremsweg ") + de(e.x - r.xR, 1) + " m", "#994C00");
 	}
 	/* Stoppuhr, Phase, Tacho */
 	const txt = "t = " + de(z.t, 2) + " s";
@@ -1468,9 +1458,9 @@ function diagramm() {
 	if (z.t <= 0) return;
 	const bis = Math.min(z.t, r.ende), tr = Math.min(r.tr, bis);
 	/* Flächen */
-	ctx.fillStyle = "rgba(227,154,30,0.35)"; ctx.fillRect(TX(0), VY(r.v0), TX(tr) - TX(0), U - VY(r.v0));
+	ctx.fillStyle = "rgba(0,0,255,0.16)"; ctx.fillRect(TX(0), VY(r.v0), TX(tr) - TX(0), U - VY(r.v0));
 	if (bis > r.tr) {
-		ctx.fillStyle = "rgba(198,40,40,0.28)"; ctx.beginPath(); ctx.moveTo(TX(r.tr), U); ctx.lineTo(TX(r.tr), VY(r.v0));
+		ctx.fillStyle = "rgba(255,128,0,0.30)"; ctx.beginPath(); ctx.moveTo(TX(r.tr), U); ctx.lineTo(TX(r.tr), VY(r.v0));
 		ctx.lineTo(TX(bis), VY(zustand(r, bis).v)); ctx.lineTo(TX(bis), U); ctx.closePath(); ctx.fill();
 	}
 	/* Kurve */
@@ -1483,8 +1473,8 @@ function diagramm() {
 	if (bis >= r.ende - 1e-9 && z.zeigeWerte) {
 		font(schmal ? 12 : 13.5, "bold"); ctx.textAlign = "center";
 		const yR = (VY(r.v0) + U) / 2;
-		if (TX(tr) - TX(0) > 60) { ctx.fillStyle = "#8A5600"; ctx.fillText("Reaktionsweg", (TX(0) + TX(tr)) / 2, yR - 3); ctx.fillText(de(r.v0 * tr, 1) + " m", (TX(0) + TX(tr)) / 2, yR + 14); }
-		if (bis > r.tr + 0.3) { const xm = TX(r.tr) + (TX(bis) - TX(r.tr)) * 0.36; ctx.fillStyle = "#8E1A1A"; if (TX(bis) - TX(r.tr) > 96) ctx.fillText(r.prall ? "Bremsstrecke" : "Bremsweg", xm, (VY(r.v0 * 0.5) + U) / 2 + 2); if (TX(bis) - TX(r.tr) > 40) ctx.fillText(de(e.x - r.xR, 1) + " m", TX(bis) - TX(r.tr) > 96 ? xm : (TX(r.tr) + TX(bis)) / 2, (VY(r.v0 * 0.5) + U) / 2 + 18); }
+		if (TX(tr) - TX(0) > 60) { ctx.fillStyle = "#0000A6"; ctx.fillText("Reaktionsweg", (TX(0) + TX(tr)) / 2, yR - 3); ctx.fillText(de(r.v0 * tr, 1) + " m", (TX(0) + TX(tr)) / 2, yR + 14); }
+		if (bis > r.tr + 0.3) { const xm = TX(r.tr) + (TX(bis) - TX(r.tr)) * (r.prall ? 0.5 : 0.36); ctx.fillStyle = "#994C00"; if (TX(bis) - TX(r.tr) > 96) ctx.fillText(r.prall ? "Bremsstrecke" : "Bremsweg", xm, (VY(r.v0 * 0.5) + U) / 2 + 2); if (TX(bis) - TX(r.tr) > 40) ctx.fillText(de(e.x - r.xR, 1) + " m", TX(bis) - TX(r.tr) > 96 ? xm : (TX(r.tr) + TX(bis)) / 2, (VY(r.v0 * 0.5) + U) / 2 + 18); }
 		if (r.prall) { ctx.fillStyle = "#B71C1C"; ctx.textAlign = "left"; textBruch("Aufprall: " + de(r.vP, 1) + " m/s", Math.min(TX(bis) + 10, Rr - 110), VY(e.v) - 10); }
 	}
 }
@@ -1587,12 +1577,12 @@ function vhRueckmeldung(neu) {
 	if (f.d <= r.xR) {
 		t += '<p class="weg-zeile">Das Kind ist näher als der Reaktionsweg: Das Auto erreicht es, bevor die Bremse überhaupt greift, also mit voller Geschwindigkeit ' + f.v + " " + KMH + ".</p>";
 	} else {
-		t += '<p class="weg-zeile"><b>Bremsdauer</b> bis zum Stillstand:</p><div class="formelzeile"><span>0 = <i class="gr">a</i> · <i class="gr">t</i> + <i class="gr">v</i>₀ &nbsp;⇒&nbsp; <i class="gr">t</i><sub>B</sub> = ' + BR(MINUS + "<i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + " = " + BR(MINUS + de(r.v0, 2) + " " + KM, "(" + de(r.a, 1) + " " + MS2 + ")") + " = " + de(r.tB, 2) + " s</span></div>";
+		t += '<p class="weg-zeile"><b>Bremszeit</b> bis zum Stillstand:</p><div class="formelzeile"><span>0 = <i class="gr">a</i> · <i class="gr">t</i><sub>B</sub> + <i class="gr">v</i>₀ &nbsp;⇒&nbsp; <i class="gr">t</i><sub>B</sub> = ' + BR(MINUS + "<i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + " = " + BR(MINUS + de(r.v0, 2) + " " + KM, "(" + de(r.a, 1) + " " + MS2 + ")") + " = " + de(r.tB, 2) + " s</span></div>";
 		t += '<p class="weg-zeile"><b>Bremsweg</b> (in <i class="gr">x</i>(<i class="gr">t</i>) einsetzen):</p><div class="formelzeile"><span>Δ<i class="gr">x</i><sub>B</sub> = ½ · <i class="gr">a</i> · <i class="gr">t</i><sub>B</sub>² + <i class="gr">v</i>₀ · <i class="gr">t</i><sub>B</sub> = ' + de(r.xB, 2) + " m</span></div>";
 		t += '<p class="weg-zeile"><b>Anhalteweg:</b> ' + de(r.xR, 2) + " m + " + de(r.xB, 2) + " m = " + de(r.s, 1) + " m " + (r.prall ? "&gt; " : "&lt; ") + f.d + " m: " + (r.prall ? "Das Auto erreicht das Kind." : "Das Auto hält rechtzeitig.") + "</p>";
 		if (r.prall) {
 			t += '<p class="weg-zeile"><b>Aufprall:</b> Bis zum Kind bleiben nach der Reaktion Δ<i class="gr">x</i> = ' + f.d + " m " + MINUS + " " + de(r.xR, 2) + " m = " + de(r.dx, 2) + " m Bremsstrecke.</p>";
-			t += '<p class="weg-zeile">Zeit eliminieren: <i class="gr">t</i> = ' + BR("<i class=\"gr\">v</i> " + MINUS + " <i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + ' in <i class="gr">x</i>(<i class="gr">t</i>) einsetzen</p>';
+			t += '<p class="weg-zeile">Zeit eliminieren: <i class="gr">t</i> = ' + BR("<i class=\"gr\">v</i> " + MINUS + " <i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + ' in Δ<i class="gr">x</i> = ½ · <i class="gr">a</i> · <i class="gr">t</i>² + <i class="gr">v</i>₀ · <i class="gr">t</i> einsetzen und vereinfachen</p>';
 			t += '<div class="formelzeile"><span>⇒ &nbsp;<i class="gr">v</i>² ' + MINUS + ' <i class="gr">v</i>₀² = 2 · <i class="gr">a</i> · Δ<i class="gr">x</i></span></div>';
 			t += '<div class="formelzeile"><span>⇒ &nbsp;<i class="gr">v</i> = √(<i class="gr">v</i>₀² + 2 · <i class="gr">a</i> · Δ<i class="gr">x</i>) = ' + de(r.vP, 2) + " " + KM + " = " + de(r.vP * 3.6, 0) + " " + KMH + "</span></div>";
 		}
@@ -1642,7 +1632,7 @@ const AUFTRAG = {
 	frei: { titel: "Dein Auftrag: Erkunden",
 		html: "<ol><li>Prüfe deine Ergebnisse vom Arbeitsblatt: 30 m Abstand, Reaktionszeit 1,0 s, trockene Straße, zuerst 50 " + KMH + ", dann 80 " + KMH + ".</li><li>Verdopple die Geschwindigkeit: Wie ändern sich Reaktionsweg und Bremsweg?</li><li>Bei welcher Geschwindigkeit hält das Auto bei 30 m Abstand gerade noch? Wechsle dann oben zu „Vorhersage“.</li></ol>" }
 };
-const HINWEIS = { vorhersage: "Abstände gelten von der Stoßstange bis zum Kind. Im t-v-Diagramm ist die Fläche der Weg.", frei: "Orange: Reaktionsweg, rot: Bremsweg, auf der Straße und als Fläche im t-v-Diagramm." };
+const HINWEIS = { vorhersage: "Abstände gelten von der Stoßstange bis zum Kind. Im t-v-Diagramm ist die Fläche der Weg.", frei: "Blau: Reaktionsweg, orange: Bremsweg, auf der Straße und als Fläche im t-v-Diagramm." };
 function modusSetzen(m) {
 	if (erlaubt.length && !erlaubt.includes(m)) m = erlaubt[0];
 	if (!AUFTRAG[m]) m = "vorhersage";
