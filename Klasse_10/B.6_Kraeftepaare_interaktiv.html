@@ -606,6 +606,10 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .b6buehne .kand:not(.zu):hover .pfeil line, .b6buehne .kand:not(.zu):focus .pfeil line { stroke: #0000BF; }
 .b6buehne .kand:not(.zu):hover .pfeil polygon, .b6buehne .kand:not(.zu):focus .pfeil polygon { fill: #0000BF; }
 .b6buehne .kand:not(.zu):focus .pfeil { filter: drop-shadow(0 0 3px #7F7FFF); }
+/* Kraft im Text: rot, mit Vektorpfeil über dem F */
+.b6f { color: #BF0000; white-space: nowrap; }
+.b6f i { position: relative; }
+.b6f i::before { content: ""; position: absolute; left: 0.08em; right: -0.12em; top: -0.12em; height: 0.3em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 8'%3E%3Cpath d='M1 4H19M15 1L19 4L15 7' fill='none' stroke='%23BF0000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -3841,20 +3845,35 @@ const BAU = {};
 const FK = "#BF0000", KAND = "#37474F", GUT = "#2E7D32", BLAU = "#0000BF";
 
 /* ---------- SVG-Helfer (viewBox 400 x 250) ---------- */
-function pf(x1, y1, x2, y2, f, d = 3.6) {
-	const w = Math.atan2(y2 - y1, x2 - x1), l = 4.2 * d, b = 2 * d;
-	const xe = x2 - l * Math.cos(w), ye = y2 - l * Math.sin(w);
-	return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + xe.toFixed(1) + '" y2="' + ye.toFixed(1) + '" stroke="' + f + '" stroke-width="' + d + '" stroke-linecap="round"/>' +
-		'<polygon points="' + x2 + "," + y2 + " " + (xe - b * Math.sin(w)).toFixed(1) + "," + (ye + b * Math.cos(w)).toFixed(1) + " " + (xe + b * Math.sin(w)).toFixed(1) + "," + (ye - b * Math.cos(w)).toFixed(1) + '" fill="' + f + '"/>';
+/* Vektorpfeil wie auf dem Blatt (Stil „vektor“, Stealth-Spitze) */
+function pf(x1, y1, x2, y2, f, d = 3.2) {
+	const L = Math.hypot(x2 - x1, y2 - y1), w = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, l = Math.min(5.3 * d, 0.75 * L), b = 0.4 * l, e = 0.32 * l;
+	return '<g transform="translate(' + x1 + " " + y1 + ") rotate(" + w.toFixed(2) + ')"><line x1="0" y1="0" x2="' + (L - l + e).toFixed(1) + '" y2="0" stroke="' + f + '" stroke-width="' + d + '" stroke-linecap="round"/>' +
+		'<polygon points="' + L.toFixed(1) + ",0 " + (L - l).toFixed(1) + "," + b.toFixed(1) + " " + (L - l + e).toFixed(1) + ",0 " + (L - l).toFixed(1) + "," + (-b).toFixed(1) + '" fill="' + f + '"/></g>';
 }
 /* F mit Index „von→auf“ (oder freier Text), weiß hinterlegt */
 function lab(l, f, von, auf) {
 	const [x, y, a] = l;
 	const rand = 'paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round"';
 	if (!auf) return '<text x="' + x + '" y="' + y + '" font-size="15" text-anchor="' + (a || "start") + '" fill="' + f + '" ' + rand + ">" + von + "</text>";
-	return '<text x="' + x + '" y="' + y + '" font-size="17" text-anchor="' + (a || "start") + '" fill="' + f + '" ' + rand + '><tspan font-style="italic">F</tspan><tspan dy="4" font-size="12.5">' + von + "→" + auf + "</tspan></text>";
+	return '<text class="fvek" x="' + x + '" y="' + y + '" font-size="17" text-anchor="' + (a || "start") + '" fill="' + f + '" ' + rand + '><tspan font-style="italic">F</tspan><tspan dy="4" font-size="12.5">' + von + "→" + auf + "</tspan></text>";
 }
 const fx = (von, auf) => "<i>F</i><sub>" + von + "→" + auf + "</sub>";
+/* im Text auf der Seite: rot und mit Vektorpfeil wie auf dem Blatt */
+const fv = (von, auf) => '<span class="b6f"><i>F</i><sub>' + von + "→" + auf + "</sub></span>";
+/* Vektorpfeile über die Formelzeichen F im Bild setzen (Breite des F erst nach dem Zeichnen bekannt) */
+function vektoren(svg) {
+	svg.querySelectorAll("path.vp").forEach(p => p.remove());
+	svg.querySelectorAll("text.fvek").forEach(t => {
+		const a = t.getStartPositionOfChar(0), e = t.getEndPositionOfChar(0), y = a.y - 14.5, x1 = a.x + 1.5, x2 = e.x + 3;
+		for (const [f, b] of [["#fff", 4], [t.getAttribute("fill"), 1.1]]) {
+			const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			p.setAttribute("class", "vp"); p.setAttribute("d", "M" + x1 + " " + y + "H" + x2 + "M" + (x2 - 3) + " " + (y - 2.4) + "L" + x2 + " " + y + "L" + (x2 - 3) + " " + (y + 2.4));
+			p.setAttribute("fill", "none"); p.setAttribute("stroke", f); p.setAttribute("stroke-width", b); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+			if (b === 4) t.before(p); else t.after(p);
+		}
+	});
+}
 function erde(cx, cy, r, oben) {
 	return '<g><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#erdeV)" stroke="#2B5E8C" stroke-width="1.2"/>' +
 		'<path d="M' + (cx - 0.7 * r) + "," + (cy - 0.35 * r) + " q" + 0.25 * r + "," + -0.35 * r + " " + 0.55 * r + "," + -0.2 * r + " q" + 0.2 * r + "," + 0.25 * r + " " + -0.05 * r + "," + 0.45 * r + " q" + -0.3 * r + "," + 0.15 * r + " " + -0.5 * r + "," + -0.25 * r + 'z" fill="#6BAF5B"/>' +
@@ -3865,10 +3884,19 @@ const DEFS = '<defs><radialGradient id="erdeV" cx="0.35" cy="0.35" r="0.75"><sto
 	'<radialGradient id="ballonV" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="#F7B0B0"/><stop offset="1" stop-color="#D9534F"/></radialGradient>' +
 	'<linearGradient id="wasserV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE3F5"/><stop offset="1" stop-color="#8CC7E6"/></linearGradient>' +
 	'<linearGradient id="holzV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98E56"/><stop offset="1" stop-color="#9A6232"/></linearGradient>' +
-	'<pattern id="bodenM" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#EFE3CC"/><path d="M0 10 L10 0" stroke="#D2BE98" stroke-width="1"/></pattern></defs>';
-const boden = y => '<rect x="0" y="' + y + '" width="400" height="' + (250 - y) + '" fill="url(#bodenM)"/><line x1="0" y1="' + y + '" x2="400" y2="' + y + '" stroke="#8D7B5A" stroke-width="1.5"/>';
-function kopfFigur(x, y, r, haut = "#F2C9A0", haar = "#5D4037") {
-	return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + haut + '" stroke="#8A6A50" stroke-width="1"/><path d="M' + (x - r) + "," + (y - 1) + " a" + r + "," + r + " 0 0 1 " + 2 * r + ",0 q" + -r * 0.6 + "," + -r * 0.45 + " " + -2 * r + ',0z" fill="' + haar + '"/>';
+	'<linearGradient id="wieseV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6DB56D"/><stop offset="1" stop-color="#8CB98C"/></linearGradient><linearGradient id="erdreichV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E1C3A7"/><stop offset="1" stop-color="#D3A374"/></linearGradient></defs>';
+/* Wiese und Erdreich wie im Bild „Buch auf dem Tisch“ auf dem Blatt */
+function boden(y, name) {
+	let h = '<rect x="0" y="' + y + '" width="400" height="6.5" fill="url(#wieseV)"/><rect x="0" y="' + (y + 6) + '" width="400" height="' + (244 - y) + '" fill="url(#erdreichV)"/>';
+	[[22, 18], [58, 52], [140, 20], [262, 26], [290, 56], [352, 34], [378, 16], [104, 38], [236, 60]].forEach(([x, d]) => { if (y + d < 246) h += '<ellipse cx="' + x + '" cy="' + (y + d) + '" rx="4.5" ry="2.7" fill="#B9A48F"/>'; });
+	for (let x = 6; x < 400; x += 15) h += '<path d="M' + x + " " + y + "l2 -4.5l2 4.5" + '" fill="none" stroke="#2F7A2F" stroke-width="1"/>';
+	return h + (name ? '<text x="392" y="242" font-size="13" text-anchor="end" fill="#4D351A" font-weight="bold">' + name + "</text>" : "");
+}
+/* Kopf wie bei den Figuren auf dem Blatt: x, y = Kopfmitte, r = Radius, blickt nach rechts */
+function kopfFigur(x, y, r) {
+	const s = r / 0.165, X = v => (x + (v - 0.02) * s).toFixed(1), Y = v => (y - (v - 1.7) * s).toFixed(1), k = (w, R, m) => X(0.02 + R * Math.cos(w * Math.PI / 180)) + "," + Y(m + R * Math.sin(w * Math.PI / 180));
+	return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#F1C7A1"/><path d="M' + X(0.02) + "," + Y(1.7) + " L" + k(95, 0.17, 1.7) + " A" + 0.17 * s + "," + 0.17 * s + " 0 0 0 " + k(215, 0.17, 1.7) + ' z" fill="#4A3426"/>' +
+		'<path d="M' + k(180, 0.18, 1.74) + " A" + 0.18 * s + "," + 0.18 * s + " 0 0 1 " + k(80, 0.18, 1.74) + " L" + X(0.06) + "," + Y(1.83) + ' z" fill="#4A3426"/><circle cx="' + X(0.1) + '" cy="' + Y(1.72) + '" r="' + (0.02 * s).toFixed(1) + '" fill="#222"/>';
 }
 
 /* ---------- Die acht Szenen ----------
@@ -3876,43 +3904,44 @@ function kopfFigur(x, y, r, haut = "#F2C9A0", haar = "#5D4037") {
 const SZENEN = [
 	{
 		name: "Buch auf dem Tisch",
-		bild: boden(232) +
-			'<rect x="40" y="140" width="240" height="10" rx="1.5" fill="url(#holzV)" stroke="#7A4A22"/><rect x="55" y="150" width="10" height="82" fill="#9A6232"/><rect x="255" y="150" width="10" height="82" fill="#9A6232"/>' +
-			'<rect x="130" y="112" width="120" height="6" rx="1.5" fill="#3949AB"/><rect x="133" y="118" width="114" height="16" fill="#fff" stroke="#BBB" stroke-width="0.8"/><path d="M135 122h110M135 126h110M135 130h110" stroke="#DDD" stroke-width="0.8"/><rect x="130" y="134" width="120" height="6" rx="1.5" fill="#3949AB"/>' +
-			erde(350, 200, 36),
-		gegeben: { p: [150, 140, 150, 80], von: "Tisch", auf: "Buch", l: [137, 88, "end"] },
+		bild: boden(177.5, "Erde") +
+			'<ellipse cx="200" cy="180" rx="147" ry="2.5" fill="#000" opacity="0.12"/><rect x="57.5" y="105" width="12.5" height="72.5" fill="#8C5A2B"/><rect x="330" y="105" width="12.5" height="72.5" fill="#8C5A2B"/><rect x="57.5" y="112" width="285" height="7.5" fill="#623F1E"/>' +
+			'<rect x="47.5" y="94" width="305" height="18.5" fill="#774D25"/><rect x="47.5" y="91.5" width="305" height="3" fill="#C58B52"/><text x="58" y="108" font-size="12.5" font-weight="bold" fill="#fff">Tisch</text>' +
+			'<rect x="164" y="74" width="77" height="13" fill="#fff"/><path d="M166 77.5h73M166 80.5h73M166 83.5h73" stroke="#CFCFCF" stroke-width="0.8"/><path d="M241 74v13" stroke="#BBB" stroke-width="0.6"/>' +
+			'<rect x="156.5" y="69.5" width="87" height="6" rx="1.8" fill="#1F3492"/><rect x="156.5" y="85.5" width="87" height="6" rx="1.8" fill="#1F3492"/><rect x="156.5" y="69.5" width="8.5" height="22" rx="1.8" fill="#1A2C7B"/><text x="158" y="63" font-size="13" fill="#222">Buch</text>',
+		gegeben: { p: [215, 80.5, 215, 13.5], von: "Tisch", auf: "Buch", l: [226, 32, "start"] },
 		kand: [
-			{ p: [190, 126, 190, 186], von: "Erde", auf: "Buch", l: [183, 182, "end"], gg: true,
+			{ p: [185, 80.5, 185, 147.5], von: "Erde", auf: "Buch", l: [174, 144, "end"], gg: true,
 				erkl: "Diese Kraft greift wie die rote am <b>Buch</b> an. Sie hält ihr das Gleichgewicht, ist aber nicht ihre Gegenkraft. Die Gegenkraft greift immer am anderen Körper an." },
-			{ p: [230, 142, 230, 202], von: "Buch", auf: "Tisch", l: [223, 218, "end"], ok: true,
+			{ p: [230, 102, 230, 169], von: "Buch", auf: "Tisch", l: [241, 152, "start"], ok: true,
 				erkl: "Richtig: Der Tisch drückt auf das Buch, das Buch drückt genauso stark auf den Tisch. Zwei Körper, gleich große, entgegengesetzte Kräfte." },
-			{ p: [350, 200, 350, 140], von: "Buch", auf: "Erde", l: [350, 128, "middle"],
+			{ p: [185, 243, 185, 176], von: "Buch", auf: "Erde", l: [174, 222, "end"],
 				erkl: "Das ist die Gegenkraft zur Anziehung durch die Erde. Die rote Kraft übt aber der <b>Tisch</b> aus: Ihre Gegenkraft greift am Tisch an." }
 		]
 	},
 	{
-		name: "Lampe an der Decke",
-		bild: '<rect x="0" y="0" width="400" height="14" fill="#E0E0E0"/><line x1="0" y1="14" x2="400" y2="14" stroke="#9E9E9E" stroke-width="1.5"/>' +
-			'<line x1="160" y1="14" x2="160" y2="108" stroke="#6D4C41" stroke-width="2.2"/><circle cx="160" cy="16" r="3" fill="#6D4C41"/>' +
-			'<path d="M128 140 L146 108 L174 108 L192 140 Z" fill="#F0B347" stroke="#B07A1E" stroke-width="1.2"/><circle cx="160" cy="147" r="8" fill="#FFF59D" stroke="#C9B458"/>' +
-			erde(330, 200, 38),
-		gegeben: { p: [160, 128, 160, 194], von: "Erde", auf: "Lampe", l: [153, 190, "end"] },
+		name: "Hängelampe",
+		bild: boden(190, "Erde") +
+			'<rect x="70" y="20" width="11" height="170" fill="#8C5A2B"/><rect x="266" y="20" width="11" height="170" fill="#8C5A2B"/><rect x="43" y="9" width="261" height="12" fill="#774D25"/><rect x="43" y="7" width="261" height="3" fill="#C58B52"/>' +
+			'<line x1="160" y1="21" x2="160" y2="86" stroke="#9C7B41" stroke-width="2.4"/>' +
+			'<circle cx="160" cy="117" r="8" fill="#FFF59D" stroke="#C9B458"/><path d="M130 114 L147 85 L173 85 L190 114 Z" fill="#F0B347" stroke="#B07A1E" stroke-width="1.2" stroke-linejoin="round"/>',
+		gegeben: { p: [160, 104, 160, 158], von: "Erde", auf: "Lampe", l: [171, 152, "start"] },
 		kand: [
-			{ p: [160, 106, 160, 46], von: "Seil", auf: "Lampe", l: [168, 58, "start"], gg: true,
+			{ p: [160, 94, 160, 40], von: "Seil", auf: "Lampe", l: [171, 60, "start"], gg: true,
 				erkl: "Diese Kraft greift wie die rote an der <b>Lampe</b> an. Seil und Erde halten die Lampe im Gleichgewicht. Die Gegenkraft greift aber am anderen Körper an: an der Erde." },
-			{ p: [330, 200, 330, 134], von: "Lampe", auf: "Erde", l: [330, 124, "middle"], ok: true,
+			{ p: [160, 245, 160, 191], von: "Lampe", auf: "Erde", l: [171, 228, "start"], ok: true,
 				erkl: "Richtig: Die Erde zieht die Lampe an, die Lampe zieht genauso stark die Erde an." }
 		]
 	},
 	{
 		name: "Gehen",
 		bild: boden(200) +
-			'<path d="M186 118 L165 158 L148 189" fill="none" stroke="#3D5A80" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
-			'<path d="M186 118 L206 155 L214 188" fill="none" stroke="#3D5A80" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
+			'<path d="M186 118 L165 158 L148 189" fill="none" stroke="#434A57" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
+			'<path d="M186 118 L206 155 L214 188" fill="none" stroke="#434A57" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>' +
 			'<path d="M134 192 q2 -7 12 -6 l12 3 q3 5 -2 9 l-20 0 q-4 0 -2 -6z" fill="#333"/><path d="M206 190 q2 -6 10 -5 l15 4 q3 4 -1 8 l-24 0z" fill="#333"/>' +
-			'<path d="M190 68 L174 92 L162 106" fill="none" stroke="#82A9CF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
+			'<path d="M190 68 L174 92 L162 106" fill="none" stroke="#7295B6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
 			'<path d="M191 58 L186 118" stroke="#82A9CF" stroke-width="20" stroke-linecap="round"/>' +
-			'<path d="M191 68 L207 90 L222 95" fill="none" stroke="#82A9CF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
+			'<path d="M191 68 L207 90 L222 95" fill="none" stroke="#7295B6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' +
 			'<circle cx="160" cy="108" r="4.5" fill="#F2C9A0"/><circle cx="225" cy="95" r="4.5" fill="#F2C9A0"/>' + kopfFigur(195, 40, 13) +
 			pf(240, 60, 290, 60, "#9E9E9E", 2.2) + '<text x="265" y="50" font-size="12" text-anchor="middle" fill="#757575">Gehrichtung</text>',
 		gegeben: { p: [150, 213, 92, 213], von: "Fuß", auf: "Boden", l: [121, 240, "middle"] },
@@ -4036,20 +4065,22 @@ BAU.partner = function (b) {
 	function zeige() {
 		const s = SZENEN[stand.nr], fertig = stand.wahl !== null;
 		kreise.innerHTML = KI.kreise(stand.erg, SZENEN.length, stand.nr);
-		auftrag.innerHTML = "<b>" + (stand.nr + 1) + " von " + SZENEN.length + ": " + s.name + ".</b> Gegeben ist die rote Kraft " + fx(s.gegeben.von, s.gegeben.auf) +
+		auftrag.innerHTML = "<b>" + (stand.nr + 1) + " von " + SZENEN.length + ": " + s.name + ".</b> Gegeben ist die rote Kraft " + fv(s.gegeben.von, s.gegeben.auf) +
 			". Tippe ihre <b>Gegenkraft</b> an (den Wechselwirkungspartner).";
 		let svg = '<svg viewBox="0 0 400 250" role="img" aria-label="' + s.name + '" xmlns="http://www.w3.org/2000/svg">' + DEFS + s.bild;
-		svg += pf(...s.gegeben.p, FK, 4) + lab(s.gegeben.l, FK, s.gegeben.von, s.gegeben.auf);
+		svg += pf(...s.gegeben.p, FK) + lab(s.gegeben.l, FK, s.gegeben.von, s.gegeben.auf);
 		s.kand.forEach((k, i) => {
-			const gew = stand.wahl === i, farbe = fertig && k.ok ? GUT : KAND;
+			const gew = stand.wahl === i, farbe = fertig && k.ok ? FK : KAND;
 			let halo = "";
 			if (fertig && (gew || k.ok)) halo = '<line x1="' + k.p[0] + '" y1="' + k.p[1] + '" x2="' + k.p[2] + '" y2="' + k.p[3] + '" stroke="' + (k.ok ? GUT : "#C62828") + '" stroke-opacity="0.28" stroke-width="16" stroke-linecap="round"/>';
 			svg += '<g class="kand' + (fertig ? " zu" : "") + '" data-i="' + i + '" tabindex="' + (fertig ? -1 : 0) + '" role="button" aria-label="Pfeil ' + (i + 1) + '">' + halo +
 				'<line x1="' + k.p[0] + '" y1="' + k.p[1] + '" x2="' + k.p[2] + '" y2="' + k.p[3] + '" stroke="transparent" stroke-width="30" stroke-linecap="round"/>' +
-				'<g class="pfeil">' + pf(...k.p, farbe, 3.6) + "</g></g>";
-			if (fertig) svg += k.txt && !k.ok ? lab(k.l, k.ok ? GUT : "#555", k.txt) : lab(k.l, k.ok ? GUT : "#555", k.von, k.auf);
+				'<g class="pfeil">' + pf(...k.p, farbe) + "</g></g>";
+			if (fertig) svg += k.txt && !k.ok ? lab(k.l, "#555", k.txt) : lab(k.l, k.ok ? FK : "#555", k.von, k.auf);
 		});
 		buehne.innerHTML = svg + "</svg>";
+		const bild = buehne.querySelector("svg"); vektoren(bild);
+		if (document.fonts) document.fonts.ready.then(() => { if (bild.isConnected) vektoren(bild); });
 		buehne.querySelectorAll(".kand:not(.zu)").forEach(g => {
 			const w = () => waehle(+g.dataset.i);
 			g.addEventListener("click", w);
@@ -4068,7 +4099,7 @@ BAU.partner = function (b) {
 	function auswertung() {
 		const s = SZENEN[stand.nr], k = s.kand[stand.wahl], ok = !!k.ok, richtig = s.kand.find(x => x.ok);
 		let h = ok ? '<p class="rueck gut">Richtig!</p><div class="erkl">' + k.erkl.replace(/^Richtig: /, "") + "</div>"
-			: '<p class="rueck schlecht">Leider nicht.</p><div class="erkl">' + k.erkl + "<br>Die Gegenkraft ist " + fx(richtig.von, richtig.auf) + " (grün).</div>";
+			: '<p class="rueck schlecht">Leider nicht.</p><div class="erkl">' + k.erkl + "<br>Die Gegenkraft ist " + fv(richtig.von, richtig.auf) + " (grün hinterlegt).</div>";
 		const letzte = stand.nr === SZENEN.length - 1;
 		if (letzte) {
 			const n = stand.erg.filter(e => e).length, st = n >= 7 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0;
