@@ -2184,9 +2184,9 @@ function fsZeichnen() {
 	/* Hand oben */
 	const hoehen = fsL.hoehen || fsHoehen();
 	const fall = fsL.hoehen ? 0.5 * G_ERDE * fsL.t * fsL.t : 0, losgelassen = !!fsL.hoehen && fsL.t > 0;
-	const ySchnurOben = yp(2.4) + fall * sp;
+	const ySchnurOben = yp(2.24) - 42 + fall * sp;
 	/* Schnur */
-	const hx = xs - 6 + (losgelassen ? 34 : 0), hy = yp(2.24); zeichneHand(c, hx, hy, 15, "hinten", false, 35);
+	const hx = xs - 13 + (losgelassen ? 34 : 0), hy = yp(2.24); zeichneHand(c, hx, hy, 15, "hinten", false, 35);
 	const bekannt = hoehen.map((h, i) => ({ h, i })).filter(m => m.h !== null);
 	const unterste = Math.min(...bekannt.map(m => m.h));
 	const yUnten = Math.min(boden - 2, yp(unterste) + fall * sp);
