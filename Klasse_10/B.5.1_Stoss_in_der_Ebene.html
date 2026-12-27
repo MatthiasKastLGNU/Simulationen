@@ -1116,8 +1116,8 @@ const BR = (a, b) => '<span class="bruch"><span class="z">' + a + '</span><span 
 const MS = BR("m", "s"), KMH = BR("km", "h"), KGMS = "kg·" + BR("m", "s");
 const de = (z, s = 2) => (Math.round(z * 10 ** s) / 10 ** s).toFixed(s).replace(".", ",");
 const GRUEN = "#2E8B3A", BRAUN = "#8D5524", ORANGE = "#D46A00", BLAU = "#0000BF", ROT = "#BF0000";
-const P1 = { fuell: "#F6C445", rand: "#9A7200", dunkel: "#C89400" };   /* Puck 1: gelb */
-const P2 = { fuell: "#AFC3CF", rand: "#4E6675", dunkel: "#7F98A8" };   /* Puck 2: blaugrau */
+const P1 = { hell: "#FBE4AB", fuell: "#F6C445", rand: "#9A7200", dunkel: "#C89400" };   /* Puck 1: gelb */
+const P2 = { hell: "#DBE4E9", fuell: "#AFC3CF", rand: "#4E6675", dunkel: "#7F98A8" };   /* Puck 2: blaugrau */
 const SYMBOL = {
 	kopieren: '<path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
 	teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
@@ -1181,7 +1181,7 @@ const V1 = 0.40;         /* Geschwindigkeit von Puck 1 in m/s */
 const TC = 1.0;          /* Zeitpunkt der Berührung in s */
 const TEND = 1.9;        /* Ende des Ablaufs in s */
 const BLITZ = 0.1;       /* Stroboskop: alle 0,1 s */
-const PF = 0.6;          /* Pfeillänge = Weg in 0,8 s */
+const PF = 0.6;          /* Pfeillänge = Weg in 0,6 s */
 const TISCH = { x0: -0.60, x1: 0.60, y0: -0.375, y1: 0.375 };
 
 function stoss(m1, m2, b, puffer) {
@@ -1283,15 +1283,15 @@ function tischZeichnen() {
 	ctx.save();
 	/* Rahmen aus Aluminium */
 	const g = ctx.createLinearGradient(0, T.y, 0, T.y + T.h);
-	g.addColorStop(0, "#C9D0D6"); g.addColorStop(1, "#8F99A2");
+	g.addColorStop(0, "#B3BCC2"); g.addColorStop(1, "#9AA5AE");
 	ctx.fillStyle = g; rrect(T.x, T.y, T.w, T.h, r); ctx.fill();
 	const i = Math.max(5, T.k * 0.025);
 	const g2 = ctx.createLinearGradient(T.x, T.y, T.x + T.w, T.y + T.h);
-	g2.addColorStop(0, "#F4F8FB"); g2.addColorStop(1, "#E3EBF1");
+	g2.addColorStop(0, "#EEF3F7"); g2.addColorStop(1, "#EEF3F7");
 	ctx.fillStyle = g2; rrect(T.x + i, T.y + i, T.w - 2 * i, T.h - 2 * i, r * 0.6); ctx.fill();
 	ctx.strokeStyle = "#7D8790"; ctx.lineWidth = 1; ctx.stroke();
 	/* Luftlöcher alle 4 cm */
-	ctx.fillStyle = "#C3CED7";
+	ctx.fillStyle = "#B4BBC0";
 	const d = 0.04 * T.k, rad = Math.max(0.8, T.k * 0.0035);
 	for (let x = T.x + i + d / 2; x < T.x + T.w - i; x += d)
 		for (let y = T.y + i + d / 2; y < T.y + T.h - i; y += d) { ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); }
@@ -1299,28 +1299,34 @@ function tischZeichnen() {
 	const mx = T.x + T.w - i - 12 - 0.1 * T.k, my = T.y + T.h - i - 10;
 	ctx.strokeStyle = "#333"; ctx.lineWidth = 2;
 	ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 0.1 * T.k, my); ctx.moveTo(mx, my - 4); ctx.lineTo(mx, my + 4); ctx.moveTo(mx + 0.1 * T.k, my - 4); ctx.lineTo(mx + 0.1 * T.k, my + 4); ctx.stroke();
-	font(schmal ? 11 : 12); ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.fillText("10 cm", mx + 0.05 * T.k, my - 6);
+	font(schmal ? 11 : 12); ctx.textAlign = "center"; ctx.fillStyle = "#EEF3F7"; ctx.fillRect(mx + 0.05 * T.k - 19, my - 17, 38, 13); ctx.fillStyle = "#333"; ctx.fillText("10 cm", mx + 0.05 * T.k, my - 6);
 	ctx.restore();
 }
 function rrect(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 
+/* Puck wie im Blattbild (Kast 2026-12-27): weicher Verlauf, Nummer auf weißer Scheibe; Spur aus blassen Kreisen mit Punkt.
+   Jeder Ring bedeutet eine Zusatzscheibe von 100 g; die Massen stehen oben links auf dem Tisch. */
 function puckZeichnen(p, m, farbe, alpha, nr, phi, puffer, istEins) {
-	const [x, y] = px(p), r = R * T.k;
-	ctx.save(); ctx.globalAlpha = alpha;
-	if (alpha > 0.9) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.arc(x + 2.5, y + 3, r, 0, 7); ctx.fill(); }
-	const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-	g.addColorStop(0, "#fff"); g.addColorStop(0.25, farbe.fuell); g.addColorStop(1, farbe.dunkel);
-	ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-	ctx.strokeStyle = farbe.rand; ctx.lineWidth = 1.6; ctx.stroke();
-	/* Zusatzscheiben als Ringe */
-	const n = Math.round(m / 0.1);
-	ctx.lineWidth = 1.2;
-	for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.arc(x, y, r * (1 - 0.17 * k), 0, 7); ctx.stroke(); }
-	if (puffer === "feder" && alpha > 0.9) {
-		ctx.strokeStyle = "#666"; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
-		ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+	const [x, y] = px(p), r = R * T.k, voll = alpha > 0.9;
+	const kreis = q => { ctx.beginPath(); ctx.arc(x, y, q, 0, 7); };
+	ctx.save();
+	if (!voll) {
+		ctx.globalAlpha = 0.16; ctx.fillStyle = farbe.fuell; kreis(r); ctx.fill();
+		ctx.globalAlpha = 0.4; ctx.strokeStyle = farbe.rand; ctx.lineWidth = 0.8; ctx.stroke();
+		ctx.globalAlpha = 1; ctx.fillStyle = farbe.rand; kreis(Math.max(1.7, r * 0.09)); ctx.fill();
+		ctx.restore(); return;
 	}
-	if (puffer === "knete" && istEins && alpha > 0.9) {
+	ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.arc(x + r * 0.11, y + r * 0.13, r, 0, 7); ctx.fill();
+	const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+	g.addColorStop(0, farbe.hell); g.addColorStop(1, farbe.fuell);
+	ctx.fillStyle = g; kreis(r); ctx.fill();
+	ctx.strokeStyle = farbe.rand; ctx.lineWidth = 1.5; ctx.stroke();
+	ctx.lineWidth = 1.2;
+	for (let k = 1, n = Math.round(m / 0.1); k < n; k++) { kreis(r * (1 - 0.16 * k)); ctx.stroke(); }
+	if (puffer === "feder" && z.modus === "energie") {
+		ctx.strokeStyle = "#666"; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); kreis(r + 2); ctx.stroke(); ctx.setLineDash([]);
+	}
+	if (puffer === "knete" && istEins) {
 		/* Knetklumpen vorne an Puck 1 (dreht mit) */
 		const nx = -z.s.r1c[0], ny = -z.s.r1c[1];
 		const a = Math.atan2(-ny, nx) - (phi || 0);
@@ -1328,14 +1334,22 @@ function puckZeichnen(p, m, farbe, alpha, nr, phi, puffer, istEins) {
 		ctx.fillStyle = "#8A6F5A"; ctx.strokeStyle = "#5C4636"; ctx.lineWidth = 0.8;
 		ctx.beginPath(); ctx.ellipse(kx, ky, r * 0.28, r * 0.2, a, 0, 7); ctx.fill(); ctx.stroke();
 	}
-	/* Mittelpunkt (Messpunkt wie beim Stroboskopbild) */
-	ctx.globalAlpha = Math.min(1, alpha * 2.2);
-	ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x, y, Math.max(2, r * 0.12), 0, 7); ctx.fill();
-	if (alpha > 0.9) {
-		font(Math.max(9, r * 0.42), "bold"); ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-		ctx.fillText(nr, x, y - r * 0.22);
-		font(Math.max(8, r * 0.32)); ctx.fillText(Math.round(m * 1000) + " g", x, y + r * 0.55);
-	}
+	ctx.fillStyle = "#fff"; kreis(r * 0.5); ctx.fill();
+	const fs = Math.max(11, r * 0.72); font(fs, "bold"); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+	ctx.fillText(nr, x, y + fs * 0.34);
+	ctx.restore();
+}
+/* Massen oben links auf dem Tisch: am Handy lesbar, liegt nie auf einem Puck */
+function massenZeigen(m1, m2) {
+	const g = schmal ? 13 : 15, x = T.x + (schmal ? 13 : 24), y = T.y + (schmal ? 23 : 36);
+	ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#EEF3F7";
+	font(g); ctx.fillRect(x - 3, y - g, ctx.measureText("mm = 100 g").width + 4, g * 2.8); ctx.fillStyle = "#333";
+	[m1, m2].forEach((m, i) => {
+		const yy = y + i * g * 1.35;
+		font(g, "italic"); const w = ctx.measureText("m").width; ctx.fillText("m", x, yy);
+		font(g * 0.7); ctx.fillText(String(i + 1), x + w, yy + g * 0.22);
+		font(g); ctx.fillText("= " + Math.round(m * 1000) + " g", x + w + g * 0.6, yy);
+	});
 	ctx.restore();
 }
 
@@ -1354,6 +1368,11 @@ function pfeil(a, b, farbe, dicke = 3) {
 /* Vektorbeschriftung: Buchstabe mit Pfeil darüber und Index, alles in der Größenfarbe */
 function vekText(buchst, index, x, y, farbe, g = 16) {
 	ctx.save(); ctx.fillStyle = farbe; ctx.strokeStyle = farbe; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+	if (buchst.length > 1) {   /* gestreckter Pfeil: "k1v" wird zu k₁ · v */
+		font(g, "italic"); ctx.fillText("k", x, y); x += ctx.measureText("k").width;
+		font(g * 0.68); ctx.fillText(buchst[1], x, y + g * 0.25); x += ctx.measureText(buchst[1]).width;
+		font(g); ctx.fillText(" · ", x, y); x += ctx.measureText(" · ").width; buchst = buchst[2];
+	}
 	font(g, "italic"); const w = ctx.measureText(buchst).width;
 	ctx.fillText(buchst, x, y);
 	ctx.lineWidth = 1.2; const oy = y - g * 0.72;
@@ -1374,7 +1393,8 @@ function textWeg(a, b, G, buchst, index, farbe, abst = 17) {
 	let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
 	if ((mx - G[0]) * nx + (my - G[1]) * ny < 0) { nx = -nx; ny = -ny; }
 	const g = schmal ? 14 : 16;
-	vekText(buchst, index, mx + nx * abst - 8 + nx * 6, my + ny * abst + 6 + ny * 4, farbe, g);
+	const mehr = buchst.length > 1 ? g * 0.75 : 0;   /* halbe Breite des Faktors */
+	vekText(buchst, index, mx + nx * (abst + mehr) - 8 - mehr + nx * 6, my + ny * abst + 6 + ny * 4, farbe, g);
 }
 /* ---------- Stroboskopbild ---------- */
 function stroboskop(bisT) {
@@ -1392,7 +1412,7 @@ function stroboskop(bisT) {
 	for (const t of sp) {
 		if (Math.abs(t - bisT) < 1e-6) continue;
 		const L = lage(s, t);
-		puckZeichnen(L.p2, s.m2, P2, 0.22, "2", L.phi, s.puffer, false);
+		if (t < 1e-9 || t > TC + 1e-6) puckZeichnen(L.p2, s.m2, P2, 0.22, "2", L.phi, s.puffer, false);   /* der ruhende Puck nur einmal */
 		puckZeichnen(L.p1, s.m1, P1, 0.22, "1", L.phi, s.puffer, true);
 	}
 }
@@ -1404,6 +1424,7 @@ function pfeileAnlegen() {
 	const spur = [];
 	for (let t = 0; t <= TEND + 1e-9; t += BLITZ) { const L = lage(s, t); spur.push(px(L.p1), px(L.p2)); }
 	const r = R * T.k, fertig = [];
+	spur.push([T.x + 30, T.y + 30], [T.x + 60, T.y + 30]);   /* Massenangabe oben links frei halten */
 	const pf = (idx, v, wunsch, m) => {
 		const d = [v[0] * k, -v[1] * k], l = Math.hypot(d[0], d[1]), se = d[1] <= 0 ? 1 : -1;
 		let best = null, bw = 1e9;
@@ -1484,8 +1505,9 @@ function dreieckZeichnen(F, faktoren, titel, farbe, buchst) {
 	const pts = [[0, 0], v, a, [a[0] + c[0], a[1] + c[1]]];
 	const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
 	const bx = Math.max(...xs) - Math.min(...xs) || 1, by = Math.max(...ys) - Math.min(...ys) || 1;
-	const k = Math.min((F.w - 80) / bx, (F.h - 74) / by);   /* Rand für die Beschriftung */
-	const ox = F.x + 40 + ((F.w - 80) - bx * k) / 2 - Math.min(...xs) * k;
+	const rx = buchst[0].length > 1 ? 118 : 80;
+	const k = Math.min((F.w - rx) / bx, (F.h - 74) / by);   /* Rand für die Beschriftung */
+	const ox = F.x + rx / 2 + ((F.w - rx) - bx * k) / 2 - Math.min(...xs) * k;
 	const oy = F.y + 38 + ((F.h - 74) - by * k) / 2 + Math.max(...ys) * k;
 	const P = q => [ox + q[0] * k, oy - q[1] * k];
 	const O = P([0, 0]), V = P(v), A = P(a), C = P([a[0] + c[0], a[1] + c[1]]);
@@ -1568,6 +1590,7 @@ function zeichne() {
 		pfeil(px([Lg.p1[0] + R + 0.01, z.b]), px([Lg.p1[0] + R + 0.01 + V1 * PF * 0.5, z.b]), GRUEN, 3);
 		z.s = merk;
 	}
+	massenZeigen(s ? s.m1 : z.m1, s ? s.m2 : z.m2);
 	if (z.modus === "entdecken" && z.fertig && z.pfeile) pfeileZeichnen();
 	if (L.panel) {
 		const F = L.panel;
@@ -1575,7 +1598,7 @@ function zeichne() {
 			const f = z.impulsFaktoren || [1, 1];
 			const gestreckt = !!z.impulsFaktoren;
 			z.lueckeImpuls = dreieckZeichnen(F, f, gestreckt ? "Gestreckte Pfeile" : "Geschwindigkeitspfeile", GRUEN,
-				["v", "1,A", "v", "1,E", "v", "2,E"]);   /* hier noch nicht von Impuls reden (Kast 2026-12-05) */
+				gestreckt ? ["k1v", "1,A", "k1v", "1,E", "k2v", "2,E"] : ["v", "1,A", "v", "1,E", "v", "2,E"]);   /* hier noch nicht von Impuls reden (Kast 2026-12-05) */
 		} else {
 			const h1 = schmal ? 230 : F.h * 0.52;
 			const s2 = z.s;
@@ -1971,6 +1994,17 @@ function funken(ziel, anzahl) {
 }
 
 /* ---------- Kreuzung zeichnen ---------- */
+/* Beschriftung auf weißem Schild wie im Blattbild: (x|y) = Grundlinie links der ersten Zeile */
+function schild(zeilen, x, y, farbe, mitte = false) {
+	const g = schmal ? 12 : 14, zh = g * 1.25;
+	ctx.save(); font(g); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+	const b = Math.max(...zeilen.map(q => ctx.measureText(q).width));
+	if (mitte) x -= b / 2;
+	x = Math.max(5, Math.min(W - b - 5, x));
+	ctx.fillStyle = "#fff"; rrect(x - 3, y - g * 0.95, b + 6, zh * zeilen.length + g * 0.05, 3); ctx.fill();
+	ctx.fillStyle = farbe; zeilen.forEach((q, i) => ctx.fillText(q, x, y + i * zh));
+	ctx.restore(); return b;
+}
 /* Auto in Draufsicht; lokal x nach vorn, y nach rechts (Bildschirm). delle: "ecke" = linke vordere Ecke nach innen gestaucht,
    "flanke" = rechte Flanke vorn eingedrückt. Nie breiter als das Auto (Kast 2026-12-05). */
 function autoZeichnen(x, y, winkel, farbe, text, k, delle) {
@@ -1990,21 +2024,16 @@ function autoZeichnen(x, y, winkel, farbe, text, k, delle) {
 	};
 	ctx.save(); ctx.translate(x, y); ctx.rotate(winkel); ctx.lineJoin = "round";
 	ctx.save(); ctx.translate(2, 3); umriss(); ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fill(); ctx.restore();
-	const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, farbe[0]); g.addColorStop(0.5, farbe[1]); g.addColorStop(1, farbe[0]);
-	umriss(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1; ctx.stroke();
-	ctx.fillStyle = "rgba(40,60,80,0.75)";
-	rrect(l * 0.06, -b * 0.3, l * 0.16, b * 0.6, 3); ctx.fill();        /* Frontscheibe */
-	rrect(-l * 0.38, -b * 0.34, l * 0.13, b * 0.68, 3); ctx.fill();     /* Heckscheibe */
-	ctx.fillStyle = "#FFF3B0"; if (delle !== "ecke") ctx.fillRect(x1 - 3, -b * 0.42, 3, b * 0.2); ctx.fillRect(x1 - 3, b * 0.22, 3, b * 0.2);
-	if (delle) {   /* Knautschfalten */
-		ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 1; ctx.beginPath();
-		if (delle === "ecke") { ctx.moveTo(x1 - 0.2 * l, y0 + 0.28 * b); ctx.lineTo(x1 - 0.13 * l, y0 + 0.4 * b); ctx.lineTo(x1 - 0.08 * l, y0 + 0.3 * b); }
-		else { ctx.moveTo(x1 - 0.18 * l, y1 - 0.32 * b); ctx.lineTo(x1 - 0.3 * l, y1 - 0.38 * b); ctx.lineTo(x1 - 0.42 * l, y1 - 0.28 * b); }
-		ctx.stroke();
-	}
-	ctx.rotate(-winkel);
-	font(Math.max(11, k * 0.9), "bold"); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-	ctx.strokeText(text, 0, 0); ctx.fillText(text, 0, 0);
+	umriss(); ctx.fillStyle = farbe[0]; ctx.fill(); ctx.strokeStyle = farbe[1]; ctx.lineWidth = 1.2; ctx.stroke();
+	ctx.fillStyle = farbe[2];
+	rrect(l * 0.057, -b * 0.3, l * 0.16, b * 0.6, 2); ctx.fill();        /* Frontscheibe */
+	rrect(-l * 0.386, -b * 0.34, l * 0.125, b * 0.68, 2); ctx.fill();     /* Heckscheibe */
+	ctx.fillStyle = "#FFF3B0";                                            /* Scheinwerfer, an der Delle zerstört */
+	if (delle !== "ecke") ctx.fillRect(x1 - 0.045 * l, -b * 0.36, 0.035 * l, b * 0.2);
+	if (delle !== "flanke") ctx.fillRect(x1 - 0.045 * l, b * 0.16, 0.035 * l, b * 0.2);
+	/* Nummer zwischen den Scheiben, immer aufrecht */
+	ctx.translate(-l * 0.102, 0); ctx.rotate(-winkel);
+	const fs = Math.max(11, k * 0.95); font(fs, "bold"); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(text, 0, fs * 0.34);
 	ctx.restore();
 }
 /* Lage der verkeilten Autos in der Endlage (Weltkoordinaten in m, Winkel gegen Osten, gegen den Uhrzeigersinn):
@@ -2031,29 +2060,31 @@ function unfallZeichnen() {
 	/* Straßen 7 m breit; Auto 1 fährt auf der Ostspur (Mitte y = 0,9 m), Auto 2 auf der Nordspur (Mitte x = 0,9 m) */
 	const ym = 2.65, xm = -0.85;
 	ctx.fillStyle = "#DCE9CF"; ctx.fillRect(0, 0, W, H);
-	ctx.fillStyle = "#8E959B";
+	ctx.fillStyle = "#B4B9BD";
 	const [sx0] = P(xm - 3.5, 0), [sx1] = P(xm + 3.5, 0); ctx.fillRect(sx0, 0, sx1 - sx0, H);
 	const [, wy0] = P(0, ym + 3.5), [, wy1] = P(0, ym - 3.5); ctx.fillRect(0, wy0, W, wy1 - wy0);
-	ctx.strokeStyle = "#F2F2F2"; ctx.lineWidth = Math.max(1.5, k * 0.15); ctx.setLineDash([k * 3, k * 3]);
+	ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, k * 0.15); ctx.setLineDash([k * 3, k * 3]);
 	ctx.beginPath(); let a = P(xMin, ym), b = P(xm - 3.5, ym); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
 	a = P(xm + 3.5, ym); b = P(xMax, ym); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
 	a = P(xm, yMin); b = P(xm, ym - 3.5); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
 	a = P(xm, ym + 3.5); b = P(xm, yMax); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
-	/* Vermessungsraster 1 m, jede fünfte Linie kräftiger */
+	/* Vermessungsraster 1 m, jede fünfte Linie kräftiger; liegt über den Autos, damit man bis zur Endlage zählen kann */
+	const raster = () => {
 	ctx.strokeStyle = "rgba(0,0,191,0.22)"; ctx.lineWidth = 1;
 	for (let x = Math.ceil(xMin); x <= xMax; x++) { const q = P(x, 0); ctx.beginPath(); ctx.moveTo(q[0], 0); ctx.lineTo(q[0], H); ctx.stroke(); }
 	for (let y = Math.ceil(yMin); y <= yMax; y++) { const q = P(0, y); ctx.beginPath(); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); ctx.stroke(); }
 	ctx.strokeStyle = "rgba(0,0,191,0.5)";
 	for (let x = Math.ceil(xMin / 5) * 5; x <= xMax; x += 5) { const q = P(x, 0); ctx.beginPath(); ctx.moveTo(q[0], 0); ctx.lineTo(q[0], H); ctx.stroke(); }
 	for (let y = Math.ceil(yMin / 5) * 5; y <= yMax; y += 5) { const q = P(0, y); ctx.beginPath(); ctx.moveTo(0, q[1]); ctx.lineTo(W, q[1]); ctx.stroke(); }
+	};
+	const massstab = () => {
 	/* Maßstab: eine Kästchenbreite = 1 m, als Strecke auf einer Gitterlinie (Kast 2026-12-05: „1 Kästchen 1 m ist falsch. Das wäre ein qm“) */
 	const kx = Math.ceil(xMin) + 1, ky = Math.ceil(yMin) + 1, q0 = P(kx, ky), q1 = P(kx + 1, ky);
 	ctx.strokeStyle = "#fff"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
 	ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]);
 	ctx.moveTo(q0[0], q0[1] - 6); ctx.lineTo(q0[0], q0[1] + 6); ctx.moveTo(q1[0], q1[1] - 6); ctx.lineTo(q1[0], q1[1] + 6); ctx.stroke();
-	font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.fillStyle = "#00007A";
-	ctx.strokeText("Kästchenbreite: 1 m", q1[0] + 8, q1[1]); ctx.fillText("Kästchenbreite: 1 m", q1[0] + 8, q1[1]);
-	ctx.textBaseline = "alphabetic";
+	schild(["Kästchenbreite: 1 m"], q1[0] + 9, q1[1] + 4, "#0000BF");
+	};
 	/* Rutschspur: vier Reifenspuren */
 	const L = Math.hypot(f.dx, f.dy), ex = f.dx / L, ey = f.dy / L, nx = -ey, ny = ex;
 	ctx.strokeStyle = "rgba(20,20,20,0.75)"; ctx.lineWidth = Math.max(2, k * 0.22); ctx.lineCap = "round";
@@ -2067,43 +2098,37 @@ function unfallZeichnen() {
 	for (let i = 0; i < 14; i++) { const w = i * 2.4, r = (0.6 + (i % 4) * 0.35) * k; ctx.fillRect(c0[0] + Math.cos(w) * r, c0[1] + Math.sin(w) * r, 2, 2); }
 	const e = P(f.dx, f.dy);
 	/* nach Schritt 1: Ost- und Nordstrecke der Spur eintragen */
-	const strecken = () => {
+	const strecken = linien => {   /* Linien unter den Autos wie im Blattbild, Beschriftung darüber */
 		if (sch < 1) return;
 		const o = P(f.dx, 0);
+		if (linien) {
 		ctx.save(); ctx.strokeStyle = "#0000BF"; ctx.lineWidth = 2.2; ctx.setLineDash([7, 5]);
-		ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(o[0], o[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.restore();
-		font(schmal ? 12 : 13, "bold"); ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.fillStyle = "#00007A";
-		ctx.textAlign = "center"; const t1 = "Δx = " + f.dx + " m"; ctx.strokeText(t1, (c0[0] + o[0]) / 2, o[1] + 18); ctx.fillText(t1, (c0[0] + o[0]) / 2, o[1] + 18);
-		ctx.textAlign = "left"; const t2 = "Δy = " + f.dy + " m"; ctx.strokeText(t2, o[0] + 7, (o[1] + e[1]) / 2 + 4); ctx.fillText(t2, o[0] + 7, (o[1] + e[1]) / 2 + 4);
+		ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(o[0], o[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.restore(); return;
+		}
+		schild(["Δx = " + f.dx + " m"], (c0[0] + o[0]) / 2, o[1] + 20, "#0000BF", true);
+		schild(["Δy = " + f.dy + " m"], o[0] + 9, Math.min(o[1] - 6, (o[1] + Math.min(o[1], e[1] + 3.4 * k)) / 2 + 5), "#0000BF");
 	};
 	/* Stoßpunkt und Endlage markieren (über den Autos) */
 	const marken = () => {
 		ctx.fillStyle = ROT; ctx.beginPath(); ctx.arc(c0[0], c0[1], 4.5, 0, 7); ctx.fill();
 		ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(e[0] - 6, e[1] - 6); ctx.lineTo(e[0] + 6, e[1] + 6); ctx.moveTo(e[0] + 6, e[1] - 6); ctx.lineTo(e[0] - 6, e[1] + 6); ctx.stroke();
 		ctx.strokeStyle = ROT; ctx.lineWidth = 2.5; ctx.stroke();
-		font(schmal ? 11 : 12, "bold"); ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.fillStyle = ROT;
-		ctx.strokeText("Stoßpunkt", c0[0] - (schmal ? 64 : 72), c0[1] + 18); ctx.fillText("Stoßpunkt", c0[0] - (schmal ? 64 : 72), c0[1] + 18);
-		let lx = e[0] + 3.2 * k, ly = e[1] + 4;
-		const bw = ctx.canvas.clientWidth, tw = ctx.measureText("Endlage").width;
-		if (lx + tw > bw - 4) { lx = bw - 4 - tw; ly = e[1] - 2.4 * k; }   /* schmal: über die Autos statt aus dem Bild */
-		ctx.strokeText("Endlage", lx, ly); ctx.fillText("Endlage", lx, ly);
+		schild(["Stoßpunkt"], c0[0] - (schmal ? 66 : 78), c0[1] + 20, ROT);
+		const zuBreit = e[0] + 3.2 * k + (schmal ? 48 : 56) > W;   /* schmal: über die Autos statt aus dem Bild */
+		schild(["Endlage"], e[0] + 3.2 * k, zuBreit ? e[1] - 2.6 * k : e[1] + 5, ROT);
 	};
-	const FA = ["#1565C0", "#42A5F5"], FB = ["#C62828", "#EF5350"];   /* Auto 1 blau, Auto 2 rot */
+	const FA = ["#4070FF", "#002080", "#001A66"], FB = ["#E24040", "#6C0000", "#570000"];   /* Auto 1 blau, Auto 2 rot */
 	const EL = endlage(f);
 	const an = z.unfallAnim || 0;
 	const zeigeAuto = (c, wWelt, farbe, text, delle) => autoZeichnen(...P(c[0], c[1]), -wWelt, farbe, text, k, delle);
 	if (sch < SCHRITTE || an <= 0) {
-		ctx.save(); ctx.globalAlpha = 0.6;
+		strecken(true);
 		zeigeAuto(EL.c1, EL.w1, FA, "1", "flanke");
 		zeigeAuto(EL.c2, EL.w2, FB, "2", "ecke");
-		ctx.restore(); strecken(); marken();
+		raster(); massstab(); strecken(false); marken();
 		/* Herkunft der Autos nur als Beschriftung, ohne Pfeil (Kast 2026-12-05: „Was soll die Pfeillänge gestrichelt?“) */
-		font(schmal ? 12 : 13, "bold"); ctx.textAlign = "left"; ctx.lineWidth = 3; ctx.strokeStyle = "#fff";
-		ctx.fillStyle = "#0D47A1"; const qb = P(xMin + 0.6, 1.3);
-		ctx.strokeText("Auto 1", qb[0], qb[1] - 15); ctx.fillText("Auto 1", qb[0], qb[1] - 15);
-		ctx.strokeText("kam von Westen", qb[0], qb[1]); ctx.fillText("kam von Westen", qb[0], qb[1]);
-		ctx.fillStyle = "#B71C1C"; const qa = P(xm + 3.5, yMin + 3);
-		["Auto 2", "kam von Süden"].forEach((zl, i) => { ctx.strokeText(zl, qa[0] + 6, qa[1] - 15 + 15 * i); ctx.fillText(zl, qa[0] + 6, qa[1] - 15 + 15 * i); });
+		schild(["Auto 1", "von Westen"], P(xMin + 0.5, 0)[0], P(0, 1.3)[1] - 8, "#0030A6");
+		schild(["Auto 2", "von Süden"], P(xm + 3.5, 0)[0] + 9, P(0, yMin + 3)[1], "#A60000");
 	} else {
 		/* Zeitachse: bis 0,45 Anfahrt, danach gemeinsames Rutschen (gleichmäßig gebremst) */
 		const v1 = f.v1 / 3.6, v2 = f.v2 / 3.6, u = f.uKmh / 3.6;
@@ -2117,10 +2142,9 @@ function unfallZeichnen() {
 			p1 = lerp(S1, EL.c1); p2 = lerp(S2, EL.c2);
 			w1 = EL.w1 * q; w2 = Math.PI / 2 + (EL.w2 - Math.PI / 2) * q;
 		}
-		ctx.save(); if (an >= 1) ctx.globalAlpha = 0.6;
 		zeigeAuto(p1, w1, FA, "1", t >= 0 ? "flanke" : null);
 		zeigeAuto(p2, w2, FB, "2", t >= 0 ? "ecke" : null);
-		ctx.restore();
+		raster(); massstab();
 		if (an >= 1) {
 			marken();
 			/* Impulsdreieck der Lösung, Pfeil p_E auf der Spur (kürzer, damit es frei von den Autos bleibt) */
@@ -2131,11 +2155,11 @@ function unfallZeichnen() {
 			const G = [(O[0] + E1[0] + E2[0]) / 3, (O[1] + E1[1] + E2[1]) / 3];
 			textWeg(O, E1, G, "p", "1,A", BRAUN, 30); textWeg(E1, E2, G, "p", "2,A", BRAUN, 18); textWeg(O, E2, G, "p", "E", "#5C3A17", 20);
 			/* Tacho */
-			const tx = schmal ? 70 : 92, ty = schmal ? 40 : 50;
+			const tx = schmal ? 88 : 116, ty = schmal ? 40 : 50;
 			KastMessgeraet.digital(ctx, tx, ty, { text: de(f.v1, 0), einheit: "km/h", titel: "Auto 1", groesse: schmal ? 16 : 20, stellen: 3, farbe: GRUEN, anker: "mitte" });
 		}
 	}
-	font(schmal ? 11 : 12); ctx.fillStyle = "#00007A"; ctx.textAlign = "right"; ctx.fillText("N ↑", W - 8, H - 8);
+	font(schmal ? 13 : 15, "bold"); ctx.fillStyle = "#111"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText("N ↑", 8, schmal ? 18 : 22);
 }
 
 /* ==========================================================================
