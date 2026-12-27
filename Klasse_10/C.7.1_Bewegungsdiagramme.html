@@ -1331,6 +1331,8 @@ function drohne(x, y, breite, neigung, phase) {
 	ctx.fillStyle = "#262626"; ctx.beginPath(); ctx.arc(0.29, 0.02, 0.065, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = "#80FFFF"; ctx.beginPath(); ctx.arc(0.31, 0.035, 0.028, 0, 2 * Math.PI); ctx.fill();
 	ctx.restore();
 }
+/* v mit Vektorpfeil wie auf dem Blatt; (x,y) = Mitte der Grundlinie */
+function vektorV(x, y) { ctx.save(); font(schmal ? 14 : 15, "italic"); ctx.fillStyle = GRUEN; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText("v", x, y); linie(x - 3.5, y - 10.5, x + 3, y - 10.5, GRUEN, 1.1); pfeilspitze(x + 6, y - 10.5, 0, GRUEN, 4.5); ctx.restore(); }
 /* Himmel, Hügel, Wiese wie auf dem Blatt; yH = Unterkante */
 function landschaft(R, yH) {
 	const h = yH - R.y, g = ctx.createLinearGradient(0, R.y, 0, yH); g.addColorStop(0, LAND.himmel); g.addColorStop(1, LAND.dunst);
@@ -1852,8 +1854,8 @@ function szeneHalle(R) {
 	/* Geschwindigkeitspfeil in v-Farbe */
 	if (lauf.v !== 0 && lauf.phase === "lauf") {
 		const x0 = Xs(lauf.x), l = lauf.v * M * 0.9, y = yB - (schmal ? 50 : 62);
-		ctx.strokeStyle = GRUEN; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + l - Math.sign(l) * 8, y); ctx.stroke(); pfeilspitze(x0 + l, y, l > 0 ? 0 : Math.PI, GRUEN, 11);
-		ctx.font = "italic bold 14px " + SCHRIFT; ctx.fillStyle = GRUEN; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("v", x0 + l / 2, y - 4);
+		ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + l - Math.sign(l) * 8, y); ctx.stroke(); pfeilspitze(x0 + l, y, l > 0 ? 0 : Math.PI, GRUEN, 11);
+		vektorV(x0 + l / 2, y - 6);
 	}
 	/* Countdown */
 	if (lauf.phase === "countdown") {
@@ -2211,7 +2213,7 @@ function szeneDrohne(R, a, t, y0, y1, fliegt) {
 	const x = Xs(ortBei(a, t)), v = fliegt && t > 0 && t < FT ? vBei(a, t) : 0, yD = R.y + (schmal ? 25 : 29);
 	person(Xs(0), yB + 2, schmal ? 36 : 44, 0, x < Xs(0) - 1 ? -1 : 1, undefined, true);
 	drohne(x, yD, schmal ? 40 : 48, 0.05 * v, fliegt && t > 0 && t < FT ? t * 40 : undefined);
-	if (v !== 0) { const l = Math.sign(v) * (12 + 9 * Math.abs(v)), x0 = x + Math.sign(v) * (schmal ? 23 : 28); if (x0 + l > R.x + 4 && x0 + l < R.x + R.b - 4) { ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x0, yD); ctx.lineTo(x0 + l - Math.sign(l) * 7, yD); ctx.stroke(); pfeilspitze(x0 + l, yD, l > 0 ? 0 : Math.PI, GRUEN, 9); } }
+	if (v !== 0) { const l = Math.sign(v) * (12 + 9 * Math.abs(v)), x0 = x + Math.sign(v) * (schmal ? 23 : 28); if (x0 + l > R.x + 4 && x0 + l < R.x + R.b - 4) { ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x0, yD); ctx.lineTo(x0 + l - Math.sign(l) * 7, yD); ctx.stroke(); pfeilspitze(x0 + l, yD, l > 0 ? 0 : Math.PI, GRUEN, 9); vektorV(x0 + l * 0.45, yD - 6); } }
 	ctx.restore();
 }
 function flZeichnen() {
