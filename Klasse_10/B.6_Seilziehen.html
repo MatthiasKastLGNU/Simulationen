@@ -1083,6 +1083,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
 const FARBE = { F: "#BF0000", F2: "#E07A7A", v: "#2E8B3A", p: "#8D5524", hilfe: "#808080", blau: "#0000BF" };
 const HEMD = { K: "#F0B347", D: "#82A9CF", M: "#D98FB0", A: "#C9A2D8", B: "#9CCB8A", C: "#F0A08C", E: "#8FC9C4" };
+const KLEIN = 0.79; /* Größe bei halber Masse: dritte Wurzel aus 1/2, wie auf dem Blatt */
 const SEIL_L = 10, LUECKE = 1.0, ZUG_KRAFT = 120;
 const de = (z, s = 1) => (Math.round(z * Math.pow(10, s)) / Math.pow(10, s)).toFixed(s).replace(".", ",").replace("-", "−");
 const $ = id => document.getElementById(id);
@@ -1138,16 +1139,18 @@ function seil(g, a, b, durchhang, u) {
 	}
 	g.setLineDash([]);
 }
-/* Pfeil (gefüllt, dunkle Kontur in derselben Farbfamilie) */
-function pfeil(g, x0, y0, x1, y1, farbe, breite, kontur) {
-	const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 2) return;
-	const ux = dx / L, uy = dy / L, sp = Math.min(L * 0.55, breite * 3.4), sb = breite * 1.45;
-	g.save(); g.fillStyle = farbe; g.strokeStyle = kontur || farbe; g.lineWidth = 0.8;
-	g.beginPath();
-	g.moveTo(x0 - uy * breite / 2, y0 + ux * breite / 2); g.lineTo(x1 - ux * sp - uy * breite / 2, y1 - uy * sp + ux * breite / 2);
-	g.lineTo(x1 - ux * sp - uy * sb, y1 - uy * sp + ux * sb); g.lineTo(x1, y1);
-	g.lineTo(x1 - ux * sp + uy * sb, y1 - uy * sp - ux * sb); g.lineTo(x1 - ux * sp + uy * breite / 2, y1 - uy * sp - ux * breite / 2);
-	g.lineTo(x0 + uy * breite / 2, y0 - ux * breite / 2); g.closePath(); g.fill(); g.stroke(); g.restore();
+/* Vektorpfeil wie auf dem Blatt (Stil „vektor“: runder Schaft, Stealth-Spitze), mit weißem Saum */
+function pfeil(g, x0, y0, x1, y1, farbe, b) {
+	const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return;
+	const w = Math.atan2(y1 - y0, x1 - x0), sp = Math.min(L * 0.8, b * 5.3), hb = sp * 0.4, ein = sp * 0.32;
+	g.save(); g.translate(x0, y0); g.rotate(w); g.lineCap = "round"; g.lineJoin = "round";
+	for (const saum of [true, false]) {
+		g.strokeStyle = g.fillStyle = saum ? "#fff" : farbe;
+		g.lineWidth = b + (saum ? 3 : 0); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.max(0.1, L - sp + ein), 0); g.stroke();
+		g.beginPath(); g.moveTo(L, 0); g.lineTo(L - sp, -hb); g.lineTo(L - sp + ein, 0); g.lineTo(L - sp, hb); g.closePath();
+		if (saum) { g.lineWidth = 3; g.stroke(); } g.fill();
+	}
+	g.restore();
 }
 /* Formelzeichen mit Index (Index in derselben Farbe), Pfeil über dem Zeichen */
 function symbol(g, x, y, z, index, farbe, gr, vektor, anker) {
@@ -1162,20 +1165,27 @@ function symbol(g, x, y, z, index, farbe, gr, vektor, anker) {
 	g.restore(); return B;
 }
 function text(g, t, x, y, gr, farbe, ausr, fett) { g.save(); g.fillStyle = farbe || "#222"; g.font = (fett ? "bold " : "") + gr + "px " + SCHRIFT; g.textAlign = ausr || "left"; g.textBaseline = "middle"; g.fillText(t, x, y); g.restore(); }
-/* Boden mit Meterskala 0 bis 10 m */
+/* Boden (Asphalt) und Skala wie auf dem Blatt: blaues Feld, Endstriche hoch, Mitte länger; dazu Meterzahlen */
 function boden(g, W, yB, xm, skala, u) {
-	const gr = g.createLinearGradient(0, yB, 0, yB + u * 0.3); gr.addColorStop(0, "#C8C8C8"); gr.addColorStop(1, "#ECECEC");
-	g.fillStyle = gr; g.fillRect(0, yB, W, u * 0.3); g.strokeStyle = "#8A8A8A"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, yB + 0.5); g.lineTo(W, yB + 0.5); g.stroke();
+	const h = u * 0.2, gr = g.createLinearGradient(0, yB, 0, yB + h); gr.addColorStop(0, "#C7C7C7"); gr.addColorStop(1, "#EBEBEB");
+	g.fillStyle = gr; g.fillRect(0, yB, W, h); g.strokeStyle = "#8C8C8C"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, yB + 0.5); g.lineTo(W, yB + 0.5); g.stroke();
+	g.fillStyle = "#B3B3B3"; for (let x = 0.3 * u; x < W; x += 0.8 * u) { g.beginPath(); g.arc(x, yB + h * 0.45, 0.8, 0, 2 * Math.PI); g.arc(x + 0.35 * u, yB + h * 0.7, 0.7, 0, 2 * Math.PI); g.fill(); }
 	if (!skala) return;
-	const ys = yB + u * 0.3 + 8, f = Math.max(10, Math.round(u * 0.2));
-	g.fillStyle = "#EEF0FB"; rr(g, xm(-0.15), ys - 4, xm(10.15) - xm(-0.15), 12, 3); g.fill();
-	g.strokeStyle = FARBE.hilfe; g.lineWidth = 1; g.beginPath(); g.moveTo(xm(0), ys + 8); g.lineTo(xm(10), ys + 8); g.stroke();
-	for (let m = 0; m <= 10; m++) { g.beginPath(); g.moveTo(xm(m), ys + 8); g.lineTo(xm(m), ys + 1); g.stroke(); if (m < 10 || true) text(g, String(m), xm(m), ys + 8 + f * 0.8, f, FARBE.hilfe, "center"); }
-	text(g, "m", xm(10) + f * 0.9, ys + 8 + f * 0.8, f, FARBE.hilfe, "left");
-	return ys + 8;
+	const ys = yB + h + 8, hs = 24, yl = ys + hs - 4, f = Math.max(10, Math.round(u * 0.2)), E = xm(1) - xm(0);
+	g.fillStyle = "#E6ECFA"; rr(g, xm(0) - 0.15 * E, ys, 10.3 * E, hs, 3); g.fill();
+	g.strokeStyle = FARBE.hilfe; g.lineWidth = 1; g.beginPath(); g.moveTo(xm(0), yl); g.lineTo(xm(10), yl);
+	for (let i = 0; i <= 20; i++) { const x = xm(i / 2); g.moveTo(x, yl); g.lineTo(x, yl - (i % 20 === 0 ? 15 : i === 10 ? 11 : 6)); }
+	g.stroke();
+	for (let m = 0; m <= 10; m++) text(g, String(m), xm(m), ys + hs + f * 0.75, f, FARBE.hilfe, "center");
+	text(g, "m", xm(10) + f * 0.9, ys + hs + f * 0.75, f, FARBE.hilfe, "left");
+	return yl;
 }
-function marke(g, x, y, farbe, beschr, gr, versatz, W) {
-	g.save(); g.fillStyle = farbe; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y - 13); g.lineTo(x + 7, y - 13); g.closePath(); g.fill(); g.restore();
+/* Marke auf der Skala wie auf dem Blatt: Vorhersage als Kreuz, beobachteter Treffpunkt als Dreieck */
+function marke(g, x, y, farbe, beschr, gr, versatz, W, kreuz) {
+	g.save(); g.fillStyle = g.strokeStyle = farbe; g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath();
+	if (kreuz) { g.moveTo(x - 5, y - 13); g.lineTo(x + 5, y - 3); g.moveTo(x + 5, y - 13); g.lineTo(x - 5, y - 3); g.stroke(); }
+	else { g.moveTo(x, y - 2); g.lineTo(x - 6, y - 16); g.lineTo(x + 6, y - 16); g.closePath(); g.fill(); }
+	g.restore();
 	if (!beschr) return;
 	/* Beschriftung unter den Skalenzahlen, im Bild gehalten */
 	const b = breite(g, beschr, gr, true), xt = W ? Math.min(W - b / 2 - 4, Math.max(b / 2 + 4, x)) : x;
@@ -1241,48 +1251,48 @@ function canvasGroesse(c, verh) {
 /* ======================= Modus Kraftsensoren ======================= */
 const K = { wer: "links", partner: "D", z: null, halten: false, verlauf: [], pause: false, nachlauf: 0, betrag: false, voll: false };
 function kNeu() { K.z = neuerZustand(60, K.partner === "M" ? 30 : 60); K.verlauf = []; K.nachlauf = 0; K.voll = false; K.pause = false; kZeichnen(); kWerte(); }
-function rechtsName() { return K.partner === "M" ? "Mädchen" : "Person 2"; }
+function rechtsName() { return "Person 2"; }
 function kSzene() {
 	const c = $("k-szene"), { g, W, H } = canvasGroesse(c, w => schmal(w) ? 0.9 : 0.46);
 	const z = K.z, eng = schmal(W);
-	g.fillStyle = "#FAFAF7"; g.fillRect(0, 0, W, H);
+	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
 	const rand = eng ? 26 : 46, k = (W - 2 * rand) / 11.4, xm = m => rand + (m + 0.7) * k, u = k * (eng ? 0.95 : 0.82);
 	const yB = H * 0.66;
-	boden(g, W, yB, xm, true, u);
+	const ys = boden(g, W, yB, xm, true, u);
 	/* Treffpunkt nach dem Treffen */
-	if (z.fertig) { marke(g, xm(z.treff), yB + u * 0.3 + 14, "#2E7D32", "Treffpunkt " + de(z.treff, 1) + " m", Math.max(11, Math.round(u * 0.26)), 0, W); }
+	if (z.fertig) { marke(g, xm(z.treff), ys, FARBE.blau, "Treffpunkt " + de(z.treff, 1) + " m", Math.max(12, Math.round(u * 0.26)), 0, W); }
 	const ziehtL = K.wer !== "rechts", ziehtR = K.wer !== "links", maedchen = K.partner === "M";
 	const aktivL = ziehtL && K.halten && !z.fertig, aktivR = ziehtR && K.halten && !z.fertig;
 	const hL = person(g, xm(z.x1), yB, 1, u, HEMD.K, aktivL, false, z.roll1);
-	const hR = person(g, xm(z.x2), yB, -1, u * (maedchen ? 0.74 : 1), maedchen ? HEMD.M : HEMD.D, aktivR, maedchen, -z.roll2);
+	const hR = person(g, xm(z.x2), yB, -1, u * (maedchen ? KLEIN : 1), maedchen ? HEMD.M : HEMD.D, aktivR, maedchen, -z.roll2);
 	const straff = z.T > 0.5 || z.fertig;
-	seil(g, hL, hR, straff ? 0 : Math.min(u * 0.25, 4 + (hR[0] - hL[0]) * 0.012), u);
+	const durch = straff ? 0 : Math.min(u * 0.25, 4 + (hR[0] - hL[0]) * 0.012); seil(g, hL, hR, durch, u);
 	/* Kraftsensoren an beiden Seilenden */
-	const gr = eng ? 12 : 15, ab = Math.min(eng ? 38 : 62, (hR[0] - hL[0]) * 0.28), sx1 = hL[0] + ab, sx2 = hR[0] - ab;
+	const gr = eng ? 12 : 15, ab = Math.min(2.5 * k, (hR[0] - hL[0]) * 0.36), sx1 = hL[0] + ab, sx2 = hR[0] - ab;
 	const wD = gr * 4.4, mitte = (hL[0] + hR[0]) / 2, dx1 = Math.min(sx1, mitte - wD / 2 - 4), dx2 = Math.max(sx2, mitte + wD / 2 + 4);
 	for (const [sx, dx] of [[sx1, dx1], [sx2, dx2]]) {
-		const ys = hL[1] + (hR[1] - hL[1]) * (sx - hL[0]) / (hR[0] - hL[0]);
+		const q = (sx - hL[0]) / (hR[0] - hL[0]), ys = hL[1] + (hR[1] - hL[1]) * q + 2 * q * (1 - q) * durch;
 		g.fillStyle = "#4A4F57"; rr(g, sx - 8, ys - 5, 16, 10, 2); g.fill();
 		const r = KastMessgeraet.digital(g, dx, yB - u * 2.45 - (eng ? 22 : 26), { text: String(Math.round(z.T)), einheit: "N", titel: eng ? "" : "Kraftsensor", groesse: gr, stellen: 3, farbe: FARBE.F });
 		g.strokeStyle = "#555"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(dx, r.y + r.h); g.lineTo(sx, ys - 5); g.stroke();
 	}
-	/* Kräfte an den Händen (Wechselwirkungspaar) */
-	const fk = (eng ? 1.4 : 1.8) * k / ZUG_KRAFT, yF = hL[1] - (eng ? 62 : 84) * (eng ? 1 : 1.12);
+	/* Kräfte an den Händen, längs des Seils (Wechselwirkungspaar, wie auf dem Blatt) */
 	if (z.T > 1) {
-		const L = Math.min(z.T * fk, (hR[0] - hL[0]) * 0.45), b = eng ? 5 : 7;
-		pfeil(g, hL[0], hL[1] - b - 2, hL[0] + L, hL[1] - b - 2, FARBE.F, b, "#5C0000");
-		pfeil(g, hR[0], hR[1] - b - 2, hR[0] - L, hR[1] - b - 2, FARBE.F, b, "#5C0000");
+		const ds = Math.hypot(hR[0] - hL[0], hR[1] - hL[1]), ex = (hR[0] - hL[0]) / ds, ey = (hR[1] - hL[1]) / ds, L = Math.min(z.T * 1.75 * k / ZUG_KRAFT, ds * 0.45), b = Math.max(2.4, u * 0.056), gF = eng ? 13 : 17;
+		pfeil(g, hL[0], hL[1], hL[0] + ex * L, hL[1] + ey * L, FARBE.F, b);
+		pfeil(g, hR[0], hR[1], hR[0] - ex * L, hR[1] - ey * L, FARBE.F, b);
+		if (L > (eng ? 34 : 60)) { symbol(g, hL[0] + ex * L * 0.5, hL[1] + ey * L * 0.5 - gF * 0.75, "F", "2→1", FARBE.F, gF, true, "mitte"); symbol(g, hR[0] - ex * L * 0.5, hR[1] - ey * L * 0.5 - gF * 0.75, "F", "1→2", FARBE.F, gF, true, "mitte"); }
 	}
 	/* Namen und Massen */
 	const fs = eng ? 12 : 14, yN = yB - u * 2.45 - (eng ? 68 : 86);
-	const rolle = (zieht, aktiv) => zieht ? { t: aktiv ? "zieht!" : "zieht", gr: fs, farbe: aktiv ? FARBE.F : "#666", fett: aktiv } : { t: "hält nur fest", gr: fs, farbe: "#666" };
+	const rolle = (zieht, aktiv) => zieht ? { t: aktiv ? "zieht!" : "zieht", gr: fs, farbe: aktiv ? FARBE.F : "#666", fett: aktiv } : { t: "hält fest", gr: fs, farbe: "#666" };
 	namenPaar(g, W, xm(z.x1), xm(z.x2), yN,
 		[{ t: "Person 1  60 kg", gr: fs, farbe: "#222", fett: true }, rolle(ziehtL, aktivL)],
 		[{ t: rechtsName() + "  " + (maedchen ? 30 : 60) + " kg", gr: fs, farbe: "#222", fett: true }, rolle(ziehtR, aktivR)], fs * 1.3);
 	/* Geschwindigkeiten */
-	const vk = Math.min(k * 0.9, 0.42 * (xm(z.x2) - xm(z.x1)) / Math.max(Math.abs(z.v1), Math.abs(z.v2), 1e-6)), yv = yB + u * 0.3 + (eng ? 40 : 46);
-	if (Math.abs(z.v1) > 0.02 && !z.fertig) { pfeil(g, xm(z.x1), yv, xm(z.x1) + z.v1 * vk, yv, FARBE.v, eng ? 4 : 5, "#155020"); symbol(g, xm(z.x1) + z.v1 * vk + 6, yv + 5, "v", "1", FARBE.v, fs, true); }
-	if (Math.abs(z.v2) > 0.02 && !z.fertig) { pfeil(g, xm(z.x2), yv, xm(z.x2) + z.v2 * vk, yv, FARBE.v, eng ? 4 : 5, "#155020"); symbol(g, xm(z.x2) + z.v2 * vk - 6, yv + 5, "v", "2", FARBE.v, fs, true, "rechts"); }
+	const vk = Math.min(k * 0.9, 0.42 * (xm(z.x2) - xm(z.x1)) / Math.max(Math.abs(z.v1), Math.abs(z.v2), 1e-6)), yv = ys + (eng ? 36 : 44), bv = Math.max(2.4, u * 0.056);
+	if (Math.abs(z.v1) > 0.02 && !z.fertig) { pfeil(g, xm(z.x1), yv, xm(z.x1) + z.v1 * vk, yv, FARBE.v, bv); symbol(g, xm(z.x1) + z.v1 * vk + 6, yv + 5, "v", "1", FARBE.v, fs, true); }
+	if (Math.abs(z.v2) > 0.02 && !z.fertig) { pfeil(g, xm(z.x2), yv, xm(z.x2) + z.v2 * vk, yv, FARBE.v, bv); symbol(g, xm(z.x2) + z.v2 * vk - 6, yv + 5, "v", "2", FARBE.v, fs, true, "rechts"); }
 }
 function kDiagramm() {
 	const c = $("k-diagramm"), { g, W, H } = canvasGroesse(c, w => schmal(w) ? 0.7 : 0.34), eng = schmal(W);
@@ -1298,8 +1308,8 @@ function kDiagramm() {
 	g.strokeStyle = "#333"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(L, O + Hh); g.lineTo(L, O - 6); g.moveTo(L, yf(0)); g.lineTo(L + B + 8, yf(0)); g.stroke();
 	g.fillStyle = "#333"; g.beginPath(); g.moveTo(L + B + 12, yf(0)); g.lineTo(L + B + 4, yf(0) - 4); g.lineTo(L + B + 4, yf(0) + 4); g.fill();
 	g.beginPath(); g.moveTo(L, O - 10); g.lineTo(L - 4, O - 2); g.lineTo(L + 4, O - 2); g.fill();
-	text(g, "t in s", L + B, O + Hh + fs * 2.1, fs, "#333", "right");
-	text(g, "F in N", L + 8, O - 10, fs, "#333", "left");
+	const bs = breite(g, " in s", fs); text(g, " in s", L + B, O + Hh + fs * 2.1, fs, "#333", "right"); symbol(g, L + B - bs, O + Hh + fs * 2.1 + 4, "t", "", "#333", fs, false, "rechts");
+	const bF = symbol(g, L + 8, O - 6, "F", "", "#333", fs, false); text(g, " in N", L + 8 + bF, O - 10, fs, "#333", "left");
 	/* Kurven: Kraft auf Person 1 (nach rechts +), Kraft auf rechte Person (nach links −) */
 	const kurve = (wert, farbe, strich) => { g.strokeStyle = farbe; g.lineWidth = 2.6; g.setLineDash(strich); g.beginPath(); K.verlauf.forEach((p, i) => { const x = xt(p.t), y = yf(wert(p)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
 	if (K.verlauf.length > 1) {
@@ -1319,7 +1329,7 @@ function kWerte() {
 	]);
 }
 function kZeichnen() { kSzene(); kDiagramm(); }
-function kLegende() { $("k-leg2").innerHTML = "Kraftsensor rechts: Kraft auf " + (K.partner === "M" ? "das Mädchen" : "Person 2") + ' (<i class="gr" style="color:#BF0000">F</i><sub style="color:#BF0000">1→2</sub>)'; }
+function kLegende() { $("k-leg2").innerHTML = "Kraftsensor rechts: Kraft auf Person 2" + ' (<i class="gr" style="color:#BF0000">F</i><sub style="color:#BF0000">1→2</sub>)'; }
 let kLetzt = 0, kLaeuft = false;
 function kTakt(ts) {
 	const dt = Math.min(0.05, (ts - kLetzt) / 1000 || 0.016); kLetzt = ts;
@@ -1382,7 +1392,7 @@ function tKreise() {
 }
 function tSzene(vorhersage) {
 	const c = $("t-szene"), { g, W, H } = canvasGroesse(c, w => schmal(w) ? 0.74 : 0.38), eng = schmal(W), z = TS.z, a = TS.a;
-	g.fillStyle = "#FAFAF7"; g.fillRect(0, 0, W, H);
+	g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
 	const rand = eng ? 26 : 46, k = (W - 2 * rand) / 11.4, xm = m => rand + (m + 0.7) * k, u = k * (eng ? 0.95 : 0.82), yB = H * 0.62;
 	const ys = boden(g, W, yB, xm, true, u), fs = eng ? 12 : 14;
 	const s1 = Math.cbrt(a.m1 / 60), s2 = Math.cbrt(a.m2 / 60);
@@ -1395,8 +1405,8 @@ function tSzene(vorhersage) {
 		[{ t: a.n1 + "  " + a.m1 + " kg", gr: fs + 1, farbe: "#222", fett: true }, { t: rolle1, gr: fs, farbe: "#666" }],
 		[{ t: a.n2 + "  " + a.m2 + " kg", gr: fs + 1, farbe: "#222", fett: true }, { t: rolle2, gr: fs, farbe: "#666" }], fs * 1.4);
 	const nah = z.fertig && T.antwort != null && Math.abs(xm(z.treff) - xm(T.antwort)) < (eng ? 150 : 210);
-	if (T.antwort != null) marke(g, xm(T.antwort), ys - 2, FARBE.blau, "deine Vorhersage", Math.max(11, fs - 1), nah ? fs * 1.35 : 0, W);
-	if (z.fertig) marke(g, xm(z.treff), ys - 2, "#2E7D32", "Treffpunkt " + de(z.treff, 2) + " m", Math.max(11, fs - 1), 0, W);
+	if (T.antwort != null) marke(g, xm(T.antwort), ys, "#666", "deine Vorhersage", Math.max(11, fs - 1), nah ? fs * 1.35 : 0, W, true);
+	if (z.fertig) marke(g, xm(z.treff), ys, FARBE.blau, "Treffpunkt " + de(z.treff, 2) + " m", Math.max(11, fs - 1), 0, W);
 }
 function bruch(z, n) { return '<span class="bruch"><span class="z">' + z + '</span><span class="n">' + n + '</span></span>'; }
 function tWeg() {
@@ -1463,7 +1473,10 @@ if (erlaubt.length < 2) $("modusleiste").hidden = true;
 kNeu(); tLaden(); tAufbau();
 let start = erlaubt[0]; try { const s = sessionStorage.getItem("B6_modus"); if (s && erlaubt.includes(s)) start = s; } catch (e) {}
 modus(start);
-addEventListener("resize", () => { if (!$("m-kraefte").hidden) kZeichnen(); else tSzene(); });
+const neuZeichnen = () => { if (!$("m-kraefte").hidden) kZeichnen(); else tSzene(); };
+addEventListener("resize", neuZeichnen);
+/* Schrift ist beim ersten Zeichnen evtl. noch nicht geladen */
+if (document.fonts) Promise.all(["", "bold ", "italic "].map(s => document.fonts.load(s + "14px 'Libertinus Sans'"))).then(neuZeichnen, () => {});
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
