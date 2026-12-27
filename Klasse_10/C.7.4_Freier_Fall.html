@@ -2194,9 +2194,11 @@ function fsZeichnen() {
 	if (ySchnurOben < boden - 2) { c.beginPath(); c.moveTo(xs, ySchnurOben); c.lineTo(xs, yUnten); c.stroke(); }
 	const aufBoden = Math.max(0, fall - unterste) * sp;
 	if (aufBoden > 0) { c.beginPath(); c.moveTo(xs, boden - 2); let x = xs; for (let i = 0; i < 6 && aufBoden > i * 8; i++) { x += (i % 2 ? -1 : 1) * Math.min(12, aufBoden / 6 + 4); c.quadraticCurveTo((x + xs) / 2, boden - 6, x, boden - 2); } c.stroke(); }
+	/* aufsteigender Teil: hinter dem Daumen */
+	if (ySchnurOben < boden - 45) { const y0 = ySchnurOben; c.beginPath(); c.moveTo(xs, y0 + 2); c.lineTo(xs, y0 - 4); c.bezierCurveTo(xs, y0 - 8, xs + 2, y0 - 10, xs + 5.5, y0 - 10); c.stroke(); }
 	zeichneHand(c, hx, hy, 15, "vorne", false, 35);
 	/* loses Ende hängt schlaff über den Daumen */
-	if (ySchnurOben < boden - 45) { const y0 = ySchnurOben; c.save(); c.strokeStyle = "#6D4C41"; c.lineWidth = 1.6; c.lineCap = "round"; c.beginPath(); c.moveTo(xs, y0 - 4); c.bezierCurveTo(xs, y0 - 11, xs + 11, y0 - 12, xs + 11, y0 - 3); c.bezierCurveTo(xs + 11, y0 + 10, xs + 14.5, y0 + 24, xs + 13, y0 + 34); c.stroke(); c.restore(); }
+	if (ySchnurOben < boden - 45) { const y0 = ySchnurOben; c.save(); c.strokeStyle = "#6D4C41"; c.lineWidth = 1.6; c.lineCap = "round"; c.beginPath(); c.moveTo(xs + 5.5, y0 - 10); c.bezierCurveTo(xs + 9, y0 - 10, xs + 11, y0 - 8, xs + 11, y0 - 3); c.bezierCurveTo(xs + 11, y0 + 10, xs + 14.5, y0 + 24, xs + 13, y0 + 34); c.stroke(); c.restore(); }
 	/* Muttern */
 	const tStrich = h => Math.sqrt(2 * h / G_ERDE);
 	const labels = [];
