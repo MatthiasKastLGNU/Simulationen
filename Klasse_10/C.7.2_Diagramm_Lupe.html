@@ -1010,6 +1010,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", los); else los();
 })();
 </script>
+<style>.nob{white-space:nowrap} html .auftrag-text .bruch{vertical-align:middle;font-size:0.72em} html .wertkarte .wk-wert .bruch{vertical-align:middle}</style>
 </head>
 <body>
 <div class="blatt">
@@ -1021,7 +1022,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 
 	<div class="modusleiste" id="modi">
 		<button type="button" data-modus="tangente" class="aktiv">Sekante und Tangente</button>
-		<button type="button" data-modus="flaeche">Fläche und Ort</button>
+		<button type="button" data-modus="flaeche">Fläche in Streifen</button>
 	</div>
 
 	<div class="tcb gruen auftrag-kasten" data-bleibt>
@@ -1051,7 +1052,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				</div>
 				<div class="bgruppe">
 					<div class="btitel">Wie bei Viana</div>
-					<div class="knopfleiste"><button type="button" id="k-viana" title="Zweiter Punkt ein Videobild später" aria-label="Zweiter Punkt ein Videobild später">Δ<i>t</i> = <span class="bruch"><span class="z">1</span><span class="n">30</span></span> s</button></div>
+					<div class="knopfleiste"><button type="button" id="k-viana" title="Zweiter Punkt ein Videobild später" aria-label="Zweiter Punkt ein Videobild später"><span>Δ<i>t</i> = <span class="bruch"><span class="z">1</span><span class="n">30</span></span> s</span></button></div>
 				</div>
 				<div class="bgruppe">
 					<div class="btitel">Anzeigen</div>
@@ -1073,12 +1074,18 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					</div>
 				</div>
 				<div class="bgruppe">
-					<div class="btitel">Zeit</div>
-					<div class="regler"><input type="range" id="r-zeit" min="0" max="1.8" step="0.005" value="0" data-groesse="-"><span class="wert" id="w-zeit">0,00 s</span></div>
+					<div class="btitel">Anzahl der Streifen</div>
+					<div class="knopfleiste" id="wahl-n">
+						<button type="button" data-wert="4" class="aktiv">4</button>
+						<button type="button" data-wert="8">8</button>
+						<button type="button" data-wert="16">16</button>
+						<button type="button" data-wert="32">32</button>
+						<button type="button" data-wert="64">64</button>
+					</div>
 				</div>
 				<div class="bgruppe">
 					<div class="btitel">&nbsp;</div>
-					<button type="button" class="haupt" id="k-start">▶ Start</button>
+					<button type="button" class="haupt" id="k-start">▶ Fahrt ansehen</button>
 				</div>
 			</div>
 
@@ -1092,15 +1099,15 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 <script>
 "use strict";
 /* ==========================================================================
-   C.7.2 Diagramm-Lupe (Kast, 2026-11-25)
+   C.7.2 Diagramm-Lupe (Kast, 2026-11-25, Streifen 2026-12-27)
    Modus tangente: Sekante durch zwei Punkte der Parabel; nähert sich der zweite Punkt dem ersten, wird sie zur Tangente.
-   Modus flaeche:  Fläche unter dem t-v-Graphen wächst mit der Zeit, gleichzeitig der Ort im t-x-Diagramm.
+   Modus flaeche:  Fahrt in n Abschnitte mit konstanter Geschwindigkeit zerlegt; Summe der Rechtecke gegen die wirkliche Ortsänderung.
    Daten wie auf dem Blatt: Beispielmessung Viana, x = 15 cm/s² · t² (a = 0,30 m/s²).
    ========================================================================== */
 const BR = (a, b) => '<span class="bruch"><span class="z">' + a + '</span><span class="n">' + b + "</span></span>";
 const CMS = BR("cm", "s"), CMS2 = BR("cm", "s²");
 const de = (z, s = 1) => (Math.round(z * 10 ** s) / 10 ** s).toFixed(s).replace(".", ",").replace(/^-/, "−");
-const GRUEN = "#2E8B3A", MAGENTA = "#C2185B", BLAU = "#0000BF", LOES = "#143CBE", GRAU = "#808080", DUNKEL = "#1E6B29";
+const GRUEN = "#2E8B3A", ROT = "#BF0000", SCHWARZ = "#111", BLAU = "#0000BF", LOES = "#143CBE", GRAU = "#808080", DUNKEL = "#1E6B29";
 const MESS = [[0, 0], [0.2, 0.7], [0.4, 2.3], [0.6, 5.5], [0.8, 9.6], [1.0, 14.9], [1.2, 21.7], [1.4, 29.3], [1.6, 38.5], [1.8, 48.6]];
 const A2 = 15;                               /* x = A2 · t² in cm, a = 30 cm/s² */
 const xVon = t => A2 * t * t, vVon = t => 2 * A2 * t;
@@ -1156,16 +1163,24 @@ function bildLeiste(platz, erzeuger, dateiname, vorne) {
 }
 
 /* ---------- Zustand ---------- */
-const Z = { modus: "tangente", t1: 1.0, t2: 1.6, lupe: true, punkte: true, bew: "schneller", zeit: 0, laeuft: false };
+const Z = { modus: "tangente", t1: 1.0, t2: 1.6, lupe: true, punkte: true, bew: "schneller", n: 4, zeit: 1.6, laeuft: false };
 const cv = document.getElementById("bild"), ctx = cv.getContext("2d");
 let W = 800, H = 500, DPR = 1, schmal = false;
 
 /* ---------- Bewegungen für den Modus Fläche (v in cm/s, x in cm) ---------- */
 const BEW = {
-	schneller: { v: t => 30 * t, x: t => 15 * t * t, vmax: 60, xmax: 50, name: "schneller werden", text: "aus der Ruhe, gleichmäßig schneller" },
-	gleich:    { v: t => 24, x: t => 24 * t, vmax: 60, xmax: 50, name: "gleichförmig", text: "konstante Geschwindigkeit (vgl. C.7.1)" },
-	langsamer: { v: t => Math.max(0, 54 - 30 * t), x: t => { const s = Math.min(t, 1.8); return 54 * s - 15 * s * s; }, vmax: 60, xmax: 50, name: "langsamer werden", text: "Anfangsgeschwindigkeit, gleichmäßig langsamer" }
+	schneller: { v: t => 30 * t, x: t => 15 * t * t, name: "schneller werden" },
+	gleich:    { v: t => 24, x: t => 24 * t, name: "gleichförmig" },
+	langsamer: { v: t => 48 - 30 * t, x: t => 48 * t - 15 * t * t, name: "langsamer werden" }
 };
+
+const TE = 1.6;                              /* betrachtete Zeit wie auf dem Blatt */
+/* Ort der zerlegten Fahrt: in jedem Streifen gilt die Geschwindigkeit vom Streifenanfang */
+function xStufen(b, n, t) {
+	const d = TE / n, k = Math.min(n, Math.floor(t / d + 1e-9)); let x = 0;
+	for (let i = 0; i < k; i++) x += b.v(i * d) * d;
+	return k < n ? x + b.v(k * d) * (t - k * d) : x;
+}
 
 /* ---------- Diagramm-Rahmen ---------- */
 function rahmen(r, tmax, ymax, tStep, yStep, ylabel, einheitY) {
@@ -1196,7 +1211,7 @@ function rahmen(r, tmax, ymax, tStep, yStep, ylabel, einheitY) {
 }
 function kursivEinheit(sym, rest, x, y) {
 	const f = (schmal ? 12 : 13);
-	ctx.font = "italic " + f + "px 'Libertinus Sans', sans-serif"; ctx.fillText(sym, x, y);
+	ctx.font = "italic " + f + "px 'Libertinus Sans', sans-serif"; ctx.save(); if (sym === "v") ctx.fillStyle = GRUEN; ctx.fillText(sym, x, y); ctx.restore();
 	const w = ctx.measureText(sym).width;
 	ctx.font = f + "px 'Libertinus Sans', sans-serif";
 	if (rest.indexOf("|") < 0) { ctx.fillText(rest, x + w, y); return; }
@@ -1240,9 +1255,10 @@ function zeichneTangente() {
 	const r = { x: schmal ? 40 : 56, y: 34, w: W - (schmal ? 40 : 56) - (schmal ? 52 : 74), h: H - 34 - 34 };
 	const { X, Y } = rahmen(r, 2, 50, 0.2, 10, "x", "cm");
 	const t1 = Z.t1, t2 = Z.t2, x1 = xVon(t1), x2 = xVon(t2), dt = t2 - t1, dx = x2 - x1;
+	const schilder = [];
 	/* Kurve */
 	ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y - 2, r.w, r.h + 2); ctx.clip();
-	ctx.strokeStyle = "#5A6B5C"; ctx.lineWidth = 2.2; ctx.beginPath();
+	ctx.strokeStyle = SCHWARZ; ctx.lineWidth = 2.4; ctx.beginPath();
 	for (let t = 0; t <= 1.83; t += 0.01) { const px = X(t), py = Y(xVon(t)); t === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
 	ctx.stroke();
 	if (Z.punkte) MESS.forEach(([t, x]) => kreuz(X(t), Y(x), LOES));
@@ -1254,13 +1270,14 @@ function zeichneTangente() {
 		/* Steigungsdreieck */
 		if (Math.abs(dt) >= 0.04) {
 			const ta2 = Math.min(t1, t2), tb2 = Math.max(t1, t2), xa = xVon(ta2), xb = xVon(tb2);
-			ctx.strokeStyle = MAGENTA; ctx.lineWidth = 1.3;
+			ctx.strokeStyle = ROT; ctx.lineWidth = 1.3;
 			ctx.beginPath(); ctx.moveTo(X(ta2), Y(xa)); ctx.lineTo(X(tb2), Y(xa)); ctx.lineTo(X(tb2), Y(xb)); ctx.stroke();
-			schild("Δt = " + de(Math.abs(dt), 2) + " s", (X(ta2) + X(tb2)) / 2, Y(xa) + 12, MAGENTA, "mitte");
-			schild("Δx = " + de(Math.abs(dx), 1) + " cm", X(tb2) + 4, (Y(xa) + Y(xb)) / 2, MAGENTA, "links");
+			schilder.push(["Δt = " + de(Math.abs(dt), 2) + " s", (X(ta2) + X(tb2)) / 2, Y(xa) + 12, ROT, "mitte"]);
+			schilder.push(["Δx = " + de(Math.abs(dx), 1) + " cm", X(tb2) + 4, (Y(xa) + Y(xb)) / 2, ROT, "links"]);
 		}
 	}
 	ctx.restore();
+	schilder.forEach(q => schild(...q));
 	/* Punkte */
 	const pkt = (t, farbe, name) => {
 		ctx.save(); ctx.fillStyle = farbe; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
@@ -1281,7 +1298,7 @@ function zeichneTangente() {
 		const LX = t => cx + (t - t1) * sx, LY = x => cy - (x - x1) * sy;
 		ctx.strokeStyle = "#ECECEC"; ctx.lineWidth = 0.6;
 		for (let k = -20; k <= 20; k++) { ctx.beginPath(); ctx.moveTo(cx + k * 0.02 * sx, cy - R); ctx.lineTo(cx + k * 0.02 * sx, cy + R); ctx.stroke(); }
-		ctx.strokeStyle = "#5A6B5C"; ctx.lineWidth = 3; ctx.beginPath();
+		ctx.strokeStyle = SCHWARZ; ctx.lineWidth = 3; ctx.beginPath();
 		for (let t = t1 - 0.2; t <= t1 + 0.2; t += 0.002) { const px = LX(t), py = LY(xVon(t)); t <= t1 - 0.2 + 1e-9 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
 		ctx.stroke();
 		if (Math.abs(dt) > 1e-6) {
@@ -1304,55 +1321,73 @@ function zeichneTangente() {
 	}
 }
 
+/* Laborwagen wie auf dem Blatt; (x,y) = Mitte unten auf der Fahrbahn, L = Länge */
+function wagen(x, y, L, oben, unten, alpha) {
+	const g = document.createElement("canvas"), q = 3, c = g.getContext("2d"); g.width = L * 1.3 * q; g.height = L * q;
+	c.scale(q, q); c.translate(L * 0.65, L * 0.95); c.scale(L, -L);
+	const kasten = (a, b, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(a, b, w, h, r); else c.rect(a, b, w, h); };
+	c.fillStyle = "#404040"; c.fillRect(-0.56, 0.17, 0.1, 0.12); c.fillRect(0.46, 0.17, 0.1, 0.12);
+	const f = c.createLinearGradient(0, 0.37, 0, 0.11); f.addColorStop(0, oben); f.addColorStop(1, unten);
+	c.fillStyle = f; kasten(-0.5, 0.11, 1, 0.26, 0.05); c.fill();
+	c.fillStyle = "rgba(255,255,255,0.35)"; c.fillRect(-0.44, 0.29, 0.88, 0.045);
+	c.fillStyle = "#666"; c.fillRect(-0.022, 0.37, 0.044, 0.18);
+	const k = c.createRadialGradient(-0.04, 0.68, 0.01, 0, 0.63, 0.13); k.addColorStop(0, "#FFF6B0"); k.addColorStop(1, "#C79A00");
+	c.fillStyle = k; c.beginPath(); c.arc(0, 0.63, 0.115, 0, 2 * Math.PI); c.fill();
+	[-0.3, 0.3].forEach(d => { c.fillStyle = "#262626"; c.beginPath(); c.arc(d, 0.11, 0.11, 0, 2 * Math.PI); c.fill(); c.fillStyle = "#D8D8D8"; c.beginPath(); c.arc(d, 0.11, 0.055, 0, 2 * Math.PI); c.fill(); });
+	ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(g, x - L * 0.65, y - L * 0.95, L * 1.3, L); ctx.restore();
+}
+
 /* ---------- Zeichnen: Modus Fläche ---------- */
 function zeichneFlaeche() {
-	const b = BEW[Z.bew], t = Z.zeit;
-	const links = schmal ? 40 : 56, rechts = schmal ? 52 : 74;
-	/* Fahrbahn oben */
-	const bahnY = 30, bx0 = links, bx1 = W - rechts;
-	ctx.save();
-	ctx.fillStyle = "#EDEDED"; ctx.fillRect(bx0 - 10, bahnY + 16, bx1 - bx0 + 20, 8);
-	ctx.strokeStyle = "#9E9E9E"; ctx.strokeRect(bx0 - 10, bahnY + 16, bx1 - bx0 + 20, 8);
-	for (let s = 0; s <= 50; s += 10) {
-		const px = bx0 + s / 50 * (bx1 - bx0);
-		ctx.strokeStyle = "#757575"; ctx.beginPath(); ctx.moveTo(px, bahnY + 24); ctx.lineTo(px, bahnY + 30); ctx.stroke();
-		ctx.fillStyle = "#555"; ctx.font = "11px 'Libertinus Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-		ctx.fillText(s + (s === 50 ? " cm" : ""), px, bahnY + 31);
-	}
-	const wx = bx0 + Math.min(b.x(t), 52) / 50 * (bx1 - bx0);
-	ctx.fillStyle = "#C62828"; ctx.fillRect(wx - 16, bahnY + 1, 32, 11);
-	ctx.fillStyle = "#333"; [-9, 9].forEach(d => { ctx.beginPath(); ctx.arc(wx + d, bahnY + 13, 3.6, 0, 2 * Math.PI); ctx.fill(); });
-	ctx.fillStyle = "#F6C445"; ctx.fillRect(wx - 4, bahnY - 9, 8, 10);
+	const b = BEW[Z.bew], t = Z.zeit, n = Z.n, d = TE / n, xw = b.x(t), xs = xStufen(b, n, t);
+	const links = schmal ? 40 : 56, rechts = schmal ? 52 : 74, fs = schmal ? 12 : 13;
+	/* zwei Fahrbahnen: oben der wirkliche Wagen, darunter die zerlegte Fahrt */
+	const bx0 = links, bx1 = W - rechts, L = schmal ? 30 : 38, Bx = x => bx0 + x / 50 * (bx1 - bx0);
+	const bahn = (y, x, text, oben, unten, farbe) => {
+		const g = ctx.createLinearGradient(0, y, 0, y + 8); g.addColorStop(0, "#E6E6E6"); g.addColorStop(1, "#A8A8A8");
+		ctx.save(); ctx.fillStyle = g; ctx.fillRect(bx0 - L * 0.6, y, bx1 - bx0 + L * 1.2, 8);
+		ctx.strokeStyle = "#555"; ctx.lineWidth = 0.9;
+		for (let q = 0; q <= 50; q += 5) { ctx.beginPath(); ctx.moveTo(Bx(q), y + 8); ctx.lineTo(Bx(q), y + (q % 10 ? 5 : 2)); ctx.stroke(); }
+		ctx.fillStyle = farbe; ctx.font = fs + "px 'Libertinus Sans', sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+		ctx.fillText(text, bx0 - L * 0.6, y - L * 0.82); ctx.restore();
+		wagen(Bx(x), y, L, oben, unten, 1);
+	};
+	const y1 = schmal ? 46 : 52, y2 = y1 + (schmal ? 56 : 64);
+	bahn(y1, xw, "wirkliche Fahrt", "#FF6B6B", "#8F0000", SCHWARZ);
+	bahn(y2, xs, "in " + n + (schmal ? " Abschnitten" : " Abschnitten mit konstanter Geschwindigkeit"), "#7F8CFF", "#00007A", BLAU);
+	ctx.save(); ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+	ctx.beginPath(); ctx.moveTo(Bx(xw), y1 + 8); ctx.lineTo(Bx(xw), y2 + 12); ctx.stroke(); ctx.setLineDash([]);
+	ctx.fillStyle = "#333"; ctx.font = (schmal ? 11 : 12) + "px 'Libertinus Sans', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+	for (let q = 0; q <= 50; q += 10) ctx.fillText(q + (q === 50 ? " cm" : ""), Bx(q), y2 + 12);
 	ctx.restore();
 	/* zwei Diagramme */
-	const oben = bahnY + 86, frei = H - oben - 30, h = (frei - 44) / 2;
+	const oben = y2 + 70, frei = H - oben - 30, h = (frei - 50) / 2;
 	const r1 = { x: links, y: oben, w: W - links - rechts, h };
-	const r2 = { x: links, y: oben + h + 50, w: W - links - rechts, h };
-	/* t-v: Fläche zuerst (unter dem Gitter wirkt sie zu blass, daher halbtransparent darüber) */
+	const r2 = { x: links, y: oben + h + 56, w: W - links - rechts, h };
 	const A = rahmen(r1, 2, 60, 0.2, 20, "v", "cm|s");
-	ctx.save(); ctx.fillStyle = "rgba(46,139,58,0.22)"; ctx.beginPath(); ctx.moveTo(A.X(0), A.Y(0));
-	for (let s = 0; s <= t + 1e-9; s += 0.005) ctx.lineTo(A.X(s), A.Y(b.v(s)));
-	ctx.lineTo(A.X(t), A.Y(0)); ctx.closePath(); ctx.fill(); ctx.restore();
-	ctx.save(); ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.4; ctx.beginPath();
-	for (let s = 0; s <= 1.8 + 1e-9; s += 0.005) { const px = A.X(s), py = A.Y(b.v(s)); s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+	ctx.save(); ctx.strokeStyle = "rgba(0,0,191,0.65)"; ctx.lineWidth = n > 16 ? 0.7 : 1.2; ctx.fillStyle = "rgba(46,139,58,0.24)";
+	for (let i = 0; i < n && i * d < t - 1e-9; i++) {
+		const ta = i * d, tb = Math.min(t, ta + d), v = b.v(ta);
+		ctx.fillRect(A.X(ta), A.Y(v), A.X(tb) - A.X(ta), A.Y(0) - A.Y(v)); if (v > 0) ctx.strokeRect(A.X(ta), A.Y(v), A.X(tb) - A.X(ta), A.Y(0) - A.Y(v));
+	}
+	ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+	ctx.beginPath(); ctx.moveTo(A.X(0), A.Y(b.v(0))); ctx.lineTo(A.X(TE), A.Y(b.v(TE))); ctx.stroke(); ctx.restore();
+	/* t-x: wirklicher Graph schwarz, zerlegte Fahrt blau als Streckenzug */
+	const D = rahmen(r2, 2, 50, 0.2, 10, "x", "cm");
+	ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = SCHWARZ; ctx.lineWidth = 2.6; ctx.beginPath();
+	for (let q = 0; q <= t + 1e-9; q += 0.005) { const px = D.X(q), py = D.Y(b.x(q)); q === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
 	ctx.stroke();
-	ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
-	ctx.beginPath(); ctx.moveTo(A.X(t), A.Y(0)); ctx.lineTo(A.X(t), A.Y(60)); ctx.stroke(); ctx.restore();
-	if (t > 0.15) schild("Fläche = " + de(b.x(t), 1) + " cm", A.X(t / 2), A.Y(Math.min(b.v(t / 2), 58) / 2.2) , DUNKEL, "mitte");
-	/* t-x */
-	const B = rahmen(r2, 2, 50, 0.2, 10, "x", "cm");
-	ctx.save(); ctx.strokeStyle = "rgba(90,107,92,0.25)"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath();
-	for (let s = 0; s <= 1.8 + 1e-9; s += 0.01) { const px = B.X(s), py = B.Y(Math.min(b.x(s), 50)); s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
-	ctx.stroke(); ctx.setLineDash([]);
-	ctx.strokeStyle = LOES; ctx.lineWidth = 2.4; ctx.beginPath();
-	for (let s = 0; s <= t + 1e-9; s += 0.005) { const px = B.X(s), py = B.Y(Math.min(b.x(s), 50)); s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
-	ctx.stroke();
-	ctx.fillStyle = LOES; ctx.beginPath(); ctx.arc(B.X(t), B.Y(Math.min(b.x(t), 50)), 5.5, 0, 2 * Math.PI); ctx.fill();
-	ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
-	ctx.beginPath(); ctx.moveTo(B.X(t), B.Y(0)); ctx.lineTo(B.X(t), B.Y(50)); ctx.stroke();
-	ctx.beginPath(); ctx.moveTo(B.X(0), B.Y(b.x(t))); ctx.lineTo(B.X(t), B.Y(b.x(t))); ctx.stroke();
+	ctx.strokeStyle = BLAU; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(D.X(0), D.Y(0));
+	for (let i = 1; i <= n && i * d < t; i++) ctx.lineTo(D.X(i * d), D.Y(xStufen(b, n, i * d)));
+	ctx.lineTo(D.X(t), D.Y(xs)); ctx.stroke();
+	ctx.fillStyle = BLAU;
+	if (n <= 16) for (let i = 0; i <= n && i * d < t + 1e-9; i++) { ctx.beginPath(); ctx.arc(D.X(i * d), D.Y(xStufen(b, n, i * d)), 3, 0, 2 * Math.PI); ctx.fill(); }
 	ctx.restore();
-	schild("x = " + de(b.x(t), 1) + " cm", B.X(0) + 6, B.Y(b.x(t)) - 11, LOES, "links");
+	if (t > 0.3) {
+		let ya = D.Y(xw), yb = D.Y(xs); const m = (ya + yb) / 2;
+		if (Math.abs(ya - yb) < 18) { const hoch = xw >= xs ? -1 : 1; ya = m + hoch * 9.5; yb = m - hoch * 9.5; }
+		schild(de(xw, 1) + " cm", D.X(t) + 5, ya, SCHWARZ, "links"); schild(de(xs, 1) + " cm", D.X(t) + 5, yb, BLAU, "links");
+	}
 }
 
 /* ---------- Werte, Aufträge ---------- */
@@ -1367,32 +1402,33 @@ function werte() {
 			{ titel: "Ortsänderung", wert: nah ? "" : "Δ<i>x</i> = " + de(dx, 2) + " cm" }
 		], '<p>Steigung der Sekante: <span class="bruch"><span class="z">Δ<i>x</i></span><span class="n">Δ<i>t</i></span></span> = Durchschnittsgeschwindigkeit zwischen P und Q.</p><p>Fällt Q auf P, gibt es keine Sekante mehr: Die Gerade, die die Kurve in P nur berührt, ist die Tangente.</p>', "Rechnung");
 	} else {
-		const b = BEW[Z.bew], t = Z.zeit;
+		const b = BEW[Z.bew], n = Z.n, d = TE / n, ein = '<span class="nob">';
+		const glieder = []; for (let i = 0; i < Math.min(n, 4); i++) glieder.push(ein + de(b.v(i * d), 1) + " " + CMS + " · " + de(d, 3).replace(/0+$/, "") + " s</span>");
 		KastWerte.karten(el, [
-			{ titel: "Fläche unter dem <i>t</i>-<i>v</i>-Graphen", wert: de(b.x(t), 1) + " cm", betont: true },
-			{ titel: "Ort des Wagens", wert: '<i class="gr">x</i> = ' + de(b.x(t), 1) + " cm" },
-			{ titel: "Geschwindigkeit", wert: '<i class="gr gv">v</i> = ' + de(b.v(t), 0) + " " + CMS, klein: true }
-		]);
+			{ titel: "Summe der Rechtecke", wert: de(xStufen(b, n, TE), 1) + " cm", betont: true },
+			{ titel: "Wirkliche Ortsänderung", wert: 'Δ<i class="gr">x</i> = ' + de(b.x(TE), 1) + " cm" },
+			{ titel: "Breite eines Streifens", wert: 'Δ<i class="gr">t</i> = ' + de(d, 3).replace(/0+$/, "") + " s", klein: true }
+		], "<p>Jedes Rechteck ist ein kurzer Abschnitt mit konstanter Geschwindigkeit, also Ortsänderung = <i>v</i> · Δ<i>t</i>. Es gilt immer die Geschwindigkeit am Anfang des Streifens.</p><p>" + glieder.join(" + ") + (n > 4 ? " + …" : "") + " = " + de(xStufen(b, n, TE), 1) + " cm</p>", "Rechnung");
 	}
 }
 const AUFTRAG = {
 	tangente: '<ol><li>Lass P bei 1,0 s und schiebe den zweiten Punkt Q von 1,6 s immer näher an P heran.</li><li>Beobachte die Sekante und ihre Steigung, auch in der Lupe.</li><li>Tippe auf „Δ<i>t</i> = ' + BR("1", "30") + ' s“: So nah liegen bei Viana zwei Videobilder.</li></ol>',
-	flaeche: '<ol><li>Starte die Bewegung oder schiebe die Zeit.</li><li>Vergleiche die grüne Fläche unter dem <i>t</i>-<i>v</i>-Graphen mit dem Ort <i>x</i> im <i>t</i>-<i>x</i>-Diagramm.</li><li>Probiere auch die anderen Bewegungen aus.</li></ol>'
+	flaeche: '<ol><li>Zerlege die Fahrt in 4, 8, 16, … Streifen. In jedem Streifen fährt der blaue Wagen mit konstanter Geschwindigkeit.</li><li>Vergleiche die Summe der Rechtecke mit der wirklichen Ortsänderung. Was passiert, wenn es immer mehr Streifen werden?</li><li>Gilt das auch, wenn der Wagen langsamer wird?</li></ol>'
 };
 const HINWEIS = {
 	tangente: "Den Punkt Q kannst du auch direkt im Diagramm ziehen.",
-	flaeche: "Die Fläche hat die Einheit cm: Geschwindigkeit in cm pro s mal Zeit in s."
+	flaeche: "Schwarz: wirkliche Fahrt. Blau: Fahrt in Abschnitten mit konstanter Geschwindigkeit."
 };
 const MODELL = {
-	tangente: "Beispielmessung wie auf dem Blatt (Viana, Wagen auf geneigter Fahrbahn). Die graue Kurve ist die passende Parabel <i>x</i> = 15 " + CMS2 + " · <i>t</i>², also <i>a</i> = 0,30 " + BR("m", "s²") + ". Die Sekante wird an der Kurve gemessen, nicht an den Kreuzen.",
-	flaeche: "Schneller werden: <i>v</i> = 30 " + CMS2 + " · <i>t</i>. Gleichförmig: <i>v</i> = 24 " + CMS + ". Langsamer werden: <i>v</i> = 54 " + CMS + " − 30 " + CMS2 + " · <i>t</i>. Der Ort ist jeweils die Fläche unter dem <i>t</i>-<i>v</i>-Graphen."
+	tangente: "Beispielmessung wie auf dem Blatt (Viana, Wagen auf geneigter Fahrbahn). Die schwarze Kurve ist die passende Parabel <i>x</i> = 15 " + CMS2 + " · <i>t</i>², also <i>a</i> = 0,30 " + BR("m", "s²") + ". Die Sekante wird an der Kurve gemessen, nicht an den Kreuzen.",
+	flaeche: "Schneller werden: <i>v</i> = 30 " + CMS2 + " · <i>t</i> (Wagen vom Blatt). Gleichförmig: <i>v</i> = 24 " + CMS + ". Langsamer werden: <i>v</i> = 48 " + CMS + " − 30 " + CMS2 + " · <i>t</i>. Betrachtet werden 1,6 s."
 };
 
 /* ---------- Aufbau ---------- */
 function groesse() {
 	const breite = document.getElementById("platz").clientWidth;
 	schmal = breite < 560; DPR = Math.min(3, window.devicePixelRatio || 1);
-	W = breite; H = Z.modus === "tangente" ? Math.round(Math.min(560, Math.max(360, breite * 0.66))) : Math.round(Math.min(700, Math.max(520, breite * 0.86)));
+	W = breite; H = Z.modus === "tangente" ? Math.round(Math.min(560, Math.max(360, breite * 0.66))) : Math.round(Math.min(760, Math.max(600, breite * 0.98)));
 	cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.height = H + "px";
 	ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
@@ -1402,15 +1438,14 @@ function zeichne() {
 	Z.modus === "tangente" ? zeichneTangente() : zeichneFlaeche();
 	werte();
 	document.getElementById("w-t2").textContent = de(Z.t2, 2) + " s";
-	document.getElementById("w-zeit").textContent = de(Z.zeit, 2) + " s";
 }
 function modusSetzen(m) {
 	Z.modus = m;
 	document.querySelectorAll("#modi button").forEach(b => b.classList.toggle("aktiv", b.dataset.modus === m));
 	document.querySelectorAll("[data-zeige]").forEach(e => e.hidden = e.dataset.zeige !== m);
 	document.getElementById("auftrag").innerHTML = AUFTRAG[m];
-	document.getElementById("auftrag-titel").textContent = m === "tangente" ? "Dein Auftrag: Von der Sekante zur Tangente" : "Dein Auftrag: Fläche und Ort";
-	document.getElementById("sim-titel").textContent = m === "tangente" ? "Simulation: Diagramm-Lupe" : "Simulation: Fläche unter dem t-v-Graphen";
+	document.getElementById("auftrag-titel").textContent = m === "tangente" ? "Dein Auftrag: Von der Sekante zur Tangente" : "Dein Auftrag: Gilt die Fläche auch hier?";
+	document.getElementById("sim-titel").textContent = m === "tangente" ? "Simulation: Diagramm-Lupe" : "Simulation: Fahrt in Streifen";
 	document.getElementById("hinweis").textContent = HINWEIS[m];
 	document.getElementById("modell").innerHTML = MODELL[m];
 	stop(); groesse(); zeichne();
@@ -1450,32 +1485,34 @@ cv.addEventListener("pointermove", e => { if (zieht) t2Setzen(tAusMaus(e)); });
 cv.addEventListener("pointerup", () => { zieht = false; rT2.dispatchEvent(new Event("change", { bubbles: true })); });
 
 /* Bedienung Fläche */
-const rZ = document.getElementById("r-zeit"), kStart = document.getElementById("k-start");
+const kStart = document.getElementById("k-start");
 let uhr = null, letzte = 0;
-function stop() { Z.laeuft = false; if (uhr) cancelAnimationFrame(uhr); uhr = null; kStart.textContent = "▶ Start"; }
+function stop() { Z.laeuft = false; if (uhr) cancelAnimationFrame(uhr); uhr = null; kStart.textContent = "▶ Fahrt ansehen"; }
 function schritt(jetzt) {
 	if (!Z.laeuft) return;
 	const d = Math.min(0.05, (jetzt - letzte) / 1000); letzte = jetzt;
-	Z.zeit = Math.min(1.8, Z.zeit + d * 0.5); rZ.value = Z.zeit; zeichne();
-	if (Z.zeit >= 1.8) { stop(); return; }
+	Z.zeit = Math.min(TE, Z.zeit + d * 0.4); zeichne();
+	if (Z.zeit >= TE) { stop(); return; }
 	uhr = requestAnimationFrame(schritt);
 }
 kStart.addEventListener("click", () => {
 	if (Z.laeuft) { stop(); return; }
-	if (Z.zeit >= 1.8) Z.zeit = 0;
+	if (Z.zeit >= TE) Z.zeit = 0;
 	Z.laeuft = true; kStart.textContent = "❚❚ Pause"; letzte = performance.now(); uhr = requestAnimationFrame(schritt);
 });
-rZ.addEventListener("input", () => { stop(); Z.zeit = Number(rZ.value); zeichne(); });
-document.querySelectorAll("#wahl-bew button").forEach(b => b.addEventListener("click", () => {
-	document.querySelectorAll("#wahl-bew button").forEach(x => x.classList.toggle("aktiv", x === b));
-	Z.bew = b.dataset.wert; stop(); Z.zeit = 0; rZ.value = 0; zeichne();
-}));
+function wahl(id, setzen) {
+	document.querySelectorAll("#" + id + " button").forEach(b => b.addEventListener("click", () => {
+		document.querySelectorAll("#" + id + " button").forEach(x => x.classList.toggle("aktiv", x === b));
+		setzen(b.dataset.wert); stop(); Z.zeit = TE; zeichne();
+	}));
+}
+wahl("wahl-bew", w => Z.bew = w); wahl("wahl-n", w => Z.n = Number(w));
 
 /* Bildleiste */
 bildLeiste(document.getElementById("platz"), () => mitKast(cv),
-	() => Z.modus === "tangente" ? "Sekante_P" + de(Z.t1, 1) + "s_Q" + de(Z.t2, 2) + "s" : "Flaeche_" + BEW[Z.bew].name.replace(/ /g, "_") + "_" + de(Z.zeit, 2) + "s",
+	() => Z.modus === "tangente" ? "Sekante_P" + de(Z.t1, 1) + "s_Q" + de(Z.t2, 2) + "s" : "Streifen_" + Z.n + "_" + BEW[Z.bew].name.replace(/ /g, "_"),
 	[symbolKnopf("zurueck", "Zurücksetzen", () => {
-		if (Z.modus === "tangente") t2Setzen(Math.min(1.9, Z.t1 + 0.6)); else { stop(); Z.zeit = 0; rZ.value = 0; zeichne(); }
+		if (Z.modus === "tangente") t2Setzen(Math.min(1.9, Z.t1 + 0.6)); else { stop(); document.querySelector("#wahl-bew button").click(); document.querySelector("#wahl-n button").click(); }
 	})]);
 
 window.addEventListener("resize", () => { groesse(); zeichne(); });

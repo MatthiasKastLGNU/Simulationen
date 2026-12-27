@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -605,6 +613,14 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .c72pedal.gas.gedrueckt { box-shadow: 0 0 0 3px rgba(46,139,58,0.45); }
 .c72pedal.bremse.gedrueckt { box-shadow: 0 0 0 3px rgba(198,40,40,0.45); }
 .gv { color: #2E8B3A; } .ga { color: #C2185B; }
+
+.c72vier { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin: 0.5rem 0; }
+@media (max-width: 700px) { .c72vier { grid-template-columns: 1fr 1fr; } }
+.c72fahrt { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.5rem; border: 1.5px solid #cfd3da; border-radius: 1.5mm; font-size: 0.85rem; line-height: 1.2; background: #fff; }
+.c72fahrt b { flex: none; width: 1.15rem; height: 1.15rem; border: 1.5px solid #9aa0a8; border-radius: 50%; color: #fff; font-size: 0.8rem; line-height: 1.05rem; text-align: center; }
+.c72fahrt.jetzt { border-color: #0000BF; background: #F2F2FF; }
+.c72fahrt.geschafft b { background: #2E8B3A; border-color: #2E8B3A; } .c72fahrt.geschafft b::before { content: "\2713"; }
+.c72gang button, .nob { white-space: nowrap; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -2493,12 +2509,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2508,14 +2526,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2535,6 +2553,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2556,11 +2611,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2569,7 +2628,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2581,35 +2641,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2619,9 +2689,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3769,14 +3845,14 @@ window.KI = (function () {
 </script>
 <script>
 /* ==========================================================================
-   C.7.2 Diagramm-Labor (Kast, Klasse 10, 2026-11-25)
-   Modi: fahren (Auto mit Gas, Bremse, Gang; t-x und t-v entstehen live),
+   C.7.2 Diagramm-Labor (Kast, Klasse 10, 2026-11-25; Auto, Landschaft, Farben wie Blatt 2026-12-27)
+   Modi: fahren (Auto mit Gas, Bremse, Fahrtrichtung; t-x und t-v entstehen live; vier Fahrten zum Abhaken),
          nachfahren (Spiel: vorgegebenen t-x-Graphen nachfahren, 3 Stufen),
          zuordnen (Trios Beschreibung, t-x, t-v mit KI.paare)
    ========================================================================== */
 "use strict";
 const BAU = {};
-const FV = "#2E8B3A", FA = "#C2185B", FX = "#143CBE", GRAU = "#9E9E9E", UI = "#0000BF";
+const FV = "#2E8B3A", FA = "#C2185B", FX = "#111111", GRAU = "#9E9E9E", UI = "#0000BF";
 const T_MAX = 15, X_MAX = 100, V_MAX = 9, A_GAS = 1.5, A_BREMSE = 3;
 const BR = (z, n) => KI.bruch(z, n);
 const MS = BR("m", "s"), MS2 = BR("m", "s²");
@@ -3807,37 +3883,52 @@ function programmReihe(x0, prog) {
 }
 
 /* ---------- Zeichnen ---------- */
+const LAND = { himmel: "#BFE3F5", dunst: "#F5FBFD", huegel: "#D3E3C4", wiese: "#A9CB86", asphalt: "#6B6F75", asphaltHell: "#898C91" };   /* wie im Bauteilkasten der Arbeitsblätter */
+const SYMBOL = {
+	kopieren: '<path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
+	teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
+	speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
+	zurueck: '<path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',
+	loeschen: '<path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>'
+};
+function misch(farbe, anteil, mit) { const z6 = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16)), a = z6(farbe), b = z6(mit); return "rgb(" + a.map((q, i) => Math.round(q * anteil + b[i] * (1 - anteil))).join(",") + ")"; }
+/* Auto wie \bkAuto auf dem Blatt; (x,y) = Mitte unten, l = Länge */
 function auto(c, x, y, l, rueck, farbe) {
-	c.save(); c.translate(x, y); if (rueck) c.scale(-1, 1);
-	const s = l / 1.6;
-	c.fillStyle = "rgba(0,0,0,0.14)"; c.beginPath(); c.ellipse(0, 0, 0.85 * s, 0.07 * s, 0, 0, 2 * Math.PI); c.fill();
-	const g = c.createLinearGradient(0, -0.75 * s, 0, -0.1 * s); g.addColorStop(0, farbe[0]); g.addColorStop(1, farbe[1]);
-	c.fillStyle = g; c.strokeStyle = farbe[2]; c.lineWidth = 1;
-	c.beginPath(); c.moveTo(-0.8 * s, -0.14 * s); c.lineTo(-0.8 * s, -0.44 * s); c.lineTo(-0.42 * s, -0.48 * s); c.lineTo(-0.2 * s, -0.76 * s);
-	c.lineTo(0.3 * s, -0.76 * s); c.lineTo(0.54 * s, -0.49 * s); c.lineTo(0.8 * s, -0.42 * s); c.lineTo(0.82 * s, -0.14 * s); c.closePath(); c.fill(); c.stroke();
-	c.fillStyle = "#DDF3FA"; c.beginPath(); c.moveTo(-0.08 * s, -0.5 * s); c.lineTo(0.02 * s, -0.69 * s); c.lineTo(0.27 * s, -0.69 * s); c.lineTo(0.44 * s, -0.5 * s); c.closePath(); c.fill(); c.stroke();
-	c.beginPath(); c.moveTo(-0.36 * s, -0.5 * s); c.lineTo(-0.18 * s, -0.69 * s); c.lineTo(-0.05 * s, -0.69 * s); c.lineTo(-0.15 * s, -0.5 * s); c.closePath(); c.fill(); c.stroke();
-	c.fillStyle = "#FFD54F"; c.beginPath(); c.ellipse(0.75 * s, -0.31 * s, 0.05 * s, 0.04 * s, 0, 0, 2 * Math.PI); c.fill();
-	c.fillStyle = "#C62828"; c.fillRect(-0.79 * s, -0.4 * s, 0.05 * s, 0.07 * s);
-	for (const r of [-0.46, 0.5]) { c.fillStyle = "#263238"; c.beginPath(); c.arc(r * s, -0.14 * s, 0.15 * s, 0, 2 * Math.PI); c.fill(); c.fillStyle = "#B0BEC5"; c.beginPath(); c.arc(r * s, -0.14 * s, 0.065 * s, 0, 2 * Math.PI); c.fill(); }
+	const s = l / 1.98, hell = misch(farbe, 0.55, "#FFFFFF"), dunkel = misch(farbe, 0.8, "#000000"), rand = misch(farbe, 0.4, "#000000"), glas = "#E0F6FA";
+	const weg = (...p) => { c.beginPath(); p.forEach(q => q.length === 1 ? c.closePath() : q.length === 2 ? c.lineTo(q[0], q[1]) : c.bezierCurveTo(...q)); };
+	c.save(); c.translate(x, y); if (rueck) c.scale(-1, 1); c.lineJoin = "round"; c.lineCap = "round"; c.scale(s, -s);
+	c.fillStyle = "rgba(0,0,0,0.28)"; c.beginPath(); c.ellipse(0, 0, 1.03, 0.05, 0, 0, 2 * Math.PI); c.fill();
+	weg([-0.98, 0.17], [-0.99, 0.42], [-0.98, 0.49, -0.9, 0.52, -0.66, 0.53], [-0.5, 0.76, -0.4, 0.82, -0.12, 0.82], [0.18, 0.82, 0.28, 0.76, 0.52, 0.53], [0.8, 0.5, 0.96, 0.46, 0.99, 0.33], [0.99, 0.17], [0]);
+	const g = c.createLinearGradient(0, 0.82, 0, 0.17); g.addColorStop(0, hell); g.addColorStop(1, dunkel); c.fillStyle = g; c.fill(); c.strokeStyle = rand; c.lineWidth = 0.03; c.stroke();
+	c.fillStyle = glas; weg([-0.55, 0.53], [-0.45, 0.68, -0.36, 0.755, -0.13, 0.755], [-0.13, 0.53], [0]); c.fill(); weg([-0.07, 0.53], [-0.07, 0.755], [0.14, 0.75, 0.24, 0.7, 0.41, 0.53], [0]); c.fill();
+	c.lineWidth = 0.02; weg([-0.1, 0.76], [-0.1, 0.2]); c.stroke();
+	c.fillStyle = "#FFF58C"; weg([0.985, 0.42], [0.9, 0.44, 0.86, 0.4, 0.85, 0.36], [0.985, 0.34], [0]); c.fill();
+	c.fillStyle = "#D90000"; c.fillRect(-0.99, 0.33, 0.07, 0.11);
+	for (const d of [-0.6, 0.6]) {
+		c.fillStyle = "#1F1F1F"; c.beginPath(); c.arc(d, 0.18, 0.18, 0, 2 * Math.PI); c.fill();
+		const f = c.createRadialGradient(d, 0.18, 0, d, 0.18, 0.105); f.addColorStop(0, "#FFF"); f.addColorStop(1, "#A6A6A6"); c.fillStyle = f; c.beginPath(); c.arc(d, 0.18, 0.105, 0, 2 * Math.PI); c.fill();
+		c.fillStyle = "#666"; c.beginPath(); c.arc(d, 0.18, 0.026, 0, 2 * Math.PI); c.fill();
+	}
 	c.restore();
 }
+/* Himmel, Hügel, Wiese und Straße wie auf dem Blatt, darunter die x-Achse; y0 = Oberkante der Straße */
 function strasse(c, B, y0, xm) {
-	/* Himmel, Wiese, Straße mit Kilometrierung */
-	const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, "#E8F4FD"); g.addColorStop(1, "#F7FBFF");
-	c.fillStyle = g; c.fillRect(0, 0, B, y0 + 6);
-	c.fillStyle = "#CFE8C2"; c.fillRect(0, y0 - 6, B, 6);
-	c.fillStyle = "#5F6B73"; c.fillRect(0, y0, B, 16);
-	c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(0, y0 + 8); c.lineTo(B, y0 + 8); c.stroke(); c.setLineDash([]);
-	c.fillStyle = "#555"; c.font = "11px " + KI.SCHRIFT; c.textAlign = "center"; c.textBaseline = "top";
-	for (let s = 0; s <= X_MAX; s += 10) {
-		const px = xm(s);
-		c.strokeStyle = "#555"; c.lineWidth = 1; c.beginPath(); c.moveTo(px, y0 + 16); c.lineTo(px, y0 + 21); c.stroke();
-		if (s % 20 === 0 || B > 560) c.fillText(s + (s === X_MAX ? " m" : ""), px, y0 + 22);
-	}
-	/* x-Achse als Pfeil */
-	KI.pfeil(c, xm(0), y0 + 40, xm(14), y0 + 40, "#333", 1.4);
-	c.font = "italic 13px " + KI.SCHRIFT; c.fillStyle = "#333"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("x", xm(14) + 4, y0 + 40);
+	const g = c.createLinearGradient(0, 0, 0, y0); g.addColorStop(0, LAND.himmel); g.addColorStop(1, LAND.dunst);
+	c.fillStyle = g; c.fillRect(0, 0, B, y0);
+	const welle = (f, h, a, k, p) => { c.fillStyle = f; c.beginPath(); c.moveTo(0, y0); for (let x = 0; x <= B + 4; x += 4) c.lineTo(x, y0 - y0 * (h + a * Math.sin(k * 2 * Math.PI * x / B + p))); c.lineTo(B, y0); c.closePath(); c.fill(); };
+	welle(LAND.huegel, 0.3, 0.09, 2.3, 0.6); welle(LAND.wiese, 0.13, 0.03, 1.6, 2.2);
+	const st = c.createLinearGradient(0, y0, 0, y0 + 20); st.addColorStop(0, "#8A8D92"); st.addColorStop(1, "#65686D"); c.fillStyle = st; c.fillRect(0, y0, B, 20);
+	c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(0, y0 + 15); c.lineTo(B, y0 + 15); c.stroke(); c.setLineDash([]);
+	const ya = y0 + 30; KI.pfeil(c, xm(0), ya, xm(X_MAX) + 13, ya, "#222", 1.3);
+	c.fillStyle = "#333"; c.font = "11px " + KI.SCHRIFT; c.textAlign = "center"; c.textBaseline = "top"; c.strokeStyle = "#222"; c.lineWidth = 1;
+	for (let q = 0; q <= X_MAX; q += 10) { const px = xm(q); c.beginPath(); c.moveTo(px, ya - 4); c.lineTo(px, ya + 4); c.stroke(); if (q % 20 === 0 || B > 560) c.fillText(String(q), px, ya + 6); }
+	c.textAlign = "left"; c.textBaseline = "middle"; c.font = "italic 13px " + KI.SCHRIFT; c.fillText("x", xm(X_MAX) + 15, ya); c.font = "11px " + KI.SCHRIFT; c.fillText(" in m", xm(X_MAX) + 21, ya);
+}
+/* Pfeil am Auto mit Formelzeichen als Vektor neben der Spitze */
+function groessenpfeil(c, x, y, l, sym, farbe) {
+	KI.pfeil(c, x, y, x + l, y, farbe, 2.4);
+	const tx = x + l + Math.sign(l) * 10; c.save(); c.fillStyle = farbe; c.font = "italic 15px " + KI.SCHRIFT; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText(sym, tx, y + 5);
+	c.strokeStyle = farbe; c.lineWidth = 1.1; c.beginPath(); c.moveTo(tx - 3, y - 7); c.lineTo(tx + 5, y - 7); c.moveTo(tx + 2.5, y - 9); c.lineTo(tx + 5, y - 7); c.lineTo(tx + 2.5, y - 5); c.stroke(); c.restore();
 }
 /* Diagramm mit Gitter: r = {x,y,w,h}; ymin..ymax; liefert Abbildungen */
 function diagramm(c, r, ymin, ymax, ystep, sym, einheit, farbeSym) {
@@ -3851,7 +3942,7 @@ function diagramm(c, r, ymin, ymax, ystep, sym, einheit, farbeSym) {
 	KI.pfeil(c, r.x, Y(0), r.x + r.w + 14, Y(0), "#222", 1.3);
 	KI.pfeil(c, r.x, r.y + r.h, r.x, r.y - 12, "#222", 1.3);
 	c.fillStyle = "#333"; c.font = "11px " + KI.SCHRIFT; c.textAlign = "center"; c.textBaseline = "top";
-	for (let t = 5; t <= T_MAX; t += 5) c.fillText(String(t), X(t), Y(0) + 3);
+	for (let t = 5; t <= T_MAX; t += 5) c.fillText(String(t), X(t), Y(0) + 6);
 	c.textAlign = "right"; c.textBaseline = "middle";
 	for (let y = ymin; y <= ymax + 1e-9; y += ystep) if (Math.abs(y) > 1e-9) c.fillText(String(y).replace("-", "−"), r.x - 4, Y(y));
 	c.font = "italic 13px " + KI.SCHRIFT; c.textAlign = "left"; c.fillStyle = "#222";
@@ -3882,7 +3973,7 @@ function fahrstand(b, opt) {
 	const lw = KI.el("div", "c72leinwand"); const cv = KI.el("canvas", "sim"); lw.appendChild(cv); b.appendChild(lw);
 	const werte = KI.el("div", ""); b.appendChild(werte);
 	const st = KI.el("div", "c72steuer", `
-		<div class="bgruppe"><div class="btitel">Gang</div><div class="knopfleiste c72gang"><button type="button" data-wert="D" class="aktiv" title="vorwärts" aria-label="vorwärts">D ▶</button><button type="button" data-wert="R" title="rückwärts" aria-label="rückwärts">◀ R</button></div></div>
+		<div class="bgruppe"><div class="btitel">Fahrtrichtung</div><div class="knopfleiste c72gang"><button type="button" data-wert="R">◀ nach links</button><button type="button" data-wert="D" class="aktiv">nach rechts ▶</button></div></div>
 		<div class="bgruppe"><div class="btitel">Pedale (gedrückt halten)</div><div class="c72pedale">
 			<button type="button" class="c72pedal bremse" aria-label="Bremse" title="Bremse (Pfeiltaste links)"><span class="c72pedal-platte"></span><span>Bremse</span></button>
 			<button type="button" class="c72pedal gas" aria-label="Gas" title="Gas (Pfeiltaste rechts)"><span class="c72pedal-platte"></span><span>Gas</span></button>
@@ -3892,7 +3983,7 @@ function fahrstand(b, opt) {
 	const start = KI.hauptKnopf("play", "Start"); st.querySelector(".c72start").appendChild(start);
 	const z = { t: 0, x: opt.x0, v: 0, a: 0, gang: "D", laeuft: false, fertig: false, reihe: [{ t: 0, x: opt.x0, v: 0 }] };
 	const gang = st.querySelectorAll(".c72gang button");
-	gang.forEach(k => k.addEventListener("click", () => { if (Math.abs(z.v) > 0.05) { KI.meldung("Gang nur im Stand wechseln"); return; } gang.forEach(x => x.classList.toggle("aktiv", x === k)); z.gang = k.dataset.wert; zeichne(); }));
+	gang.forEach(k => k.addEventListener("click", () => { if (Math.abs(z.v) > 0.05) { KI.meldung("Fahrtrichtung nur im Stand wechseln"); return; } gang.forEach(x => x.classList.toggle("aktiv", x === k)); z.gang = k.dataset.wert; zeichne(); }));
 	const druck = { gas: false, bremse: false };
 	function pedal(k, name) {
 		const an = e => { e.preventDefault(); druck[name] = true; k.classList.add("gedrueckt"); if (!z.laeuft && !z.fertig) los(); };
@@ -3915,6 +4006,7 @@ function fahrstand(b, opt) {
 		while (d > 1e-6) { const h = Math.min(0.01, d); fahrSchritt(z, h, druck.gas, druck.bremse); d -= h; if (z.t >= T_MAX) break; }
 		z.reihe.push({ t: z.t, x: z.x, v: z.v });
 		if (z.t >= T_MAX) { z.laeuft = false; z.fertig = true; zeichne(); if (opt.beiEnde) opt.beiEnde(z); return; }
+		if (opt.beiSchritt) opt.beiSchritt(z);
 		zeichne(); uhr = requestAnimationFrame(schritt);
 	}
 	start.addEventListener("click", () => { if (!z.laeuft && !z.fertig) los(); });
@@ -3929,14 +4021,14 @@ function fahrstand(b, opt) {
 		G = { B, H };
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H);
 		const links = 44, rechts = 46, xm = s => links + s / X_MAX * (B - links - rechts);
-		const y0 = 70; strasse(c, B, y0, xm);
+		const y0 = 84; strasse(c, B, y0, xm);
 		/* Zielposition (Spiel): Geisterauto */
-		if (opt.geist) { const p = opt.geist(z.t); if (p) { c.globalAlpha = 0.3; auto(c, xm(p.x), y0 + 10, 56, false, ["#BDBDBD", "#9E9E9E", "#757575"]); c.globalAlpha = 1; } }
-		auto(c, xm(z.x), y0 + 10, 60, z.gang === "R", ["#7EA6F2", "#3050E0", "#1A2F8A"]);
+		if (opt.geist) { const p = opt.geist(z.t); if (p) { c.globalAlpha = 0.3; auto(c, xm(p.x), y0 + 11, 58, p.v < 0, "#808080"); c.globalAlpha = 1; } }
+		auto(c, xm(z.x), y0 + 11, 58, z.gang === "R", "#0000BF");
 		/* v-Pfeil und a-Pfeil am Auto */
 		const px = xm(z.x);
-		if (Math.abs(z.v) > 0.15) KI.pfeil(c, px, y0 - 34, px + z.v * 6, y0 - 34, FV, 2.2);
-		if (Math.abs(z.a) > 0.05) KI.pfeil(c, px, y0 - 50, px + Math.sign(z.a) * 26, y0 - 50, FA, 2.2);
+		if (Math.abs(z.v) > 0.15) groessenpfeil(c, px, y0 - 30, Math.sign(z.v) * (8 + Math.abs(z.v) * 6), "v", FV);
+		if (Math.abs(z.a) > 0.05) groessenpfeil(c, px, y0 - 54, Math.sign(z.a) * (Math.abs(z.a) > 2 ? 44 : 26), "a", FA);
 		/* Diagramme */
 		const dh = (H - y0 - 70 - 54) / 2;
 		const r1 = { x: links, y: y0 + 72, w: B - links - rechts, h: dh }, r2 = { x: links, y: y0 + 72 + dh + 46, w: B - links - rechts, h: dh };
@@ -3963,11 +4055,21 @@ function fahrstand(b, opt) {
    Modus 1: Fahren
    ========================================================================== */
 BAU.fahren = (b) => {
-	b.appendChild(KI.el("p", "auftrag", "Fahre mit Gas und Bremse und beobachte, wie die beiden Diagramme entstehen. Probiere aus: Wann steigt der <i>t</i>-<i>x</i>-Graph immer steiler, wann wird er flacher, wann fällt er?"));
-	const f = fahrstand(b, { x0: 20 });
+	b.appendChild(KI.el("p", "auftrag", "Fahre die vier Fahrten vom Blatt. Überlege vorher: Welches Vorzeichen haben <i>v</i> und <i>a</i>? Wie sehen die Graphen aus?"));
+	const VIER = [["nach rechts, schneller", 1, 1], ["nach rechts, langsamer", 1, -1], ["nach links, schneller", -1, -1], ["nach links, langsamer", -1, 1]];
+	const liste = KI.el("div", "c72vier"); b.appendChild(liste);
+	const felder = VIER.map(q => { const e = KI.el("div", "c72fahrt", "<b></b><span>" + q[0] + "</span>"); liste.appendChild(e); return e; });
+	const dauer = [0, 0, 0, 0]; let vorher = 0;
+	const f = fahrstand(b, { x0: 50, beiSchritt: z => {
+		const d = Math.max(0, z.t - vorher); vorher = z.t;
+		VIER.forEach((q, i) => {
+			const passt = z.v * q[1] > 0.2 && z.a * q[2] > 0.2; felder[i].classList.toggle("jetzt", passt);
+			if (passt) { dauer[i] += d; if (dauer[i] > 0.5) felder[i].classList.add("geschafft"); }
+		});
+	}, beiEnde: () => felder.forEach(e => e.classList.remove("jetzt")) });
 	const heft = KI.heftleiste(b, () => KI.canvasKopie(f.cv), "Diagramm_Labor_Fahrt");
-	heft.prepend(KI.symbolKnopf("zurueck", "Neue Fahrt", () => f.zuruecksetzen(20)));
-	b.appendChild(KI.el("p", "fussnote", "Gas: Das Auto wird in Fahrtrichtung des Gangs gleichmäßig schneller. Bremse: Es wird gleichmäßig langsamer bis zum Stillstand. Ohne Pedal fährt es mit konstanter Geschwindigkeit weiter (wie mit Tempomat). Am Tablet die Pedale gedrückt halten, am Rechner auch Pfeiltasten."));
+	heft.prepend(KI.symbolKnopf("zurueck", "Neue Fahrt", () => { vorher = 0; felder.forEach(e => e.classList.remove("jetzt")); f.zuruecksetzen(50); }));
+	b.appendChild(KI.el("p", "fussnote", "Gas: Das Auto wird in Fahrtrichtung gleichmäßig schneller. Bremse: Es wird gleichmäßig langsamer bis zum Stillstand. Ohne Pedal fährt es mit konstanter Geschwindigkeit weiter (wie mit Tempomat). Am Tablet die Pedale gedrückt halten, am Rechner auch Pfeiltasten."));
 };
 
 /* ==========================================================================
@@ -3998,7 +4100,7 @@ BAU.nachfahren = (b) => {
 	function waehle(i) {
 		nr = i; ziel = programmReihe(STUFEN[i].x0, STUFEN[i].prog);
 		knoepfe.forEach((k, j) => k.classList.toggle("aktiv", j === i));
-		auftrag.innerHTML = "<b>" + STUFEN[i].titel + ":</b> Fahre den grauen <i>t</i>-<i>x</i>-Graphen möglichst genau nach. Das Auto startet bei <i>x</i> = " + STUFEN[i].x0 + " m; die Zeit läuft los, sobald du ein Pedal drückst.";
+		auftrag.innerHTML = "<b>" + STUFEN[i].titel + ":</b> Fahre den grauen <span class=nob><i>t</i>-<i>x</i>-Graphen</span> möglichst genau nach. Das Auto startet bei <span class=nob><i>x</i> = " + STUFEN[i].x0 + " m</span>; die Zeit läuft los, sobald du ein Pedal drückst.";
 		rueck.innerHTML = ""; heft.hidden = true; f.zuruecksetzen(STUFEN[i].x0); stand();
 	}
 	function auswerten(z) {
@@ -4012,7 +4114,7 @@ BAU.nachfahren = (b) => {
 		KI.bestwert("nachfahren", Math.min(...STUFEN.map((_, i) => KI.speicher.lies("sterne_nf_" + i, 0))));
 		const nx = KI.naechsteStufe(nr, STUFEN.length);
 		rueck.innerHTML = '<p class="rueck ' + (st ? "gut" : "schlecht") + '">Mittlere Abweichung: ' + KI.de(abw, 1) + " m. " + KI.sterneHtml(st) +
-			(st === 3 ? " Hervorragend gefahren!" : st ? " Gut! Vergleiche jetzt auch die Geschwindigkeit: Der graue <i>t</i>-<i>v</i>-Graph ist aufgedeckt." : " Vergleiche die Geschwindigkeit: Der graue <i>t</i>-<i>v</i>-Graph ist jetzt aufgedeckt.") + "</p>";
+			(st === 3 ? " Hervorragend gefahren!" : st ? " Gut! Vergleiche jetzt auch die Geschwindigkeit: Der graue <span class=nob><i>t</i>-<i>v</i>-Graph</span> ist aufgedeckt." : " Vergleiche die Geschwindigkeit: Der graue <span class=nob><i>t</i>-<i>v</i>-Graph</span> ist jetzt aufgedeckt.") + "</p>";
 		const l = KI.el("div", "leiste");
 		l.appendChild(KI.symbolKnopf("zurueck", "Noch einmal fahren", () => waehle(nr)));
 		if (nx >= 0) { const w = KI.hauptKnopf("weiter", "Nächste Stufe"); w.addEventListener("click", () => waehle(nx)); l.appendChild(w); }
@@ -4055,12 +4157,12 @@ const GRUND = [
 	trio("fährt rückwärts, wird gleichmäßig langsamer, kehrt um und fährt immer schneller vorwärts", t => -0.85 + 1.7 * t)
 ];
 const ALLTAG = [
-	trio("Ein Ball wird senkrecht hochgeworfen und wieder gefangen (x nach oben).", t => 0.9 - 1.8 * t),
-	trio("Ein Auto bremst an der Ampel, wartet und fährt wieder an.", t => t < 0.35 ? 0.8 - 0.8 / 0.35 * t : t < 0.6 ? 0 : Math.min(0.8, 2 * (t - 0.6))),
+	trio("Eine Kugel rollt eine Rampe hinauf und wieder herunter (x die Rampe hinauf).", t => 0.9 - 1.8 * t),
+	trio("Eine Straßenbahn hält an einer Haltestelle und fährt weiter.", t => t < 0.35 ? 0.8 - 0.8 / 0.35 * t : t < 0.6 ? 0 : Math.min(0.8, 2 * (t - 0.6))),
 	trio("Ein Aufzug fährt ein Stockwerk nach oben.", t => t < 0.2 ? 3.5 * t : t < 0.8 ? 0.7 : Math.max(0, 0.7 - 3.5 * (t - 0.8))),
-	trio("Ein Fallschirmspringer vor dem Öffnen des Schirms (x nach unten).", t => 0.95 * (1 - Math.exp(-4.5 * t))),
+	trio("Ein Regentropfen fällt, bis er seine Endgeschwindigkeit erreicht hat (x nach unten).", t => 0.95 * (1 - Math.exp(-4.5 * t))),
 	trio("Ein Auto setzt rückwärts aus der Parklücke und fährt dann vorwärts weg.", t => t < 0.4 ? -0.6 * Math.sin(Math.PI * t / 0.4) : t < 0.5 ? 0 : Math.min(0.85, 1.7 * (t - 0.5))),
-	trio("Ein Zug fährt mit konstanter Geschwindigkeit durch den Bahnhof.", t => 0.6),
+	trio("Ein Koffer liegt auf einem laufenden Förderband.", t => 0.6),
 	trio("Ein Radfahrer rollt aus, bis er steht.", t => Math.max(0, 0.85 - 1.1 * t)),
 	trio("Ein Aufzug fährt ein Stockwerk nach unten (x nach oben).", t => -(t < 0.2 ? 3.5 * t : t < 0.8 ? 0.7 : Math.max(0, 0.7 - 3.5 * (t - 0.8)))),
 	trio("Ein Stein fällt von einer Brücke (x nach unten, Luftwiderstand vernachlässigt).", t => 0.95 * t),
@@ -4072,9 +4174,9 @@ BAU.zuordnen = (b) => KI.paare(b, {
 	id: "zuordnen",
 	stufen: [
 		{ name: "Grundtypen", titel: "Bewegungstypen: Beschreibung, t-x- und t-v-Diagramm", anzahl: 5,
-			auftrag: "Finde jeweils drei Karten, die zusammengehören: Beschreibung, <i>t</i>-<i>x</i>-Diagramm und <i>t</i>-<i>v</i>-Diagramm. Tippe sie nacheinander an.", gruppen: GRUND },
+			auftrag: "Finde jeweils drei Karten, die zusammengehören: Beschreibung, <span class=nob><i>t</i>-<i>x</i>-Diagramm</span> und <span class=nob><i>t</i>-<i>v</i>-Diagramm</span>. Tippe sie nacheinander an.", gruppen: GRUND },
 		{ name: "Alltag", titel: "Bewegungen aus dem Alltag: Beschreibung, t-x- und t-v-Diagramm", anzahl: 5,
-			auftrag: "Finde jeweils die Beschreibung, das <i>t</i>-<i>x</i>-Diagramm und das <i>t</i>-<i>v</i>-Diagramm, die zusammengehören.", gruppen: ALLTAG }
+			auftrag: "Finde jeweils die Beschreibung, das <span class=nob><i>t</i>-<i>x</i>-Diagramm</span> und das <span class=nob><i>t</i>-<i>v</i>-Diagramm</span>, die zusammengehören.", gruppen: ALLTAG }
 	]
 });
 
