@@ -1116,7 +1116,8 @@ const de = (z, s = 1) => { const r = (Math.round(z * 10 ** s) / 10 ** s).toFixed
 const dek = z => { /* höchstens zwei Stellen, ohne überflüssige Nullen */ let s = (Math.round(z * 100) / 100).toString().replace(".", ","); return s === "-0" ? "0" : s; };
 const vz = z => (z < 0 ? "−" + dek(-z) : dek(z));   /* echtes Minuszeichen */
 const GRUEN = "#2E8B3A", BLAU = "#0000BF", ROT = "#BF0000", GRAU = "#808080";
-const EIGEN = "#1F4FE0";   /* eigene Kurve */
+const EIGEN = BLAU;   /* eigene Kurve: Blau wie die Lösung auf dem Blatt */
+const LAND = { himmel: "#BFE3F5", dunst: "#F5FBFD", huegel: "#D3E3C4", wiese: "#A9CB86", asphalt: "#6B6F75", asphaltHell: "#898C91" };   /* wie im Bauteilkasten der Arbeitsblätter */
 const SYMBOL = {
 	kopieren: '<path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
 	teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
@@ -1223,7 +1224,7 @@ function achsenText(x, y, gr, rest, farbe, ausr = "left", bruch) {
 	let bb = 0; if (bruch) { font(fs - 3); bb = Math.max(ctx.measureText(bruch[0]).width, ctx.measureText(bruch[1]).width) + 4; }
 	const ges = b1 + b2 + bb;
 	let x0 = ausr === "right" ? x - ges : ausr === "center" ? x - ges / 2 : x;
-	font(fs, "italic"); ctx.fillText(gr, x0, y); x0 += b1;
+	font(fs, "italic"); ctx.fillText(gr, x0, y); x0 += b1; ctx.fillStyle = "#222";
 	font(fs); ctx.fillText(rest, x0, y); x0 += b2;
 	if (bruch) {
 		font(fs - 3); ctx.textAlign = "center";
@@ -1293,30 +1294,51 @@ function zeitStrich(D, t, farbe = "#E07000") {
 /* ==========================================================================
    Figuren und Fahrzeuge
    ========================================================================== */
-function person(x, yFuss, hoehe, phase, richtung, farbe) {
-	const s = hoehe / 60; ctx.save(); ctx.translate(x, yFuss); ctx.scale(richtung < 0 ? -s : s, s);
-	const sw = Math.sin(phase) * 0.55, kopf = farbe || "#2F5D9B";
+function person(x, yFuss, hoehe, phase, richtung, farbe, steuert) {
+	/* gleiche Figur wie \bkPerson auf dem Arbeitsblatt */
+	const s = hoehe / 64; ctx.save(); ctx.translate(x, yFuss); ctx.scale(richtung < 0 ? -s : s, s);
+	const sw = Math.sin(phase) * 0.55, S = Math.sin(sw), hemd = farbe || "#2F5D9B";
+	const glied = (f, w, ...p) => { ctx.strokeStyle = f; ctx.lineWidth = w; ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); };
+	const schuh = (a) => { ctx.fillStyle = "#262626"; ctx.beginPath(); ctx.ellipse(a, -1, 5, 2.6, 0, 0, 2 * Math.PI); ctx.fill(); };
 	ctx.lineCap = "round"; ctx.lineJoin = "round";
-	/* Schatten */
-	ctx.fillStyle = "rgba(0,0,0,0.13)"; ctx.beginPath(); ctx.ellipse(0, 1, 13, 3, 0, 0, 2 * Math.PI); ctx.fill();
+	ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(0, 1, 17, 2.6, 0, 0, 2 * Math.PI); ctx.fill();
 	/* hinteres Bein und Arm */
-	ctx.strokeStyle = "#3A3A46"; ctx.lineWidth = 6.5;
-	ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-Math.sin(sw) * 12, -13); ctx.lineTo(-Math.sin(sw) * 20 - 1, 0); ctx.stroke();
-	ctx.strokeStyle = "#C2873F"; ctx.lineWidth = 4.5;
-	ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(Math.sin(sw) * 10, -34); ctx.lineTo(Math.sin(sw) * 15 + 3, -27); ctx.stroke();
-	/* Rumpf */
-	ctx.fillStyle = kopf; rrect(-6.5, -48, 13, 24, 5); ctx.fill();
-	/* vorderes Bein */
-	ctx.strokeStyle = "#4A4A58"; ctx.lineWidth = 6.5;
-	ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(Math.sin(sw) * 12, -13); ctx.lineTo(Math.sin(sw) * 20 + 2, 0); ctx.stroke();
-	ctx.fillStyle = "#222"; ctx.beginPath(); ctx.ellipse(Math.sin(sw) * 20 + 4, -1, 5, 2.6, 0, 0, 2 * Math.PI); ctx.fill();
-	/* vorderer Arm */
-	ctx.strokeStyle = "#D9A05B"; ctx.lineWidth = 4.5;
-	ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(-Math.sin(sw) * 10, -34); ctx.lineTo(-Math.sin(sw) * 15 + 3, -27); ctx.stroke();
-	/* Kopf mit Mütze (zeigt die Blickrichtung) */
+	const bh = steuert ? -3 : -S * 21 - 1; glied("#3A3A45", 6.5, [steuert ? -1 : 0, -26], [steuert ? -2 : -S * 12, -13], [bh, -1.8]); schuh(bh + 2);
+	if (!steuert) glied("#BA946E", 4.5, [0, -45], [S * 10, -34], [S * 15 + 3, -27]);
+	ctx.fillStyle = hemd; rrect(-6.5, -48, 13, 24, 4.4); ctx.fill();
+	const bv = steuert ? 3 : S * 21 + 1; glied("#4A4A58", 6.5, [steuert ? 1 : 0, -26], [steuert ? 2 : S * 12, -13], [bv, -1.8]); schuh(bv + 2.4);
+	if (steuert) { glied("#4D4D4D", 1.1, [17, -38], [20, -49]); ctx.fillStyle = "#333"; rrect(11, -38.5, 9, 5, 1.2); ctx.fill(); glied("#E8B98A", 4.5, [0, -45], [3.5, -35], [12, -35]); }
+	else glied("#E8B98A", 4.5, [0, -45], [-S * 10, -34], [-S * 15 + 3, -27]);
+	/* Hals, Kopf mit Kappe (zeigt die Blickrichtung) */
+	glied("#CCA379", 5, [0.3, -47], [0.8, -52]);
 	ctx.fillStyle = "#E8B98A"; ctx.beginPath(); ctx.arc(1, -56, 7.5, 0, 2 * Math.PI); ctx.fill();
-	ctx.fillStyle = "#C62828"; ctx.beginPath(); ctx.arc(1, -58, 7.8, Math.PI, 2 * Math.PI); ctx.fill(); ctx.fillRect(1, -59.5, 11, 3);
+	ctx.fillStyle = farbe || "#C62828"; ctx.beginPath(); ctx.arc(1, -58, 7.8, Math.PI, 2 * Math.PI); ctx.fill(); rrect(1, -59.6, 11.5, 2.9, 0.8); ctx.fill();
 	ctx.restore();
+}
+/* Renndrohne wie \bkDrohne: (x,y) = Rumpfmitte, breite in px, neigung im Bogenmaß */
+function drohne(x, y, breite, neigung, phase) {
+	const s = breite / 1.96; ctx.save(); ctx.translate(x, y); ctx.rotate(neigung); ctx.scale(s, -s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+	[-0.62, 0.62].forEach(a => {
+		ctx.fillStyle = "rgba(90,90,90,0.35)"; ctx.beginPath(); ctx.ellipse(a, 0.25, 0.36, 0.05, 0, 0, 2 * Math.PI); ctx.fill();
+		const l = 0.34 * (phase === undefined ? 1 : 0.45 + 0.55 * Math.abs(Math.cos(phase))); ctx.strokeStyle = "#4D4D4D"; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(a - l, 0.25); ctx.lineTo(a + l, 0.25); ctx.stroke();
+		ctx.fillStyle = "#333"; ctx.fillRect(a - 0.06, 0.03, 0.12, 0.21);
+	});
+	ctx.strokeStyle = "#333"; ctx.lineWidth = 0.085; ctx.beginPath(); ctx.moveTo(-0.62, 0.05); ctx.lineTo(0.62, 0.05); ctx.stroke();
+	ctx.lineWidth = 0.045; ctx.beginPath(); ctx.moveTo(-0.24, -0.02); ctx.lineTo(-0.34, -0.27); ctx.lineTo(-0.44, -0.27); ctx.moveTo(0.24, -0.02); ctx.lineTo(0.34, -0.27); ctx.lineTo(0.44, -0.27); ctx.stroke();
+	const g = ctx.createLinearGradient(0, 0.22, 0, -0.1); g.addColorStop(0, "#FFC680"); g.addColorStop(1, "#E67300"); ctx.fillStyle = g;
+	ctx.beginPath(); ctx.moveTo(-0.33, -0.08); ctx.bezierCurveTo(-0.3, 0.2, -0.12, 0.23, 0.05, 0.22); ctx.bezierCurveTo(0.25, 0.2, 0.36, 0.08, 0.36, -0.02); ctx.lineTo(0.3, -0.1); ctx.closePath(); ctx.fill();
+	ctx.strokeStyle = "#733900"; ctx.lineWidth = 0.02; ctx.stroke();
+	ctx.fillStyle = "#262626"; ctx.beginPath(); ctx.arc(0.29, 0.02, 0.065, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = "#80FFFF"; ctx.beginPath(); ctx.arc(0.31, 0.035, 0.028, 0, 2 * Math.PI); ctx.fill();
+	ctx.restore();
+}
+/* Himmel, Hügel, Wiese wie auf dem Blatt; yH = Unterkante */
+function landschaft(R, yH) {
+	const h = yH - R.y, g = ctx.createLinearGradient(0, R.y, 0, yH); g.addColorStop(0, LAND.himmel); g.addColorStop(1, LAND.dunst);
+	ctx.fillStyle = g; ctx.fillRect(R.x, R.y, R.b, h);
+	ctx.fillStyle = "rgba(255,255,255,0.92)";
+	[[0.2, 0.26, 1], [0.52, 0.18, 0.8]].forEach(([a, b, s]) => { const wx = R.x + a * R.b, wy = R.y + b * h, q = s * Math.min(15, h * 0.24); ctx.beginPath(); ctx.ellipse(wx, wy, q * 1.2, q * 0.36, 0, 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.ellipse(wx + q * 0.8, wy - q * 0.25, q * 0.9, q * 0.44, 0, 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.ellipse(wx + q * 1.7, wy, q * 1.1, q * 0.33, 0, 0, 2 * Math.PI); ctx.fill(); });
+	const welle = (f, y0, a, k, p) => { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(R.x, yH); for (let x = 0; x <= R.b; x += 4) ctx.lineTo(R.x + x, yH - h * (y0 + a * Math.sin(k * 2 * Math.PI * x / R.b + p))); ctx.lineTo(R.x + R.b, yH); ctx.closePath(); ctx.fill(); };
+	welle(LAND.huegel, 0.36, 0.1, 2.3, 0.6); welle(LAND.wiese, 0.16, 0.035, 1.6, 2.2);
 }
 function hund(x, yFuss, groesse, phase, richtung) {
 	const s = groesse / 30; ctx.save(); ctx.translate(x, yFuss); ctx.scale(richtung < 0 ? -s : s, s);
@@ -1355,43 +1377,66 @@ function rad(x, yBoden, groesse, phase, richtung) {
 	ctx.fillStyle = "#FFB300"; ctx.beginPath(); ctx.arc(-4, -62, 7, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
 	ctx.restore();
 }
-/* Fahrzeuge in der Draufsicht (Spitze in Fahrtrichtung) */
+/* Fahrzeuge von der Seite, das Auto wie \bkAuto auf dem Blatt; Farben wie die vier Autos dort */
 const FZ = {
-	auto: { name: "das rote Auto", kurz: "rote Auto", knopf: "Rotes Auto", farbe: "#D32F2F", dunkel: "#8E1B1B", laenge: 30, breite: 15 },
-	lkw: { name: "der blaue Lkw", kurz: "blaue Lkw", knopf: "Blauer Lkw", farbe: "#1E5AA8", dunkel: "#0F3466", laenge: 48, breite: 17 },
-	bus: { name: "der gelbe Bus", kurz: "gelbe Bus", knopf: "Gelber Bus", farbe: "#F2B705", dunkel: "#9A7400", laenge: 44, breite: 16 },
-	motorrad: { name: "das schwarze Motorrad", kurz: "schwarze Motorrad", knopf: "Schwarzes Motorrad", farbe: "#333", dunkel: "#000", laenge: 18, breite: 7 }
+	auto: { name: "das rote Auto", kurz: "rote Auto", knopf: "Rotes Auto", farbe: "#BF0000", laenge: 35, hoehe: 15 },
+	lkw: { name: "der blaue Lkw", kurz: "blaue Lkw", knopf: "Blauer Lkw", farbe: "#0000BF", laenge: 50, hoehe: 20 },
+	bus: { name: "der grüne Bus", kurz: "grüne Bus", knopf: "Grüner Bus", farbe: "#3C8031", laenge: 48, hoehe: 19 },
+	motorrad: { name: "das schwarze Motorrad", kurz: "schwarze Motorrad", knopf: "Schwarzes Motorrad", farbe: "#111111", laenge: 26, hoehe: 19 }
 };
-function fahrzeug(typ, x, y, richtung, glanz) {
-	const f = FZ[typ], L = f.laenge, B = f.breite;
-	ctx.save(); ctx.translate(x, y); if (richtung < 0) ctx.scale(-1, 1);
-	ctx.fillStyle = "rgba(0,0,0,0.18)"; rrect(-L / 2 + 2, -B / 2 + 2, L, B, 4); ctx.fill();
-	if (typ === "motorrad") {
-		ctx.fillStyle = "#222"; rrect(-L / 2, -2.5, L, 5, 2.5); ctx.fill();
-		ctx.fillStyle = "#555"; rrect(-4, -B / 2, 8, B, 2); ctx.fill();
-		ctx.fillStyle = "#E0E0E0"; ctx.beginPath(); ctx.arc(-1, 0, 3.4, 0, 2 * Math.PI); ctx.fill();
-		ctx.fillStyle = "#FFF59D"; ctx.fillRect(L / 2 - 2, -1.5, 2, 3);
+/* Mischung wie farbe!anteil!mit in TikZ */
+function misch(farbe, anteil, mit) { const z6 = f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16)), a = z6(farbe), b = z6(mit); return "rgb(" + a.map((q, i) => Math.round(q * anteil + b[i] * (1 - anteil))).join(",") + ")"; }
+/* (x,y) = Mitte unten (Räder auf der Fahrbahn) */
+function fahrzeug(typ, x, y, richtung, glanz, c = ctx) {
+	const f = FZ[typ], hell = misch(f.farbe, 0.55, "#FFFFFF"), dunkel = misch(f.farbe, 0.8, "#000000"), rand = misch(f.farbe, 0.4, "#000000"), glas = "#E0F6FA";
+	const L = f.laenge, H1 = f.hoehe;
+	const weg = (...p) => { c.beginPath(); p.forEach(q => q.length === 1 ? c.closePath() : q.length === 2 ? c.lineTo(q[0], q[1]) : c.bezierCurveTo(...q)); };
+	const kasten = (a, b, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(a, b, w, h, r); else c.rect(a, b, w, h); };
+	const lack = (o, u) => { const g = c.createLinearGradient(0, o, 0, u); g.addColorStop(0, hell); g.addColorStop(1, dunkel); return g; };
+	const radR = (a, r) => {
+		c.fillStyle = "#1F1F1F"; c.beginPath(); c.arc(a, -r, r, 0, 2 * Math.PI); c.fill();
+		const g = c.createRadialGradient(a, -r, 0, a, -r, r * 0.58); g.addColorStop(0, "#FFF"); g.addColorStop(1, "#A6A6A6"); c.fillStyle = g; c.beginPath(); c.arc(a, -r, r * 0.58, 0, 2 * Math.PI); c.fill();
+		c.fillStyle = "#666"; c.beginPath(); c.arc(a, -r, r * 0.14, 0, 2 * Math.PI); c.fill();
+	};
+	c.save(); c.translate(x, y); if (richtung < 0) c.scale(-1, 1); c.lineJoin = "round"; c.lineCap = "round";
+	if (glanz) { c.strokeStyle = "#FF8F00"; c.lineWidth = 2.5; kasten(-L / 2 - 3, -H1 - 2.5, L + 6, H1 + 5, 5); c.stroke(); }
+	c.fillStyle = "rgba(0,0,0,0.28)"; c.beginPath(); c.ellipse(0, 0, L * 0.52, 1.2, 0, 0, 2 * Math.PI); c.fill();
+	if (typ === "auto") {
+		const s = L / 1.98; c.scale(s, -s);
+		const umriss = () => weg([-0.98, 0.17], [-0.99, 0.42], [-0.98, 0.49, -0.9, 0.52, -0.66, 0.53], [-0.5, 0.76, -0.4, 0.82, -0.12, 0.82], [0.18, 0.82, 0.28, 0.76, 0.52, 0.53], [0.8, 0.5, 0.96, 0.46, 0.99, 0.33], [0.99, 0.17], [0]);
+		umriss(); c.fillStyle = lack(0.82, 0.17); c.fill(); c.strokeStyle = rand; c.lineWidth = 0.03; c.stroke();
+		c.fillStyle = glas; weg([-0.55, 0.53], [-0.45, 0.68, -0.36, 0.755, -0.13, 0.755], [-0.13, 0.53], [0]); c.fill(); weg([-0.07, 0.53], [-0.07, 0.755], [0.14, 0.75, 0.24, 0.7, 0.41, 0.53], [0]); c.fill();
+		c.strokeStyle = rand; c.lineWidth = 0.02; weg([-0.1, 0.76], [-0.1, 0.2]); c.stroke();
+		c.fillStyle = "#FFF58C"; weg([0.985, 0.42], [0.9, 0.44, 0.86, 0.4, 0.85, 0.36], [0.985, 0.34], [0]); c.fill();
+		c.fillStyle = "#D90000"; c.fillRect(-0.99, 0.33, 0.07, 0.11);
+		c.scale(1 / s, -1 / s); radR(-0.6 * s, 0.18 * s); radR(0.6 * s, 0.18 * s);
+	} else if (typ === "lkw") {
+		c.fillStyle = "#444"; c.fillRect(-L / 2 + 1, -5, L - 4, 2);
+		const g = c.createLinearGradient(0, -H1, 0, -5); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#D5D8DD"); c.fillStyle = g; kasten(-L / 2, -H1, 34, H1 - 5, 1); c.fill(); c.strokeStyle = "#7A7F86"; c.lineWidth = 0.6; c.stroke();
+		c.fillStyle = f.farbe; c.fillRect(-L / 2 + 0.5, -H1 + 5.5, 33, 3.4);
+		weg([L / 2 - 15, -3.5], [L / 2 - 15, -H1 + 3], [L / 2 - 7, -H1 + 3], [L / 2 - 3, -H1 + 3, L / 2 - 2, -10, L / 2 - 0.5, -8.5], [L / 2 - 0.3, -3.5], [0]); c.fillStyle = lack(-H1 + 3, -3); c.fill(); c.strokeStyle = rand; c.lineWidth = 0.6; c.stroke();
+		c.fillStyle = glas; weg([L / 2 - 9.5, -10], [L / 2 - 9.5, -H1 + 5], [L / 2 - 6.5, -H1 + 5], [L / 2 - 4.5, -H1 + 5, L / 2 - 3.6, -11, L / 2 - 3, -10], [0]); c.fill();
+		c.fillStyle = "#FFF58C"; c.fillRect(L / 2 - 2, -6.8, 1.6, 2); c.fillStyle = "#D90000"; c.fillRect(-L / 2, -7.5, 1.3, 2);
+		radR(-L / 2 + 7, 3.4); radR(-L / 2 + 14.5, 3.4); radR(L / 2 - 8, 3.4);
+	} else if (typ === "bus") {
+		kasten(-L / 2, -H1, L, H1 - 2.8, [3, 4, 1.5, 1.5]); c.fillStyle = lack(-H1, -2.8); c.fill(); c.strokeStyle = rand; c.lineWidth = 0.6; c.stroke();
+		c.fillStyle = glas; for (let i = 0; i < 5; i++) { kasten(-L / 2 + 2.5 + i * 7.4, -H1 + 3, 6.2, 5.6, 0.8); c.fill(); } kasten(L / 2 - 7.6, -H1 + 3, 6.4, 7.6, 1); c.fill();
+		c.fillStyle = "#FFF58C"; c.fillRect(L / 2 - 1.8, -6.4, 1.6, 2); c.fillStyle = "#D90000"; c.fillRect(-L / 2 + 0.2, -7, 1.3, 2.2);
+		radR(-L / 2 + 9.5, 3.4); radR(L / 2 - 9.5, 3.4);
 	} else {
-		const g = ctx.createLinearGradient(0, -B / 2, 0, B / 2); g.addColorStop(0, f.farbe); g.addColorStop(0.5, f.dunkel); g.addColorStop(1, f.farbe);
-		ctx.fillStyle = g; rrect(-L / 2, -B / 2, L, B, typ === "auto" ? 5 : 3); ctx.fill();
-		ctx.strokeStyle = f.dunkel; ctx.lineWidth = 1; ctx.stroke();
-		ctx.fillStyle = "#BFE3F2";
-		if (typ === "auto") { rrect(L / 2 - 12, -B / 2 + 2.5, 5, B - 5, 1.5); ctx.fill(); rrect(-L / 2 + 4, -B / 2 + 3, 4, B - 6, 1.5); ctx.fill(); ctx.fillStyle = "rgba(0,0,0,0.25)"; rrect(-L / 2 + 9, -B / 2 + 2.5, 11, B - 5, 2); ctx.fill(); }
-		else if (typ === "lkw") { ctx.fillStyle = "#D8D8D8"; rrect(-L / 2, -B / 2, L - 13, B, 2); ctx.fill(); ctx.strokeStyle = "#999"; ctx.stroke(); ctx.fillStyle = "#BFE3F2"; rrect(L / 2 - 5, -B / 2 + 2, 3.5, B - 4, 1); ctx.fill(); }
-		else { for (let i = 0; i < 6; i++) { ctx.fillRect(-L / 2 + 5 + i * 5.6, -B / 2 + 1.5, 3.6, 2.2); ctx.fillRect(-L / 2 + 5 + i * 5.6, B / 2 - 3.7, 3.6, 2.2); } rrect(L / 2 - 5, -B / 2 + 2, 3.5, B - 4, 1); ctx.fill(); }
-		ctx.fillStyle = "#FFF59D"; ctx.fillRect(L / 2 - 1.5, -B / 2 + 1.5, 1.5, 3); ctx.fillRect(L / 2 - 1.5, B / 2 - 4.5, 1.5, 3);
-		ctx.fillStyle = "#B71C1C"; ctx.fillRect(-L / 2, -B / 2 + 1.5, 1.5, 3); ctx.fillRect(-L / 2, B / 2 - 4.5, 1.5, 3);
+		const st = (fa, w, ...p) => { c.strokeStyle = fa; c.lineWidth = w; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
+		radR(-8.6, 4.2); radR(8.6, 4.2);
+		st("#8A8D92", 1.2, [8.6, -4.2], [5, -11.5]); st("#111", 2.6, [-8, -6.5], [-3, -5.5], [2.5, -5.5], [4.6, -9]); st("#111", 3.4, [-7.5, -8.6], [2.8, -9]); st("#333", 1, [5, -11.6], [3, -12]);
+		st("#2F3340", 2.8, [-3, -10], [1.6, -7.8], [0, -3.6]); st("#2F5D9B", 4, [-3, -11], [-0.2, -14.6]); st("#2F5D9B", 1.8, [0.2, -14.4], [4, -11.8]);
+		c.fillStyle = "#111"; c.beginPath(); c.arc(1.6, -17, 2.7, 0, 2 * Math.PI); c.fill(); c.fillStyle = glas; c.fillRect(2.2, -17.8, 2, 1.5); c.fillStyle = "#FFF58C"; c.fillRect(5.6, -10.8, 1.4, 1.8);
 	}
-	if (glanz) { ctx.strokeStyle = "#FF8F00"; ctx.lineWidth = 3; rrect(-L / 2 - 4, -B / 2 - 4, L + 8, B + 8, 6); ctx.stroke(); }
-	ctx.restore();
+	c.restore();
 }
+/* Fahrzeug als kleines Bild für die Knöpfe */
+const fzBild = {};
 function fahrzeugSvg(typ) {
-	const f = FZ[typ];
-	if (typ === "motorrad") return '<svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><rect x="5" y="6" width="24" height="5" rx="2.5" fill="#222"/><rect x="13" y="2" width="8" height="12" rx="2" fill="#555"/><circle cx="16" cy="8" r="3" fill="#ddd"/></svg>';
-	const L = typ === "auto" ? 30 : 40;
-	return '<svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true"><rect x="' + (22 - L / 2) + '" y="2" width="' + L + '" height="14" rx="3" fill="' + f.farbe + '" stroke="' + f.dunkel + '"/>' +
-		(typ === "lkw" ? '<rect x="' + (22 - L / 2) + '" y="2" width="' + (L - 11) + '" height="14" rx="2" fill="#D8D8D8" stroke="#999"/>' : "") +
-		'<rect x="' + (22 + L / 2 - 8) + '" y="4.5" width="4" height="9" rx="1" fill="#BFE3F2"/></svg>';
+	if (!fzBild[typ]) { const c = document.createElement("canvas"); c.width = 56 * 3; c.height = 24 * 3; const k = c.getContext("2d"); k.scale(3, 3); fahrzeug(typ, 28, 22, 1, false, k); fzBild[typ] = c.toDataURL("image/png"); }
+	return '<img src="' + fzBild[typ] + '" width="56" height="24" alt="" style="vertical-align:middle">';
 }
 
 /* ==========================================================================
@@ -1556,7 +1601,7 @@ function szeneGehweg(R, a, t) {
 	const fig = FIGUREN[a.fig];
 	ctx.save();
 	/* Hintergrund: Wiese, Hecke, Gehweg, Bordstein, Maßband */
-	const g = ctx.createLinearGradient(0, R.y, 0, R.y + R.h); g.addColorStop(0, "#E8F4FB"); g.addColorStop(0.45, "#F4FAFD"); g.addColorStop(0.46, "#CFE3B4"); g.addColorStop(1, "#BFD89F");
+	const g = ctx.createLinearGradient(0, R.y, 0, R.y + R.h); g.addColorStop(0, LAND.himmel); g.addColorStop(0.45, LAND.dunst); g.addColorStop(0.46, LAND.huegel); g.addColorStop(1, LAND.wiese);
 	ctx.fillStyle = g; ctx.fillRect(R.x, R.y, R.b, R.h);
 	const xL = R.x + 26, xR = R.x + R.b - 26, M = (xR - xL) / VX, Xs = x => xL + x * M;
 	const yW = R.y + R.h * 0.62, yWu = R.y + R.h * 0.86;
@@ -1640,8 +1685,7 @@ function vorZeichnen() {
 		if (vs.vok !== null) a.seg.forEach(s => {
 			if (s.v === 0) return;
 			const x0 = ortBei(a, s.t0), x1 = ortBei(a, s.t1);
-			ctx.save(); ctx.fillStyle = "rgba(46,139,58,0.10)"; ctx.beginPath(); ctx.moveTo(D.X(s.t0), D.Y(x0)); ctx.lineTo(D.X(s.t1), D.Y(x0)); ctx.lineTo(D.X(s.t1), D.Y(x1)); ctx.closePath(); ctx.fill();
-			linie(D.X(s.t0), D.Y(x0), D.X(s.t1), D.Y(x0), GRUEN, 1.4, [4, 3]); linie(D.X(s.t1), D.Y(x0), D.X(s.t1), D.Y(x1), GRUEN, 1.4, [4, 3]); ctx.restore();
+						linie(D.X(s.t0), D.Y(x0), D.X(s.t1), D.Y(x0), ROT, 1.6); linie(D.X(s.t1), D.Y(x0), D.X(s.t1), D.Y(x1), ROT, 1.6);
 		});
 		kurve(D, a, "#111", 3);
 	}
@@ -1905,7 +1949,7 @@ function strFall(art) {
 function strNeu() { const arten = mischen(ARTEN); ss = { nr: 0, arten, aufg: [strFall(arten[0])], erg: [], antw: [], sterne: 0 }; merke("ss", ss); }
 const FZN = i => FZ[ss.aufg[ss.nr].veh[i].typ];
 function strText(f) {
-	const N = i => FZN(i).name, Ng = i => N(i).replace(/^das /, "des ").replace(/^der /, "des ").replace(/Lkw$/, "Lkws").replace(/Auto$/, "Autos").replace(/Motorrad$/, "Motorrads").replace(/Bus$/, "Busses").replace(/rote /, "roten ").replace(/blaue /, "blauen ").replace(/gelbe /, "gelben ").replace(/schwarze /, "schwarzen ");
+	const N = i => FZN(i).name, Ng = i => N(i).replace(/^das /, "des ").replace(/^der /, "des ").replace(/Lkw$/, "Lkws").replace(/Auto$/, "Autos").replace(/Motorrad$/, "Motorrads").replace(/Bus$/, "Busses").replace(/rote /, "roten ").replace(/blaue /, "blauen ").replace(/grüne /, "grünen ").replace(/schwarze /, "schwarzen ");
 	switch (f.art) {
 		case "v": return "Bestimme die Geschwindigkeit " + Ng(f.a) + ". Bewegung nach links ist negativ.";
 		case "ueberholen": return "Ein Fahrzeug überholt ein anderes. Tippe an, <b>wer überholt</b>, und lies ab, wann und wo das passiert.";
@@ -1915,6 +1959,7 @@ function strText(f) {
 		default: return "Welches Fahrzeug ist am schnellsten? Tippe es an und gib seine Geschwindigkeit in " + KMH + " an.";
 	}
 }
+const NW = (g, w) => '<span style="white-space:nowrap"><i>' + g + '</i> = ' + w + '</span>';
 const FELDER = {
 	v: [{ k: "v", gr: '<i class="gr gv">v</i>', e: MS }],
 	ueberholen: [{ k: "t", gr: "<i>t</i>", e: "s" }, { k: "x", gr: "<i>x</i>", e: "m" }],
@@ -1991,10 +2036,10 @@ function strRueckmeldung() {
 		kurz = "<i>v</i> = " + vz(f.v) + " " + MS;
 		weg = '<div class="formelzeile">Steigungsdreieck von 0 s bis 4 s: <i class="gr gv">v</i> = ' + BR("Δ<i>x</i>", "Δ<i>t</i>") + " = " + BR(vz(x1) + " m − " + vz(x0) + " m", "4 s") + " = " + vz(f.v) + " " + MS + "</div>";
 	} else if (f.art === "ueberholen" || f.art === "begegnung") {
-		kurz = (f.art === "ueberholen" ? N(f.a).replace(/^\w/, c => c.toUpperCase()) + " überholt bei " : "Treffpunkt bei ") + "t = " + f.t + " s, x = " + f.x + " m";
+		kurz = (f.art === "ueberholen" ? N(f.a).replace(/^\w/, c => c.toUpperCase()) + " überholt bei " : "Treffpunkt bei ") + NW("t", f.t + " s") + ", " + NW("x", f.x + " m");
 		weg = "<p>Der Treffpunkt ist der <b>Schnittpunkt der beiden Geraden</b>: Beide sind zur selben Zeit am selben Ort. " + (f.art === "ueberholen" ? "Überholt wird von der steileren Geraden (" + N(f.a) + ")." : "") + "</p>";
 	} else if (f.art === "stand") {
-		kurz = N(f.a).replace(/^\w/, c => c.toUpperCase()) + " steht " + f.dauer + " s lang bei x = " + f.x + " m";
+		kurz = N(f.a).replace(/^\w/, c => c.toUpperCase()) + " steht " + f.dauer + " s lang bei " + NW("x", f.x + " m");
 		weg = "<p>Stillstand erkennt man am <b>waagrechten Stück</b>: Die Zeit läuft, der Ort bleibt. Hier von " + f.t1 + " s bis " + (f.t1 + f.dauer) + " s.</p>";
 	} else if (f.art === "abstand") {
 		const B = fall.veh[f.b], xa = ortBei(A, f.t), xb = ortBei(B, f.t);
@@ -2014,14 +2059,13 @@ function strWeiter() {
 }
 function szeneStrasse(R, fall, t, f) {
 	ctx.save();
-	ctx.fillStyle = "#A9CB86"; ctx.fillRect(R.x, R.y, R.b, R.h);
 	const xL = R.x + 24, xR = R.x + R.b - 24, M = (xR - xL) / SX, Xs = x => xL + x * M;
 	const spuren = fall.veh.length, sb = schmal ? 24 : 28, yS = R.y + (schmal ? 40 : 44), hS = spuren * sb;
-	/* Bäume oben */
-	for (let x = R.x + 12; x < R.x + R.b - 90; x += 38) { ctx.fillStyle = "#5E8E3E"; ctx.beginPath(); ctx.arc(x + 2, yS - 13, 13, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = "#77A852"; ctx.beginPath(); ctx.arc(x, yS - 16, 11, 0, 2 * Math.PI); ctx.fill(); }
-	ctx.fillStyle = "#4F5257"; ctx.fillRect(R.x, yS, R.b, hS);
-	ctx.fillStyle = "#EDEDED"; ctx.fillRect(R.x, yS - 2, R.b, 2); ctx.fillRect(R.x, yS + hS, R.b, 2);
-	ctx.strokeStyle = "#F2F2F2"; ctx.lineWidth = 1.6; ctx.setLineDash([12, 10]);
+	landschaft(R, yS); ctx.fillStyle = LAND.wiese; ctx.fillRect(R.x, yS, R.b, R.y + R.h - yS);
+	const as = ctx.createLinearGradient(0, yS, 0, yS + hS); as.addColorStop(0, LAND.asphaltHell); as.addColorStop(1, LAND.asphalt);
+	ctx.fillStyle = as; ctx.fillRect(R.x, yS, R.b, hS);
+	ctx.fillStyle = "#fff"; ctx.fillRect(R.x, yS + 1.5, R.b, 1.6); ctx.fillRect(R.x, yS + hS - 3, R.b, 1.6);
+	ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.setLineDash([14, 10]);
 	for (let i = 1; i < spuren; i++) { ctx.beginPath(); ctx.moveTo(R.x, yS + i * sb); ctx.lineTo(R.x + R.b, yS + i * sb); ctx.stroke(); }
 	ctx.setLineDash([]);
 	/* Leitpfosten mit Metern */
@@ -2039,7 +2083,7 @@ function szeneStrasse(R, fall, t, f) {
 		const x = ortBei(F, t); if (x < -30 || x > SX + 30) return;
 		const v = vBei(F, Math.min(t, ST - 1e-6));
 		const r = v !== 0 ? Math.sign(v) : Math.sign(F.seg.find(s => s.v !== 0)?.v || 1);
-		fahrzeug(F.typ, Xs(x), yS + (i + 0.5) * sb, r, ev && (i === f.a || i === f.b));
+		fahrzeug(F.typ, Xs(x), yS + (i + 1) * sb - 3.5, r, ev && (i === f.a || i === f.b));
 	});
 	if (window.KastMessgeraet) KastMessgeraet.digital(ctx, R.x + R.b - 6, R.y + 2, { text: de(t, 1), einheit: "s", titel: "Zeit", groesse: schmal ? 11 : 12, stellen: 4, anker: "rechts", oben: true });
 	ctx.restore();
@@ -2058,15 +2102,15 @@ function strZeichnen() {
 		let tl = ST; for (let t = 0; t <= ST; t += 0.05) { const x = ortBei(F, t); if (x < 0 || x > SX) { tl = Math.max(0, t - 0.6); break; } }
 		const x = Math.max(8, Math.min(SX - 8, ortBei(F, tl)));
 		ctx.save(); ctx.translate(D.X(Math.min(tl, ST - 0.4)), D.Y(x)); ctx.scale(0.7, 0.7);
-		ctx.fillStyle = "rgba(255,255,255,0.85)"; rrect(-FZ[F.typ].laenge / 2 - 3, -FZ[F.typ].breite / 2 - 3, FZ[F.typ].laenge + 6, FZ[F.typ].breite + 6, 4); ctx.fill();
-		fahrzeug(F.typ, 0, 0, 1, false); ctx.restore();
+		const f0 = FZ[F.typ]; ctx.fillStyle = "rgba(255,255,255,0.9)"; rrect(-f0.laenge / 2 - 3, -f0.hoehe / 2 - 3, f0.laenge + 6, f0.hoehe + 6, 4); ctx.fill();
+		fahrzeug(F.typ, 0, f0.hoehe / 2, 1, false); ctx.restore();
 	});
 	if (!ende && ss.erg[ss.nr] !== undefined) {
 		const f = fall.frage;
-		if ((f.art === "ueberholen" || f.art === "begegnung") && z.t >= f.t) { ctx.save(); ctx.strokeStyle = "#FF8F00"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(D.X(f.t), D.Y(f.x), 9, 0, 2 * Math.PI); ctx.stroke(); linie(D.X(f.t), D.Y(f.x), D.X(f.t), D.P.y + D.P.h, "#FF8F00", 1.4, [4, 3]); linie(D.P.x, D.Y(f.x), D.X(f.t), D.Y(f.x), "#FF8F00", 1.4, [4, 3]); ctx.restore(); }
-		if (f.art === "abstand" && z.t >= f.t) { const A = fall.veh[f.a], B = fall.veh[f.b]; const ya = D.Y(ortBei(A, f.t)), yb = D.Y(ortBei(B, f.t)); ctx.save(); linie(D.X(f.t), ya, D.X(f.t), yb, "#FF8F00", 3); pfeilspitze(D.X(f.t), ya, ya < yb ? -Math.PI / 2 : Math.PI / 2, "#FF8F00", 9); pfeilspitze(D.X(f.t), yb, ya < yb ? Math.PI / 2 : -Math.PI / 2, "#FF8F00", 9); ctx.restore(); }
-		if (f.art === "stand" && z.t >= f.t1 + f.dauer) { ctx.save(); linie(D.X(f.t1), D.Y(f.x) - 9, D.X(f.t1 + f.dauer), D.Y(f.x) - 9, "#FF8F00", 2.4); ctx.restore(); }
-		if (f.art === "v" || f.art === "schnellste") { const A = fall.veh[f.a], x0 = ortBei(A, 0), x1 = ortBei(A, 4); linie(D.X(0), D.Y(x0), D.X(4), D.Y(x0), GRUEN, 1.6, [4, 3]); linie(D.X(4), D.Y(x0), D.X(4), D.Y(x1), GRUEN, 1.6, [4, 3]); }
+		if ((f.art === "ueberholen" || f.art === "begegnung") && z.t >= f.t) { ctx.save(); ctx.fillStyle = BLAU; ctx.beginPath(); ctx.arc(D.X(f.t), D.Y(f.x), 4.5, 0, 2 * Math.PI); ctx.fill(); linie(D.X(f.t), D.Y(f.x), D.X(f.t), D.P.y + D.P.h, BLAU, 1.4, [4, 3]); linie(D.P.x, D.Y(f.x), D.X(f.t), D.Y(f.x), BLAU, 1.4, [4, 3]); ctx.restore(); }
+		if (f.art === "abstand" && z.t >= f.t) { const A = fall.veh[f.a], B = fall.veh[f.b]; const ya = D.Y(ortBei(A, f.t)), yb = D.Y(ortBei(B, f.t)); ctx.save(); linie(D.X(f.t), ya, D.X(f.t), yb, BLAU, 3); pfeilspitze(D.X(f.t), ya, ya < yb ? -Math.PI / 2 : Math.PI / 2, BLAU, 9); pfeilspitze(D.X(f.t), yb, ya < yb ? Math.PI / 2 : -Math.PI / 2, BLAU, 9); ctx.restore(); }
+		if (f.art === "stand" && z.t >= f.t1 + f.dauer) { const xa = D.X(f.t1), xb = D.X(f.t1 + f.dauer), ym = D.Y(f.x) + (f.x > 40 ? 11 : -11); linie(xa + 5, ym, xb - 5, ym, GRAU, 1.3); pfeilspitze(xa, ym, Math.PI, GRAU, 8); pfeilspitze(xb, ym, 0, GRAU, 8); }
+		if (f.art === "v" || f.art === "schnellste") { const A = fall.veh[f.a], x0 = ortBei(A, 0), x1 = ortBei(A, 4); linie(D.X(0), D.Y(x0), D.X(4), D.Y(x0), ROT, 1.8); linie(D.X(4), D.Y(x0), D.X(4), D.Y(x1), ROT, 1.8); }
 	}
 	if (z.film || (z.t > 0 && z.t < ST)) zeitStrich(D, z.t);
 }
@@ -2104,7 +2148,7 @@ function flZeigen() {
 	const F1 = $("fl-felder"), F2 = $("fl-felder2"); F1.innerHTML = ""; F2.innerHTML = "";
 	if (ende) { $("fl-text").innerHTML = "<b>" + fs.erg.filter(Boolean).length + " von " + FRUNDEN + " Runden ganz richtig.</b>"; $("fl-neu").hidden = false; $("fl-status").hidden = true; $("fl-weg").hidden = true; zeichne(); return; }
 	const a = fs.aufg[fs.nr], geprueft = fs.erg[fs.nr] !== undefined, an = fs.antw[fs.nr];
-	$("fl-text").innerHTML = "Ein Körper startet bei <i>x</i> = 0 m. Bestimme aus dem <span style='white-space:nowrap'><i>t</i>-<i>v</i>-Diagramm</span> die Ortsänderung in jedem Abschnitt (Fläche, mit Vorzeichen), dann die Ortsänderung insgesamt und den zurückgelegten Weg.";
+	$("fl-text").innerHTML = "Kosmas startet seine Drohne bei <i>x</i> = 0 m. Bestimme aus dem <span style='white-space:nowrap'><i>t</i>-<i>v</i>-Diagramm</span> die Ortsänderung in jedem Abschnitt (Fläche, mit Vorzeichen), dann die Ortsänderung insgesamt und den zurückgelegten Weg.";
 	const feld = (platz, k, html, soll) => {
 		const sp = document.createElement("span"); sp.className = "feld";
 		sp.innerHTML = html + ' = <input class="zahlfeld" inputmode="decimal" autocomplete="off" data-k="' + k + '"> <span class="einheit">m</span>';
@@ -2153,20 +2197,38 @@ function flWeiter() {
 	if (performance.now() - (z.geprueftUm || 0) < 250) return;
 	stopp(); fs.nr++; if (fs.nr < FRUNDEN) fs.aufg[fs.nr] = flAufgabe(fs.nr); merke("fs", fs); z.t = 0; flZeigen();
 }
+function flSzeneH() { return schmal ? 104 : 124; }
+/* Kosmas steuert die Drohne: fliegt nach dem Prüfen genau die berechnete Bewegung */
+function szeneDrohne(R, a, t, y0, y1, fliegt) {
+	ctx.save();
+	const yB = R.y + R.h - 32, xL = R.x + 34, xR = R.x + R.b - 40, M = (xR - xL) / (y1 - y0), Xs = x => xL + (x - y0) * M;
+	landschaft(R, yB); const w = ctx.createLinearGradient(0, yB - 4, 0, yB + 5); w.addColorStop(0, "#DDB892"); w.addColorStop(1, "#C08552"); ctx.fillStyle = w; ctx.fillRect(R.x, yB - 4, R.b, 9);
+	/* x-Achse */
+	const yA = yB + 11; ctx.strokeStyle = "#222"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(R.x + 6, yA); ctx.lineTo(R.x + R.b - 14, yA); ctx.stroke(); pfeilspitze(R.x + R.b - 8, yA, 0, "#222");
+	font(schmal ? 11 : 12); ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+	for (let x = Math.ceil(y0 / 4) * 4; x <= y1 + 1e-9; x += 4) { linie(Xs(x), yA - 3.5, Xs(x), yA + 3.5, "#222", 1.3); if (Xs(x) < R.x + R.b - 62) ctx.fillText(vz(x), Xs(x), yA + 5); }
+	achsenText(R.x + R.b - 6, yA + 16, "x", " in m", "#222", "right");
+	const x = Xs(ortBei(a, t)), v = fliegt && t > 0 && t < FT ? vBei(a, t) : 0, yD = R.y + (schmal ? 25 : 29);
+	person(Xs(0), yB + 2, schmal ? 36 : 44, 0, x < Xs(0) - 1 ? -1 : 1, undefined, true);
+	drohne(x, yD, schmal ? 40 : 48, 0.05 * v, fliegt && t > 0 && t < FT ? t * 40 : undefined);
+	if (v !== 0) { const l = Math.sign(v) * (12 + 9 * Math.abs(v)), x0 = x + Math.sign(v) * (schmal ? 23 : 28); if (x0 + l > R.x + 4 && x0 + l < R.x + R.b - 4) { ctx.strokeStyle = GRUEN; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x0, yD); ctx.lineTo(x0 + l - Math.sign(l) * 7, yD); ctx.stroke(); pfeilspitze(x0 + l, yD, l > 0 ? 0 : Math.PI, GRUEN, 9); } }
+	ctx.restore();
+}
 function flZeichnen() {
 	if (!fs) flNeu();
 	const ende = fs.nr >= FRUNDEN, a = fs.aufg[Math.min(fs.nr, FRUNDEN - 1)], geprueft = !ende && fs.erg[fs.nr] !== undefined;
 	let R1, R2;
-	if (schmal) { R1 = { x: 0, y: 0, b: W, h: 230 }; R2 = { x: 0, y: 236, b: W, h: 250 }; }
-	else { R1 = { x: 0, y: 0, b: W * 0.5 - 4, h: 320 }; R2 = { x: W * 0.5 + 4, y: 0, b: W * 0.5 - 4, h: 320 }; }
+	const sh = flSzeneH();
+	if (schmal) { R1 = { x: 0, y: sh + 4, b: W, h: 230 }; R2 = { x: 0, y: sh + 240, b: W, h: 250 }; }
+	else { R1 = { x: 0, y: sh + 6, b: W * 0.5 - 4, h: 320 }; R2 = { x: W * 0.5 + 4, y: sh + 6, b: W * 0.5 - 4, h: 320 }; }
 	const D = diagramm(R1, { t1: FT, y0: -4, y1: 4, tH: 1, tN: 0.5, yH: 1, yN: 0.5, tL: 2, gr: "v", bruch: ["m", "s"], farbe: GRUEN });
 	/* Flächen */
 	a.seg.forEach((s, i) => {
 		if (s.v === 0) return;
 		const bis = geprueft ? Math.min(s.t1, Math.max(s.t0, z.t)) : s.t1;
-		ctx.save(); ctx.fillStyle = s.v > 0 ? "rgba(46,139,58,0.16)" : "rgba(191,0,0,0.12)";
+		ctx.save(); ctx.fillStyle = s.v > 0 ? "rgba(46,139,58,0.2)" : "rgba(191,0,0,0.15)";
 		ctx.fillRect(D.X(s.t0), Math.min(D.Y(0), D.Y(s.v)), D.X(geprueft ? bis : s.t1) - D.X(s.t0), Math.abs(D.Y(s.v) - D.Y(0)));
-		if (geprueft && z.t >= s.t1) { font(schmal ? 11 : 12, "bold"); ctx.fillStyle = s.v > 0 ? "#1E6B29" : "#9A0000"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(vz(s.v * (s.t1 - s.t0)) + " m", (D.X(s.t0) + D.X(s.t1)) / 2, (D.Y(0) + D.Y(s.v)) / 2); }
+		if (geprueft && z.t >= s.t1) { font(schmal ? 11 : 12, "bold"); ctx.fillStyle = s.v > 0 ? "#194C20" : "#990000"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(vz(s.v * (s.t1 - s.t0)) + " m", (D.X(s.t0) + D.X(s.t1)) / 2, s.v < 0 && s.v > -2 ? D.Y(s.v) + 10 : (D.Y(0) + D.Y(s.v)) / 2); }
 		ctx.restore();
 	});
 	treppe(D, a.seg, GRUEN, 3.2);
@@ -2174,6 +2236,7 @@ function flZeichnen() {
 	/* t-x */
 	let mn = 0, mx = 0; a.seg.forEach(s => { const x = ortBei(a, s.t1); mn = Math.min(mn, x); mx = Math.max(mx, x); });
 	const y0 = Math.min(0, Math.floor((mn - 1) / 4) * 4), y1 = Math.max(4, Math.ceil((mx + 1) / 4) * 4);
+	szeneDrohne({ x: 0, y: 0, b: W, h: sh }, a, geprueft ? z.t : 0, y0, y1, geprueft);
 	const E = diagramm(R2, { t1: FT, y0, y1, tH: 1, tN: 0.5, tL: 2, yH: y1 - y0 > 24 ? 4 : 2, yN: y1 - y0 > 24 ? 2 : 1, yL: y1 - y0 > 20 ? 4 : 2, gr: "x", einheit: "m" });
 	if (geprueft) {
 		kurve(E, a, "#111", 3, z.t);
@@ -2182,7 +2245,7 @@ function flZeichnen() {
 		ctx.save(); font(schmal ? 12 : 13); ctx.fillStyle = "#999"; ctx.textAlign = "center"; ctx.fillText("entsteht nach dem Prüfen", E.P.x + E.P.b / 2, E.P.y + E.P.h * 0.3); ctx.restore();
 	}
 }
-function flHoehe() { return schmal ? 236 + 250 + 4 : 324; }
+function flHoehe() { return flSzeneH() + (schmal ? 240 + 250 + 4 : 330); }
 
 /* ==========================================================================
    Film (Vorhersage, Verkehr, Fläche)
@@ -2221,7 +2284,7 @@ const AUFTRAG = {
 	strasse: { titel: "Dein Auftrag: Verkehrsdetektiv", sim: "Spiel: Verkehrsdetektiv",
 		html: "<ol><li>Lies die Antwort aus dem <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> ab. Den Film siehst du erst nach dem Prüfen.</li><li>Prüfe: Dann fahren die Fahrzeuge, und du siehst, ob es stimmt.</li></ol>" },
 	flaeche: { titel: "Dein Auftrag: Vom t-v- zum t-x-Diagramm", sim: "Simulation: Fläche unter dem t-v-Graphen",
-		html: "<ol><li>Berechne für jeden Abschnitt die Ortsänderung Δ<i>x</i> = <i>v</i> · Δ<i>t</i> (das ist die Fläche, unter der Achse negativ).</li><li>Gib die Ortsänderung insgesamt und den zurückgelegten Weg an und prüfe. Dann wächst das <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span>.</li></ol>" }
+		html: "<ol><li>Berechne für jeden Abschnitt die Ortsänderung Δ<i>x</i> = <i>v</i> · Δ<i>t</i> (das ist die Fläche, unter der Achse negativ).</li><li>Gib die Ortsänderung insgesamt und den zurückgelegten Weg an und prüfe. Dann fliegt die Drohne, und das <span style='white-space:nowrap'><i>t</i>-<i>x</i>-Diagramm</span> wächst.</li></ol>" }
 };
 const HINWEIS = {
 	vorhersage: "Zeichnen geht nur vor dem Prüfen. Mit dem Papierkorb unter dem Bild löschst du deine Zeichnung.",
@@ -2233,7 +2296,7 @@ const MODELL = {
 	vorhersage: "In jedem Abschnitt ist die Geschwindigkeit konstant. Die Wechsel sind idealisiert (sofort, ohne Anfahren und Abbremsen). Bewertet wird die mittlere Abweichung deiner Kurve vom richtigen Graphen; bis 1,2 m gilt sie als passend.",
 	laeufer: "Die Figur ändert ihre Geschwindigkeit sofort. Bewertet wird die mittlere Abweichung vom Zielgraphen; eine kleine Verspätung bis 0,3 s wird verziehen. Ein Stern bis 1,2 m, zwei bis 0,7 m, drei bis 0,35 m.",
 	strasse: "Alle Fahrzeuge fahren abschnittsweise mit konstanter Geschwindigkeit. Toleranz beim Ablesen: Zeit ±0,5 s, Ort ±8 m, Geschwindigkeit ±1 m/s.",
-	flaeche: "Die Fläche zwischen dem t-v-Graphen und der t-Achse ist die Ortsänderung Δx. Liegt sie unter der Achse, bewegt sich der Körper nach links (negativ)."
+	flaeche: "Die Fläche zwischen dem t-v-Graphen und der t-Achse ist die Ortsänderung Δx. Liegt sie unter der Achse, fliegt die Drohne nach links (negativ)."
 };
 function hoehe() { return z.modus === "vorhersage" ? vorHoehe() : z.modus === "laeufer" ? laufHoehe() : z.modus === "strasse" ? strHoehe() : flHoehe(); }
 function groesse() {
