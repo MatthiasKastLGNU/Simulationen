@@ -237,6 +237,7 @@ canvas.sim { touch-action: none; }
 .ergebniskarte .ek-titel .rechts { margin-left: auto; display: flex; gap: 0.6rem; align-items: center; }
 .eingabezeile { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; margin: 0.35rem 0; }
 .feld { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
+@media (max-width: 480px) { .feld { flex-wrap: wrap; white-space: normal; } #vk-wert { width: 4.4rem; } .feld #vk-gesucht { flex: 1 0 100%; } }
 input.zahlfeld { font: inherit; font-size: 1.15rem; font-weight: bold; width: 5.2rem; padding: 0.3rem 0.4rem; border: 1.5px solid #aaa; border-radius: 1mm; text-align: right; }
 input.zahlfeld.richtig { border-color: #2E8B3A; background: #EEF8EF; }
 input.zahlfeld.falsch { border-color: #BF0000; background: #FFF2F2; }
@@ -245,13 +246,16 @@ details.loesungsweg { margin-top: 0.5rem; border: 1.5px solid #d6d6d6; border-ra
 details.loesungsweg summary { cursor: pointer; font-weight: bold; color: #444; }
 details.loesungsweg p { margin: 0.35rem 0; }
 .formelzeile { display: flex; align-items: center; justify-content: center; gap: 0.35em; flex-wrap: wrap; font-size: 1.05rem; line-height: 1.3; margin: 0.5rem 0 0.35rem; }
-.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; }
+.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; }
 .bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.35em 0.1em; }
 .bruch > .n { padding: 0.1em 0.35em 0; }
-p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
-.formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
-.wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: -0.4em; }
+p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: middle; line-height: 1.05; }
+.wert .bruch, .einheit .bruch, li .bruch { font-size: 0.72em; line-height: 1.05; }
+.formelzeile .bruch { font-size: 1em; vertical-align: middle; }
+.formelzeile .bruch .bruch { font-size: 0.78em; }
+.wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: middle; }
 .wertkarte .wk-wert { white-space: nowrap; }
+html.kd .wertkarte #wk-e { white-space: normal; font-size: 1.05rem; line-height: 1.25; }
 .gv { color: #2E8B3A; } .gp { color: #8D5524; } .gE { color: #D46A00; }
 .vek { position: relative; display: inline-block; font-style: italic; }
 .vek::before { content: ""; position: absolute; left: 0.05em; right: -0.05em; top: -0.02em; height: 0.32em;
@@ -280,7 +284,7 @@ canvas.sim { touch-action: manipulation; }
 .daten { display: flex; flex-wrap: wrap; gap: 0.35rem 0.45rem; margin: 0.3rem 0 0.55rem; }
 .daten > span { display: inline-flex; align-items: center; gap: 0.3rem; border: 1.5px solid #CDD3E6; background: #fff; border-radius: 999px; padding: 0.18rem 0.7rem; font-size: 0.98rem; white-space: nowrap; }
 .daten > span b { font-weight: bold; }
-.daten .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
+.daten .bruch { font-size: 0.72em; vertical-align: middle; line-height: 1.05; }
 .wahlzeile { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.35rem 0 0.2rem; }
 details.loesungsweg .weg-zeile { margin: 0.3rem 0; }
 .ga-t { color: #C2185B; } .gv-t { color: #2E8B3A; }
@@ -1014,8 +1018,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	</div>
 
 	<div class="modusleiste" id="modi">
-		<button type="button" data-modus="vorhersage" class="aktiv">Vorhersage</button>
 		<button type="button" data-modus="frei">Erkunden</button>
+		<button type="button" data-modus="vorhersage" class="aktiv">Vorhersage</button>
 	</div>
 
 	<div class="tcb gruen auftrag-kasten" data-bleibt>
@@ -1247,7 +1251,7 @@ function haeuser() {
 	}
 }
 function szene() {
-	let g = ctx.createLinearGradient(0, 0, 0, G.haus); g.addColorStop(0, "#BBD8F0"); g.addColorStop(1, "#EAF3FA");
+	let g = ctx.createLinearGradient(0, 0, 0, G.haus); g.addColorStop(0, "#BFE3F5"); g.addColorStop(1, "#F5FBFE");
 	ctx.fillStyle = g; ctx.fillRect(0, 0, W, G.haus);
 	haeuser();
 	/* Gehweg hinten mit Platten */
@@ -1256,7 +1260,7 @@ function szene() {
 	for (let x = 0; x < W; x += 22) { ctx.beginPath(); ctx.moveTo(x + 0.5, G.weg); ctx.lineTo(x - 5.5, G.wegU); ctx.stroke(); }
 	ctx.fillStyle = "#B9B8B2"; ctx.fillRect(0, G.wegU, W, G.strO - G.wegU);
 	/* Fahrbahn */
-	g = ctx.createLinearGradient(0, G.strO, 0, G.strU); g.addColorStop(0, "#6B7076"); g.addColorStop(1, "#55595F");
+	g = ctx.createLinearGradient(0, G.strO, 0, G.strU); g.addColorStop(0, "#898C91"); g.addColorStop(1, "#6B6F75");
 	ctx.fillStyle = g; ctx.fillRect(0, G.strO, W, G.strU - G.strO);
 	ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.5; ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.moveTo(0, G.strO + (G.strU - G.strO) * 0.36); ctx.lineTo(W, G.strO + (G.strU - G.strO) * 0.36); ctx.stroke(); ctx.setLineDash([]);
 	ctx.fillStyle = "#B9B8B2"; ctx.fillRect(0, G.strU, W, 3); ctx.fillStyle = "#D9D8D2"; ctx.fillRect(0, G.strU + 3, W, G.mass - G.strU - 3);
@@ -1273,13 +1277,12 @@ function szene() {
 	font(schmal ? 11 : 12, "italic"); ctx.textAlign = "right"; ctx.fillText("x", W - 30, G.massU - 3); font(schmal ? 11 : 12); ctx.fillText(" in m", W - 4, G.massU - 3);
 }
 /* Auto nach der TikZ-Vorlage \auto, Bezugspunkt: Vorderkante */
-const KAROS = [[-1.02, 0.14], [-1.04, 0.44], [-0.8, 0.52], [-0.45, 0.82], [0.28, 0.82], [0.64, 0.52], [0.98, 0.46], [1.04, 0.3], [1.02, 0.14]];
 function mische(hex, ziel, f) {
 	const a = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), b = [1, 3, 5].map(i => parseInt(ziel.substr(i, 2), 16));
 	return "rgb(" + a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(",") + ")";
 }
 function auto(front, yb, s, farbe, opt = {}) {
-	const cx = front - 1.04 * s, P = (u, w) => [cx + u * s, yb - w * s];
+	const cx = front - 0.99 * s, P = (u, w) => [cx + u * s, yb - w * s];
 	ctx.save();
 	if (opt.v && opt.v > 3) {
 		const l = Math.min(1, (opt.v - 3) / 20);
@@ -1287,50 +1290,50 @@ function auto(front, yb, s, farbe, opt = {}) {
 		[0.32, 0.5, 0.68].forEach((w, i) => { const [x, y] = P(-1.12, w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * (0.4 + l * 1.4) * (1 - i * 0.2), y); ctx.stroke(); });
 	}
 	ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(cx, yb, 1.08 * s, 0.07 * s, 0, 0, 7); ctx.fill();
-	ctx.beginPath();
-	const pts = KAROS.map(([u, w]) => P(u, w)), n = pts.length, rr = 0.09 * s;
-	const m0 = [(pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2]; ctx.moveTo(m0[0], m0[1]);
-	for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.arcTo(p[0], p[1], q[0], q[1], rr); }
-	ctx.closePath();
-	const g = ctx.createLinearGradient(0, yb - 0.82 * s, 0, yb - 0.14 * s);
-	g.addColorStop(0, mische(farbe, "#FFFFFF", 0.35)); g.addColorStop(1, mische(farbe, "#000000", 0.22));
-	ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = mische(farbe, "#000000", 0.55); ctx.lineWidth = 1; ctx.stroke();
-	[[[-0.72, 0.52], [-0.43, 0.76], [-0.12, 0.76], [-0.12, 0.52]], [[-0.04, 0.52], [-0.04, 0.76], [0.25, 0.76], [0.53, 0.52]]].forEach(fe => {
-		ctx.beginPath(); fe.forEach(([u, w], i) => { const [x, y] = P(u, w); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
-		ctx.fillStyle = "#E4F4F8"; ctx.fill(); ctx.strokeStyle = mische(farbe, "#000000", 0.55); ctx.lineWidth = 0.7; ctx.stroke();
-	});
-	let [a1, b1] = P(-0.62, 0.57), [a2, b2] = P(-0.47, 0.7);
-	ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
-	[a1, b1] = P(-0.08, 0.5); [a2, b2] = P(-0.08, 0.2);
-	ctx.strokeStyle = mische(farbe, "#000000", 0.5); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
-	let [hx, hy] = P(0.97, 0.36); ctx.fillStyle = "#FFD24A"; ctx.beginPath(); ctx.ellipse(hx, hy, 0.05 * s, 0.04 * s, 0, 0, 7); ctx.fill();
-	[hx, hy] = P(-1.0, 0.4); ctx.fillStyle = opt.bremst ? "#FF2A2A" : "#A31515"; ctx.fillRect(hx - 0.03 * s, hy - 0.05 * s, 0.06 * s, 0.09 * s);
+	ctx.lineJoin = "round"; ctx.lineCap = "round";
+	/* gleiche Form wie \bkAuto auf dem Arbeitsblatt */
+	const M = (u, w) => ctx.moveTo(...P(u, w)), L = (u, w) => ctx.lineTo(...P(u, w)), K = (a, b, c, d, e, f) => ctx.bezierCurveTo(...P(a, b), ...P(c, d), ...P(e, f));
+	const dunkel = mische(farbe, "#000000", 0.6);
+	const form = () => { ctx.beginPath(); M(-0.98, 0.17); L(-0.99, 0.42); K(-0.98, 0.49, -0.9, 0.52, -0.66, 0.53); K(-0.5, 0.76, -0.4, 0.82, -0.12, 0.82); K(0.18, 0.82, 0.28, 0.76, 0.52, 0.53); K(0.8, 0.5, 0.96, 0.46, 0.99, 0.33); L(0.99, 0.17); ctx.closePath(); };
+	form(); const g = ctx.createLinearGradient(0, yb - 0.82 * s, 0, yb - 0.17 * s);
+	g.addColorStop(0, mische(farbe, "#FFFFFF", 0.45)); g.addColorStop(1, mische(farbe, "#000000", 0.2)); ctx.fillStyle = g; ctx.fill();
+	ctx.fillStyle = "#E0F9FF"; ctx.beginPath(); M(-0.55, 0.53); K(-0.45, 0.68, -0.36, 0.755, -0.13, 0.755); L(-0.13, 0.53); ctx.closePath(); ctx.fill();
+	ctx.beginPath(); M(-0.07, 0.53); L(-0.07, 0.755); K(0.14, 0.75, 0.24, 0.7, 0.41, 0.53); ctx.closePath(); ctx.fill();
+	ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); M(0.02, 0.53); L(0.13, 0.725); L(0.2, 0.7); L(0.1, 0.53); ctx.closePath(); ctx.fill();
+	ctx.strokeStyle = dunkel; ctx.lineWidth = 0.7; ctx.beginPath(); M(-0.1, 0.76); L(-0.1, 0.2); M(-0.62, 0.42); K(-0.2, 0.45, 0.4, 0.45, 0.9, 0.4); ctx.stroke();
+	ctx.lineWidth = 1.3; ctx.beginPath(); M(-0.26, 0.46); L(-0.17, 0.46); M(0.26, 0.46); L(0.35, 0.46); ctx.stroke();
+	ctx.fillStyle = "#FFF59A"; ctx.strokeStyle = "#666"; ctx.lineWidth = 0.5; ctx.beginPath(); M(0.985, 0.42); K(0.9, 0.44, 0.86, 0.4, 0.85, 0.36); L(0.985, 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+	form(); ctx.strokeStyle = dunkel; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+	const [hx, hy] = P(-0.955, 0.385); ctx.fillStyle = opt.bremst ? "#FF2A2A" : "#C01515"; ctx.fillRect(hx - 0.035 * s, hy - 0.055 * s, 0.07 * s, 0.11 * s);
 	if (opt.bremst) { const gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 0.4 * s); gl.addColorStop(0, "rgba(255,40,40,0.6)"); gl.addColorStop(1, "rgba(255,40,40,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, 0.4 * s, 0, 7); ctx.fill(); }
-	[-0.62, 0.62].forEach(u => {
-		const [rx, ry] = P(u, 0.14);
-		ctx.fillStyle = "#1E1E1E"; ctx.beginPath(); ctx.arc(rx, ry, 0.19 * s, 0, 7); ctx.fill();
-		const fg = ctx.createRadialGradient(rx, ry, 0, rx, ry, 0.105 * s); fg.addColorStop(0, "#E6E6E6"); fg.addColorStop(1, "#8E8E8E");
-		ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(rx, ry, 0.105 * s, 0, 7); ctx.fill();
-		ctx.strokeStyle = "#555"; ctx.lineWidth = 1;
-		for (let i = 0; i < 5; i++) { const w = (opt.winkel || 0) + i * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(w) * 0.095 * s, ry + Math.sin(w) * 0.095 * s); ctx.stroke(); }
+	/* Räder, die sich passend zum Weg drehen */
+	[-0.6, 0.6].forEach(u => {
+		const [rx, ry] = P(u, 0.17);
+		ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(rx, ry, 0.215 * s, Math.PI, 2 * Math.PI); ctx.fill();
+		ctx.fillStyle = "#1E1E1E"; ctx.beginPath(); ctx.arc(rx, ry, 0.17 * s, 0, 7); ctx.fill();
+		const fg = ctx.createRadialGradient(rx, ry, 0, rx, ry, 0.1 * s); fg.addColorStop(0, "#FFFFFF"); fg.addColorStop(1, "#A6A6A6");
+		ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(rx, ry, 0.1 * s, 0, 7); ctx.fill();
+		ctx.strokeStyle = "#737373"; ctx.lineWidth = 0.8;
+		for (let i = 0; i < 5; i++) { const w = (opt.winkel || 0) + i * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(w) * 0.09 * s, ry + Math.sin(w) * 0.09 * s); ctx.stroke(); }
 	});
 	ctx.restore();
 }
-/* Kind nach der TikZ-Vorlage \kind (läuft nach links), Fußpunkt unten */
+/* Kind wie \bkPerson[art=laeuft, gespiegelt] auf dem Arbeitsblatt (läuft nach links); (x, yb) = Fußpunkt, s: Höhe = 2 s */
 function kind(x, yb, s, lauf) {
-	const P = (u, w) => [x + u * s, yb - w * s], L = (a, b, f, d) => { ctx.strokeStyle = f; ctx.lineWidth = d; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(...P(...a)); for (const p of b) ctx.lineTo(...P(...p)); ctx.stroke(); };
-	const sw = Math.sin(lauf) * 0.18;
-	ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x, yb, 0.42 * s, 0.06 * s, 0, 0, 7); ctx.fill();
-	L([0.02, 0.95], [[0.28 + sw, 0.55], [0.42 + sw, 0.12]], "#2A3A8C", 0.13 * s);
-	L([0.02, 0.95], [[-0.22 - sw, 0.52], [-0.08 - sw, 0.1]], "#22307A", 0.13 * s);
-	ctx.fillStyle = "#222"; ctx.fillRect(...P(-0.24 - sw, 0.12), 0.26 * s, 0.12 * s); ctx.fillRect(...P(0.32 + sw, 0.16), 0.22 * s, 0.12 * s);
-	L([0.05, 1.45], [[0.3, 1.18], [0.42, 1.32]], "#E6B48A", 0.1 * s);
-	const g = ctx.createLinearGradient(0, yb - 1.55 * s, 0, yb - 0.9 * s); g.addColorStop(0, "#F8D23A"); g.addColorStop(1, "#E8A21A");
-	ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...P(-0.17, 0.9)); ctx.lineTo(...P(0.2, 0.9)); ctx.lineTo(...P(0.17, 1.55)); ctx.lineTo(...P(-0.14, 1.55)); ctx.closePath(); ctx.fill();
-	L([-0.05, 1.45], [[-0.32, 1.2], [-0.48, 1.35]], "#EDBE96", 0.1 * s);
-	ctx.fillStyle = "#F5D3B5"; ctx.beginPath(); ctx.arc(...P(0, 1.82), 0.22 * s, 0, 7); ctx.fill();
-	ctx.fillStyle = "#6B3E1E"; ctx.beginPath(); ctx.ellipse(...P(0.03, 1.9), 0.25 * s, 0.17 * s, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(...P(0.2, 1.78), 0.08 * s, 0, 7); ctx.fill();
-	ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(...P(-0.13, 1.82), 0.03 * s, 0, 7); ctx.fill();
+	const k = s / 32, q = Math.sin(lauf || 0), u = lauf ? q : 0.35;
+	ctx.save(); ctx.translate(x, yb); ctx.scale(-k, k); ctx.lineCap = "round"; ctx.lineJoin = "round";
+	const glied = (f, w, ...p) => { ctx.strokeStyle = f; ctx.lineWidth = w; ctx.beginPath(); p.forEach((a, i) => i ? ctx.lineTo(a[0], -a[1]) : ctx.moveTo(a[0], -a[1])); ctx.stroke(); };
+	ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(0, 1, 17, 2.6, 0, 0, 7); ctx.fill();
+	const bein = (v, f, dunkel) => { const kx = v * 14, fx = v > 0 ? v * 13 : v * 21, fy = v > 0 ? 6 : 6 - v * 9; glied(f, 5.6, [0, 27], [kx, 19], [fx, fy]); glied("#BF0000", 4.6, [fx + 0.5, fy - 1], [fx + 6, fy - 2]); glied(dunkel ? "#174683" : "#1E5AA8", 8, [0, 27], [kx * 0.55, 22.5]); };
+	glied("#BA946E", 4.5, [4, 45], [4 - u * 10 + 4, 37], [4 - u * 6 + 10, 44]);
+	bein(-u, "#BA946E", true);
+	ctx.fillStyle = "#FFEC00"; ctx.beginPath(); ctx.moveTo(-6.5, -25.5); ctx.lineTo(6, -23.5); ctx.lineTo(10.5, -46.5); ctx.lineTo(-1.5, -49); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#FFEC00"; ctx.lineWidth = 3; ctx.stroke();
+	bein(u, "#E8B98A", false);
+	glied("#E8B98A", 4.5, [3, 45], [3 - u * 10, 37.5], [3 - u * 5 + 2, 29]);
+	glied("#CCA379", 5, [6.3, 47], [6.8, 52]);
+	ctx.fillStyle = "#E8B98A"; ctx.beginPath(); ctx.arc(7, -56, 7.5, 0, 7); ctx.fill();
+	ctx.fillStyle = "#1F1F1F"; ctx.beginPath(); ctx.arc(7, -56.6, 7.8, Math.PI * 1.02, Math.PI * 1.9); ctx.quadraticCurveTo(6, -60, 1, -54.5); ctx.closePath(); ctx.fill();
+	ctx.restore();
 }
 function ball(x, yb, r, w) {
 	ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x, yb, r, r * 0.25, 0, 0, 7); ctx.fill();
@@ -1338,9 +1341,9 @@ function ball(x, yb, r, w) {
 	ctx.fillStyle = "#D32F2F"; ctx.beginPath(); ctx.moveTo(x, yb - r); ctx.arc(x, yb - r, r, w, w + 2.1); ctx.closePath(); ctx.fill();
 }
 function chip(text, x, y, farbe, ausr = "left") {
-	font(schmal ? 12.5 : 14, "bold"); const w = ctx.measureText(text).width, h = schmal ? 21 : 24, x0 = ausr === "center" ? x - w / 2 - 8 : ausr === "right" ? x - w - 16 : x;
+	font(schmal ? 12.5 : 14, "bold"); const br = BRUCHTEIL.test(text), w = textBreite(text), h = br ? (schmal ? 28 : 32) : (schmal ? 21 : 24), x0 = ausr === "center" ? x - w / 2 - 8 : ausr === "right" ? x - w - 16 : x;
 	ctx.fillStyle = farbe; rrect(x0, y, w + 16, h, h / 2); ctx.fill();
-	ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(text, x0 + 8, y + h - (schmal ? 6 : 7));
+	ctx.fillStyle = "#fff"; ctx.textAlign = "left"; textBruch(text, x0 + 8, y + h - (br ? (schmal ? 10 : 11) : schmal ? 6 : 7));
 }
 function tacho(cx, cy, R, kmh) {
 	ctx.fillStyle = "rgba(255,255,255,0.93)"; ctx.beginPath(); ctx.arc(cx, cy, R + 4, 0, 7); ctx.fill(); ctx.strokeStyle = "#9AA0AA"; ctx.lineWidth = 1.2; ctx.stroke();
@@ -1351,13 +1354,13 @@ function tacho(cx, cy, R, kmh) {
 	for (let v = 0; v <= 120; v += 10) {
 		const w = W_(v), g = v % 20 === 0;
 		ctx.lineWidth = g ? 1.4 : 0.8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(w) * (R - 1), cy + Math.sin(w) * (R - 1)); ctx.lineTo(cx + Math.cos(w) * (R - (g ? 8 : 5)), cy + Math.sin(w) * (R - (g ? 8 : 5))); ctx.stroke();
-		if (g && v % 40 === 0) ctx.fillText(String(v), cx + Math.cos(w) * (R - 16), cy + Math.sin(w) * (R - 16) + 3);
+		if (v === 40 || v === 80) ctx.fillText(String(v), cx + Math.cos(w) * (R - 15), cy + Math.sin(w) * (R - 15) + 3);
 	}
 	const w = W_(kmh);
 	ctx.strokeStyle = "#C62828"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx - Math.cos(w) * 5, cy - Math.sin(w) * 5); ctx.lineTo(cx + Math.cos(w) * (R - 9), cy + Math.sin(w) * (R - 9)); ctx.stroke(); ctx.lineCap = "butt";
 	ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
-	font(schmal ? 12 : 14, "bold"); ctx.fillStyle = "#1A1A1A"; ctx.fillText(String(Math.round(kmh)), cx, cy + R * 0.5);
-	font(schmal ? 8.5 : 9.5); ctx.fillStyle = "#555"; ctx.fillText("km/h", cx, cy + R * 0.5 + (schmal ? 9 : 10));
+	font(schmal ? 12 : 14, "bold"); ctx.fillStyle = "#1A1A1A"; textBruch(Math.round(kmh) + " km/h", cx, cy + R * 0.62, ctx, "center");
+	
 }
 function bemassung(x1, x2, y, text, farbe) {
 	const a = SX(x1), b = SX(x2); if (b - a < 4) return;
@@ -1368,7 +1371,7 @@ function bemassung(x1, x2, y, text, farbe) {
 	if (w + 10 < b - a) { ctx.fillStyle = "rgba(255,255,255,0.92)"; rrect((a + b) / 2 - w / 2 - 4, y - 9, w + 8, 17, 4); ctx.fill(); ctx.fillStyle = farbe; ctx.textAlign = "center"; ctx.fillText(text, (a + b) / 2, y + 4); }
 }
 function szeneObjekte() {
-	const f = aktF(), r = z.r || fahrt(f), e = zustand(r, z.t), s = G.autoL / 2.08;
+	const f = aktF(), r = z.r || fahrt(f), e = zustand(r, z.t), s = G.autoL / 1.98;
 	const laufend = z.t > 0, fertig = z.t >= r.ende - 1e-9 && laufend;
 	/* Spuren auf der Straße: Reaktionsweg orange, Bremsweg rot (halbdurchsichtig), Bremsspuren dunkel */
 	const yS = G.strU - 9;
@@ -1414,26 +1417,46 @@ function szeneObjekte() {
 		if (r.prall) chip("Aufprall mit " + Math.round(r.vP * 3.6) + " km/h", 8, cy, "#B71C1C");
 		else chip("Stillstand " + de(f.d - r.s, 1) + " m vor dem Kind", 8, cy, FARBE.gut);
 	}
-	const R = schmal ? 30 : 36;
+	const R = schmal ? 34 : 40;
 	tacho(W - R - 12, R + 12, R, e.v * 3.6);
 }
 /* t-v-Diagramm mit Flächen */
+/* Text mit Einheitenbruch: "m/s", "m/s²", "km/h" im Text werden als Bruch gezeichnet (wie auf dem Blatt) */
+const BRUCHTEIL = /(km|m)\/(s²|s|h)/;
+function textTeile(c, text) {
+	const gr = parseFloat((c.font.match(/([\d.]+)px/) || [0, 14])[1]), alt = c.font, klein = alt.replace(/[\d.]+px/, (gr * 0.72).toFixed(1) + "px");
+	return { gr, alt, klein, teile: text.split(/((?:km|m)\/(?:s²|s|h))/).filter(Boolean).map(t => {
+		const m = t.length < 6 && t.match(BRUCHTEIL); if (!m) return { t, b: c.measureText(t).width };
+		c.font = klein; const b = Math.max(c.measureText(m[1]).width, c.measureText(m[2]).width) + 4; c.font = alt; return { z: m[1], n: m[2], b: b + 2 };
+	}) };
+}
+function textBreite(text, c = ctx) { return textTeile(c, text).teile.reduce((s, e) => s + e.b, 0); }
+function textBruch(text, x, y, c = ctx, ausr = "left") {
+	const T = textTeile(c, text), ges = T.teile.reduce((s, e) => s + e.b, 0); let px = ausr === "center" ? x - ges / 2 : ausr === "right" ? x - ges : x;
+	c.save();
+	for (const e of T.teile) {
+		if (e.t) { c.font = T.alt; c.textAlign = "left"; c.fillText(e.t, px, y); }
+		else { const m = px + e.b / 2, ya = y - T.gr * 0.33; c.font = T.klein; c.textAlign = "center"; c.fillText(e.z, m, ya - T.gr * 0.14); c.fillText(e.n, m, ya + T.gr * 0.66); c.fillRect(px + 1, ya, e.b - 2, Math.max(1, T.gr * 0.07)); }
+		px += e.b;
+	}
+	c.restore();
+}
 function achsTitel(x, y, v, rest, ausr) {
-	font(schmal ? 13 : 14.5, "italic"); const w1 = ctx.measureText(v).width; font(schmal ? 13 : 14.5); const w2 = ctx.measureText(rest).width;
+	font(schmal ? 13 : 14.5, "italic"); const w1 = ctx.measureText(v).width; font(schmal ? 13 : 14.5); const w2 = textBreite(rest);
 	const x0 = ausr === "right" ? x - w1 - w2 : x;
-	ctx.textAlign = "left"; ctx.fillStyle = "#222"; font(schmal ? 13 : 14.5, "italic"); ctx.fillText(v, x0, y); font(schmal ? 13 : 14.5); ctx.fillText(rest, x0 + w1, y);
+	ctx.textAlign = "left"; ctx.fillStyle = "#222"; font(schmal ? 13 : 14.5, "italic"); ctx.fillText(v, x0, y); font(schmal ? 13 : 14.5); textBruch(rest, x0 + w1, y);
 }
 function pfeilspitze(x, y, w, f) { ctx.save(); ctx.translate(x, y); ctx.rotate(w); ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-9, -4.5); ctx.lineTo(-9, 4.5); ctx.closePath(); ctx.fill(); ctx.restore(); }
 function diagramm() {
 	const f = aktF(), r = z.r || fahrt(f), b = { x: 0, y: SH + 10, w: W, h: DH };
 	const T = Math.max(2, Math.ceil(r.tr + r.tB + 0.3)), vmax = r.v0;
 	const vg = vmax > 22 ? 4 : vmax > 11 ? 2 : 1, vhi = Math.ceil((vmax + vg * 0.6) / vg) * vg;
-	const L = b.x + (schmal ? 40 : 48), Rr = b.x + b.w - 18, O = b.y + 26, U = b.y + b.h - 28;
+	const L = b.x + (schmal ? 40 : 48), Rr = b.x + b.w - (schmal ? 48 : 56), O = b.y + 36, U = b.y + b.h - 28;
 	ctx.fillStyle = "#FDFDFE"; rrect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 7); ctx.fill(); ctx.strokeStyle = "#DCDCE6"; ctx.lineWidth = 1; ctx.stroke();
 	const TX = t => L + t / T * (Rr - 10 - L), VY = v => U - v / vhi * (U - O);
 	const tStep = schmal && T > 6 ? 1 : 0.5;
-	for (let t = 0; t <= T + 1e-9; t += tStep) { ctx.strokeStyle = Math.abs(t - Math.round(t)) < 1e-9 ? "#DADADA" : "#EFEFEF"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(TX(t)) + 0.5, O); ctx.lineTo(Math.round(TX(t)) + 0.5, U); ctx.stroke(); }
-	for (let v = 0; v <= vhi + 1e-9; v += vg / 2) { ctx.strokeStyle = Math.abs(v / vg - Math.round(v / vg)) < 1e-9 ? "#DADADA" : "#EFEFEF"; ctx.beginPath(); ctx.moveTo(L, Math.round(VY(v)) + 0.5); ctx.lineTo(TX(T), Math.round(VY(v)) + 0.5); ctx.stroke(); }
+	for (let t = 0; t <= T + 1e-9; t += tStep) { ctx.strokeStyle = Math.abs(t - Math.round(t)) < 1e-9 ? "#C4C4C4" : "#E8E8E8"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(TX(t)) + 0.5, O); ctx.lineTo(Math.round(TX(t)) + 0.5, U); ctx.stroke(); }
+	for (let v = 0; v <= vhi + 1e-9; v += vg / 2) { ctx.strokeStyle = Math.abs(v / vg - Math.round(v / vg)) < 1e-9 ? "#C4C4C4" : "#E8E8E8"; ctx.beginPath(); ctx.moveTo(L, Math.round(VY(v)) + 0.5); ctx.lineTo(TX(T), Math.round(VY(v)) + 0.5); ctx.stroke(); }
 	font(schmal ? 11.5 : 12.5); ctx.fillStyle = "#444"; ctx.textAlign = "right";
 	for (let v = 0; v <= vhi + 1e-9; v += vg * (vhi / vg > 8 ? 2 : 1)) ctx.fillText(String(v), L - 5, VY(v) + 4);
 	ctx.textAlign = "center";
@@ -1441,7 +1464,7 @@ function diagramm() {
 	ctx.strokeStyle = "#222"; ctx.lineWidth = 1.3;
 	ctx.beginPath(); ctx.moveTo(L, U + 2); ctx.lineTo(L, O - 12); ctx.stroke(); pfeilspitze(L, O - 16, -Math.PI / 2, "#222");
 	ctx.beginPath(); ctx.moveTo(L - 3, U); ctx.lineTo(Rr + 2, U); ctx.stroke(); pfeilspitze(Rr + 6, U, 0, "#222");
-	achsTitel(L + 8, O - 8, "v", " in m/s", "left"); achsTitel(Rr + 4, U - 7, "t", " in s", "right");
+	achsTitel(L + 10, O - 14, "v", " in m/s", "left"); achsTitel(Rr + 10, U + 5, "t", " in s", "left");
 	if (z.t <= 0) return;
 	const bis = Math.min(z.t, r.ende), tr = Math.min(r.tr, bis);
 	/* Flächen */
@@ -1461,8 +1484,8 @@ function diagramm() {
 		font(schmal ? 12 : 13.5, "bold"); ctx.textAlign = "center";
 		const yR = (VY(r.v0) + U) / 2;
 		if (TX(tr) - TX(0) > 60) { ctx.fillStyle = "#8A5600"; ctx.fillText("Reaktionsweg", (TX(0) + TX(tr)) / 2, yR - 3); ctx.fillText(de(r.v0 * tr, 1) + " m", (TX(0) + TX(tr)) / 2, yR + 14); }
-		if (bis > r.tr + 0.3) { const xm = TX(r.tr) + (TX(bis) - TX(r.tr)) * 0.36; ctx.fillStyle = "#8E1A1A"; ctx.fillText(r.prall ? "Bremsstrecke" : "Bremsweg", xm, (VY(r.v0 * 0.5) + U) / 2 + 2); ctx.fillText(de(e.x - r.xR, 1) + " m", xm, (VY(r.v0 * 0.5) + U) / 2 + 18); }
-		if (r.prall) { ctx.fillStyle = "#B71C1C"; ctx.textAlign = "left"; ctx.fillText("Aufprall: " + de(r.vP, 1) + " m/s", Math.min(TX(bis) + 8, Rr - 120), VY(e.v) - 8); }
+		if (bis > r.tr + 0.3) { const xm = TX(r.tr) + (TX(bis) - TX(r.tr)) * 0.36; ctx.fillStyle = "#8E1A1A"; if (TX(bis) - TX(r.tr) > 96) ctx.fillText(r.prall ? "Bremsstrecke" : "Bremsweg", xm, (VY(r.v0 * 0.5) + U) / 2 + 2); if (TX(bis) - TX(r.tr) > 40) ctx.fillText(de(e.x - r.xR, 1) + " m", TX(bis) - TX(r.tr) > 96 ? xm : (TX(r.tr) + TX(bis)) / 2, (VY(r.v0 * 0.5) + U) / 2 + 18); }
+		if (r.prall) { ctx.fillStyle = "#B71C1C"; ctx.textAlign = "left"; textBruch("Aufprall: " + de(r.vP, 1) + " m/s", Math.min(TX(bis) + 10, Rr - 110), VY(e.v) - 10); }
 	}
 }
 function zeichne() {
@@ -1492,7 +1515,7 @@ function knoepfe() { document.getElementById("f-start").disabled = z.laeuft; }
 /* ---------- Vorhersage ---------- */
 function datenHtml(f) {
 	const a = STRASSE[f.str].a;
-	return "<span>Tempo <b><i class=\"gr\">v</i>₀ = " + f.v + " " + KMH + "</b></span><span>Abstand zum Kind <b>" + f.d + " m</b></span><span>Reaktionszeit <b>" + de(f.tr, 1) + " s</b></span><span>" + STRASSE[f.str].name + ": <b><i class=\"gr\">a</i> = " + de(a, 1) + " " + BR("m", "s²") + "</b></span>";
+	return "<span>Geschwindigkeit <b><i class=\"gr\">v</i>₀ = " + f.v + " " + KMH + "</b></span><span>Abstand zum Kind <b>" + f.d + " m</b></span><span>Reaktionszeit <b>" + de(f.tr, 1) + " s</b></span><span>" + STRASSE[f.str].name + ": <b><i class=\"gr\">a</i> = " + de(a, 1) + " " + BR("m", "s²") + "</b></span>";
 }
 function vhZeigen() {
 	const ende = vh.nr >= RUNDEN, f = vh.fahrten[Math.min(vh.nr, RUNDEN - 1)];
@@ -1556,25 +1579,25 @@ function vhRueckmeldung(neu) {
 	const i = vh.nr, f = vh.fahrten[i], r = fahrt(f), ok = vh.erg[i], st = document.getElementById("vk-status");
 	const wahlOk = (r.prall ? "prall" : "haelt") === vh.wahl[i];
 	st.hidden = false; st.className = "status " + (ok ? "gut" : "schlecht");
-	const kern = r.prall ? "Das Auto prallt mit " + de(r.vP * 3.6, 0) + " km/h auf." : "Das Auto hält nach " + de(r.s, 1) + " m, also " + de(f.d - r.s, 1) + " m vor dem Kind.";
+	const kern = r.prall ? "Das Auto prallt mit " + de(r.vP * 3.6, 0) + " " + KMH + " auf." : "Das Auto hält nach " + de(r.s, 1) + " m, also " + de(f.d - r.s, 1) + " m vor dem Kind.";
 	st.innerHTML = (ok ? "Richtig: " : wahlOk ? "Fast: " : "Leider nicht: ") + kern;
 	const KM = BR("m", "s"), MS2 = BR("m", "s²");
 	let t = '<p class="weg-zeile"><i class="gr">v</i>₀ = ' + f.v + " " + KMH + " = " + de(r.v0, 2) + " " + KM + " (geteilt durch 3,6)</p>";
 	t += '<p class="weg-zeile"><b>Reaktionsweg:</b></p><div class="formelzeile"><span>Δ<i class="gr">x</i><sub>R</sub> = <i class="gr">v</i>₀ · <i class="gr">t</i><sub>R</sub> = ' + de(r.v0, 2) + " " + KM + " · " + de(f.tr, 1) + " s = " + de(r.xR, 2) + " m</span></div>";
 	if (f.d <= r.xR) {
-		t += '<p class="weg-zeile">Das Kind ist näher als der Reaktionsweg: Das Auto erreicht es, bevor die Bremse überhaupt greift, also mit voller Geschwindigkeit ' + f.v + " km/h.</p>";
+		t += '<p class="weg-zeile">Das Kind ist näher als der Reaktionsweg: Das Auto erreicht es, bevor die Bremse überhaupt greift, also mit voller Geschwindigkeit ' + f.v + " " + KMH + ".</p>";
 	} else {
 		t += '<p class="weg-zeile"><b>Bremsdauer</b> bis zum Stillstand:</p><div class="formelzeile"><span>0 = <i class="gr">a</i> · <i class="gr">t</i> + <i class="gr">v</i>₀ &nbsp;⇒&nbsp; <i class="gr">t</i><sub>B</sub> = ' + BR(MINUS + "<i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + " = " + BR(MINUS + de(r.v0, 2) + " " + KM, "(" + de(r.a, 1) + " " + MS2 + ")") + " = " + de(r.tB, 2) + " s</span></div>";
 		t += '<p class="weg-zeile"><b>Bremsweg</b> (in <i class="gr">x</i>(<i class="gr">t</i>) einsetzen):</p><div class="formelzeile"><span>Δ<i class="gr">x</i><sub>B</sub> = ½ · <i class="gr">a</i> · <i class="gr">t</i><sub>B</sub>² + <i class="gr">v</i>₀ · <i class="gr">t</i><sub>B</sub> = ' + de(r.xB, 2) + " m</span></div>";
 		t += '<p class="weg-zeile"><b>Anhalteweg:</b> ' + de(r.xR, 2) + " m + " + de(r.xB, 2) + " m = " + de(r.s, 1) + " m " + (r.prall ? "&gt; " : "&lt; ") + f.d + " m: " + (r.prall ? "Das Auto erreicht das Kind." : "Das Auto hält rechtzeitig.") + "</p>";
 		if (r.prall) {
 			t += '<p class="weg-zeile"><b>Aufprall:</b> Bis zum Kind bleiben nach der Reaktion Δ<i class="gr">x</i> = ' + f.d + " m " + MINUS + " " + de(r.xR, 2) + " m = " + de(r.dx, 2) + " m Bremsstrecke.</p>";
-			t += '<div class="formelzeile"><span>' + de(r.dx, 2) + " m = ½ · (" + de(r.a, 1) + " " + MS2 + ") · <i class=\"gr\">t</i>² + " + de(r.v0, 2) + " " + KM + " · <i class=\"gr\">t</i> &nbsp;⇒&nbsp; <i class=\"gr\">t</i> = " + de(r.tau, 3) + " s</span></div>";
-			t += '<p class="weg-zeile" style="text-align:center;color:#666">(Lösungsformel, die kleinere Lösung ist die richtige)</p>';
-			t += '<div class="formelzeile"><span><i class="gr">v</i> = <i class="gr">a</i> · <i class="gr">t</i> + <i class="gr">v</i>₀ = ' + de(r.a, 1) + " " + MS2 + " · " + de(r.tau, 3) + " s + " + de(r.v0, 2) + " " + KM + " = " + de(r.vP, 2) + " " + KM + " = " + de(r.vP * 3.6, 0) + " " + KMH + "</span></div>";
+			t += '<p class="weg-zeile">Zeit eliminieren: <i class="gr">t</i> = ' + BR("<i class=\"gr\">v</i> " + MINUS + " <i class=\"gr\">v</i>₀", "<i class=\"gr\">a</i>") + ' in <i class="gr">x</i>(<i class="gr">t</i>) einsetzen</p>';
+			t += '<div class="formelzeile"><span>⇒ &nbsp;<i class="gr">v</i>² ' + MINUS + ' <i class="gr">v</i>₀² = 2 · <i class="gr">a</i> · Δ<i class="gr">x</i></span></div>';
+			t += '<div class="formelzeile"><span>⇒ &nbsp;<i class="gr">v</i> = √(<i class="gr">v</i>₀² + 2 · <i class="gr">a</i> · Δ<i class="gr">x</i>) = ' + de(r.vP, 2) + " " + KM + " = " + de(r.vP * 3.6, 0) + " " + KMH + "</span></div>";
 		}
 	}
-	if (!ok && wahlOk) t += '<p class="weg-zeile" style="color:#9A0000">Die Wahl stimmt, aber dein Wert ' + vh.antw[i] + (r.prall ? " km/h" : " m") + " weicht zu stark ab.</p>";
+	if (!ok && wahlOk) t += '<p class="weg-zeile" style="color:#9A0000">Die Wahl stimmt, aber dein Wert ' + vh.antw[i] + (r.prall ? " " + KMH : " m") + " weicht zu stark ab.</p>";
 	document.getElementById("vk-weg-text").innerHTML = t;
 	const weg = document.getElementById("vk-weg"); weg.hidden = false; if (neu) weg.open = !ok;
 }
@@ -1617,7 +1640,7 @@ const AUFTRAG = {
 	vorhersage: { titel: "Dein Auftrag: Hält das Auto rechtzeitig?",
 		html: "<ol><li>Lies die Daten der Fahrt. Bei <i class=\"gr\">t</i> = 0 s läuft das Kind auf die Straße.</li><li>Berechne im Heft Reaktionsweg und Bremsweg. Hält das Auto, gib den Anhalteweg ein, sonst die Aufprallgeschwindigkeit.</li><li>Erst nach deiner Eingabe fährt das Auto. Sechs Fahrten, jede hat nur einen Versuch.</li><li>Füge am Ende das Ergebnisbild in dein Heft ein.</li></ol>" },
 	frei: { titel: "Dein Auftrag: Erkunden",
-		html: "<ol><li>Stelle Geschwindigkeit, Abstand, Reaktionszeit und Straße ein und starte die Fahrt.</li><li>Verdopple die Geschwindigkeit: Wie ändern sich Reaktionsweg und Bremsweg?</li><li>Bei welcher Geschwindigkeit hält das Auto bei 30 m Abstand gerade noch?</li></ol>" }
+		html: "<ol><li>Prüfe deine Ergebnisse vom Arbeitsblatt: 30 m Abstand, Reaktionszeit 1,0 s, trockene Straße, zuerst 50 " + KMH + ", dann 80 " + KMH + ".</li><li>Verdopple die Geschwindigkeit: Wie ändern sich Reaktionsweg und Bremsweg?</li><li>Bei welcher Geschwindigkeit hält das Auto bei 30 m Abstand gerade noch? Wechsle dann oben zu „Vorhersage“.</li></ol>" }
 };
 const HINWEIS = { vorhersage: "Abstände gelten von der Stoßstange bis zum Kind. Im t-v-Diagramm ist die Fläche der Weg.", frei: "Orange: Reaktionsweg, rot: Bremsweg, auf der Straße und als Fläche im t-v-Diagramm." };
 function modusSetzen(m) {
@@ -1663,11 +1686,11 @@ function heftBild() {
 		zeilen.push({ t: f.v + " km/h, Abstand " + f.d + " m, Reaktionszeit " + de(f.tr, 1) + " s, " + STRASSE[f.str].name + " (a = " + de(STRASSE[f.str].a, 1) + " m/s²)", ok: null });
 		zeilen.push({ t: "Reaktionsweg " + de(r.xR, 1) + " m, Bremsweg " + de(r.xB, 1) + " m, Anhalteweg " + de(r.s, 1) + " m" + (r.prall ? ", Aufprall mit " + de(r.vP * 3.6, 0) + " km/h" : ""), ok: null });
 	}
-	const zh = 22, unten = 26, fs = schmal ? 12 : 15;
+	const zh = 26, unten = 26, fs = schmal ? 12 : 15;
 	const k = document.createElement("canvas"); k.width = cv.width; k.height = cv.height + Math.round((zeilen.length * zh + 10 + unten) * sk);
 	const x = k.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height); x.drawImage(cv, 0, 0);
 	x.scale(sk, sk);
-	zeilen.forEach((zl, i) => { x.font = fs + "px " + SCHRIFT; x.fillStyle = zl.ok === true ? "#1E6B29" : zl.ok === false ? "#9A0000" : "#222"; x.textAlign = "left"; x.fillText(zl.t, 10, H + 8 + (i + 1) * zh - 6, W - 20); });
+	zeilen.forEach((zl, i) => { x.font = fs + "px " + SCHRIFT; x.fillStyle = zl.ok === true ? "#1E6B29" : zl.ok === false ? "#9A0000" : "#222"; x.textAlign = "left"; textBruch(zl.t, 10, H + 8 + (i + 1) * zh - 6, x); });
 	x.font = "15px " + SCHRIFT; x.fillStyle = "#888"; x.textAlign = "right"; x.fillText("Kast", W - 10, H + zeilen.length * zh + 10 + unten - 8);
 	return k;
 }
