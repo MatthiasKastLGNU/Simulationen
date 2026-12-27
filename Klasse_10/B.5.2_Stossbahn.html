@@ -1190,9 +1190,9 @@ function funken(ziel, anzahl) {
 
 
 /* ==========================================================================
-   Physik (SI): Bahn von x = 0 bis 2,0 m, Gleiterlänge 0,20 m, Puffer 3 cm vor Gleiter 1
+   Physik (SI): Bahn von x = 0 bis 2,0 m, Gleiterlänge 0,20 m, Puffer und Prallplatte zusammen 6 cm
    ========================================================================== */
-const BAHN = 2.0, LG = 0.20, D0 = 0.03, FAHNE = 0.10, KF = 600, CD = 10;
+const BAHN = 2.0, LG = 0.20, D0 = 0.06, FAHNE = 0.10, KF = 600, CD = 10;
 const LS = [0.62, 1.42];                 /* Lage der Lichtschranken in m */
 const G1 = { fuell: "#F6C445", rand: "#9A7200", dunkel: "#C89400", name: "1" };
 const G2 = { fuell: "#AFC3CF", rand: "#4E6675", dunkel: "#7F98A8", name: "2" };
@@ -1200,7 +1200,7 @@ const G2 = { fuell: "#AFC3CF", rand: "#4E6675", dunkel: "#7F98A8", name: "2" };
 /* Ablauf vorausberechnen: liefert Zeitreihe und Durchgänge an den Lichtschranken */
 function ablauf(a) {
 	const dt = 0.0001, tMax = 9;
-	let x1 = 0.30, x2 = a.v2 < 0 ? 1.78 : 1.02, v1 = a.v1, v2 = a.v2, Ei = 0, klebt = false;
+	let x1 = 0.30, x2 = a.v2 < 0 ? 1.66 : 1.02, v1 = a.v1, v2 = a.v2, Ei = 0, klebt = false;
 	const reihe = [], durch = [];
 	const dunkel = [[null, null], [null, null]];   /* [Lichtschranke][Gleiter] Beginn der Unterbrechung */
 	let tStoss = null, tStossEnde = null, endeBei = null;
@@ -1217,7 +1217,7 @@ function ablauf(a) {
 			klebt = true; const u = (a.m1 * v1 + a.m2 * v2) / (a.m1 + a.m2);
 			Ei += 0.5 * a.m1 * v1 * v1 + 0.5 * a.m2 * v2 * v2 - 0.5 * (a.m1 + a.m2) * u * u; v1 = v2 = u; tStossEnde = t;
 		}
-		if (a.puffer === "feder" && tStoss !== null && tStossEnde === null && c <= 0) tStossEnde = t;
+		if (a.puffer === "feder" && tStoss !== null && tStossEnde === null && c <= 0) { tStossEnde = t; const e = exakt(a); v1 = e.u1; v2 = e.u2; }   /* Rundungsreste der Schrittrechnung tilgen */
 		if (i % 20 === 0) reihe.push({ t, x1, x2, v1, v2, Ef, Ei, c: Math.max(0, c), klebt });
 		/* Schritt */
 		if (!klebt) {
@@ -1291,121 +1291,120 @@ function groesse() {
 	cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
 	ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-const BAHNH = () => schmal ? 170 : 198;   /* Höhe des Bahnbilds samt Tisch mit Zählern */
+const BAHNH = () => schmal ? 158 : 198;   /* Höhe des Bahnbilds samt Tisch mit Zählern */
 let K = 1, X0 = 0, YB = 0;   /* Pixel pro Meter, linker Rand, Oberkante Bahn */
 const X = x => X0 + x * K;
 
+/* Gleiche Zeichnung wie auf dem Blatt (TikZ: \bahn, \gleiter, \puffer, \lichtschranke), gleiche Farben und Maße.
+   Einheit u: Gleiterlänge = 1,5 u; gx, gy rechnen Blattkoordinaten (y nach oben, 0 = Oberkante Bahn) in Pixel um. */
+const F = { hell: "#F4F6F8", mitte: "#B9C1C8", dunkel: "#7E8891", rand: "#5F6870", geraet: "#4A4F55", stahl: "#3A3F44", masse: "#26282B", tisch: "#EFE6D8", kante: "#D9C9B0", knete: "#8A6F5A", kneteRand: "#5C4636" };
+let U = 40;
+const TISCH = () => YB + 0.95 * U;
+function verlauf(y0, y1, farben) { const g = ctx.createLinearGradient(0, y0, 0, y1); farben.forEach((c, i) => g.addColorStop(i / (farben.length - 1), c)); return g; }
+/* Rechteck in Blattkoordinaten um den Ursprung (ox, YB) */
+function kasten(ox, x0, y0, x1, y1, farbe, rund = 0) { ctx.fillStyle = farbe; rrect(ox + x0 * U, YB - y1 * U, (x1 - x0) * U, (y1 - y0) * U, rund * U); ctx.fill(); }
+
 function bahnZeichnen() {
-	K = (W - 24) / BAHN; X0 = 12; YB = schmal ? 82 : 104;
+	/* rechts 12 px Rand, links Platz für das Gebläse (1,45 u) */
+	U = (W - 20) / (BAHN / LG * 1.5 + 1.5); K = U * 1.5 / LG; X0 = 8 + 1.5 * U; YB = schmal ? 78 : 104;
+	const l = X(0), re = X(BAHN);
 	/* Tisch */
-	ctx.fillStyle = "#EFE6D8"; ctx.fillRect(0, YB + 34, W, H);
-	ctx.fillStyle = "#D9C9B0"; ctx.fillRect(0, YB + 34, W, 3);
+	ctx.fillStyle = F.tisch; ctx.fillRect(0, TISCH(), W, H);
+	ctx.fillStyle = F.kante; ctx.fillRect(0, TISCH(), W, 3);
+	/* Gebläse mit Schlauch */
+	const schlauch = () => { ctx.beginPath(); ctx.moveTo(l - 0.45 * U, YB + 0.62 * U); ctx.bezierCurveTo(l - 0.1 * U, YB + 0.62 * U, l - 0.35 * U, YB + 0.15 * U, l + 0.05 * U, YB + 0.15 * U); ctx.stroke(); };
+	ctx.lineCap = "butt"; ctx.strokeStyle = F.stahl; ctx.lineWidth = 0.18 * U; schlauch();
+	ctx.strokeStyle = F.mitte; ctx.lineWidth = 0.12 * U; ctx.setLineDash([0.045 * U, 0.055 * U]); schlauch(); ctx.setLineDash([]);
+	ctx.fillStyle = verlauf(YB + 0.15 * U, TISCH(), [F.hell, F.dunkel]); ctx.strokeStyle = F.rand; ctx.lineWidth = 1;
+	rrect(l - 1.35 * U, YB + 0.15 * U, 0.9 * U, 0.8 * U, 0.07 * U); ctx.fill(); ctx.stroke();
+	ctx.strokeStyle = F.stahl;
+	for (let k = 0; k < 4; k++) { const y = YB + (0.75 - 0.13 * k) * U; ctx.beginPath(); ctx.moveTo(l - 1.22 * U, y); ctx.lineTo(l - 0.8 * U, y); ctx.stroke(); }
+	ctx.fillStyle = GRUEN; ctx.beginPath(); ctx.arc(l - 0.62 * U, YB + 0.35 * U, 0.05 * U, 0, 7); ctx.fill();
+	if (!schmal) { font(12); ctx.fillStyle = "#555"; ctx.textAlign = "center"; ctx.fillText("Gebläse", l - 0.8 * U, YB - 1); }
 	/* Füße */
-	ctx.fillStyle = "#6B737A";
-	for (const x of [0.15, 1.85]) { ctx.fillRect(X(x) - 6, YB + 18, 12, 18); ctx.fillRect(X(x) - 16, YB + 32, 32, 4); }
-	/* Profil der Bahn */
-	const g = ctx.createLinearGradient(0, YB, 0, YB + 20);
-	g.addColorStop(0, "#F4F6F8"); g.addColorStop(0.45, "#B9C1C8"); g.addColorStop(1, "#7E8891");
-	ctx.fillStyle = g; rrect(X(0), YB, BAHN * K, 20, 2); ctx.fill(); ctx.strokeStyle = "#5F6870"; ctx.lineWidth = 1; ctx.stroke();
-	/* Luftlöcher */
-	ctx.fillStyle = "#58616A";
-	for (let x = 0.04; x < BAHN - 0.02; x += 0.03) { ctx.beginPath(); ctx.arc(X(x), YB + 6, Math.max(0.8, K * 0.0025), 0, 7); ctx.fill(); }
-	/* Gebläseanschluss links, Prellböcke */
-	ctx.fillStyle = "#333"; rrect(X(0) - 10, YB + 4, 12, 12, 2); ctx.fill();
-	ctx.fillStyle = "#555"; ctx.fillRect(X(0.0), YB - 16, 5, 16); ctx.fillRect(X(BAHN) - 5, YB - 16, 5, 16);
+	for (const x of [0.15, 1.85]) { kasten(X(x), -0.12, -0.85, 0.12, -0.28, F.geraet); kasten(X(x), -0.33, -0.95, 0.33, -0.85, F.geraet, 0.03); }
+	/* Schiene mit Luftlöchern */
+	ctx.fillStyle = verlauf(YB, YB + 0.3 * U, [F.hell, F.mitte, F.dunkel]); ctx.strokeStyle = F.rand; ctx.lineWidth = 0.8;
+	ctx.fillRect(l, YB, re - l, 0.3 * U); ctx.strokeRect(l, YB, re - l, 0.3 * U);
+	ctx.fillStyle = F.rand;
+	for (let x = l + 0.25 * U; x < re; x += 0.5 * U) { ctx.beginPath(); ctx.arc(x, YB + 0.1 * U, Math.max(0.8, 0.025 * U), 0, 7); ctx.fill(); }
+	/* Endanschläge */
+	kasten(l, 0, -0.02, 0.1, 0.32, F.geraet, 0.02); kasten(re, -0.1, -0.02, 0, 0.32, F.geraet, 0.02);
 }
 function lichtschrankeHinten(l, an) {
 	/* Gabellichtschranke, nach oben offen (Kast 2026-12-05: „Unterer Teil natürlich UNTER Bahn"):
-	   Fuß auf dem Tisch, Gabelboden unter der Bahn, Schenkel seitlich neben der Bahn bis über die Fahne.
-	   Von der Seite sieht man den hinteren Schenkel; er verschwindet hinter der Schiene, der Gleiter fährt davor durch. */
-	const x = X(LS[l]), m = gabelMasse(), tisch = YB + 34;
-	ctx.fillStyle = "#8C949B"; ctx.fillRect(x - 1.5, YB + 27, 3, tisch - YB - 29);
-	ctx.fillStyle = "#4A5056"; rrect(x - 12, tisch - 4, 24, 5, 2); ctx.fill();
-	ctx.fillStyle = "#2F3439"; rrect(x - 5, YB + 20, 10, 8, 1.5); ctx.fill();
-	ctx.fillStyle = "#3A4046"; ctx.fillRect(x - 3, m.unten, 6, YB - m.unten);
-	const kopf = m.fahneOben - (schmal ? 9 : 12);   /* Kopf ragt über die Fahne hinaus und bleibt sichtbar */
-	ctx.fillStyle = "#2F3439"; rrect(x - 5, kopf, 10, m.unten - kopf + 2, 2); ctx.fill();
-	ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x - 3.5, kopf + 1.5, 1.5, m.unten - kopf - 2);
+	   Gabelboden unter der Schiene, der hintere Schenkel verschwindet hinter der Schiene, der Gleiter fährt davor durch. */
+	const x = X(LS[l]), y = YB - 0.77 * U;
+	kasten(x, -0.03, -0.95, 0.03, -0.45, F.geraet); kasten(x, -0.25, -0.95, 0.25, -0.87, F.geraet, 0.02);
+	kasten(x, -0.1, -0.47, 0.1, -0.28, F.masse, 0.02); kasten(x, -0.08, -0.02, 0.08, 1.12, F.masse, 0.02);
 	/* Leuchtdiode in Strahlhöhe: rot, wenn der Strahl frei ist; die Fahne verdeckt sie beim Durchfahren */
-	ctx.fillStyle = an ? "#5A1010" : "#FF3B3B"; ctx.beginPath(); ctx.arc(x, m.strahl, 2.2, 0, 7); ctx.fill();
-	if (!an) { ctx.fillStyle = "rgba(255,60,60,0.25)"; ctx.beginPath(); ctx.arc(x, m.strahl, 4.5, 0, 7); ctx.fill(); }
-}
-function gabelMasse() {
-	/* Fahne und Gabel passen zusammen: die Gabel umgreift genau die Fahnenhöhe (Kast 2026-12-05) */
-	const h = schmal ? 17 : 24, stiel = schmal ? 5 : 6, fh = schmal ? 11 : 14;
-	const koerperOben = YB - h, fahneUnten = koerperOben - stiel, fahneOben = fahneUnten - fh;
-	return { h, stiel, fh, koerperOben, fahneUnten, fahneOben, oben: fahneOben - 4, unten: koerperOben - 1, strahl: fahneUnten - fh * 0.5 };
+	if (!an) { ctx.fillStyle = "rgba(255,0,0,0.25)"; ctx.beginPath(); ctx.arc(x, y, Math.max(3.5, 0.1 * U), 0, 7); ctx.fill(); }
+	ctx.fillStyle = an ? "#5A1010" : "#FF2626"; ctx.beginPath(); ctx.arc(x, y, Math.max(1.8, 0.05 * U), 0, 7); ctx.fill();
 }
 function lichtschrankeZeichnen(l, an, anzeige) {
 	/* Zähler der Lichtschranke steht vorne auf dem Tisch */
-	const x = X(LS[l]), m = gabelMasse(), tisch = YB + 34;
-	/* Zähler auf dem Tisch */
-	KastMessgeraet.digital(ctx, x, tisch + 5, { text: anzeige, einheit: "ms", titel: "Lichtschranke " + (l + 1), groesse: schmal ? 13 : 16, stellen: 5, farbe: BLAU, anker: "mitte", oben: true });
+	KastMessgeraet.digital(ctx, X(LS[l]), TISCH() + 5, { text: anzeige, einheit: "ms", titel: "Lichtschranke " + (l + 1), groesse: schmal ? 13 : 16, stellen: 5, farbe: BLAU, anker: "mitte", oben: true });
 }
 function gleiterZeichnen(x, m, f, puffer, c, istEins) {
-	const l = LG * K, xm = X(x), M = gabelMasse(), h = M.h, yo = M.koerperOben, yu = YB + 7;
-	ctx.save();
-	/* Körper umgreift die Schiene (Dachprofil von der Seite) */
-	const g = ctx.createLinearGradient(0, yo, 0, yu);
-	g.addColorStop(0, f.fuell); g.addColorStop(1, f.dunkel);
-	ctx.fillStyle = g; ctx.strokeStyle = f.rand; ctx.lineWidth = 1.3;
-	const s = Math.min(6, l * 0.1);
-	ctx.beginPath(); ctx.moveTo(xm - l / 2, yu); ctx.lineTo(xm - l / 2, yo + s); ctx.lineTo(xm - l / 2 + s, yo); ctx.lineTo(xm + l / 2 - s, yo); ctx.lineTo(xm + l / 2, yo + s); ctx.lineTo(xm + l / 2, yu); ctx.closePath(); ctx.fill(); ctx.stroke();
-	ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(xm - l / 2 + s, yo + 2, l - 2 * s, 2);
-	/* Massestücke: je 100 g eine schwarze Scheibe, gestapelt auf zwei Steckstiften; die Stapelhöhe zeigt die Masse */
-	const n = Math.max(0, Math.round((m - 0.2) / 0.1)), dh = schmal ? 4 : 5, db = Math.max(9, l * 0.2);
-	for (const sx of [xm - l * 0.34, xm + l * 0.34]) {
-		ctx.fillStyle = "#555"; ctx.fillRect(sx - 1, yo - Math.max(n, 1) * (dh + 1) - 3, 2, Math.max(n, 1) * (dh + 1) + 3);
-		for (let i = 0; i < n; i++) { ctx.fillStyle = "#26282B"; rrect(sx - db / 2, yo - (i + 1) * (dh + 1), db, dh, 1.2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(sx - db / 2 + 1.5, yo - (i + 1) * (dh + 1) + 1, db - 3, 1); }
+	const xm = X(x), px = a => xm + a * U, py = a => YB - a * U;
+	const bez = (a, b, d, e, g, h) => ctx.bezierCurveTo(px(a), py(b), px(d), py(e), px(g), py(h));
+	ctx.save(); ctx.lineJoin = "round";
+	/* Massestücke: je 100 g eine Scheibe auf beiden Steckstiften; die Stapelhöhe zeigt die Masse */
+	const n = Math.max(0, Math.round((m - 0.2) / 0.1));
+	for (const q of [-0.53, 0.53]) {
+		kasten(xm, q - 0.022, 0.42, q + 0.022, 0.5 + 0.13 * Math.max(n, 1), F.geraet);
+		for (let i = 0; i < n; i++) { kasten(xm, q - 0.14, 0.445 + 0.13 * i, q + 0.14, 0.555 + 0.13 * i, F.masse, 0.02); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(px(q - 0.11), py(0.54 + 0.13 * i), 0.22 * U, Math.max(0.5, 0.015 * U)); }
 	}
-	/* Fahne: kurzer Stiel, Blech genau in Höhe des Lichtstrahls */
-	ctx.fillStyle = "#1A1A1A"; ctx.fillRect(xm - 1, M.fahneUnten, 2, M.stiel);
-	ctx.fillStyle = "#202224"; ctx.fillRect(xm - FAHNE * K / 2, M.fahneOben, FAHNE * K, M.fh);
-	ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(xm - FAHNE * K / 2, M.fahneOben, FAHNE * K, 1.5);
-	/* Beschriftung */
-	font(schmal ? 10 : 12, "bold"); ctx.fillStyle = "#222"; ctx.textAlign = "center";
-	ctx.fillText(f.name, xm, yo + h * 0.68);
-	font(schmal ? 9 : 11); ctx.fillStyle = "#222";
-	ctx.fillText(Math.round(m * 1000) + " g", xm, Math.min(M.fahneOben - (schmal ? 9 : 12) - 3, yo - n * (dh + 1) - 7));   /* über dem Gabelkopf */
-	/* Anbauteile: Halteblock fest am Gleiter, Federbügel oder Knete vorne an Gleiter 1, Prallplatte hinten an Gleiter 2 */
-	const ym = yo + h * 0.5, hb = h * 0.62;
+	/* Fahne: Blech genau in Höhe des Lichtstrahls */
+	kasten(xm, -0.02, 0.42, 0.02, 0.62, F.masse); kasten(xm, -0.375, 0.62, 0.375, 0.92, F.masse, 0.01);
+	/* Körper umgreift die Schiene */
+	ctx.fillStyle = verlauf(py(0.44), py(-0.16), [f.fuell, f.dunkel]); ctx.strokeStyle = f.rand; ctx.lineWidth = 1;
+	ctx.beginPath(); [[-0.75, -0.16], [-0.75, 0.3], [-0.6, 0.44], [0.6, 0.44], [0.75, 0.3], [0.75, -0.16]].forEach(([a, b], i) => i ? ctx.lineTo(px(a), py(b)) : ctx.moveTo(px(a), py(b))); ctx.closePath(); ctx.fill(); ctx.stroke();
+	ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(px(-0.59), py(0.4), 1.18 * U, 0.04 * U);
+	/* Beschriftung: Nummer auf dem Gleiter, Masse über der Lichtschranke */
+	font(schmal ? 11 : 14, "bold"); ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(f.name, xm, py(0.13) + 0.5);
+	ctx.textBaseline = "alphabetic"; font(schmal ? 10 : 12); ctx.fillStyle = "#222"; ctx.fillText(Math.round(m * 1000) + " g", xm, py(1.12) - 4);
+	/* Anbauteile: Halteblock, Federbügel oder Knete vorne an Gleiter 1, Prallplatte hinten an Gleiter 2; c = Stauchung in m */
 	if (istEins) {
-		const xs = xm + l / 2, d = Math.max(0, (D0 - c) * K);
-		ctx.fillStyle = "#4A4F55"; rrect(xs - 5, ym - hb / 2, 5, hb, 1.5); ctx.fill();
-		const dd = Math.max(1, d - 3);
+		const spitze = 1.02 - c * 1.5 / LG;
+		kasten(xm, 0.74, 0.05, 0.84, 0.35, F.geraet, 0.015);
 		if (puffer === "feder") {
-			/* Federbügel: Stahlband als Bogen, wird beim Stoß flacher */
-			const w = dd, hh = hb * 0.42;
-			ctx.strokeStyle = "#3A3F44"; ctx.lineWidth = 2.2; ctx.beginPath();
-			ctx.moveTo(xs, ym - hh); ctx.bezierCurveTo(xs + w * 1.33, ym - hh, xs + w * 1.33, ym + hh, xs, ym + hh); ctx.stroke();
-			ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 0.8; ctx.beginPath();
-			ctx.moveTo(xs + 1, ym - hh + 1.5); ctx.bezierCurveTo(xs + w * 1.2, ym - hh + 1.5, xs + w * 1.2, ym + hh - 1.5, xs + 1, ym + hh - 1.5); ctx.stroke();
+			const w = 0.84 + Math.max(0.03, spitze - 0.84) * 4 / 3;
+			ctx.strokeStyle = F.stahl; ctx.lineWidth = Math.max(1.2, 0.04 * U); ctx.lineCap = "round";
+			ctx.beginPath(); ctx.moveTo(px(0.84), py(0.31)); bez(w, 0.31, w, 0.09, 0.84, 0.09); ctx.stroke();
 		} else {
-			/* Knete klebt am Halteblock und wird beim Stoß breitgedrückt */
-			const voll = Math.max(1, D0 * K - 3), rx = Math.max(1.5, dd / 2), ry = Math.min(hb * 0.8, 5.5 * Math.sqrt(voll / Math.max(dd, 1.5)));
-			ctx.fillStyle = "#8A6F5A"; ctx.strokeStyle = "#5C4636"; ctx.lineWidth = 1;
-			ctx.beginPath(); ctx.ellipse(xs + rx, ym, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke();
+			/* Knete auf ihrem Stift, wird beim Stoß breitgedrückt */
+			const re = Math.max(0.9, spitze), li = Math.min(0.88, re - 0.06), dehn = Math.min(1.35, Math.sqrt(0.14 / (re - li)));
+			const kx = a => li + (a - 0.88) / 0.14 * (re - li), ky = b => 0.19 + (b - 0.19) * dehn, kb = (a, b, d, e, g, h) => bez(kx(a), ky(b), kx(d), ky(e), kx(g), ky(h));
+			kasten(xm, 0.84, 0.17, 0.9, 0.23, "#949AA0");
+			ctx.fillStyle = F.knete; ctx.strokeStyle = F.kneteRand; ctx.lineWidth = 0.8;
+			ctx.beginPath(); ctx.moveTo(px(kx(0.88)), py(ky(0.1))); kb(0.9, 0.03, 0.98, 0.04, 1.01, 0.12); kb(1.03, 0.2, 1.02, 0.31, 0.96, 0.33); kb(0.89, 0.35, 0.87, 0.28, 0.88, 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
 		}
 	} else {
-		/* Prallplatte hinten auf Stift und Halteblock */
-		const xs = xm - l / 2;
-		ctx.fillStyle = "#4A4F55"; rrect(xs, ym - hb / 2, 5, hb, 1.5); ctx.fill();
-		const gp = ctx.createLinearGradient(xs - 3, 0, xs, 0); gp.addColorStop(0, "#B8BEC4"); gp.addColorStop(1, "#6E767E");
-		ctx.fillStyle = gp; ctx.fillRect(xs - 3, ym - h * 0.42, 3, h * 0.84);
+		kasten(xm, -0.84, 0.05, -0.74, 0.35, F.geraet, 0.015); kasten(xm, -0.88, 0.17, -0.84, 0.23, "#949AA0");
+		const gp = ctx.createLinearGradient(px(-0.93), 0, px(-0.88), 0); gp.addColorStop(0, "#E0E4E8"); gp.addColorStop(1, F.dunkel);
+		ctx.fillStyle = gp; ctx.strokeStyle = F.geraet; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.rect(px(-0.93), py(0.4), 0.05 * U, 0.38 * U); ctx.fill(); ctx.stroke();
 	}
 	ctx.restore();
 }
-function pfeil(a, b, farbe, dicke = 3) {
-	const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-	if (l < 2) return;
-	const ux = dx / l, uy = dy / l, k = Math.min(dicke * 4.2, l * 0.45);
-	ctx.save(); ctx.strokeStyle = farbe; ctx.fillStyle = farbe; ctx.lineCap = "round"; ctx.lineWidth = dicke;
-	ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * k * 0.7, b[1] - uy * k * 0.7); ctx.stroke();
-	ctx.beginPath(); ctx.moveTo(b[0], b[1]);
-	ctx.lineTo(b[0] - ux * k + uy * k * 0.45, b[1] - uy * k - ux * k * 0.45);
-	ctx.lineTo(b[0] - ux * k - uy * k * 0.45, b[1] - uy * k + ux * k * 0.45); ctx.closePath(); ctx.fill();
+/* Geschwindigkeitspfeil wie auf dem Blatt: mittig über dem Gleiter, Länge ∝ v, Spitze wie TikZ-Stealth; dahinter das Formelzeichen */
+const PFEIL = 0.5;   /* Pfeillänge: 1 m/s entspricht 0,5 m auf der Bahn */
+function pfeilUeber(x, v, index) {
+	const y = pfeilHoehe(), l = v * PFEIL * K, d = schmal ? 2.2 : 2.8, r = Math.sign(l);
+	if (Math.abs(l) < 3) return;
+	const a = X(x) - l / 2, b = X(x) + l / 2, k = Math.min(d * 5.4, Math.abs(l) * 0.7) * r, h = Math.abs(k) * 0.4;
+	ctx.save(); ctx.strokeStyle = ctx.fillStyle = GRUEN; ctx.lineCap = "round"; ctx.lineWidth = d;
+	if (Math.abs(l) > Math.abs(k)) { ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b - k * 0.7, y); ctx.stroke(); }
+	ctx.beginPath(); ctx.moveTo(b, y); ctx.lineTo(b - k, y - h); ctx.lineTo(b - k * 0.68, y); ctx.lineTo(b - k, y + h); ctx.closePath(); ctx.fill();
+	if (index) {
+		const g = schmal ? 14 : 17; font(g, "italic"); const bv = ctx.measureText("v").width; font(g * 0.7); const bi = ctx.measureText(index).width;
+		const xt = r > 0 ? b + 5 : b - 6 - bv - bi; ctx.textAlign = "left";
+		font(g, "italic"); ctx.fillText("v", xt, y + 5); font(g * 0.7); ctx.fillText(index, xt + bv, y + 8.5);
+	}
 	ctx.restore();
 }
+const pfeilHoehe = () => YB - 1.12 * U - (schmal ? 22 : 27);
+function wortUeber(x, wort) { font(schmal ? 12 : 14); ctx.fillStyle = "#555"; ctx.textAlign = "center"; ctx.fillText(wort, X(x), pfeilHoehe() + 5); }
 
 /* Anzeige der Zähler: letzte Dunkelzeit bis zum aktuellen Zeitpunkt */
 function zaehler(r, t) {
@@ -1418,7 +1417,7 @@ function dunkelJetzt(r, t, l) { if (!r) return false; return r.durch.some(d => d
 
 /* ---------- Zeitlupe: Impuls- und Energiebalken ---------- */
 function balkenZeichnen(s, y0) {
-	const a = z.r.a, hoch = H - y0;
+	const a = aufbau(), hoch = H - y0;
 	const breit = schmal ? W : W / 2;
 	const felder = schmal ? [{ x: 0, y: y0, w: W, h: hoch / 2 - 6 }, { x: 0, y: y0 + hoch / 2, w: W, h: hoch / 2 - 6 }]
 		: [{ x: 0, y: y0, w: W / 2 - 6, h: hoch - 6 }, { x: W / 2 + 6, y: y0, w: W / 2 - 6, h: hoch - 6 }];
@@ -1477,21 +1476,23 @@ function zeichne() {
 	ctx.clearRect(0, 0, W, H);
 	bahnZeichnen();
 	const a = aufbau();
-	const s = z.r ? zustandBei(z.r, z.t) : { x1: 0.30, x2: a.v2 < 0 ? 1.78 : 1.02, v1: 0, v2: 0, c: 0, Ef: 0, Ei: 0 };
+	const s = z.r ? zustandBei(z.r, z.t) : { x1: 0.30, x2: a.v2 < 0 ? 1.66 : 1.02, v1: 0, v2: 0, c: 0, Ef: 0, Ei: 0 };
 	const zw = zaehler(z.r, z.t);
 	lichtschrankeHinten(0, dunkelJetzt(z.r, z.t, 0)); lichtschrankeHinten(1, dunkelJetzt(z.r, z.t, 1));
 	gleiterZeichnen(s.x2, a.m2, G2, a.puffer, 0, false);
 	gleiterZeichnen(s.x1, a.m1, G1, a.puffer, s.c, true);
 	lichtschrankeZeichnen(0, dunkelJetzt(z.r, z.t, 0), zw[0]);
 	lichtschrankeZeichnen(1, dunkelJetzt(z.r, z.t, 1), zw[1]);
-	/* Startpfeile vor dem Stoß */
+	/* Pfeile wie auf dem Blatt: vor dem Stoß in jedem Modus, in der Zeitlupe laufend mit */
 	if (!z.r) {
-		const y = gabelMasse().fahneOben - (schmal ? 32 : 40);
-		pfeil([X(0.30), y], [X(0.30) + a.v1 * K * 0.5, y], GRUEN, 3);
-		if (a.v2) pfeil([X(1.78), y], [X(1.78) + a.v2 * K * 0.5, y], GRUEN, 3);
+		pfeilUeber(s.x1, a.v1, "1,A");
+		if (a.v2) pfeilUeber(s.x2, a.v2, "2,A"); else wortUeber(s.x2, "ruht");
+	} else if (z.modus === "zeitlupe") {
+		const nach = z.t >= z.r.tStossEnde;
+		for (const [x, v] of [[s.x1, s.v1], [s.x2, s.v2]]) { if (Math.abs(v) > 0.004) pfeilUeber(x, v); else wortUeber(x, nach ? "steht" : "ruht"); }
 	}
 	if (z.modus === "zeitlupe" && z.r) balkenZeichnen(s, BAHNH() + 6);
-	else if (z.modus === "zeitlupe") { font(13); ctx.fillStyle = "#888"; ctx.textAlign = "center"; ctx.fillText("Starte den Stoß.", W / 2, BAHNH() + 60); }
+	else if (z.modus === "zeitlupe") balkenZeichnen({ ...s, v1: a.v1, v2: a.v2 }, BAHNH() + 6);   /* Werte vor dem Stoß */
 }
 
 /* ==========================================================================
@@ -1694,19 +1695,20 @@ if (erlaubt.length) {
 	if (erlaubt.length === 1) document.getElementById("modi").hidden = true;
 }
 document.getElementById("modi").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b && b.dataset.modus !== z.modus) modusSetzen(b.dataset.modus); });
+/* Knopfbilder in den Maßen des Blatts (Einheit u, y nach oben) */
+const KOERPER = "M-.75-.16V.3L-.6.44H.6L.75.3V-.16z";
+const svgBox = (x, y, b, h, f) => '<rect x="' + x + '" y="' + y + '" width="' + b + '" height="' + h + '" fill="' + f + '"/>';
 function gleiterSvg(f, n, text) {
-	/* Gleiter umgreift die Schiene, kurze Fahne, je 100 g über 200 g eine schwarze Scheibe auf beiden Steckstiften */
-	let s = '<svg width="40" height="28" viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="21" width="38" height="4" rx="1" fill="#B9C0C7" stroke="#7D858D" stroke-width="0.8"/>'
-		+ '<path d="M5 24V15l2-2h26l2 2v9z" fill="' + f.fuell + '" stroke="' + f.rand + '" stroke-width="1.2"/>'
-		+ '<rect x="19.4" y="9" width="1.2" height="4" fill="#1A1A1A"/><rect x="16" y="5" width="8" height="4" fill="#202224"/>';
-	for (const x of [11, 29]) { s += '<rect x="' + (x - 0.5) + '" y="' + (13 - Math.max(n, 1) * 3 - 1) + '" width="1" height="' + (Math.max(n, 1) * 3 + 1) + '" fill="#555"/>';
-		for (let i = 0; i < n; i++) s += '<rect x="' + (x - 3.5) + '" y="' + (13 - (i + 1) * 3) + '" width="7" height="2.4" rx="0.6" fill="#26282B"/>'; }
-	return s + "</svg> " + text;
+	let s = '<svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><g transform="translate(20 22) scale(22 -22)">' + svgBox(-0.88, -0.3, 1.76, 0.3, "#B9C1C8");
+	for (const q of [-0.53, 0.53]) { s += svgBox(q - 0.022, 0.42, 0.044, 0.08 + 0.13 * Math.max(n, 1), "#4A4F55"); for (let i = 0; i < n; i++) s += svgBox(q - 0.14, 0.445 + 0.13 * i, 0.28, 0.11, "#26282B"); }
+	return s + svgBox(-0.02, 0.42, 0.04, 0.2, "#26282B") + svgBox(-0.375, 0.62, 0.75, 0.3, "#26282B")
+		+ '<path d="' + KOERPER + '" fill="' + f.fuell + '" stroke="' + f.rand + '" stroke-width="0.05"/></g></svg> ' + text;
 }
+const pufferSvg = innen => '<svg width="40" height="26" viewBox="0 0 40 26" aria-hidden="true"><g transform="translate(-14 18) scale(42 -42)"><path d="M.38-.16V.44H.6L.75.3V-.16z" fill="#F6C445" stroke="#9A7200" stroke-width="0.025"/>' + svgBox(0.74, 0.05, 0.1, 0.3, "#4A4F55") + innen + "</g></svg>";
 document.querySelectorAll("#wahl-m1 button").forEach((b, i) => { b.innerHTML = gleiterSvg(G1, i, (i + 2) * 100 + "\u00A0g"); });
 document.querySelectorAll("#wahl-m2 button").forEach((b, i) => { b.innerHTML = gleiterSvg(G2, i, (i + 2) * 100 + "\u00A0g"); });
-document.querySelector('#wahl-puffer [data-wert="feder"]').innerHTML = '<svg width="40" height="24" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 20V7l2-2h12v15z" fill="#F6C445" stroke="#9A7200"/><rect x="16" y="7" width="3" height="10" rx="0.8" fill="#4A4F55"/><path d="M19 8.5C29 8.5 29 15.5 19 15.5" fill="none" stroke="#3A3F44" stroke-width="2"/></svg> Feder';
-document.querySelector('#wahl-puffer [data-wert="knete"]').innerHTML = '<svg width="40" height="24" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 20V7l2-2h12v15z" fill="#F6C445" stroke="#9A7200"/><rect x="16" y="7" width="3" height="10" rx="0.8" fill="#4A4F55"/><ellipse cx="23" cy="12" rx="4.5" ry="5.5" fill="#8A6F5A" stroke="#5C4636"/></svg> Knete';
+document.querySelector('#wahl-puffer [data-wert="feder"]').innerHTML = pufferSvg('<path d="M.84.31C1.08.31 1.08.09.84.09" fill="none" stroke="#3A3F44" stroke-width="0.045"/>') + ' Feder';
+document.querySelector('#wahl-puffer [data-wert="knete"]').innerHTML = pufferSvg('<path d="M.84.2H.9" stroke="#949AA0" stroke-width="0.06"/><path d="M.88.1C.9.03.98.04 1.01.12 1.03.2 1.02.31.96.33.89.35.87.28.88.2z" fill="#8A6F5A" stroke="#5C4636" stroke-width="0.02"/>') + ' Knete';
 function auswahl(id, setzer) {
 	document.getElementById(id).addEventListener("click", ev => {
 		const b = ev.target.closest("button"); if (!b) return;
