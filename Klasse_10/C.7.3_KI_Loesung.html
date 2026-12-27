@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -595,6 +603,8 @@ button.film-ab { display: inline-flex; align-items: center; gap: 0.4rem; }
 .fstext::before { content: "KI-Assistent"; position: absolute; left: 0.9rem; top: 0.55rem; font-size: 0.82rem; font-weight: bold; color: #5B3FA8; line-height: 1.2;
 	padding: 0.12rem 0.6rem 0.12rem 1.7rem; border-radius: 999px; background: #EEE8FB no-repeat 0.45rem center / 0.95rem
 	url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='7' width='16' height='12' rx='3' fill='%235B3FA8'/%3E%3Ccircle cx='9' cy='13' r='1.6' fill='%23fff'/%3E%3Ccircle cx='15' cy='13' r='1.6' fill='%23fff'/%3E%3Cpath d='M12 3v4' stroke='%235B3FA8' stroke-width='2'/%3E%3Ccircle cx='12' cy='3' r='1.5' fill='%235B3FA8'/%3E%3C/svg%3E"); }
+.fstext .w .bruch, .erkl .bruch { font-size: 0.78em; vertical-align: middle; line-height: 1.05; }
+.erkl .bruch .bruch { font-size: 0.8em; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -2483,12 +2493,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2498,14 +2510,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2525,6 +2537,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2546,11 +2595,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2559,7 +2612,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2571,35 +2625,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2609,9 +2673,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3771,6 +3841,7 @@ window.KI = (function () {
 "use strict";
 const BAU = {};
 const NB = String.fromCharCode(160);
+const B = KI.bruch, MS = B("m", "s"), MS2 = B("m", "s²"), KMH = B("km", "h");
 const fest = s => s.replace(/~/g, NB);
 
 const FS_TEXTE = [
@@ -3782,17 +3853,17 @@ const FS_TEXTE = [
 			"~m und v~=~½~·~v₀, weil die Geschwindigkeit halbiert wird. Gesucht ist v₀. Da keine Zeit gegeben ist, wird die Zeit ",
 			{ t: "eliminiert", e: "Richtig: Ohne gegebene Zeit eliminiert man t aus den beiden Bewegungsfunktionen." },
 			". Aus v~=~a~·~t~+~v₀ folgt ½~·~v₀~=~a~·~t~+~v₀, also t~=~",
-			{ f: "v₀", r: "−v₀", w: ["2·v₀", "½·v₀"], e: "½ · v₀ − v₀ = −½ · v₀ = a · t, also t = −v₀ : (2 · a). Weil a negativ ist, wird t dadurch positiv." },
+			{ f: "v₀", r: "−v₀", w: ["2·v₀", "½·v₀"], e: "½ · v₀ − v₀ = −½ · v₀ = a · t, also t = " + B("−v₀", "2 · a") + ". Weil a negativ ist, wird t dadurch positiv." },
 			"~:~(2~·~a). Eingesetzt in x(t) ergibt sich Δx~=~−3~·~v₀²~:~(8~·~a) und damit v₀~=~√(−8~·~a~·~Δx~:~3)~=~",
-			{ f: "28,7", r: "90,6", w: ["9,1", "906"], e: "v₀ = √(8 · 1,4 m/s² · 2200 m : 3) = 90,6 m/s." },
+			{ f: "28,7", r: "90,6", w: ["9,1", "906"], e: "8 · 1,4 " + MS2 + " · 2200 m geteilt durch 3, dann die Wurzel ziehen: v₀ = 90,6 " + MS + "." },
 			"~m/s. Umgerechnet ",
-			{ f: "geteilt", r: "mal", w: ["plus", "hoch"], e: "Von m/s nach km/h rechnet man mal 3,6 (1 m/s = 3,6 km/h)." },
+			{ f: "geteilt", r: "mal", w: ["plus", "hoch"], e: "Von " + MS + " nach " + KMH + " rechnet man mal 3,6 (1 " + MS + " = 3,6 " + KMH + ")." },
 			" 3,6 sind das ",
-			{ f: "8", r: "326", w: ["25", "33"], e: "90,6 m/s · 3,6 = 326 km/h." },
+			{ f: "8", r: "326", w: ["25", "33"], e: "90,6 " + MS + " entsprechen 90,6 · 3,6 " + KMH + " = 326 " + KMH + "." },
 			"~km/h, eine ",
 			{ t: "typische", e: "Richtig: Gut 300 km/h fährt ein ICE auf einer Schnellfahrstrecke wirklich." },
 			" Geschwindigkeit für einen ICE. Für den Bremsweg bis zum Stillstand gilt 0~=~a~·~t~+~v₀, also t~=~−v₀~:~a. Eingesetzt in x(t): Δx~=~−v₀²~:~(2~·~a)~=~",
-			{ f: "293", r: "2933", w: ["29", "1467"], e: "Δx = −(90,6 m/s)² : (2 · (−1,4 m/s²)) = 2933 m." },
+			{ f: "293", r: "2933", w: ["29", "1467"], e: "Δx = " + B("−(90,6 " + MS + ")²", "2 · (−1,4 " + MS2 + ")") + " = 2933 m (mit dem ungerundeten Wert für v₀)." },
 			"~m, also ",
 			{ f: "0,29", r: "2,9", w: ["29", "0,029"], e: "2933 m = 2,9 km." },
 			"~km. Der Bremsweg bis zum Stillstand ist damit ",
@@ -3803,6 +3874,14 @@ const FS_TEXTE = [
 ];
 BAU.fachsprache = (b) => KI.fachsprache(b, { id: "fachsprache", texte: FS_TEXTE,
 	merksatz: "Eine KI rechnet nicht immer richtig: Einheiten umrechnen, Vorzeichen prüfen und das Ergebnis auf Plausibilität prüfen. Kein ICE braucht bei 8 km/h 2,2 km, um seine Geschwindigkeit zu halbieren." });
+
+/* Einheiten im Text als Bruch, „Wörter und Zahlen“ im Auftrag: nach dem Aufbau der Seite, bei jedem neuen Durchgang wieder */
+const EINHEIT = { "m/s": MS, "m/s²": MS2, "km/h": KMH };
+function brueche() {
+	document.querySelectorAll(".fstext .w").forEach(w => { const b = EINHEIT[w.textContent]; if (b && !w.firstElementChild) w.innerHTML = b; });
+	document.querySelectorAll(".auftrag b").forEach(b => { if (/^\d+ Wörter$/.test(b.textContent)) b.textContent = b.textContent.replace("Wörter", "Wörter oder Zahlen"); });
+}
+new MutationObserver(brueche).observe(document.documentElement, { childList: true, subtree: true });
 
 KI.seite({
 	klasse: "10", kapitel: "C.7.3 Bewegungsfunktionen",
