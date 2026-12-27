@@ -2186,7 +2186,7 @@ function fsZeichnen() {
 	const fall = fsL.hoehen ? 0.5 * G_ERDE * fsL.t * fsL.t : 0, losgelassen = !!fsL.hoehen && fsL.t > 0;
 	const ySchnurOben = yp(2.4) + fall * sp;
 	/* Schnur */
-	const hx = xs - 7 + (losgelassen ? 40 : 0), hy = yp(2.3); zeichneHand(c, hx, hy, 40, "hinten");
+	const hx = xs - 6 + (losgelassen ? 34 : 0), hy = yp(2.24); zeichneHand(c, hx, hy, 15, "hinten", false, 35);
 	const bekannt = hoehen.map((h, i) => ({ h, i })).filter(m => m.h !== null);
 	const unterste = Math.min(...bekannt.map(m => m.h));
 	const yUnten = Math.min(boden - 2, yp(unterste) + fall * sp);
@@ -2194,7 +2194,7 @@ function fsZeichnen() {
 	if (ySchnurOben < boden - 2) { c.beginPath(); c.moveTo(xs, ySchnurOben); c.lineTo(xs, yUnten); c.stroke(); }
 	const aufBoden = Math.max(0, fall - unterste) * sp;
 	if (aufBoden > 0) { c.beginPath(); c.moveTo(xs, boden - 2); let x = xs; for (let i = 0; i < 6 && aufBoden > i * 8; i++) { x += (i % 2 ? -1 : 1) * Math.min(12, aufBoden / 6 + 4); c.quadraticCurveTo((x + xs) / 2, boden - 6, x, boden - 2); } c.stroke(); }
-	zeichneHand(c, hx, hy, 40, "vorne");
+	zeichneHand(c, hx, hy, 15, "vorne", false, 35);
 	/* Muttern */
 	const tStrich = h => Math.sqrt(2 * h / G_ERDE);
 	const labels = [];
@@ -2251,26 +2251,49 @@ function zeichneMutter(c, x, y, alpha) {
 	if (alpha) { c.globalAlpha = 1; c.fillStyle = "#666"; c.font = "bold 9px " + SCHRIFT; c.textAlign = "center"; c.fillText("?", x, y - 6); }
 	c.restore();
 }
-/* Hand von rechts, Daumen vorn (eigene Zeichnung, dieselben Pfade wie im Arbeitsblatt C.7.4).
+/* Greifende Hand von rechts, Haltung nach dem Buchbild (eigene Zeichnung, dieselben Pfade wie im Arbeitsblatt C.7.4).
    100 Einheiten = k px; Nullpunkt: Daumenspitze links, Oberkante des Daumens */
 const HAND = {
-	zeige: new Path2D("M120 6L-30 6C-52 7-52 39-30 40L120 40Z"),
-	hand: new Path2D("M16 1C42-3 68 2 90-6C106-26 140-36 172-30C198-24 215-18 250-18L250 62C222 64 205 74 186 88C166 104 126 108 108 98C96 92 92 80 97 68C92 60 92 52 95 44C66 45 38 45 17 41C-5 37-5 5 16 1Z"),
-	falten: new Path2D("M95 44C112 44 130 40 144 28M97 68C114 61 136 62 152 70M108 98C112 88 130 83 150 88M64 7C68 16 68 28 64 37"),
-	nagel: new Path2D("M9 13C18 9 29 10 32 15C35 20 35 25 32 30C28 35 17 35 9 31C4 26 4 18 9 13Z"),
-	aermel: new Path2D("M250-28L420-40L1600-46L1600 98L420 92L250 74Z"),
-	bund: new Path2D("M242-30L266-31L266 77L242 74Z")
+	klein: new Path2D("M330 232C250 245 150 275 100 292C62 305 45 326 52 346C60 370 100 378 140 376C200 372 290 350 372 338L420 300L360 220Z"),
+	ring: new Path2D("M230 160C140 175 60 195 20 210C-10 220 -25 245 -17 268C-10 292 15 298 45 295C90 290 130 275 160 262C220 245 290 238 345 230L345 165Z"),
+	mittel: new Path2D("M40 102C-10 110 -47 135 -47 165C-47 195 -20 202 10 200C60 195 110 180 165 168L200 110Z"),
+	hand: new Path2D("M-23 10C-23 -20 5 -38 42 -45C75 -50 105 -56 132 -65C170 -78 200 -92 232 -95C290 -97 345 -90 402 -90C445 -92 490 -104 522 -102C550 -100 560 -78 587 -30C630 20 690 80 742 130C775 158 810 180 847 205L905 246L625 592L560 520C535 495 510 468 487 440C455 400 430 366 400 346C390 339 380 336 372 336C362 300 352 262 335 225C290 180 220 130 165 110L60 45C0 48 -23 35 -23 10Z"),
+	daumen: new Path2D("M0 70C0 38 16 8 52 2C90 -4 122 3 160 9C190 14 215 20 242 25C275 34 305 47 332 47C360 48 380 46 402 42C422 37 440 30 457 23L617 422C590 412 560 400 532 385C495 366 462 345 432 320C400 292 372 258 342 230C325 212 306 197 282 190C230 180 180 178 132 165C85 152 45 134 22 114C6 100 0 88 0 70Z"),
+	rand: new Path2D("M457 23C440 30 422 37 402 42C380 46 360 48 332 47C305 47 275 34 242 25C215 20 190 14 160 9C122 3 90 -4 52 2C16 8 0 38 0 70C0 88 6 100 22 114C45 134 85 152 132 165C180 178 230 180 282 190C306 197 325 212 342 230C372 258 400 292 432 320C462 345 495 366 532 385C560 400 590 412 617 422"),
+	schatten: new Path2D("M22 114C45 134 85 152 132 165C180 178 230 180 282 190C306 197 325 212 342 230C372 258 400 292 432 320C480 360 540 392 617 422C540 370 480 320 440 280C400 238 370 190 310 168C230 158 110 150 22 114Z"),
+	ballen: new Path2D("M335 225C352 262 362 300 372 336C380 336 390 339 400 346C430 366 455 400 487 440L560 520L720 460L617 422C540 392 480 360 432 320C400 292 372 258 342 230Z"),
+	falten: new Path2D("M120 -22C124 -12 125 -4 124 3M240 -28C243 -5 246 8 252 25M362 -22C353 5 349 25 349 46M446 -34C422 -10 408 15 402 40"),
+	gelenk: new Path2D("M192 55C184 75 180 95 179 112M210 55C206 75 202 95 200 110"),
+	finger: new Path2D("M132 222C139 235 139 248 136 262M258 205C264 215 264 228 262 237M194 318C200 335 200 350 196 362M294 298C300 315 300 330 296 345"),
+	nagel: new Path2D("M52 12C75 15 95 22 104 32C112 42 108 75 102 95C96 113 84 116 66 110C40 102 18 92 10 80C6 50 22 18 52 12Z"),
+	mond: new Path2D("M90 42C81 58 80 78 87 95"),
+	bund: new Path2D("M861 192L897 222L590 592L550 558Z"),
+	aermel: new Path2D("M868 184L3148 2134L2823 2515L543 565Z")
 };
-function zeichneHand(c, x, y, k, teil) {
-	const s = k / 100, fl = (p, y0, y1, oben, unten, rand, lw) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, oben); g.addColorStop(1, unten); c.fillStyle = g; c.fill(p); c.strokeStyle = rand; c.lineWidth = lw / s; c.stroke(p); };
-	c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = "round"; c.lineCap = "round";
-	if (teil === "hinten") fl(HAND.zeige, 6, 40, "#F2C79C", "#DD9F6E", "#A9683C", 1);
-	else {
-		fl(HAND.hand, -34, 104, "#F2C79C", "#DD9F6E", "#A9683C", 1);
-		c.strokeStyle = "#A9683C"; c.lineWidth = 0.9 / s; c.stroke(HAND.falten);
-		c.fillStyle = "rgba(255,255,255,0.55)"; c.fill(HAND.nagel); c.strokeStyle = "rgba(169,104,60,0.7)"; c.lineWidth = 0.7 / s; c.stroke(HAND.nagel);
-		fl(HAND.aermel, -40, 92, "#4A6FA5", "#2E4C7A", "#203555", 1);
-		fl(HAND.bund, -30, 77, "#809AC0", "#4A6FA5", "#203555", 1);
+function zeichneHand(c, x, y, k, teil, spiegel, dreh) {
+	const s = k / 100, dicke = Math.max(0.8, Math.min(1.5, s * 3)), haut = c.createLinearGradient(0, -110, 0, 600);
+	haut.addColorStop(0, "#F7D3AE"); haut.addColorStop(1, "#E3A878");
+	const linie = (p, farbe, b) => { c.strokeStyle = farbe; c.lineWidth = b / s; c.stroke(p); };
+	c.save(); c.translate(x, y); c.scale(spiegel ? -s : s, s); c.rotate(-(dreh || 0) * Math.PI / 180); c.lineJoin = "round"; c.lineCap = "round";
+	if (teil === "hinten") {
+		[["klein", 225, 376], ["ring", 165, 295], ["mittel", 102, 202]].forEach(([p, o, u]) => { const g = c.createLinearGradient(0, o, 0, u); g.addColorStop(0, "#F1C59C"); g.addColorStop(1, "#D29A6D"); c.fillStyle = g; c.fill(HAND[p]); linie(HAND[p], "#96593A", dicke); });
+		if (s > 0.12) linie(HAND.finger, "rgba(150,89,58,0.8)", 0.7 * dicke);
+		c.fillStyle = haut; c.fill(HAND.hand);
+		c.save(); c.clip(HAND.hand); c.fillStyle = "rgba(150,89,58,0.28)"; c.fill(HAND.ballen); c.restore();
+		linie(HAND.hand, "#96593A", dicke);
+		const ae = c.createLinearGradient(868, 184, 543, 565); ae.addColorStop(0, "#4A6FA5"); ae.addColorStop(1, "#2E4C7A");
+		c.fillStyle = ae; c.fill(HAND.aermel); linie(HAND.aermel, "#203555", dicke);
+		c.fillStyle = "#6F8DBA"; c.fill(HAND.bund); linie(HAND.bund, "#203555", dicke);
+		linie(HAND.falten, "rgba(150,89,58,0.85)", 0.8 * dicke);
+	} else {
+		c.save(); c.beginPath(); c.moveTo(-60, -110); c.lineTo(860, 192); c.lineTo(550, 556); c.lineTo(-60, 556); c.closePath(); c.clip();
+		c.fillStyle = haut; c.fill(HAND.daumen);
+		c.save(); c.clip(HAND.daumen); c.fillStyle = "rgba(150,89,58,0.22)"; c.fill(HAND.schatten); c.restore();
+		linie(HAND.rand, "#96593A", dicke);
+		if (s > 0.12) linie(HAND.gelenk, "rgba(150,89,58,0.85)", 0.7 * dicke);
+		c.fillStyle = "rgba(255,255,255,0.45)"; c.fill(HAND.nagel); linie(HAND.nagel, "rgba(150,89,58,0.8)", 0.7 * dicke);
+		if (s > 0.12) linie(HAND.mond, "rgba(255,255,255,0.7)", dicke);
+		c.restore();
 	}
 	c.restore();
 }
@@ -2369,14 +2392,14 @@ function rkZeichnen() {
 	const LW = Math.round(W * (schmal() ? 0.46 : 0.42));
 	let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#F5F1E9"); g.addColorStop(1, "#E6DECF"); c.fillStyle = g; c.fillRect(0, 0, W, H);
 	const pc = (H - 110) / 50, oben = 44, yF = oben + 50 * pc;   /* px pro cm, Fingeroberkante */
-	const xL = Math.max(52, LW * 0.3), bw = 30, hk = 47;
+	const xL = LW * 0.5, hk = Math.max(13, Math.min(17.5, LW * 0.066)), bw = 1.6 * hk;
 	const fallPx = rkL.s * 100 * pc + (rkL.phase === "warten" ? rkL.zuck : 0);
 	c.save(); c.beginPath(); c.rect(0, 0, LW, H); c.clip(); if (rkL.wackel) c.translate((Math.random() - 0.5) * rkL.wackel, 0);
 	/* Zeigefinger hinten (links) */
 	const zu = rkL.phase === "gefangen" || rkL.phase === "geprueft" ? 1 : 0;
 	const los = rkL.phase === "faellt" || rkL.phase === "gefangen" || rkL.phase === "geprueft" || rkL.phase === "durch";
-	const xU = xL - 0.2 * bw + (zu ? -3 : 0), xO = xL - 0.2 * bw + (los ? 1.7 * bw : 0), yO = oben + 14 + (rkL.phase === "warten" ? rkL.zuck * 0.6 : 0);
-	zeichneHand(c, xU, yF, hk, "hinten"); zeichneHand(c, xO, yO, hk, "hinten");
+	const xU = xL + (zu ? -2 : 2), xO = xL - (los ? 1.5 * bw : 0), yO = oben + 14 + (rkL.phase === "warten" ? rkL.zuck * 0.6 : 0);
+	zeichneHand(c, xU, yF, hk, "hinten"); zeichneHand(c, xO, yO, hk, "hinten", true);
 	/* Lineal */
 	const yo = oben + fallPx, yu = yo + 50 * pc;
 	c.save(); c.beginPath(); c.rect(0, 0, LW, H); c.clip();
@@ -2386,7 +2409,7 @@ function rkZeichnen() {
 	for (let cm = 0; cm <= 50; cm++) { const y = yu - cm * pc; const l = cm % 5 === 0 ? 9 : 4.5; c.lineWidth = cm % 5 === 0 ? 0.9 : 0.55; c.beginPath(); c.moveTo(xL - bw / 2, y); c.lineTo(xL - bw / 2 + l, y); c.stroke(); if (cm % 5 === 0 && cm > 0 && cm < 50) c.fillText(String(cm), xL + 5, y + 3.5); }
 	c.restore();
 	/* Hände vorn: oben hält Linus (nach dem Loslassen zurückgezogen), unten greift Cäcilia zu */
-	zeichneHand(c, xO, yO, hk, "vorne"); zeichneHand(c, xU, yF, hk, "vorne");
+	zeichneHand(c, xO, yO, hk, "vorne", true); zeichneHand(c, xU, yF, hk, "vorne");
 	c.restore();
 	/* Meldungen im Bild */
 	if (rkL.phase === "fehlstart") { c.fillStyle = "rgba(191,0,0,0.12)"; c.fillRect(0, 0, W, H); rkBanner(c, LW / 2, 30, "Fehlstart!", "#BF0000"); }
@@ -2400,6 +2423,7 @@ function rkZeichnen() {
 	const uNach = u => cy - (u - s) * pcl;
 	const lu = Math.min(ly + lh, uNach(0)), lo = Math.max(ly, uNach(50));
 	g = c.createLinearGradient(lxL - lb / 2, 0, lxL + lb / 2, 0); g.addColorStop(0, "#FBE7A6"); g.addColorStop(1, "#EAC461");
+	zeichneHand(c, lxL + 0.02 * lb + (zu ? -4 : 4), cy, lb * 0.66, "hinten");
 	if (lu > lo) { c.fillStyle = g; c.fillRect(lxL - lb / 2, lo, lb, lu - lo); c.strokeStyle = "#A07A25"; c.lineWidth = 1.4; c.strokeRect(lxL - lb / 2, lo, lb, lu - lo); }
 	c.strokeStyle = "#1E1E1E"; c.fillStyle = "#1E1E1E"; c.textAlign = "left";
 	for (let mm = 0; mm <= 500; mm++) {
@@ -2409,11 +2433,11 @@ function rkZeichnen() {
 		if (mm % 10 === 0) { c.font = "bold 17px " + SCHRIFT; c.fillText(String(mm / 10), lxL - lb / 2 + lb * 0.5, y + 6); }
 	}
 	/* Daumen in der Lupe: gleiche Hand, vergrößert */
-	c.globalAlpha = 0.96; zeichneHand(c, lxL - 0.05 * lb + (zu ? -8 : 0), cy, Math.max(170, lb * 1.75), "vorne"); c.globalAlpha = 1;
+	c.globalAlpha = 0.96; zeichneHand(c, lxL + 0.02 * lb + (zu ? -4 : 4), cy, lb * 0.66, "vorne"); c.globalAlpha = 1;
 	c.strokeStyle = "#D50000"; c.lineWidth = 1.6; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(lx, cy); c.lineTo(lx + lw, cy); c.stroke(); c.setLineDash([]);
 	c.restore();
 	c.strokeStyle = "#555"; c.lineWidth = 2; rrect(c, lx, ly, lw, lh, 10); c.stroke();
-	c.font = "bold 12px " + SCHRIFT; const txt = "Lupe: Oberkante Daumen"; const tb = c.measureText(txt).width + 12;
+	c.font = "bold 12px " + SCHRIFT; const txt = "Lupe"; const tb = c.measureText(txt).width + 12;
 	if (tb < lw - 12) { c.fillStyle = "rgba(255,255,255,0.92)"; rrect(c, lx + 6, ly + lh - 26, tb, 20, 3); c.fill(); c.fillStyle = "#333"; c.textAlign = "left"; c.fillText(txt, lx + 12, ly + lh - 12); }
 	textB(c, "s in cm", lx + lw - 8, ly + 18, 12, "#333", "r");
 }
