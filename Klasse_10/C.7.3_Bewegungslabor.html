@@ -245,12 +245,14 @@ details.loesungsweg { margin-top: 0.5rem; border: 1.5px solid #d6d6d6; border-ra
 details.loesungsweg summary { cursor: pointer; font-weight: bold; color: #444; }
 details.loesungsweg p { margin: 0.35rem 0; }
 .formelzeile { display: flex; align-items: center; justify-content: center; gap: 0.35em; flex-wrap: wrap; font-size: 1.05rem; line-height: 1.3; margin: 0.5rem 0 0.35rem; }
-.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; }
+.bruch { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; vertical-align: middle; }
 .bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.35em 0.1em; }
 .bruch > .n { padding: 0.1em 0.35em 0; }
-p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
-.formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
-.wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: -0.4em; }
+p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: middle; line-height: 1.05; }
+.wert .bruch, .einheit .bruch, li .bruch { font-size: 0.72em; line-height: 1.05; }
+.formelzeile .bruch { font-size: 1em; vertical-align: middle; }
+.formelzeile .bruch .bruch { font-size: 0.78em; }
+.wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: middle; }
 .wertkarte .wk-wert { white-space: nowrap; }
 .gv { color: #2E8B3A; } .gp { color: #8D5524; } .gE { color: #D46A00; }
 .vek { position: relative; display: inline-block; font-style: italic; }
@@ -279,7 +281,7 @@ p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, deta
 canvas.sim { touch-action: manipulation; }
 .formel-ein { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.35rem; font-size: 1.12rem; margin: 0.55rem 0 0.2rem; }
 .formel-ein .stk { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
-.formel-ein .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
+.formel-ein .bruch { font-size: 0.72em; vertical-align: middle; line-height: 1.05; }
 .formel-ein input.zahlfeld { width: 4.4rem; }
 .formel-ein input.ga { border-color: #C2185B; }
 .formel-ein input.gv0 { border-color: #2E8B3A; }
@@ -1026,8 +1028,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	</div>
 
 	<div class="modusleiste" id="modi">
-		<button type="button" data-modus="geist" class="aktiv">Geisterfahrt</button>
 		<button type="button" data-modus="frei">Erkunden</button>
+		<button type="button" data-modus="geist" class="aktiv">Geisterauto</button>
 	</div>
 
 	<div class="tcb gruen auftrag-kasten" data-bleibt>
@@ -1075,7 +1077,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<div class="gruppen" id="bedienung" data-st="frei">
 				<div class="gr"><div class="gt">Anfangsort <i class="gr">x</i>₀</div><div class="kn"><input type="range" id="r-x0" min="-40" max="40" step="5" value="-20" aria-label="Anfangsort x0" data-groesse="-"><span class="wert" id="w-x0"></span></div></div>
 				<div class="gr"><div class="gt">Anfangsgeschwindigkeit <i class="gr">v</i>₀</div><div class="kn"><input type="range" id="r-v0" min="-10" max="20" step="1" value="4" aria-label="Anfangsgeschwindigkeit v0" data-groesse="v"><span class="wert" id="w-v0"></span></div></div>
-				<div class="gr"><div class="gt">Beschleunigung <i class="gr">a</i></div><div class="kn"><input type="range" id="r-a" min="-5" max="5" step="0.5" value="2" aria-label="Beschleunigung a" data-kd-farbe="a" style="accent-color:#C2185B"><span class="wert" id="w-a"></span></div></div>
+				<div class="gr"><div class="gt">Beschleunigung <i class="gr">a</i></div><div class="kn"><input type="range" id="r-a" min="-5" max="5" step="0.5" value="2" aria-label="Beschleunigung a" data-groesse="a"><span class="wert" id="w-a"></span></div></div>
 				<div class="gr"><div class="gt">&nbsp;</div><div class="kn"><button type="button" class="haupt" id="f-start"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg> Fahrt</button></div></div>
 			</div>
 			<p class="fussnote" id="hinweis"></p>
@@ -1212,7 +1214,7 @@ let W = 760, H = 480, schmal = false, SH = 190, DH = 230;
 const SCHRIFT = "'Libertinus Sans', 'Segoe UI', sans-serif";
 function font(px, stil = "") { ctx.font = stil + " " + px + "px " + SCHRIFT; }
 function rrect(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
-const FARBE = { x: "#1A1A1A", v: "#2E8B3A", a: "#C2185B", geist: "#7A55C0", auto: "#C62828", blau: "#0000BF" };
+const FARBE = { x: "#0000B3", v: "#2E8B3A", a: "#C2185B", geist: "#7A55C0", auto: "#C62828", blau: "#0000BF" };
 let boxX = null, boxV = null;
 function groesse() {
 	const dpr = window.devicePixelRatio || 1;
@@ -1272,21 +1274,12 @@ function szene() {
 	SX0 = schmal ? 30 : 42; SX1 = W - SX0;
 	const rh = schmal ? 34 : 42, mh = schmal ? 26 : 30;
 	const o = SH - mh - rh - 4; STR = { o, h: rh, mass: o + rh + 3 };
-	/* Himmel */
-	let g = ctx.createLinearGradient(0, 0, 0, o); g.addColorStop(0, "#BBD8F0"); g.addColorStop(1, "#EEF6FC");
+	/* Himmel, Hügel, Wiese in den Farben des Arbeitsblatts (bkhimmel, bkhuegel, bkwiese) */
+	let g = ctx.createLinearGradient(0, 0, 0, o); g.addColorStop(0, "#BFE3F5"); g.addColorStop(1, "#F5FBFE");
 	ctx.fillStyle = g; ctx.fillRect(0, 0, W, o);
-	const sonne = ctx.createRadialGradient(W - 70, 30, 4, W - 70, 30, 40); sonne.addColorStop(0, "rgba(255,244,190,1)"); sonne.addColorStop(0.35, "rgba(255,236,160,0.75)"); sonne.addColorStop(1, "rgba(255,236,160,0)");
-	ctx.fillStyle = sonne; ctx.fillRect(W - 120, 0, 100, 80);
-	wolke(W * 0.18, 26, schmal ? 0.7 : 0.9); wolke(W * 0.55, 18, schmal ? 0.55 : 0.75);
-	/* Hügel in zwei Lagen */
-	const hor = o - (schmal ? 30 : 40);
-	[[hor - 10, "#C9DDBE", 0.013, 13], [hor + 4, "#AFCF9C", 0.021, 9]].forEach(([y0, f, k, amp], j) => {
-		ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(0, o);
-		for (let x = 0; x <= W; x += 8) ctx.lineTo(x, y0 - amp * (Math.sin(x * k + j * 2) * 0.6 + Math.sin(x * k * 2.3 + 1) * 0.4));
-		ctx.lineTo(W, o); ctx.closePath(); ctx.fill();
-	});
-	g = ctx.createLinearGradient(0, hor, 0, o); g.addColorStop(0, "#A7CC8E"); g.addColorStop(1, "#8DBB73");
-	ctx.fillStyle = g; ctx.fillRect(0, hor + 8, W, o - hor - 8);
+	wolke(W * 0.3, 22, schmal ? 0.7 : 0.9); wolke(W * 0.62, 34, schmal ? 0.55 : 0.75);
+	const welle = (f, y0, amp, n, p) => { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(0, o); for (let x = 0; x <= W; x += 4) ctx.lineTo(x, o - y0 - amp * Math.sin(n * 2 * Math.PI * x / W + p)); ctx.lineTo(W, o); ctx.closePath(); ctx.fill(); };
+	welle("#D3E3C4", schmal ? 42 : 52, schmal ? 9 : 12, 2.3, 0.6); welle("#A9CB86", schmal ? 22 : 27, 4, 1.6, 2.2);
 	/* Bäume an festen Orten der Welt: so sieht man die Bewegung */
 	const ab = 13;
 	for (let k = Math.floor(R.xlo / ab) - 1; k <= Math.ceil(R.xhi / ab) + 1; k++) {
@@ -1295,12 +1288,12 @@ function szene() {
 		baum(px, o - 3 - hash(k + 3) * 6, (schmal ? 0.62 : 0.78) * (0.8 + hash(k + 7) * 0.45), k);
 	}
 	/* Straße */
-	ctx.fillStyle = "#C8C8C2"; ctx.fillRect(0, o - 3, W, 3);
-	g = ctx.createLinearGradient(0, o, 0, o + rh); g.addColorStop(0, "#6B7076"); g.addColorStop(1, "#54585E");
+	ctx.fillStyle = "#898C91"; ctx.fillRect(0, o - 3, W, 3);
+	g = ctx.createLinearGradient(0, o, 0, o + rh); g.addColorStop(0, "#898C91"); g.addColorStop(1, "#6B6F75");
 	ctx.fillStyle = g; ctx.fillRect(0, o, W, rh);
 	ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.6; ctx.setLineDash([16, 12]);
 	const off = 0; ctx.beginPath(); ctx.moveTo(-off, o + rh * 0.46); ctx.lineTo(W, o + rh * 0.46); ctx.stroke(); ctx.setLineDash([]);
-	ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, o + rh - 2); ctx.lineTo(W, o + rh - 2); ctx.stroke();
+	ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, o + rh - 2); ctx.lineTo(W, o + rh - 2); ctx.moveTo(0, o + 1); ctx.lineTo(W, o + 1); ctx.stroke();
 	/* Leitpfosten an jeder beschrifteten Marke, rot-weiße Stange bei x = 0 */
 	for (let x = Math.ceil(R.xlo / R.xl) * R.xl; x <= R.xhi + 1e-9; x += R.xl) {
 		const px = SX(x);
@@ -1326,7 +1319,6 @@ function szene() {
 	ctx.fillText("x", W - 30, my + mh - 4); font(schmal ? 11 : 12.5); ctx.fillText(" in m", W - 4, my + mh - 4);
 }
 /* Auto von der Seite nach der TikZ-Vorlage \auto (Einheit: halbe Autolänge) */
-const KAROS = [[-1.02, 0.14], [-1.04, 0.44], [-0.8, 0.52], [-0.45, 0.82], [0.28, 0.82], [0.64, 0.52], [0.98, 0.46], [1.04, 0.3], [1.02, 0.14]];
 function mische(hex, ziel, f) {
 	const a = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), b = [1, 3, 5].map(i => parseInt(ziel.substr(i, 2), 16));
 	return "rgb(" + a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(",") + ")";
@@ -1341,40 +1333,31 @@ function auto(cx, yb, s, farbe, opt = {}) {
 		[0.3, 0.5, 0.68].forEach((w, i) => { const [x, y] = P(r * 1.1, w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * s * (0.5 + l * 1.6) * (1 - i * 0.2), y); ctx.stroke(); });
 	}
 	ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(cx, yb, 1.08 * s, 0.07 * s, 0, 0, 7); ctx.fill();
-	/* Karosserie mit runden Ecken */
-	ctx.beginPath();
-	const pts = KAROS.map(([u, w]) => P(u, w)), n = pts.length, rr = 0.09 * s;
-	const mitte = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-	let st = mitte(pts[n - 1], pts[0]); ctx.moveTo(st[0], st[1]);
-	for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.arcTo(p[0], p[1], q[0], q[1], rr); }
-	ctx.closePath();
-	const g = ctx.createLinearGradient(0, yb - 0.82 * s, 0, yb - 0.14 * s);
-	g.addColorStop(0, mische(farbe, "#FFFFFF", 0.35)); g.addColorStop(1, mische(farbe, "#000000", 0.22));
-	ctx.fillStyle = g; ctx.fill();
-	ctx.strokeStyle = mische(farbe, "#000000", 0.55); ctx.lineWidth = 1;
-	if (opt.geist) ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
-	/* Fenster */
-	[[[-0.72, 0.52], [-0.43, 0.76], [-0.12, 0.76], [-0.12, 0.52]], [[-0.04, 0.52], [-0.04, 0.76], [0.25, 0.76], [0.53, 0.52]]].forEach(f => {
-		ctx.beginPath(); f.forEach(([u, w], i) => { const [x, y] = P(u, w); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
-		ctx.fillStyle = "#E4F4F8"; ctx.fill(); ctx.strokeStyle = mische(farbe, "#000000", 0.55); ctx.lineWidth = 0.7; ctx.stroke();
-	});
-	let [a1, b1] = P(-0.62, 0.57), [a2, b2] = P(-0.47, 0.7);
-	ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
-	[a1, b1] = P(-0.08, 0.5); [a2, b2] = P(-0.08, 0.2);
-	ctx.strokeStyle = mische(farbe, "#000000", 0.5); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
-	/* Scheinwerfer und Rücklicht */
-	let [hx, hy] = P(0.97, 0.36); ctx.fillStyle = "#FFD24A"; ctx.beginPath(); ctx.ellipse(hx, hy, 0.05 * s, 0.04 * s, 0, 0, 7); ctx.fill();
-	[hx, hy] = P(-1.0, 0.4); ctx.fillStyle = opt.bremst ? "#FF2A2A" : "#A31515"; ctx.fillRect(hx - 0.03 * s, hy - 0.05 * s, 0.06 * s, 0.09 * s);
-	if (opt.bremst) { const gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 0.35 * s); gl.addColorStop(0, "rgba(255,40,40,0.55)"); gl.addColorStop(1, "rgba(255,40,40,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, 0.35 * s, 0, 7); ctx.fill(); }
+	ctx.lineJoin = "round"; ctx.lineCap = "round";
+	/* gleiche Form wie \bkAuto auf dem Arbeitsblatt */
+	const M = (u, w) => ctx.moveTo(...P(u, w)), L = (u, w) => ctx.lineTo(...P(u, w)), K = (a, b, c, d, e, f) => ctx.bezierCurveTo(...P(a, b), ...P(c, d), ...P(e, f));
+	const dunkel = mische(farbe, "#000000", 0.6);
+	const form = () => { ctx.beginPath(); M(-0.98, 0.17); L(-0.99, 0.42); K(-0.98, 0.49, -0.9, 0.52, -0.66, 0.53); K(-0.5, 0.76, -0.4, 0.82, -0.12, 0.82); K(0.18, 0.82, 0.28, 0.76, 0.52, 0.53); K(0.8, 0.5, 0.96, 0.46, 0.99, 0.33); L(0.99, 0.17); ctx.closePath(); };
+	form(); const g = ctx.createLinearGradient(0, yb - 0.82 * s, 0, yb - 0.17 * s);
+	g.addColorStop(0, mische(farbe, "#FFFFFF", 0.45)); g.addColorStop(1, mische(farbe, "#000000", 0.2)); ctx.fillStyle = g; ctx.fill();
+	ctx.fillStyle = "#E0F9FF"; ctx.beginPath(); M(-0.55, 0.53); K(-0.45, 0.68, -0.36, 0.755, -0.13, 0.755); L(-0.13, 0.53); ctx.closePath(); ctx.fill();
+	ctx.beginPath(); M(-0.07, 0.53); L(-0.07, 0.755); K(0.14, 0.75, 0.24, 0.7, 0.41, 0.53); ctx.closePath(); ctx.fill();
+	ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.beginPath(); M(0.02, 0.53); L(0.13, 0.725); L(0.2, 0.7); L(0.1, 0.53); ctx.closePath(); ctx.fill();
+	ctx.strokeStyle = dunkel; ctx.lineWidth = 0.7; ctx.beginPath(); M(-0.1, 0.76); L(-0.1, 0.2); M(-0.62, 0.42); K(-0.2, 0.45, 0.4, 0.45, 0.9, 0.4); ctx.stroke();
+	ctx.lineWidth = 1.3; ctx.beginPath(); M(-0.26, 0.46); L(-0.17, 0.46); M(0.26, 0.46); L(0.35, 0.46); ctx.stroke();
+	ctx.fillStyle = "#FFF59A"; ctx.strokeStyle = "#666"; ctx.lineWidth = 0.5; ctx.beginPath(); M(0.985, 0.42); K(0.9, 0.44, 0.86, 0.4, 0.85, 0.36); L(0.985, 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+	form(); ctx.strokeStyle = dunkel; ctx.lineWidth = 1; if (opt.geist) ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+	const [hx, hy] = P(-0.955, 0.385); ctx.fillStyle = opt.bremst ? "#FF2A2A" : "#C01515"; ctx.fillRect(hx - 0.035 * s, hy - 0.055 * s, 0.07 * s, 0.11 * s);
+	if (opt.bremst) { const gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, 0.4 * s); gl.addColorStop(0, "rgba(255,40,40,0.6)"); gl.addColorStop(1, "rgba(255,40,40,0)"); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, 0.4 * s, 0, 7); ctx.fill(); }
 	/* Räder, die sich passend zum Weg drehen */
-	[-0.62, 0.62].forEach(u => {
-		const [rx, ry] = P(u, 0.14);
-		ctx.fillStyle = "#1E1E1E"; ctx.beginPath(); ctx.arc(rx, ry, 0.19 * s, 0, 7); ctx.fill();
-		const fg = ctx.createRadialGradient(rx, ry, 0, rx, ry, 0.105 * s); fg.addColorStop(0, "#E6E6E6"); fg.addColorStop(1, "#8E8E8E");
-		ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(rx, ry, 0.105 * s, 0, 7); ctx.fill();
-		ctx.strokeStyle = "#555"; ctx.lineWidth = 1;
-		for (let i = 0; i < 5; i++) { const w = (opt.winkel || 0) + i * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(w) * 0.095 * s, ry + Math.sin(w) * 0.095 * s); ctx.stroke(); }
-		ctx.fillStyle = "#3A3A3A"; ctx.beginPath(); ctx.arc(rx, ry, 0.03 * s, 0, 7); ctx.fill();
+	[-0.6, 0.6].forEach(u => {
+		const [rx, ry] = P(u, 0.17);
+		ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(rx, ry, 0.215 * s, Math.PI, 2 * Math.PI); ctx.fill();
+		ctx.fillStyle = "#1E1E1E"; ctx.beginPath(); ctx.arc(rx, ry, 0.17 * s, 0, 7); ctx.fill();
+		const fg = ctx.createRadialGradient(rx, ry, 0, rx, ry, 0.1 * s); fg.addColorStop(0, "#FFFFFF"); fg.addColorStop(1, "#A6A6A6");
+		ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(rx, ry, 0.1 * s, 0, 7); ctx.fill();
+		ctx.strokeStyle = "#737373"; ctx.lineWidth = 0.8;
+		for (let i = 0; i < 5; i++) { const w = (opt.winkel || 0) + i * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(w) * 0.09 * s, ry + Math.sin(w) * 0.09 * s); ctx.stroke(); }
 	});
 	ctx.restore();
 }
@@ -1424,41 +1407,61 @@ function autosZeichnen() {
 }
 
 /* ---------- Diagramme ---------- */
+/* Text mit Einheitenbruch: "m/s", "m/s²", "km/h" im Text werden als Bruch gezeichnet (wie auf dem Blatt) */
+const BRUCHTEIL = /(km|m)\/(s²|s|h)/;
+function textTeile(c, text) {
+	const gr = parseFloat((c.font.match(/([\d.]+)px/) || [0, 14])[1]), alt = c.font, klein = alt.replace(/[\d.]+px/, (gr * 0.72).toFixed(1) + "px");
+	return { gr, alt, klein, teile: text.split(/((?:km|m)\/(?:s²|s|h))/).filter(Boolean).map(t => {
+		const m = t.length < 6 && t.match(BRUCHTEIL); if (!m) return { t, b: c.measureText(t).width };
+		c.font = klein; const b = Math.max(c.measureText(m[1]).width, c.measureText(m[2]).width) + 4; c.font = alt; return { z: m[1], n: m[2], b: b + 2 };
+	}) };
+}
+function textBreite(text, c = ctx) { return textTeile(c, text).teile.reduce((s, e) => s + e.b, 0); }
+function textBruch(text, x, y, c = ctx, ausr = "left") {
+	const T = textTeile(c, text), ges = T.teile.reduce((s, e) => s + e.b, 0); let px = ausr === "center" ? x - ges / 2 : ausr === "right" ? x - ges : x;
+	c.save();
+	for (const e of T.teile) {
+		if (e.t) { c.font = T.alt; c.textAlign = "left"; c.fillText(e.t, px, y); }
+		else { const m = px + e.b / 2, ya = y - T.gr * 0.33; c.font = T.klein; c.textAlign = "center"; c.fillText(e.z, m, ya - T.gr * 0.14); c.fillText(e.n, m, ya + T.gr * 0.66); c.fillRect(px + 1, ya, e.b - 2, Math.max(1, T.gr * 0.07)); }
+		px += e.b;
+	}
+	c.restore();
+}
 function achsTitel(x, y, v, rest, ausr) {
-	font(schmal ? 13 : 14.5, "italic"); const w1 = ctx.measureText(v).width; font(schmal ? 13 : 14.5); const w2 = ctx.measureText(rest).width;
+	font(schmal ? 13 : 14.5, "italic"); const w1 = ctx.measureText(v).width; font(schmal ? 13 : 14.5); const w2 = textBreite(rest);
 	let x0 = ausr === "right" ? x - w1 - w2 : x;
-	ctx.textAlign = "left"; ctx.fillStyle = "#222"; font(schmal ? 13 : 14.5, "italic"); ctx.fillText(v, x0, y); font(schmal ? 13 : 14.5); ctx.fillText(rest, x0 + w1, y);
+	ctx.textAlign = "left"; ctx.fillStyle = "#222"; font(schmal ? 13 : 14.5, "italic"); ctx.fillText(v, x0, y); font(schmal ? 13 : 14.5); textBruch(rest, x0 + w1, y);
 }
 function schild(text, x, y, farbe, ausr = "left") {
-	const w = ctx.measureText(text).width, h = schmal ? 17 : 19, x0 = ausr === "center" ? x - w / 2 : x;
-	ctx.fillStyle = "rgba(255,255,255,0.92)"; rrect(x0 - 4, y - h + 5, w + 8, h, 4); ctx.fill();
+	const br = BRUCHTEIL.test(text), w = textBreite(text), h = br ? (schmal ? 26 : 29) : (schmal ? 17 : 19), x0 = ausr === "center" ? x - w / 2 : x;
+	ctx.fillStyle = "rgba(255,255,255,0.92)"; rrect(x0 - 4, br ? y - h + 11 : y - h + 5, w + 8, h, 4); ctx.fill();
 	ctx.strokeStyle = farbe; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
-	ctx.fillStyle = farbe; ctx.textAlign = "left"; ctx.fillText(text, x0, y);
+	ctx.fillStyle = farbe; textBruch(text, x0, y);
 }
 function pfeilspitze(x, y, w, f) { ctx.save(); ctx.translate(x, y); ctx.rotate(w); ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-9, -4.5); ctx.lineTo(-9, 4.5); ctx.closePath(); ctx.fill(); ctx.restore(); }
 function diagramm(b, art) {
 	const R = z.rng, T = R.T;
-	const L = b.x + (schmal ? 40 : 46), Rr = b.x + b.w - 18, O = b.y + 26, U = b.y + b.h - 28;
+	const L = b.x + (schmal ? 40 : 46), Rr = b.x + b.w - (schmal ? 48 : 56), O = b.y + 36, U = b.y + b.h - 28;
 	ctx.fillStyle = "#FDFDFE"; rrect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 7); ctx.fill(); ctx.strokeStyle = "#DCDCE6"; ctx.lineWidth = 1; ctx.stroke();
 	const lo = art === "x" ? R.xlo : R.vlo, hi = art === "x" ? R.xhi : R.vhi, gs_ = art === "x" ? R.xg : R.vg, ls = art === "x" ? R.xl : R.vl;
 	const TX = t => L + t / T * (Rr - 10 - L), VY = w => U - (w - lo) / (hi - lo) * (U - O);
 	/* Gitter */
 	ctx.lineWidth = 1;
-	for (let t = 0; t <= T + 1e-9; t += 0.5) { ctx.strokeStyle = Math.abs(t - Math.round(t)) < 1e-9 ? "#DADADA" : "#EFEFEF"; ctx.beginPath(); ctx.moveTo(Math.round(TX(t)) + 0.5, O); ctx.lineTo(Math.round(TX(t)) + 0.5, U); ctx.stroke(); }
-	for (let w = lo; w <= hi + 1e-9; w += gs_ / 2) { const haupt = Math.abs(w / gs_ - Math.round(w / gs_)) < 1e-9; ctx.strokeStyle = haupt ? "#DADADA" : "#EFEFEF"; ctx.beginPath(); ctx.moveTo(L, Math.round(VY(w)) + 0.5); ctx.lineTo(TX(T), Math.round(VY(w)) + 0.5); ctx.stroke(); }
+	for (let t = 0; t <= T + 1e-9; t += 0.5) { ctx.strokeStyle = Math.abs(t - Math.round(t)) < 1e-9 ? "#C4C4C4" : "#E8E8E8"; ctx.beginPath(); ctx.moveTo(Math.round(TX(t)) + 0.5, O); ctx.lineTo(Math.round(TX(t)) + 0.5, U); ctx.stroke(); }
+	for (let w = lo; w <= hi + 1e-9; w += gs_ / 2) { const haupt = Math.abs(w / gs_ - Math.round(w / gs_)) < 1e-9; ctx.strokeStyle = haupt ? "#C4C4C4" : "#E8E8E8"; ctx.beginPath(); ctx.moveTo(L, Math.round(VY(w)) + 0.5); ctx.lineTo(TX(T), Math.round(VY(w)) + 0.5); ctx.stroke(); }
 	/* Beschriftung */
 	font(schmal ? 11.5 : 12.5); ctx.fillStyle = "#444";
 	ctx.textAlign = "right";
 	for (let w = Math.ceil(lo / ls) * ls; w <= hi + 1e-9; w += ls) ctx.fillText(zf(w), L - 5, VY(w) + 4);
 	const y0 = lo <= 0 && hi >= 0 ? VY(0) : U;
 	ctx.textAlign = "center";
-	for (let t = 1; t <= T + 1e-9; t += (schmal && T > 7 ? 2 : 1)) ctx.fillText(zf(t), TX(t), Math.min(U + 15, y0 + 15));
+	for (let t = 1; t <= T + 1e-9; t += (schmal && T > 7 ? 2 : 1)) { ctx.strokeStyle = "#FDFDFE"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeText(zf(t), TX(t), Math.min(U + 15, y0 + 15)); ctx.fillText(zf(t), TX(t), Math.min(U + 15, y0 + 15)); }
 	/* Achsen */
 	ctx.strokeStyle = "#222"; ctx.lineWidth = 1.3;
 	ctx.beginPath(); ctx.moveTo(L, U + 2); ctx.lineTo(L, O - 12); ctx.stroke(); pfeilspitze(L, O - 16, -Math.PI / 2, "#222");
 	ctx.beginPath(); ctx.moveTo(L - 3, y0); ctx.lineTo(Rr + 2, y0); ctx.stroke(); pfeilspitze(Rr + 6, y0, 0, "#222");
-	achsTitel(L + 8, O - 8, art === "x" ? "x" : "v", art === "x" ? " in m" : " in m/s", "left");
-	achsTitel(Rr + 4, y0 - 7, "t", " in s", "right");
+	achsTitel(L + 10, O - 14, art === "x" ? "x" : "v", art === "x" ? " in m" : " in m/s", "left");
+	achsTitel(Rr + 10, y0 + 5, "t", " in s", "left");
 	/* Kurven */
 	ctx.save(); ctx.beginPath(); ctx.rect(L - 1, O - 4, TX(T) - L + 6, U - O + 8); ctx.clip();
 	const kurve = (p, bis, farbe, strich) => {
@@ -1494,7 +1497,7 @@ function diagramm(b, art) {
 				ctx.beginPath(); ctx.moveTo(TX(0), VY(p.v0)); ctx.lineTo(TX(t2), VY(p.v0)); ctx.lineTo(TX(t2), VY(v2)); ctx.stroke();
 				font(fs, "bold");
 				schild("Δt = " + zf(t2) + " s", TX(t2 / 2) + (p.a < 0 ? 26 : 0), VY(p.v0) + (p.a > 0 ? 20 : -9), FARBE.a, "center");
-				const dvT = "Δv = " + zf(v2 - p.v0) + " m/s", dvW = ctx.measureText(dvT).width;
+				const dvT = "Δv = " + zf(v2 - p.v0) + " m/s", dvW = textBreite(dvT);
 				schild(dvT, TX(t2) + 8 + dvW > TX(T) + 10 ? TX(t2) - dvW - 10 : TX(t2) + 8, (VY(p.v0) + VY(v2)) / 2 + 5, FARBE.a);
 			}
 		}
@@ -1533,7 +1536,7 @@ function werteZeigen() {
 	document.getElementById("wk-a").innerHTML = (e.steht && z.t > 0 && p.a !== 0 ? "0" : zf(p.a)) + " " + MS2;
 }
 
-/* ---------- Geisterfahrt ---------- */
+/* ---------- Geisterauto ---------- */
 const TOL = { x0: 2, v0: 0.4, a: 0.2 };
 function gsZeigen() {
 	const fertig = gs.stufe >= 3, st = STUFEN[Math.min(gs.stufe, 2)];
@@ -1611,7 +1614,7 @@ function gsRueckmeldung(neu) {
 		if (p.a < 0 && w.a > 0 && Math.abs(w.a + p.a) <= TOL.a) h.push("Beim Bremsen nimmt die Geschwindigkeit ab: <i>a</i> ist negativ.");
 		else if (p.a !== 0 && Math.abs(w.a - p.a / 2) <= TOL.a / 2) h.push("Vor <i>a</i> steht in der Funktion schon ½. Trage <i>a</i> selbst ein, nicht die Hälfte.");
 		else if (p.a === 0 && falsch("a")) h.push("Die Gerade im <i>t</i>-<i>v</i>-Diagramm ist waagrecht: Die Geschwindigkeit ändert sich nicht, also ist <i>a</i> = 0.");
-		else if (falsch("a")) h.push("<i>a</i> ist die Steigung der Geraden im <i>t</i>-<i>v</i>-Diagramm: <i>a</i> = Δ<i>v</i> : Δ<i>t</i>.");
+		else if (falsch("a")) h.push("<i>a</i> ist die Steigung der Geraden im <i>t</i>-<i>v</i>-Diagramm: <i>a</i> = " + BR("Δ<i>v</i>", "Δ<i>t</i>") + ".");
 		if (falsch("v0") && falsch("x0") && Math.abs(w.v0 - p.x0) <= TOL.x0 && Math.abs(w.x0 - p.v0) <= TOL.v0) h.push("<i>x</i>₀ und <i>v</i>₀ sind vertauscht.");
 		else {
 			if (falsch("v0")) h.push("<i>v</i>₀ liest du im <i>t</i>-<i>v</i>-Diagramm bei <i>t</i> = 0 s ab.");
@@ -1656,10 +1659,10 @@ function gsWeiter() {
    Modus und Bedienung
    ========================================================================== */
 const AUFTRAG = {
-	geist: { titel: "Dein Auftrag: Geisterfahrt",
+	geist: { titel: "Dein Auftrag: Geisterauto",
 		html: "<ol><li>Sieh dir die Fahrt an. Die Diagramme entstehen dabei mit.</li><li>Lies <i class=\"gr\">x</i>₀, <i class=\"gr\">v</i>₀ und <i class=\"gr\">a</i> aus den Diagrammen ab und tippe die Bewegungsfunktion ein.</li><li>Starte dein Geisterauto. Fährt es genau mit, ist die Stufe geschafft. Jede Fahrt hat nur einen Versuch, sonst kommt eine neue.</li><li>Schaffe alle drei Stufen und füge das Ergebnisbild in dein Heft ein.</li></ol>" },
 	frei: { titel: "Dein Auftrag: Erkunden",
-		html: "<ol><li>Stelle Anfangsort, Anfangsgeschwindigkeit und Beschleunigung ein und starte die Fahrt.</li><li>Ändere immer nur eine Größe. Wie ändern sich das <i class=\"gr\">t</i>-<i class=\"gr\">x</i>- und das <i class=\"gr\">t</i>-<i class=\"gr\">v</i>-Diagramm?</li></ol>" }
+		html: "<ol><li>Stelle Anfangsort <i class=\"gr\">x</i>₀, Anfangsgeschwindigkeit <i class=\"gr\">v</i>₀ und Beschleunigung <i class=\"gr\">a</i> ein und starte die Fahrt.</li><li>Vergrößere immer nur eine Größe: Was passiert mit den beiden Graphen? Trage es in die Tabelle auf dem Arbeitsblatt ein.</li><li>Wechsle dann oben zu „Geisterauto“.</li></ol>" }
 };
 const HINWEIS = { geist: "Tipp: Lies Werte dort ab, wo die Kurve genau durch einen Gitterpunkt geht.", frei: "Ein bremsendes Auto bleibt im Stillstand stehen." };
 function modusSetzen(m) {
@@ -1728,15 +1731,15 @@ function heftBild() {
 		const p = aktP(); zeilen.push({ t: "x₀ = " + zf(p.x0) + " m,  v₀ = " + zf(p.v0) + " m/s,  a = " + zf(p.a) + " m/s²:  " + termText(p), ok: null });
 		if (stillstand(p) < Infinity) zeilen.push({ t: "Stillstand nach " + de(stillstand(p), 2) + " s", ok: null });
 	}
-	const zh = 22, unten = 26, fs = schmal ? 12.5 : 15;
+	const zh = 26, unten = 26, fs = schmal ? 12.5 : 15;
 	const k = document.createElement("canvas"); k.width = cv.width; k.height = cv.height + Math.round((zeilen.length * zh + 10 + unten) * sk);
 	const x = k.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, k.width, k.height); x.drawImage(cv, 0, 0);
 	x.scale(sk, sk);
-	zeilen.forEach((zl, i) => { x.font = fs + "px " + SCHRIFT; x.fillStyle = zl.ok === true ? "#1E6B29" : zl.ok === false ? "#9A0000" : "#222"; x.textAlign = "left"; x.fillText(zl.t, 10, H + 8 + (i + 1) * zh - 6, W - 20); });
+	zeilen.forEach((zl, i) => { x.font = fs + "px " + SCHRIFT; x.fillStyle = zl.ok === true ? "#1E6B29" : zl.ok === false ? "#9A0000" : "#222"; x.textAlign = "left"; textBruch(zl.t, 10, H + 8 + (i + 1) * zh - 6, x); });
 	x.font = "15px " + SCHRIFT; x.fillStyle = "#888"; x.textAlign = "right"; x.fillText("Kast", W - 10, H + zeilen.length * zh + 10 + unten - 8);
 	return k;
 }
-bildLeiste(document.getElementById("leiste-platz"), heftBild, () => "Bewegungslabor_" + (z.modus === "geist" ? "Geisterfahrt" : "Erkunden"),
+bildLeiste(document.getElementById("leiste-platz"), heftBild, () => "Bewegungslabor_" + (z.modus === "geist" ? "Geisterauto" : "Erkunden"),
 	[symbolKnopf("zurueck", "Zurücksetzen", () => { if (z.modus === "frei") { anhalten(); z.t = 0; zeichne(); werteZeigen(); knoepfe(); } else if (!z.laeuft && gs.phase !== "geprueft") { z.t = gs.phase === "gesehen" ? gs.p.T : 0; zeichne(); } })]);
 window.addEventListener("resize", () => { groesse(); zeichne(); });
 groesse();
