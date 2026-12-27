@@ -3942,7 +3942,7 @@ function diagramm(c, r, ymin, ymax, ystep, sym, einheit, farbeSym) {
 	KI.pfeil(c, r.x, Y(0), r.x + r.w + 14, Y(0), "#222", 1.3);
 	KI.pfeil(c, r.x, r.y + r.h, r.x, r.y - 12, "#222", 1.3);
 	c.fillStyle = "#333"; c.font = "11px " + KI.SCHRIFT; c.textAlign = "center"; c.textBaseline = "top";
-	for (let t = 5; t <= T_MAX; t += 5) c.fillText(String(t), X(t), Y(0) + 6);
+	for (let t = 5; t <= T_MAX; t += 5) c.fillText(String(t), X(t), r.y + r.h + 5);
 	c.textAlign = "right"; c.textBaseline = "middle";
 	for (let y = ymin; y <= ymax + 1e-9; y += ystep) if (Math.abs(y) > 1e-9) c.fillText(String(y).replace("-", "−"), r.x - 4, Y(y));
 	c.font = "italic 13px " + KI.SCHRIFT; c.textAlign = "left"; c.fillStyle = "#222";
@@ -4030,7 +4030,7 @@ function fahrstand(b, opt) {
 		if (Math.abs(z.v) > 0.15) groessenpfeil(c, px, y0 - 30, Math.sign(z.v) * (8 + Math.abs(z.v) * 6), "v", FV);
 		if (Math.abs(z.a) > 0.05) groessenpfeil(c, px, y0 - 54, Math.sign(z.a) * (Math.abs(z.a) > 2 ? 44 : 26), "a", FA);
 		/* Diagramme */
-		const dh = (H - y0 - 70 - 54) / 2;
+		const dh = (H - y0 - 70 - 72) / 2;
 		const r1 = { x: links, y: y0 + 72, w: B - links - rechts, h: dh }, r2 = { x: links, y: y0 + 72 + dh + 46, w: B - links - rechts, h: dh };
 		const A = diagramm(c, r1, 0, 100, 20, "x", "m", FX);
 		if (opt.ziel) kurve(c, A, opt.ziel, "x", GRAU, 5, null);
