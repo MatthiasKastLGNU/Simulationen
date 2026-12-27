@@ -2184,7 +2184,7 @@ function fsZeichnen() {
 	/* Hand oben */
 	const hoehen = fsL.hoehen || fsHoehen();
 	const fall = fsL.hoehen ? 0.5 * G_ERDE * fsL.t * fsL.t : 0, losgelassen = !!fsL.hoehen && fsL.t > 0;
-	const ySchnurOben = yp(2.24) - 42 + fall * sp;
+	const ySchnurOben = yp(2.24) - 4 + fall * sp;
 	/* Schnur */
 	const hx = xs - 13 + (losgelassen ? 34 : 0), hy = yp(2.24); zeichneHand(c, hx, hy, 15, "hinten", false, 35);
 	const bekannt = hoehen.map((h, i) => ({ h, i })).filter(m => m.h !== null);
@@ -2195,6 +2195,8 @@ function fsZeichnen() {
 	const aufBoden = Math.max(0, fall - unterste) * sp;
 	if (aufBoden > 0) { c.beginPath(); c.moveTo(xs, boden - 2); let x = xs; for (let i = 0; i < 6 && aufBoden > i * 8; i++) { x += (i % 2 ? -1 : 1) * Math.min(12, aufBoden / 6 + 4); c.quadraticCurveTo((x + xs) / 2, boden - 6, x, boden - 2); } c.stroke(); }
 	zeichneHand(c, hx, hy, 15, "vorne", false, 35);
+	/* loses Ende hängt schlaff über den Daumen */
+	if (ySchnurOben < boden - 45) { const y0 = ySchnurOben; c.save(); c.strokeStyle = "#6D4C41"; c.lineWidth = 1.6; c.lineCap = "round"; c.beginPath(); c.moveTo(xs, y0 - 4); c.bezierCurveTo(xs, y0 - 11, xs + 11, y0 - 12, xs + 11, y0 - 3); c.bezierCurveTo(xs + 11, y0 + 10, xs + 14.5, y0 + 24, xs + 13, y0 + 34); c.stroke(); c.restore(); }
 	/* Muttern */
 	const tStrich = h => Math.sqrt(2 * h / G_ERDE);
 	const labels = [];
