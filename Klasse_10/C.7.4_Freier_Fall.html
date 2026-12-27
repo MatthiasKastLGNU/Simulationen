@@ -250,6 +250,13 @@ details.loesungsweg p { margin: 0.35rem 0; }
 .bruch > .n { padding: 0.1em 0.35em 0; }
 p .bruch, .status .bruch, .feld .bruch, .wahlbtn .bruch, .wertkarte .bruch, details .bruch { font-size: 0.72em; vertical-align: -0.55em; line-height: 1.05; }
 .formelzeile .bruch { font-size: 1em; vertical-align: baseline; }
+.formelzeile > span { white-space: nowrap; }
+.formelzeile .bruch > span { display: block; white-space: nowrap; }
+.formelzeile .bruch .bruch { font-size: 0.72em; line-height: 1.05; }
+html.kd .bruch, html.kd p .bruch, html.kd .status .bruch, html.kd .feld .bruch, html.kd .wertkarte .bruch, html.kd .wertkarte .wk-wert .bruch, html.kd details .bruch, html.kd li .bruch, html.kd th .bruch { vertical-align: middle; }
+.wz { display: inline-flex; align-items: stretch; }
+.wz-h { width: 0.75em; height: auto; flex: none; overflow: visible; }
+.wz-i { display: inline-flex; align-items: center; border-top: 1.3px solid currentColor; padding: 0.12em 0.15em 0 0.05em; }
 .wertkarte .wk-wert .bruch { font-size: 0.62em; vertical-align: -0.4em; }
 .wertkarte .wk-wert { white-space: nowrap; }
 .gv { color: #2E8B3A; } .gp { color: #8D5524; } .gE { color: #D46A00; }
@@ -643,7 +650,7 @@ html.kd canvas.sim { border-radius: 4px; }
 /* ---------- Handy: größere Tippflächen ---------- */
 @media (max-width: 560px) {
 	html.kd .modusleiste { width: 100%; }
-	html.kd .zeile:has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
 	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
 	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
 	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
@@ -1083,15 +1090,15 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 					<button type="button" id="sch-luft" aria-pressed="true" title="Luft in der Röhre ein oder aus" aria-label="Luft in der Röhre">Luft</button>
 					<button type="button" id="sch-strobo" aria-pressed="false" title="Stroboskop: Blitz alle 0,1 s" aria-label="Stroboskop">Stroboskop</button>
 				</div></div>
-				<div class="gr"><div class="gt">Tempo</div><div class="kn" id="wahl-tempo">
+				<div class="gr"><div class="gt">Wiedergabe</div><div class="kn" id="wahl-tempo">
 					<button type="button" data-wert="1" class="beweg aktiv" title="Echtzeit" aria-label="Echtzeit"><span class="tempo">›››</span></button>
 					<button type="button" data-wert="0.2" class="beweg" title="Zeitlupe (fünfmal langsamer)" aria-label="Zeitlupe"><span class="tempo">›</span></button>
 				</div></div>
 			</div>
 			<p class="fussnote" id="lab-hinweis">Nullpunkt der y-Achse beim Loslassen, y-Achse nach oben. Fallstrecke 2,0 m.</p>
 			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt">
-				Ohne Luft wirkt nur die Gewichtskraft: Alle Körper fallen mit derselben Beschleunigung. Mit Luft bremst der Luftwiderstand, er wächst mit dem Quadrat der Geschwindigkeit. Ein leichter Körper mit großer Fläche (Feder) erreicht schnell seine Endgeschwindigkeit (Feder etwa 0,9 m/s, Papierkugel etwa 3,5 m/s, Tischtennisball etwa 9 m/s). Auf dem Mars ist die Luft etwa hundertmal dünner, auf dem Mond gibt es keine.
-				Fallbeschleunigung: Erde 9,81 m/s², Mond 1,62 m/s², Mars 3,71 m/s².
+				Ohne Luft wirkt nur die Gewichtskraft: Alle Körper fallen mit derselben Beschleunigung. Mit Luft bremst der Luftwiderstand, er wächst mit dem Quadrat der Geschwindigkeit. Ein leichter Körper mit großer Fläche (Feder) erreicht schnell seine Endgeschwindigkeit (Feder etwa 0,9 <span class="bruch"><span class="z">m</span><span class="n">s</span></span>, Papierkugel etwa 3,5 <span class="bruch"><span class="z">m</span><span class="n">s</span></span>, Tischtennisball etwa 9 <span class="bruch"><span class="z">m</span><span class="n">s</span></span>). Auf dem Mars ist die Luft etwa hundertmal dünner, auf dem Mond gibt es keine.
+				Fallbeschleunigung: Erde 9,81 <span class="bruch"><span class="z">m</span><span class="n">s²</span></span>, Mond 1,62 <span class="bruch"><span class="z">m</span><span class="n">s²</span></span>, Mars 3,71 <span class="bruch"><span class="z">m</span><span class="n">s²</span></span>.
 			</div></details>
 		</div>
 	</div>
@@ -1162,7 +1169,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			</div>
 			<div class="oben-aktion">
 				<div class="kn" id="wahl-schnur">
-					<button type="button" data-wert="gleich" class="aktiv" title="Schnur mit gleichen Abständen" aria-label="Schnur mit gleichen Abständen">gleiche Abstände</button>
+					<button type="button" data-wert="a" class="aktiv" title="Schnur A: gleiche Abstände" aria-label="Schnur A: gleiche Abstände">Schnur A</button>
+					<button type="button" data-wert="b" title="Schnur B: Abstände werden nach oben größer" aria-label="Schnur B: Abstände werden nach oben größer">Schnur B</button>
 					<button type="button" data-wert="eigen" title="deine Schnur" aria-label="deine Schnur">deine Schnur</button>
 				</div>
 				<button type="button" class="haupt" id="fs-start"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg> Fallen lassen</button>
@@ -1174,7 +1182,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<canvas id="cv-fs" class="sim" aria-label="Fallschnur und Zeitstrahl der Aufschläge"></canvas>
 			<div id="leiste-fs"></div>
 			<p class="fussnote">Ton einschalten! Jeder Aufschlag einer Mutter klackt. Unten im Zeitstrahl siehst du, wann es klackt.</p>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt">Die Schnur wird oben losgelassen, alle Muttern fallen frei mit g = 9,81 m/s², ohne Luftwiderstand. Die Höhen sind von der Unterkante der Mutter bis zum Blechteller gemessen.</div></details>
+			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt">Die Schnur wird oben losgelassen, alle Muttern fallen frei mit g = 9,81 <span class="bruch"><span class="z">m</span><span class="n">s²</span></span>, ohne Luftwiderstand. Die Höhen sind von der Unterkante der Mutter bis zum Blechteller gemessen.</div></details>
 		</div>
 	</div>
 
@@ -1201,7 +1209,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			<table class="protokoll" id="rk-tabelle"><thead><tr><th>Runde</th><th style="text-align:right">Fallstrecke <i class="gr">s</i></th><th style="text-align:right">deine Rechnung <i class="gr">t</i></th><th>Ergebnis</th></tr></thead><tbody id="rk-koerper"></tbody></table>
 			<div id="werte-rk"></div>
 			<p class="fussnote">Zugreifen: irgendwo ins Bild tippen oder Leertaste. Das Lineal ist 50 cm lang, die Null ist unten.</p>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt">Das Lineal fällt frei mit g = 9,81 m/s². Die Fallstrecke liest du an der Oberkante des Daumens ab. Am Tablet kommt eine kleine Verzögerung des Bildschirms dazu, deine echte Reaktionszeit ist also etwas kürzer.</div></details>
+			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt">Das Lineal fällt frei mit g = 9,81 <span class="bruch"><span class="z">m</span><span class="n">s²</span></span>. Die Fallstrecke liest du an der Oberkante des Daumens ab. Am Tablet kommt eine kleine Verzögerung des Bildschirms dazu, deine echte Reaktionszeit ist also etwas kürzer.</div></details>
 		</div>
 	</div>
 
@@ -1322,6 +1330,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 const SCHRIFT = "'Libertinus Sans', 'Segoe UI', sans-serif";
 const G_ERDE = 9.81;
 const BR = (a, b) => '<span class="bruch"><span class="z">' + a + '</span><span class="n">' + b + "</span></span>";
+const HALB = BR("1", "2");
+const WZ = a => '<span class="wz"><svg class="wz-h" viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 25L3.2 21.5L7 39L12 0.9" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg><span class="wz-i">' + a + "</span></span>";
 const MS = BR("m", "s"), MS2 = BR("m", "s²");
 const MINUS = "−";
 function de(z, s = 2) {
@@ -1518,7 +1528,7 @@ const AUFTRAG = {
 	labor: { titel: "Dein Auftrag: Feder und Stahlkugel", html: "<ol><li>Lass Stahlkugel und Feder in der Röhre mit Luft fallen. Was beobachtest du?</li><li>Schalte die Luft aus und lass sie noch einmal fallen. Was ändert sich?</li><li>Vergleiche mit Stroboskop und Diagrammen auch die anderen Körper und den Mond.</li></ol>" },
 	auswertung: { titel: "Dein Auftrag: Messwerte auswerten", html: "<ol><li>Trage alle Messwerte eurer Münze ein (<i class=\"gr\">y</i> nach unten negativ).</li><li>Die Simulation berechnet für jeden Messpunkt <i class=\"gr\">a</i> = " + BR("2·<i class=\"gr\">y</i>", "<i class=\"gr\">t</i>²") + " und den Mittelwert.</li><li>Übertrage den Mittelwert auf dein Blatt.</li></ol>" },
 	planet: { titel: "Dein Auftrag: Fallbeschleunigung auf Planet X", html: "<ol><li>Lass die Kugel fallen. Das Stroboskop blitzt alle 0,1 s.</li><li>Lies mit der Lupe ab, wo die Kugel bei einem späten Blitz ist.</li><li>Berechne <i class=\"gr\">g</i> und tippe es ein. Pro Planet hast du einen Versuch.</li></ol>" },
-	fallschnur: { titel: "Dein Auftrag: Fallschnur im Takt", html: "<ol><li>Lass die Schnur mit gleichen Abständen fallen und hör genau hin.</li><li>Berechne für deine Schnur, in welcher Höhe die Muttern hängen müssen, damit es im gleichen Takt klackt, und wie lange ein Takt dauert.</li><li>Prüfe: Deine Schnur fällt, und du hörst, ob es im Takt klackt.</li></ol>" },
+	fallschnur: { titel: "Dein Auftrag: Fallschnur im Takt", html: "<ol><li>Lass Schnur A und Schnur B fallen. Welche klackt im gleichen Takt?</li><li>Deine Schnur: Berechne, in welcher Höhe die Muttern hängen müssen, damit es im gleichen Takt klackt, und wie lange ein Takt dauert.</li><li>Prüfe: Deine Schnur fällt, und du hörst, ob es im Takt klackt.</li></ol>" },
 	reaktion: { titel: "Dein Auftrag: Reaktionstest", html: "<ol><li>Tippe auf „Bereit“. Lass dich nicht täuschen!</li><li>Sobald das Lineal fällt, tippe so schnell du kannst ins Bild.</li><li>Lies in der Lupe die Fallstrecke <i class=\"gr\">s</i> ab, berechne deine Reaktionszeit <i class=\"gr\">t</i> und tippe sie ein.</li></ol>" }
 };
 let modus = "labor";
@@ -1555,8 +1565,8 @@ function auswahlSetzen(id, wert) { document.querySelectorAll("#" + id + " button
    ========================================================================== */
 const KOERPER = {
 	stahl: { name: "Stahlkugel", vt: 60, r: 0.020, farbe: "#37474F" },
-	feder: { name: "Feder", vt: 0.9, r: 0.008, farbe: "#B07A12" },
-	papier: { name: "Papierkugel", vt: 3.5, r: 0.025, farbe: "#4F7FB0" },
+	feder: { name: "Feder", vt: 0.9, r: 0.020, farbe: "#B07A12" },
+	papier: { name: "Papierkugel", vt: 3.5, r: 0.020, farbe: "#4F7FB0" },
 	tt: { name: "Tischtennisball", vt: 9, r: 0.020, farbe: "#E8711A" }
 };
 const ORTE = { erde: { name: "Erde", g: 9.81, luft: 1 }, mond: { name: "Mond", g: 1.62, luft: 0 }, mars: { name: "Mars", g: 3.71, luft: 0.01 } };
@@ -1684,6 +1694,9 @@ function zeichneRoehre(c, W, H, o) {
 	/* Klappen */
 	(o.klappen || []).forEach(k => {
 		const xx = geo.xT + k * geo.tw, yk = geo.top0 + 9, b = 11;
+		const zwei = o.klappen.length === 2, li = zwei && k > 0 ? geo.xT : x0, re = zwei && k < 0 ? geo.xT : x1;
+		if (zwei && k < 0) { c.strokeStyle = "#6B7279"; c.lineWidth = 2 * f; c.beginPath(); c.moveTo(geo.xT, yo); c.lineTo(geo.xT, yk); c.stroke(); }
+		c.strokeStyle = "#6B7279"; c.lineWidth = 1.4 * f; c.beginPath(); c.moveTo(li, yk); c.lineTo(xx - b, yk); c.moveTo(xx + b, yk); c.lineTo(re, yk); c.stroke();
 		c.strokeStyle = "#2E3238"; c.lineWidth = 2.6 * f; c.lineCap = "round";
 		const w = o.klappeOffen ? 1.25 : 0;
 		c.beginPath(); c.moveTo(xx - b, yk); c.lineTo(xx - b + b * Math.cos(w), yk + b * Math.sin(w)); c.stroke();
@@ -1748,8 +1761,11 @@ function zeichneRoehre(c, W, H, o) {
 	}
 	/* Schild */
 	if (o.schild && !fein) {
-		const b = textB(c, o.schild, -1000, -1000, 12.5, "#222", "l", true) + 14;
-		c.fillStyle = "rgba(255,255,255,0.92)"; rrect(c, 6, 6, b, 26, 3); c.fill(); textB(c, o.schild, 13, 24, 12.5, "#222", "l", true);
+		const [ort, wert] = o.schild.split(": "), gr = 12.5;
+		const b = Math.max(textB(c, ort, -1000, -1000, gr, "#222", "l", true), wert ? textB(c, wert, -1000, -1000, gr, "#222") : 0) + 12;
+		const sx = Math.min(W - b - 4, Math.max(x1 + 10, W - b - 8)), sh = wert ? 46 : 24;
+		c.fillStyle = "rgba(255,255,255,0.92)"; rrect(c, sx, 8, b, sh, 3); c.fill();
+		textB(c, ort, sx + 6, 24, gr, "#222", "l", true); if (wert) textB(c, wert, sx + 6, 43, gr, "#222");
 	}
 	return geo;
 }
@@ -1970,7 +1986,7 @@ function plWeg(n) {
 	const g = plG(n), l = simuliere(g, Infinity, KOERPER.stahl.r);
 	const k = Math.floor(l.tEnde / 0.1 - 1e-9), tk = k * 0.1, yk = -0.5 * g * tk * tk;
 	return '<p>Zum Beispiel beim letzten Blitz vor dem Aufprall: bei <i class="gr">t</i> = ' + de(tk, 1) + ' s ist die Kugel bei <i class="gr">y</i> = ' + de(yk, 2) + " m.</p>"
-		+ '<div class="formelzeile"><span><i class="gr">y</i> = −½·<i class="gr">g</i>·<i class="gr">t</i>²</span><span>⇒</span><span><i class="gr">g</i> = </span>' + BR("−2·<i class=\"gr\">y</i>", "<i class=\"gr\">t</i>²") + "<span> = </span>" + BR("−2·(" + de(yk, 2) + " m)", "(" + de(tk, 1) + " s)²") + "<span> = " + de(-2 * yk / tk / tk, 1) + " </span>" + MS2 + "</div>"
+		+ '<div class="formelzeile"><span><i class="gr">y</i> = −' + HALB + '·<i class="gr">g</i>·<i class="gr">t</i>²</span><span>⇒</span><span><i class="gr">g</i> = </span>' + BR("−2·<i class=\"gr\">y</i>", "<i class=\"gr\">t</i>²") + "<span> = </span>" + BR("−2·(" + de(yk, 2) + " m)", "(" + de(tk, 1) + " s)²") + "<span> = " + de(-2 * yk / tk / tk, 1) + " </span>" + MS2 + "</div>"
 		+ "<p>Genauer Wert auf Planet X" + (n + 1) + ": <i class=\"gr\">g</i> = " + de(g, 1) + " " + MS2 + ".</p>";
 }
 function plRueckmeldung(n) {
@@ -2050,8 +2066,9 @@ function zeichneDiagramm() {
 		for (let i = 0; i <= 200; i++) { const t = 0.8 * i / 200, y = 0.5 * a * t * t; const x = d.px(t), yy = d.py(y); i ? c.lineTo(x, yy) : c.moveTo(x, yy); }
 		c.stroke(); c.setLineDash([]); c.restore();
 		const tl = Math.min(0.62, Math.sqrt(2 * 1.7 / Math.abs(a))), xl = d.px(tl) + 10, yl = d.py(0.5 * a * tl * tl);
-		c.font = "italic 13px " + SCHRIFT; c.fillStyle = "rgba(255,255,255,0.9)"; c.fillRect(xl - 3, yl - 14, c.measureText("y = ½ · a · t²").width + 10, 20);
-		c.fillStyle = "#C2185B"; c.font = "italic 13px " + SCHRIFT; c.textAlign = "left"; c.fillText("y = ½ · a · t²", xl + 2, yl + 1);
+		const br = textB(c, "y = {1|2} · a · t²", -1000, -1000, 14, "#C2185B");
+		const xt = Math.min(xl, b.x + b.w - br - 4); c.fillStyle = "rgba(255,255,255,0.9)"; rrect(c, xt - 4, yl - 17, br + 8, 26, 3); c.fill();
+		textB(c, "y = {1|2} · a · t²", xt, yl + 1, 14, "#C2185B");
 	}
 	awTab.alle.forEach(e => {
 		const p = e.eintrag, x = d.px(p.t), y = d.py(p.y), r = 5;
@@ -2068,7 +2085,7 @@ function zeichneDiagramm() {
 		{ titel: "Mittelwert der Beschleunigung", wert: "<i class=\"gr\" style=\"color:#C2185B\">a</i> = " + de(a, 2) + " " + MS2, betont: true },
 		{ titel: "Messpunkte", wert: String(werte.length), klein: true },
 		{ titel: "Abweichung von 9,81 " + MS2, wert: de((Math.abs(a) - G_ERDE) / G_ERDE * 100, 0) + " %", klein: true }
-	], '<div class="formelzeile"><span><i class="gr">a</i> = </span>' + BR(werte.length > 1 ? "(" + summe + ") " + MS2 : summe + " " + MS2, String(werte.length)) + "<span> = " + de(a, 2) + " </span>" + MS2 + "</div><p>Für jeden Messpunkt gilt beim freien Fall aus der Ruhe <i class=\"gr\">y</i> = ½·<i class=\"gr\">a</i>·<i class=\"gr\">t</i>², also <i class=\"gr\">a</i> = " + BR("2·<i class=\"gr\">y</i>", "<i class=\"gr\">t</i>²") + ". Ausreißer kannst du in der Tabelle antippen, sie zählen dann nicht mit.</p>", "Rechnung");
+	], '<div class="formelzeile"><span><i class="gr">a</i> = </span>' + BR(werte.length > 1 ? "(" + summe + ") " + MS2 : summe + " " + MS2, String(werte.length)) + "<span> = " + de(a, 2) + " </span>" + MS2 + "</div><p>Für jeden Messpunkt gilt beim freien Fall aus der Ruhe <i class=\"gr\">y</i> = " + HALB + "·<i class=\"gr\">a</i>·<i class=\"gr\">t</i>², also <i class=\"gr\">a</i> = " + BR("2·<i class=\"gr\">y</i>", "<i class=\"gr\">t</i>²") + ". Ausreißer kannst du in der Tabelle antippen, sie zählen dann nicht mit.</p>", "Rechnung");
 }
 function awNotieren() {
 	const t = zahl("aw-t"), y = zahl("aw-y"), h = document.getElementById("aw-vz");
@@ -2120,17 +2137,18 @@ function klack(wann, hoch) {
 /* ==========================================================================
    Modus Fallschnur
    ========================================================================== */
-const FS_ANZ = 3, FS_GLEICH = [0.30, 0.60, 0.90, 1.20, 1.50], FS_HMAX = 3.2;
+const FS_ANZ = 3, FS_SCHNUR = { a: [0.40, 0.80, 1.20, 1.60], b: [0.10, 0.40, 0.90, 1.60] }, FS_HMAX = 2.4;
+const FS_N = [2, 3, 4];
 function fsNeu(d) { return { saat: Math.floor(Math.random() * 1e9), nr: 0, h1s: [], erg: [], ein: [], sterne: 0, durchgang: d || 1 }; }
-let fs = lies("fs", null) || fsNeu(1);
-let fsAnsicht = "gleich";
+let fs = lies("fs2", null) || fsNeu(1);
+let fsAnsicht = "a";
 const fsL = { t: 0, laeuft: false, hoehen: null, tempo: 1, klackZeit: [] };
 const cvFs = document.getElementById("cv-fs");
-function fsH1(nr) { if (!fs.h1s[nr]) { const r = zufall(fs.saat * 17 + nr * 131 + 3); fs.h1s[nr] = 6 + 0.5 * Math.floor(r() * 13); merke("fs", fs); } return fs.h1s[nr]; }
+function fsH1(nr) { if (!fs.h1s[nr]) { const r = zufall(fs.saat * 17 + nr * 131 + 3); let h = 6 + 0.5 * Math.floor(r() * 13); if (h === 10) h = 11; fs.h1s[nr] = h; merke("fs2", fs); } return fs.h1s[nr]; }
 const fsTakt = h1cm => Math.sqrt(2 * h1cm / 100 / G_ERDE);
 function fsFelder() {
 	let h = "";
-	for (let n = 2; n <= 5; n++) h += '<span class="feld"><span><i class="gr">h</i><sub>' + n + '</sub></span> = <input class="zahlfeld schmal" id="fs-h' + n + '" inputmode="decimal" autocomplete="off"> <span class="einheit">cm</span></span>';
+	for (const n of FS_N) h += '<span class="feld"><span><i class="gr">h</i><sub>' + n + '</sub></span> = <input class="zahlfeld schmal" id="fs-h' + n + '" inputmode="decimal" autocomplete="off"> <span class="einheit">cm</span></span>';
 	h += '<span class="feld">Takt <span>Δ<i class="gr">t</i></span> = <input class="zahlfeld schmal" id="fs-dt" inputmode="decimal" autocomplete="off"> <span class="einheit">s</span></span>';
 	document.getElementById("fs-felder").innerHTML = h;
 	document.querySelectorAll("#fs-felder input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fsPruefen(); } }));
@@ -2139,9 +2157,9 @@ fsFelder();
 function fsAktuell() { return Math.min(fs.nr, FS_ANZ - 1); }
 /* Höhen der Muttern in m (null = liegt noch unten, Höhe unbekannt) */
 function fsHoehen() {
-	if (fsAnsicht === "gleich") return FS_GLEICH.slice();
+	if (FS_SCHNUR[fsAnsicht]) return FS_SCHNUR[fsAnsicht].slice();
 	const n = fsAktuell(), h1 = fsH1(n) / 100, e = fs.ein[n];
-	return [h1].concat(e ? e.h.map(x => x / 100) : [null, null, null, null]);
+	return [h1].concat(e ? e.h.map(x => x / 100) : [null, null, null]);
 }
 function fsZeichnen() {
 	if (!cvFs._w) return;
@@ -2155,10 +2173,10 @@ function fsZeichnen() {
 	c.fillStyle = "#DDAA74"; c.fillRect(0, boden, W, 2);
 	/* Zollstock links */
 	const zx = 36;
-	for (let i = 0; i < 16; i++) { const y0 = yp(i * 0.2), y1 = yp((i + 1) * 0.2); c.fillStyle = i % 2 ? "#F4D35E" : "#F7DE80"; c.fillRect(zx, y1, 14, y0 - y1); }
-	c.strokeStyle = "#A07A25"; c.lineWidth = 0.8; c.strokeRect(zx, yp(3.2), 14, yp(0) - yp(3.2));
+	for (let i = 0; i < 12; i++) { const y0 = yp(i * 0.2), y1 = yp((i + 1) * 0.2); c.fillStyle = i % 2 ? "#F4D35E" : "#F7DE80"; c.fillRect(zx, y1, 14, y0 - y1); }
+	c.strokeStyle = "#A07A25"; c.lineWidth = 0.8; c.strokeRect(zx, yp(2.4), 14, yp(0) - yp(2.4));
 	c.strokeStyle = "#222"; c.fillStyle = "#222"; c.font = "10.5px " + SCHRIFT; c.textAlign = "right";
-	for (let cm = 0; cm <= 320; cm += 10) { const y = yp(cm / 100); c.lineWidth = cm % 50 === 0 ? 0.9 : 0.5; c.beginPath(); c.moveTo(zx + 14, y); c.lineTo(zx + 14 - (cm % 50 === 0 ? 7 : 3.5), y); c.stroke(); if (cm % 50 === 0) c.fillText(de(cm / 100, 1).replace(",0", ""), zx - 3, y + 3.5); }
+	for (let cm = 0; cm <= 240; cm += 10) { const y = yp(cm / 100); c.lineWidth = cm % 50 === 0 ? 0.9 : 0.5; c.beginPath(); c.moveTo(zx + 14, y); c.lineTo(zx + 14 - (cm % 50 === 0 ? 7 : 3.5), y); c.stroke(); if (cm % 50 === 0) c.fillText(de(cm / 100, 1).replace(",0", ""), zx - 3, y + 3.5); }
 	textB(c, "h in m", zx + 14, top - 10, 11, "#222", "r");
 	/* Blechteller */
 	g = c.createLinearGradient(xs - 34, 0, xs + 34, 0); g.addColorStop(0, "#8E969E"); g.addColorStop(0.5, "#F1F3F5"); g.addColorStop(1, "#7D858D");
@@ -2166,8 +2184,9 @@ function fsZeichnen() {
 	/* Hand oben */
 	const hoehen = fsL.hoehen || fsHoehen();
 	const fall = fsL.hoehen ? 0.5 * G_ERDE * fsL.t * fsL.t : 0, losgelassen = !!fsL.hoehen && fsL.t > 0;
-	const ySchnurOben = yp(3.12) + fall * sp;
+	const ySchnurOben = yp(2.4) + fall * sp;
 	/* Schnur */
+	const hx = xs - 7 + (losgelassen ? 40 : 0), hy = yp(2.3); zeichneHand(c, hx, hy, 40, "hinten");
 	const bekannt = hoehen.map((h, i) => ({ h, i })).filter(m => m.h !== null);
 	const unterste = Math.min(...bekannt.map(m => m.h));
 	const yUnten = Math.min(boden - 2, yp(unterste) + fall * sp);
@@ -2175,7 +2194,7 @@ function fsZeichnen() {
 	if (ySchnurOben < boden - 2) { c.beginPath(); c.moveTo(xs, ySchnurOben); c.lineTo(xs, yUnten); c.stroke(); }
 	const aufBoden = Math.max(0, fall - unterste) * sp;
 	if (aufBoden > 0) { c.beginPath(); c.moveTo(xs, boden - 2); let x = xs; for (let i = 0; i < 6 && aufBoden > i * 8; i++) { x += (i % 2 ? -1 : 1) * Math.min(12, aufBoden / 6 + 4); c.quadraticCurveTo((x + xs) / 2, boden - 6, x, boden - 2); } c.stroke(); }
-	zeichneHandOben(c, xs, yp(3.12) + 4, losgelassen, 1.5);
+	zeichneHand(c, hx, hy, 40, "vorne");
 	/* Muttern */
 	const tStrich = h => Math.sqrt(2 * h / G_ERDE);
 	const labels = [];
@@ -2198,7 +2217,7 @@ function fsZeichnen() {
 		c.strokeStyle = "rgba(0,0,0,0.35)"; c.lineWidth = 0.7; c.beginPath(); c.moveTo(xs + 10, L.y); c.lineTo(xs + 22, L.y); c.stroke();
 		symbol(c, "h", String(L.i + 1), xs + 26, L.y + 4, 13, farbe); textB(c, " = " + txt, xs + 26 + 13, L.y + 4, 12.5, farbe);
 	});
-	if (fsAnsicht === "eigen" && hoehen.some(h => h === null)) { c.fillStyle = "#666"; c.font = "12px " + SCHRIFT; c.textAlign = "left"; c.fillText("Muttern 2 bis 5: Höhe gesucht", xs + 26, boden - 30); }
+	if (fsAnsicht === "eigen" && hoehen.some(h => h === null)) { c.fillStyle = "#666"; c.font = "12px " + SCHRIFT; c.textAlign = "left"; c.fillText("Muttern 2 bis 4: Höhe gesucht", xs + 26, boden - 30); }
 	/* Zeitstrahl */
 	const zy = szeneH + 46, zx0 = 44, zx1 = W - 22, tMax = 0.8, tx = t => zx0 + t / tMax * (zx1 - zx0);
 	c.fillStyle = "#fff"; c.fillRect(0, szeneH, W, H - szeneH);
@@ -2206,8 +2225,8 @@ function fsZeichnen() {
 	if (fsAnsicht === "eigen" && fs.ein[fsAktuell()]) {
 		const dtI = fsTakt(fsH1(fsAktuell()));
 		c.strokeStyle = "#9AA3AD"; c.setLineDash([3, 3]); c.lineWidth = 1;
-		for (let k = 1; k <= 5; k++) { const x = tx(k * dtI); if (x > zx1) break; c.beginPath(); c.moveTo(x, zy - 18); c.lineTo(x, zy + 8); c.stroke(); }
-		c.setLineDash([]); c.fillStyle = "#7B848E"; c.font = "10.5px " + SCHRIFT; c.textAlign = "center"; c.fillText("Takt", tx(dtI), zy - 21);
+		for (let k = 1; k <= 4; k++) { const x = tx(k * dtI); if (x > zx1) break; c.beginPath(); c.moveTo(x, zy - 18); c.lineTo(x, zy + 8); c.stroke(); }
+		c.setLineDash([]); c.fillStyle = "#7B848E"; c.font = "10.5px " + SCHRIFT; c.textAlign = "center"; c.fillText("Takt", tx(4 * dtI), zy - 21);
 	}
 	c.strokeStyle = "#222"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(zx0, zy); c.lineTo(zx1 + 8, zy); c.stroke();
 	c.fillStyle = "#222"; c.beginPath(); c.moveTo(zx1 + 12, zy); c.lineTo(zx1 + 4, zy - 3.5); c.lineTo(zx1 + 4, zy + 3.5); c.closePath(); c.fill();
@@ -2217,8 +2236,8 @@ function fsZeichnen() {
 	const zeiten = hoehen.filter(h => h !== null).map(h => tStrich(h)).sort((a, b) => a - b);
 	const gezeigt = fsL.hoehen ? zeiten.filter(t => t <= fsL.t + 1e-9) : [];
 	gezeigt.forEach((t, k) => {
-		c.fillStyle = fsAnsicht === "gleich" ? "#0000BF" : "#BF0000"; c.beginPath(); c.arc(tx(t), zy, 5, 0, 7); c.fill();
-		if (k > 0 && fsAnsicht === "gleich") { const a = tx(gezeigt[k - 1]), b = tx(t); c.strokeStyle = "#0000BF"; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 6, zy - 12); c.lineTo(b - 6, zy - 12); c.stroke(); if (b - a > 36) { c.fillStyle = "#0000BF"; c.font = "10.5px " + SCHRIFT; c.textAlign = "center"; c.fillText(de(t - gezeigt[k - 1], 2) + " s", (a + b) / 2, zy - 16); } }
+		c.fillStyle = fsAnsicht !== "eigen" ? "#0000BF" : "#BF0000"; c.beginPath(); c.arc(tx(t), zy, 5, 0, 7); c.fill();
+		if (k > 0 && fsAnsicht !== "eigen") { const a = tx(gezeigt[k - 1]), b = tx(t); c.strokeStyle = "#0000BF"; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 6, zy - 12); c.lineTo(b - 6, zy - 12); c.stroke(); if (b - a > 36) { c.fillStyle = "#0000BF"; c.font = "10.5px " + SCHRIFT; c.textAlign = "center"; c.fillText(de(t - gezeigt[k - 1], 2) + " s", (a + b) / 2, zy - 16); } }
 	});
 	if (fsAnsicht === "eigen" && fs.ein[fsAktuell()] && gezeigt.length === zeiten.length) {
 		const dtI = fsTakt(fsH1(fsAktuell())); gezeigt.forEach((t, k) => { const gut = Math.abs(t - (k + 1) * dtI) < 0.006; c.fillStyle = gut ? "#2E8B3A" : "#BF0000"; c.beginPath(); c.arc(tx(t), zy, 5, 0, 7); c.fill(); });
@@ -2232,34 +2251,27 @@ function zeichneMutter(c, x, y, alpha) {
 	if (alpha) { c.globalAlpha = 1; c.fillStyle = "#666"; c.font = "bold 9px " + SCHRIFT; c.textAlign = "center"; c.fillText("?", x, y - 6); }
 	c.restore();
 }
-/* Hände als Piktogramme (Umrisse aus Font Awesome Free 5, CC BY 4.0, fontawesome.com) */
+/* Hand von rechts, Daumen vorn (eigene Zeichnung, dieselben Pfade wie im Arbeitsblatt C.7.4).
+   100 Einheiten = k px; Nullpunkt: Daumenspitze links, Oberkante des Daumens */
 const HAND = {
-	faust: { p: new Path2D("M908 719C855 720 812 677 812 625H797V686C797 737 756 780 705 781C652 782 609 740 609 688V625H594V717C594 768 553 811 502 812C449 813 406 771 406 719V625H391V686C391 737 349 780 298 781C245 782 203 740 203 688V422L188 436V530C188 581 146 624 95 625C42 626 0 583 0 531V402C0 348 23 297 63 261L281 67C301 49 312 24 312 -3V-16C312 -42 333 -63 359 -63H828C854 -63 875 -42 875 -16V-10C875 15 880 40 890 63L985 290C995 313 1000 338 1000 363V623C1000 674 959 718 908 719Z"), mx: 500, my: 375 },
-	greif: { p: new Path2D("M750 -62H1125V164C1125 201 1114 236 1096 265L778 769C761 795 731 812 698 812H47C21 812 0 792 0 766V734C0 674 49 625 109 625H559C584 625 601 599 591 576L549 476C540 453 518 438 492 438H250C181 438 125 381 125 312V297C125 271 146 250 172 250H460C478 250 496 244 510 235L728 97C741 89 750 75 750 58Z"), mx: 562, my: 375 },
-	offen: { p: new Path2D("M798 625C754 626 719 589 719 545V375H703V719C703 763 667 800 623 799C581 798 547 764 547 721V375H531V795C531 839 496 876 452 875C410 874 375 840 375 797V375H359V717C359 761 324 798 280 797C238 796 203 762 203 719V258L141 343C116 378 67 385 32 360C-3 335 -10 286 15 251L260 -86C277 -109 305 -125 336 -125H722C766 -125 803 -95 813 -53L865 167C872 195 875 223 875 253V547C875 590 840 624 798 625Z"), mx: 437, my: 375 }
+	zeige: new Path2D("M120 6L-30 6C-52 7-52 39-30 40L120 40Z"),
+	hand: new Path2D("M16 1C42-3 68 2 90-6C106-26 140-36 172-30C198-24 215-18 250-18L250 62C222 64 205 74 186 88C166 104 126 108 108 98C96 92 92 80 97 68C92 60 92 52 95 44C66 45 38 45 17 41C-5 37-5 5 16 1Z"),
+	falten: new Path2D("M95 44C112 44 130 40 144 28M97 68C114 61 136 62 152 70M108 98C112 88 130 83 150 88M64 7C68 16 68 28 64 37"),
+	nagel: new Path2D("M9 13C18 9 29 10 32 15C35 20 35 25 32 30C28 35 17 35 9 31C4 26 4 18 9 13Z"),
+	aermel: new Path2D("M250-28L420-40L1600-46L1600 98L420 92L250 74Z"),
+	bund: new Path2D("M242-30L266-31L266 77L242 74Z")
 };
-/* zeichnet ein Hand-Piktogramm: Mitte (x, y), em = Schriftgröße in px, dreh = Drehung im Uhrzeigersinn (rad) */
-function handPikto(c, art, x, y, em, dreh) {
-	const h = HAND[art], s = em / 1000;
-	c.save(); c.translate(x, y); if (dreh) c.rotate(dreh); c.scale(s, -s); c.translate(-h.mx, -h.my);
-	c.fillStyle = "#E3A97C"; c.fill(h.p);
-	c.lineJoin = "round"; c.strokeStyle = "#B57A4C"; c.lineWidth = 1 / s; c.stroke(h.p);
-	c.restore();
-}
-/* Hand oben hält Schnur oder Lineal bei (x, y); offen: gerade losgelassen. halb = halbe Breite des Gehaltenen */
-function zeichneHandOben(c, x, y, offen, halb) {
-	const em = halb > 5 ? 2.7 * 2 * halb : 46;
-	if (offen) handPikto(c, "offen", x, y - 0.12 * em, em * 0.9);
-	else handPikto(c, "faust", x, y - 0.2 * em, em);
-}
-/* Greifhand unten, wie auf dem Blatt: Finger hinter dem Lineal ("hinten"), Daumen davor ("vorne"); zu = gefangen */
-function zeichneGreifhand(c, x, yF, halb, zu, teil) {
-	const b = 2 * halb, em = 3.5 * b;
-	if (zu) { if (teil === "vorne") handPikto(c, "faust", x, yF + 0.12 * em, 0.85 * em); return; }
-	const mx = x - 0.45 * b, my = yF + 0.73 * b;
-	if (teil === "hinten") { handPikto(c, "greif", mx, my, em, Math.PI / 2); return; }
-	c.save(); c.beginPath(); c.rect(x - 4 * b, yF - 2 * b, 4 * b - 0.05 * b, 6 * b); c.clip();
-	handPikto(c, "greif", mx, my, em, Math.PI / 2);
+function zeichneHand(c, x, y, k, teil) {
+	const s = k / 100, fl = (p, y0, y1, oben, unten, rand, lw) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, oben); g.addColorStop(1, unten); c.fillStyle = g; c.fill(p); c.strokeStyle = rand; c.lineWidth = lw / s; c.stroke(p); };
+	c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = "round"; c.lineCap = "round";
+	if (teil === "hinten") fl(HAND.zeige, 6, 40, "#F2C79C", "#DD9F6E", "#A9683C", 1);
+	else {
+		fl(HAND.hand, -34, 104, "#F2C79C", "#DD9F6E", "#A9683C", 1);
+		c.strokeStyle = "#A9683C"; c.lineWidth = 0.9 / s; c.stroke(HAND.falten);
+		c.fillStyle = "rgba(255,255,255,0.55)"; c.fill(HAND.nagel); c.strokeStyle = "rgba(169,104,60,0.7)"; c.lineWidth = 0.7 / s; c.stroke(HAND.nagel);
+		fl(HAND.aermel, -40, 92, "#4A6FA5", "#2E4C7A", "#203555", 1);
+		fl(HAND.bund, -30, 77, "#809AC0", "#4A6FA5", "#203555", 1);
+	}
 	c.restore();
 }
 function fsOkH(ist, soll) { return Math.abs(ist - soll) <= Math.max(0.6, 0.02 * soll); }
@@ -2267,12 +2279,12 @@ function fsAnzeigen() {
 	const nr = fs.nr, ende = nr >= FS_ANZ, n = fsAktuell(), h1 = fsH1(n), e = fs.ein[n];
 	document.getElementById("fk-nr").textContent = (fs.durchgang > 1 ? fs.durchgang + ". Durchgang, " : "") + (ende ? "alle " + FS_ANZ + " Schnüre fertig" : "Schnur " + (nr + 1) + " von " + FS_ANZ);
 	kreise("fk-punkte", fs.erg, FS_ANZ, ende ? -1 : nr); sterneZeigen("fk-sterne", fs.sterne);
-	document.getElementById("fk-text").innerHTML = "Die unterste Mutter hängt <b><i class=\"gr\">h</i><sub>1</sub> = " + de(h1, 1).replace(",0", "") + " cm</b> über dem Blechteller. Wie hoch müssen die Muttern 2 bis 5 hängen, damit es im gleichen Takt klackt? Wie lange dauert ein Takt?";
+	document.getElementById("fk-text").innerHTML = "Die unterste Mutter hängt <b><i class=\"gr\">h</i><sub>1</sub> = " + de(h1, 1).replace(",0", "") + " cm</b> über dem Blechteller. Wie hoch müssen die Muttern 2 bis 4 hängen, damit es im gleichen Takt klackt? Wie lange dauert ein Takt?";
 	const felder = document.querySelectorAll("#fs-felder input");
 	felder.forEach((f, i) => {
 		f.disabled = !!e || ende;
 		f.classList.remove("richtig", "falsch");
-		if (e) { const ist = i < 4 ? e.h[i] : e.dt, ok = i < 4 ? fsOkH(e.h[i], (i + 2) ** 2 * h1) : Math.abs(e.dt - fsTakt(h1)) / fsTakt(h1) <= 0.04; f.value = de(ist, i < 4 ? 1 : 3).replace(/,?0+$/, ""); f.classList.add(ok ? "richtig" : "falsch"); }
+		if (e) { const ist = i < 3 ? e.h[i] : e.dt, ok = i < 3 ? fsOkH(e.h[i], (i + 2) ** 2 * h1) : Math.abs(e.dt - fsTakt(h1)) / fsTakt(h1) <= 0.04; f.value = de(ist, i < 3 ? 1 : 3).replace(/,?0+$/, ""); f.classList.add(ok ? "richtig" : "falsch"); }
 		else if (!f.dataset.angefangen) f.value = "";
 	});
 	document.getElementById("fk-pruefen").hidden = !!e || ende;
@@ -2289,9 +2301,9 @@ function fsAnzeigen() {
 function fsWeg(h1) {
 	const t = fsTakt(h1);
 	let r = "<p>Alle Muttern fallen gleichzeitig los. Mutter <i class=\"gr\">n</i> muss genau <i class=\"gr\">n</i> Takte fallen: <i class=\"gr\">t</i><sub>n</sub> = <i class=\"gr\">n</i>·Δ<i class=\"gr\">t</i>.</p>";
-	r += '<div class="formelzeile"><span><i class="gr">h</i><sub>n</sub> = ½·<i class="gr">g</i>·(<i class="gr">n</i>·Δ<i class="gr">t</i>)² = <i class="gr">n</i>²·<i class="gr">h</i><sub>1</sub></span></div>';
-	r += "<p>" + [2, 3, 4, 5].map(n => "<i class=\"gr\">h</i><sub>" + n + "</sub> = " + n * n + " · " + de(h1, 1).replace(",0", "") + " cm = " + de(n * n * h1, 1).replace(",0", "") + " cm").join("; ") + "</p>";
-	r += '<div class="formelzeile"><span>Δ<i class="gr">t</i> = √</span>' + BR("2·<i class=\"gr\">h</i><sub>1</sub>", "<i class=\"gr\">g</i>") + "<span> = √</span>" + BR("2·" + de(h1 / 100, 3) + " m", "9,81 " + MS2) + "<span> = " + de(t, 3) + " s</span></div>";
+	r += '<div class="formelzeile"><span><i class="gr">h</i><sub>n</sub> = ' + HALB + '·<i class="gr">g</i>·(<i class="gr">n</i>·Δ<i class="gr">t</i>)² = <i class="gr">n</i>²·<i class="gr">h</i><sub>1</sub></span></div>';
+	r += "<p>" + FS_N.map(n => "<i class=\"gr\">h</i><sub>" + n + "</sub> = " + n * n + " · " + de(h1, 1).replace(",0", "") + " cm = " + de(n * n * h1, 1).replace(",0", "") + " cm").join("; ") + "</p>";
+	r += '<div class="formelzeile"><span>Δ<i class="gr">t</i> = </span>' + WZ(BR("2·<i class=\"gr\">h</i><sub>1</sub>", "<i class=\"gr\">g</i>")) + "<span> = </span>" + WZ(BR("2·" + de(h1 / 100, 3) + " m", "9,81 " + MS2)) + "<span> = " + de(t, 3) + " s</span></div>";
 	return r;
 }
 let fsUhr = null;
@@ -2310,13 +2322,13 @@ function fsFallen(hoehen) {
 }
 function fsPruefen() {
 	const n = fs.nr; if (n >= FS_ANZ || fs.ein[n]) return;
-	const h = [2, 3, 4, 5].map(k => zahl("fs-h" + k)), dt = zahl("fs-dt");
-	if (h.some(x => x === null || x <= 0) || dt === null || dt <= 0) { status("fk-status", "neutral", "Bitte alle fünf Felder ausfüllen (Höhen in cm, Takt in s)."); return; }
+	const h = FS_N.map(k => zahl("fs-h" + k)), dt = zahl("fs-dt");
+	if (h.some(x => x === null || x <= 0) || dt === null || dt <= 0) { status("fk-status", "neutral", "Bitte alle vier Felder ausfüllen (Höhen in cm, Takt in s)."); return; }
 	if (h.some(x => x > FS_HMAX * 100)) { status("fk-status", "neutral", "So hoch ist der Raum nicht: Höchstens " + FS_HMAX * 100 + " cm. Prüfe deine Rechnung."); return; }
 	const h1 = fsH1(n);
 	const ok = h.every((x, i) => fsOkH(x, (i + 2) ** 2 * h1)) && Math.abs(dt - fsTakt(h1)) / fsTakt(h1) <= 0.04;
 	fs.ein[n] = { h, dt }; fs.erg[n] = ok;
-	const alt = fs.sterne; fs.sterne = fs.erg.filter(Boolean).length; merke("fs", fs);
+	const alt = fs.sterne; fs.sterne = fs.erg.filter(Boolean).length; merke("fs2", fs);
 	fsL.geprueftUm = performance.now();
 	fsAnsicht = "eigen"; auswahlSetzen("wahl-schnur", "eigen");
 	document.querySelectorAll("#fs-felder input").forEach(f => delete f.dataset.angefangen);
@@ -2326,8 +2338,8 @@ function fsPruefen() {
 }
 document.getElementById("fs-felder").addEventListener("input", e => { if (e.target.tagName === "INPUT") e.target.dataset.angefangen = "1"; });
 document.getElementById("fk-pruefen").addEventListener("click", fsPruefen);
-document.getElementById("fk-weiter").addEventListener("click", () => { if (performance.now() - (fsL.geprueftUm || 0) < 250) return; fs.nr++; merke("fs", fs); fsL.hoehen = null; fsAnzeigen(); });
-document.getElementById("fk-neu").addEventListener("click", () => { fs = fsNeu(fs.durchgang + 1); merke("fs", fs); fsL.hoehen = null; fsAnzeigen(); });
+document.getElementById("fk-weiter").addEventListener("click", () => { if (performance.now() - (fsL.geprueftUm || 0) < 250) return; fs.nr++; merke("fs2", fs); fsL.hoehen = null; fsAnzeigen(); });
+document.getElementById("fk-neu").addEventListener("click", () => { fs = fsNeu(fs.durchgang + 1); merke("fs2", fs); fsL.hoehen = null; fsAnzeigen(); });
 document.getElementById("fs-start").addEventListener("click", () => {
 	if (fsAnsicht === "eigen" && !fs.ein[fsAktuell()]) { status("fk-status", "neutral", "Deine Schnur fällt erst nach dem Prüfen. Rechne zuerst die Höhen aus."); return; }
 	fsFallen(fsHoehen());
@@ -2357,12 +2369,14 @@ function rkZeichnen() {
 	const LW = Math.round(W * (schmal() ? 0.46 : 0.42));
 	let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#F5F1E9"); g.addColorStop(1, "#E6DECF"); c.fillStyle = g; c.fillRect(0, 0, W, H);
 	const pc = (H - 110) / 50, oben = 44, yF = oben + 50 * pc;   /* px pro cm, Fingeroberkante */
-	const xL = LW * 0.52, bw = 30;
+	const xL = Math.max(52, LW * 0.3), bw = 30, hk = 47;
 	const fallPx = rkL.s * 100 * pc + (rkL.phase === "warten" ? rkL.zuck : 0);
 	c.save(); c.beginPath(); c.rect(0, 0, LW, H); c.clip(); if (rkL.wackel) c.translate((Math.random() - 0.5) * rkL.wackel, 0);
 	/* Zeigefinger hinten (links) */
 	const zu = rkL.phase === "gefangen" || rkL.phase === "geprueft" ? 1 : 0;
-	zeichneGreifhand(c, xL, yF, bw / 2, zu, "hinten");
+	const los = rkL.phase === "faellt" || rkL.phase === "gefangen" || rkL.phase === "geprueft" || rkL.phase === "durch";
+	const xU = xL - 0.2 * bw + (zu ? -3 : 0), xO = xL - 0.2 * bw + (los ? 1.7 * bw : 0), yO = oben + 14 + (rkL.phase === "warten" ? rkL.zuck * 0.6 : 0);
+	zeichneHand(c, xU, yF, hk, "hinten"); zeichneHand(c, xO, yO, hk, "hinten");
 	/* Lineal */
 	const yo = oben + fallPx, yu = yo + 50 * pc;
 	c.save(); c.beginPath(); c.rect(0, 0, LW, H); c.clip();
@@ -2371,12 +2385,8 @@ function rkZeichnen() {
 	c.strokeStyle = "#222"; c.fillStyle = "#222"; c.font = "10px " + SCHRIFT; c.textAlign = "center";
 	for (let cm = 0; cm <= 50; cm++) { const y = yu - cm * pc; const l = cm % 5 === 0 ? 9 : 4.5; c.lineWidth = cm % 5 === 0 ? 0.9 : 0.55; c.beginPath(); c.moveTo(xL - bw / 2, y); c.lineTo(xL - bw / 2 + l, y); c.stroke(); if (cm % 5 === 0 && cm > 0 && cm < 50) c.fillText(String(cm), xL + 5, y + 3.5); }
 	c.restore();
-	/* Hand oben */
-	c.save(); c.translate(0, rkL.phase === "warten" ? rkL.zuck * 0.6 : 0);
-	zeichneHandOben(c, xL, oben + 16, rkL.phase === "faellt" || rkL.phase === "gefangen" || rkL.phase === "geprueft" || rkL.phase === "durch", bw / 2);
-	c.restore();
-	/* Daumen vorne (rechts) mit Hand */
-	zeichneGreifhand(c, xL, yF, bw / 2, zu, "vorne");
+	/* Hände vorn: oben hält Linus (nach dem Loslassen zurückgezogen), unten greift Cäcilia zu */
+	zeichneHand(c, xO, yO, hk, "vorne"); zeichneHand(c, xU, yF, hk, "vorne");
 	c.restore();
 	/* Meldungen im Bild */
 	if (rkL.phase === "fehlstart") { c.fillStyle = "rgba(191,0,0,0.12)"; c.fillRect(0, 0, W, H); rkBanner(c, LW / 2, 30, "Fehlstart!", "#BF0000"); }
@@ -2398,17 +2408,14 @@ function rkZeichnen() {
 		c.lineWidth = mm % 10 === 0 ? 1.5 : 0.9; c.beginPath(); c.moveTo(lxL - lb / 2, y); c.lineTo(lxL - lb / 2 + l, y); c.stroke();
 		if (mm % 10 === 0) { c.font = "bold 17px " + SCHRIFT; c.fillText(String(mm / 10), lxL - lb / 2 + lb * 0.5, y + 6); }
 	}
-	/* Daumen in der Lupe */
-	const dg = c.createLinearGradient(0, cy, 0, cy + 60); dg.addColorStop(0, "#F3C9A3"); dg.addColorStop(1, "#DDA275");
-	c.fillStyle = dg; c.strokeStyle = "#B97E50"; c.lineWidth = 1.5;
-	c.beginPath(); c.moveTo(lxL + lb / 2 + 60, cy + 70); c.lineTo(lxL - lb / 2 + (zu ? 0 : 14), cy + 70); c.lineTo(lxL - lb / 2 + (zu ? 0 : 14), cy + 14); c.quadraticCurveTo(lxL - lb / 2 + (zu ? 0 : 14), cy, lxL - lb / 2 + 16 + (zu ? 0 : 14), cy); c.lineTo(lxL + lb / 2 + 60, cy); c.closePath();
-	c.globalAlpha = 0.93; c.fill(); c.globalAlpha = 1; c.stroke();
+	/* Daumen in der Lupe: gleiche Hand, vergrößert */
+	c.globalAlpha = 0.96; zeichneHand(c, lxL - 0.05 * lb + (zu ? -8 : 0), cy, Math.max(170, lb * 1.75), "vorne"); c.globalAlpha = 1;
 	c.strokeStyle = "#D50000"; c.lineWidth = 1.6; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(lx, cy); c.lineTo(lx + lw, cy); c.stroke(); c.setLineDash([]);
 	c.restore();
 	c.strokeStyle = "#555"; c.lineWidth = 2; rrect(c, lx, ly, lw, lh, 10); c.stroke();
 	c.font = "bold 12px " + SCHRIFT; const txt = "Lupe: Oberkante Daumen"; const tb = c.measureText(txt).width + 12;
-	if (tb < lw - 12) { c.fillStyle = "rgba(255,255,255,0.92)"; rrect(c, lx + 6, ly + 6, tb, 20, 3); c.fill(); c.fillStyle = "#333"; c.textAlign = "left"; c.fillText(txt, lx + 12, ly + 20); }
-	textB(c, "s in cm", lx + lw - 8, ly + lh - 8, 12, "#333", "r");
+	if (tb < lw - 12) { c.fillStyle = "rgba(255,255,255,0.92)"; rrect(c, lx + 6, ly + lh - 26, tb, 20, 3); c.fill(); c.fillStyle = "#333"; c.textAlign = "left"; c.fillText(txt, lx + 12, ly + lh - 12); }
+	textB(c, "s in cm", lx + lw - 8, ly + 18, 12, "#333", "r");
 }
 function rkBanner(c, x, y, text, farbe) { c.font = "bold 20px " + SCHRIFT; const b = c.measureText(text).width + 20; c.fillStyle = "rgba(255,255,255,0.93)"; rrect(c, x - b / 2, y - 18, b, 28, 6); c.fill(); c.strokeStyle = farbe; c.lineWidth = 2; c.stroke(); c.fillStyle = farbe; c.textAlign = "center"; c.fillText(text, x, y + 3); }
 function rkAnzeigen() {
@@ -2475,6 +2482,7 @@ function rkGreifen(zeit) {
 	}
 	if (rkL.phase !== "faellt") return;
 	const t = Math.max(0, ((zeit || performance.now()) - rkL.t0) / 1000);
+	if (t >= Math.sqrt(2 * RK_LANG / G_ERDE)) return; /* schon durchgefallen, der nächste Bildschritt meldet es */
 	cancelAnimationFrame(rkL.af);
 	rkL.s = Math.round(0.5 * G_ERDE * t * t * 1000) / 1000; rkL.phase = "gefangen";
 	rk.offen = { s: rkL.s }; merke("rk", rk);
@@ -2490,7 +2498,7 @@ function rkPruefen() {
 	status("rk-status", ok ? "gut" : "schlecht", ok ? "Richtig! Deine Reaktionszeit: " + de(soll, 3) + " s." : "Leider daneben. Schau dir den Lösungsweg an.");
 	const weg = document.getElementById("rk-weg"); weg.hidden = false; weg.open = !ok;
 	document.getElementById("rk-weg-text").innerHTML = "<p>Abgelesen: <i class=\"gr\">s</i> = " + de(rkL.s * 100, 1) + " cm = " + de(rkL.s, 3) + " m.</p>"
-		+ '<div class="formelzeile"><span><i class="gr">s</i> = ½·<i class="gr">g</i>·<i class="gr">t</i>²</span><span>⇒</span><span><i class="gr">t</i> = √</span>' + BR("2·<i class=\"gr\">s</i>", "<i class=\"gr\">g</i>") + "<span> = √</span>" + BR("2·" + de(rkL.s, 3) + " m", "9,81 " + MS2) + "<span> = " + de(soll, 3) + " s</span></div>";
+		+ '<div class="formelzeile"><span><i class="gr">s</i> = ' + HALB + '·<i class="gr">g</i>·<i class="gr">t</i>²</span><span>⇒</span><span><i class="gr">t</i> = </span>' + WZ(BR("2·<i class=\"gr\">s</i>", "<i class=\"gr\">g</i>")) + "<span> = </span>" + WZ(BR("2·" + de(rkL.s, 3) + " m", "9,81 " + MS2)) + "<span> = " + de(soll, 3) + " s</span></div>";
 	document.getElementById("rk-weiter").focus();
 }
 document.getElementById("rk-bereit").addEventListener("click", rkBereit);
