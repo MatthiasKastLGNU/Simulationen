@@ -1280,7 +1280,7 @@ function netzgeraetZeichnen(g) {
 	g.fillStyle = "#EAEDEF"; rr(g, n.x, n.y, n.b, n.h, 5); g.fill(); g.strokeStyle = "#333"; g.lineWidth = 1.2; g.stroke();
 	g.fillStyle = "#C9D6B4"; rr(g, n.x + 8, n.y + 8, n.b * 0.44, n.h - 16, 2); g.fill(); g.strokeStyle = "#666"; g.lineWidth = 1; g.stroke();
 	text(g, "4,50 V", n.x + 13, n.y + n.h * 0.38, Math.max(11, n.h * 0.24), "#1E2A12", "left", true);
-	text(g, "0,03 A", n.x + 13, n.y + n.h * 0.7, Math.max(10, n.h * 0.2), "#1E2A12", "left");
+	text(g, "0,05 A", n.x + 13, n.y + n.h * 0.7, Math.max(10, n.h * 0.2), "#1E2A12", "left");
 	for (const [p, f, z] of [[n.plus, FARBE.plus, "+"], [n.minus, FARBE.minus, "−"]]) {
 		text(g, z, p[0], n.y + n.h * 0.24, 15, f, "center", true);
 		punkt(g, p[0], p[1], 7.5, f); g.strokeStyle = "#444"; g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 7.5, 0, 7); g.stroke(); punkt(g, p[0], p[1], 3, "#222");
@@ -1577,7 +1577,7 @@ const MOD = {
 	verbinden: { titel: "Steckbrett: Drahtbrücke setzen", fuss: "Erstes Loch antippen, dann das zweite. Der Papierkorb entfernt die Brücke.", leiste: false,
 		modell: "<p>Eine Drahtbrücke verbindet zwei Löcher leitend. Mit allen Löchern, die schon leitend zusammenhängen (Spalte oder Schiene), ist sie dann ebenfalls verbunden.</p>" },
 	fehler: { titel: "Steckbrett: Wo steckt der Fehler?", fuss: "Bauteil, Brücke oder Kabel antippen, dann prüfen.", leiste: false,
-		modell: "<p>Am Netzgerät sind 4,5 V und eine Strombegrenzung von 0,03 A eingestellt. Der Widerstand hat 150 Ω (braun, grün, braun, gold).</p><p>Die LED leuchtet nur in Durchlassrichtung: Anode (langes Bein, runde Seite) Richtung Plus, Kathode (kurzes Bein, Abflachung) Richtung Minus.</p>" }
+		modell: "<p>Am Netzgerät sind 4,5 V und eine Strombegrenzung von 0,05 A eingestellt. Der Widerstand hat 150 Ω (braun, grün, braun, gold).</p><p>Die LED leuchtet nur in Durchlassrichtung: Anode (langes Bein, runde Seite) Richtung Plus, Kathode (kurzes Bein, Abflachung) Richtung Minus.</p>" }
 };
 BILDER.brett = { name: () => "P.1_Steckbrett_" + modus };
 function zeichne() {
