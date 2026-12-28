@@ -1152,7 +1152,7 @@ function poisson(lambda) { /* Zahl der Ereignisse in einem Zeitschritt */ if (la
 
 /* ==========================================================================
    P.1 Steckbrett-Trainer (Kast, Klasse 10 Profil)
-   Steckbrett halbe Größe wie \bkSteckbrett im Bauteilkasten 2026-12-07:
+   Steckbrett halbe Größe wie \bkSteckbrett im Bauteilkasten 2026-12-28:
    30 Spalten, Reihen a bis e (unten) und f bis j (oben), Rinne in der Mitte,
    je eine Plus- und Minusschiene oben (oP, oM) und unten (uM, uP), in den
    Schienen ist jede sechste Stelle frei. Brettkoordinaten wie in TikZ (cm).
@@ -1162,7 +1162,7 @@ const MODI = ["erkunden", "verbinden", "fehler"];
 const cv = $("brett");
 const NX = 30, RP = 0.3, BW = 0.35 + (NX - 1) * RP + 0.35, BH = 5.3;
 const REIHE = { a: 1.15, b: 1.45, c: 1.75, d: 2.05, e: 2.35, f: 2.95, g: 3.25, h: 3.55, i: 3.85, j: 4.15 };
-const SCHIENE = { oP: 5.0, oM: 4.7, uM: 0.6, uP: 0.3 };
+const SCHIENE = { oM: 5.0, oP: 4.7, uM: 0.6, uP: 0.3 };
 const SNAME = { oP: "Plus-Schiene oben", oM: "Minus-Schiene oben", uM: "Minus-Schiene unten", uP: "Plus-Schiene unten" };
 const VIOLETT = "#6A3D9A";
 const spX = k => 0.35 + (k - 1) * RP;
@@ -1197,11 +1197,11 @@ function brettZeichnen(g, hell) {
 	const gr = g.createLinearGradient(x0, y0, T.eng ? x1 : x0, T.eng ? y0 : y1); gr.addColorStop(0, "#FFFFFF"); gr.addColorStop(1, "#EDEAE2");
 	g.fillStyle = gr; g.fill(); g.strokeStyle = "#BDB8AA"; g.lineWidth = 1; g.stroke();
 	rechteck(g, 0.05, 2.56, BW - 0.05, 2.74, 0); g.fillStyle = "#E2E2E2"; g.fill(); g.strokeStyle = "#C9C9C9"; g.stroke();
-	for (const [y, f] of [[5.17, FARBE.plus], [4.53, FARBE.minus], [0.77, FARBE.minus], [0.13, FARBE.plus]]) {
+	for (const [y, f] of [[5.17, FARBE.minus], [4.53, FARBE.plus], [0.77, FARBE.minus], [0.13, FARBE.plus]]) {
 		const [a, b] = T.P(0.3, y), [c, d] = T.P(BW - 0.3, y);
 		g.strokeStyle = f; g.lineWidth = Math.max(1.2, s * 0.03); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke();
 	}
-	for (const [y, z] of [[5.0, "+"], [4.7, "−"], [0.6, "−"], [0.3, "+"]]) for (const x of [0.17, BW - 0.17]) { const [a, b] = T.P(x, y); text(g, z, a, b + 0.5, Math.max(10, s * 0.2), z === "+" ? FARBE.plus : FARBE.minus, "center", true); }
+	for (const [y, z] of [[5.0, "−"], [4.7, "+"], [0.6, "−"], [0.3, "+"]]) for (const x of [0.17, BW - 0.17]) { const [a, b] = T.P(x, y); text(g, z, a, b + 0.5, Math.max(10, s * 0.2), z === "+" ? FARBE.plus : FARBE.minus, "center", true); }
 	/* hervorgehobene Netze */
 	for (const n of hell) netzHell(g, n.netz, n.farbe, n.staerke);
 	/* Löcher */
