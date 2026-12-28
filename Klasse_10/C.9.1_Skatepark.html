@@ -4385,6 +4385,7 @@ BAU.film = function (b) {
 	zl.addEventListener("click", () => { langsam = !langsam; zl.classList.toggle("aktiv", langsam); });
 	schieber.addEventListener("input", () => { halt(); z = schieber.value / 1000 * f.t5; zeichne(); });
 	function zeichne() {
+		if (!rahmen.clientWidth) { halt(); return; }   /* Reiter verborgen */
 		const schmal = (cv.clientWidth || b.clientWidth) < 620, hD = 210;
 		const lw = KI.leinwand(cv, w => (HOCH - UNTEN) * kamera(w, 0).s + (schmal ? 2 * hD + 14 : hD + 10)), c = lw.ctx, B = lw.B; c.fillStyle = "#fff"; c.fillRect(0, 0, B, lw.H);
 		const hs = szene(c, B, f, z, { abschnitte: true, zeigeV: zeig.v, zeigeP: zeig.p }), st = f.stand(z);
@@ -4397,7 +4398,7 @@ BAU.film = function (b) {
 		if (st.ph === 4) T.push("<span>Weite " + XW + " = <b>" + zahl(f.w.xW, 2) + "</b>" + nb + "m</span>", "<span>Bremszeit = <b>" + zahl(Math.min(z - f.t4, f.w.tB), 2) + "</b>" + nb + "s</span>");
 		mess.innerHTML = T.join(""); beschrifte();
 	}
-	new ResizeObserver(() => zeichne()).observe(rahmen); zeichne();
+	new ResizeObserver(() => { if (rahmen.clientWidth) zeichne(); }).observe(rahmen); zeichne();
 	window._film = { stelle: q => { halt(); z = q; zeichne(); }, f: () => f };
 };
 
@@ -4477,11 +4478,11 @@ BAU.matte = function (b) {
 		const e = KI.el("p", "rueck " + (s ? "gut" : "schlecht"), "Serie beendet: " + t + " von " + FAHRTEN + " Treffern" + (tipps ? " (mit Tipp)" : "") + ". " + (s ? KI.sterneHtml(s) : "Rechne in der nächsten Serie jeden Abschnitt einzeln.")); weiterEl.appendChild(e); if (s) { KI.bestwert(id, s); KI.funken(e, 16); }
 		const n = KI.hauptKnopf("zurueck", "Neue Serie"); n.addEventListener("click", neueSerie); weiterEl.appendChild(n); heft.hidden = false;
 	}
-	function zeichne() { const lw = KI.leinwand(cv, w => (HOCH - UNTEN_M) * kamera(w, 0).s), c = lw.ctx; c.fillStyle = "#fff"; c.fillRect(0, 0, lw.B, lw.H); szene(c, lw.B, f, z, { matte: true, masse: true, ziel: eingabe, saecke: p.n, jubel, zeigeV: laeuft || fertigLauf ? !jubel : false }); }
+	function zeichne() { if (!rahmen.clientWidth) return; const lw = KI.leinwand(cv, w => (HOCH - UNTEN_M) * kamera(w, 0).s), c = lw.ctx; c.fillStyle = "#fff"; c.fillRect(0, 0, lw.B, lw.H); szene(c, lw.B, f, z, { matte: true, masse: true, ziel: eingabe, saecke: p.n, jubel, zeigeV: laeuft || fertigLauf ? !jubel : false }); }
 	feld.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) starte(); } }); los.addEventListener("click", starte);
 	const alt = SERIE.lies(0);
 	if (alt) { nr = alt.nr; treffer = alt.treffer; tipps = alt.tipps; protokoll = alt.protokoll; KI.meldung("Deine angefangene Serie geht weiter."); if (nr >= FAHRTEN) neueSerie(); else { neu(); if (alt.eingabe) { feld.value = zahl(alt.eingabe, 3); starte(); } } } else neueSerie();
-	new ResizeObserver(() => zeichne()).observe(rahmen);
+	new ResizeObserver(() => { if (rahmen.clientWidth) zeichne(); }).observe(rahmen);
 	window._matte = { w: () => f.w, p: () => p };
 };
 
