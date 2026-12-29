@@ -2021,7 +2021,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 "use strict";
 const K = window.SimKit, P = window.SimPlus;
 const MU0 = 4 * Math.PI * 1e-7;
-const LANG = { l: 60, R: 4, N: 120 }, HH = { R: 6.7, N: 320 }, KURZ = { R: 3.2, L: 4.4, N: 600, abstand: 5 }; /* lange Spule wie in A.5.2; Spulenpaar Leybold 555 604 (mittlerer Durchmesser 13,4 cm, 320 Windungen); kurze Spulen: Schulspulen mit 600 Windungen aus dem Transformatorbaukasten (mittlerer Radius 3,2 cm, Wickellänge 4,4 cm, Mittenabstand dicht an dicht 5 cm) */
+const LANG = { l: 60, R: 4, N: 120 }, HH = { R: 7.0, N: 320 }, KURZ = { R: 2.7, L: 6.8, N: 500, abstand: 8, ri: 2.15, ro: 3.3 }; /* lange Spule wie in A.5.2; Spulenpaar der Schule (Durchmesser 13 bis 15 cm, je 320 Windungen); kurze Spulen der Schule: 500 Windungen, Durchmesser 4,3 bis 6,6 cm, Mittenabstand 8 cm; Wickellänge 6,8 cm aus Kasts Messung vom 2026-12-29 angepasst */
 const ERDFELD = 0.045; /* mT, Anteil in Messrichtung ohne Nullabgleich */
 
 /* Einheiten: Orte in cm, I in A, B in mT */
@@ -2056,7 +2056,7 @@ function bereich() {
 	if (art === "draht") return { min: 1, max: 12 };
 	if (art === "lang") return { min: -45, max: 45 };
 	if (art === "paar") return { min: -15, max: 15 };
-	return { min: -16, max: 16 };
+	return { min: -26, max: 26 };
 }
 
 const cA = document.getElementById("aufbau-canvas"), gA = cA.getContext("2d");
@@ -2095,7 +2095,8 @@ function zeichneAufbau(g, W, H) {
 			if (koerper) {
 				g.fillStyle = "#3A3F45";
 				const yk = sg < 0 ? y1 - 4 : y1 - 3;
-				g.fillRect(xa - 4, yk, 4, d + 7); g.fillRect(xa + b, yk, 4, d + 7);
+				const fl = Math.max(4, (KURZ.abstand / 2 - hL) * s - 1); /* Flansche: Spulen stehen dicht an dicht */
+				g.fillRect(xa - fl, yk, fl, d + 7); g.fillRect(xa + b, yk, fl, d + 7);
 				g.fillRect(xa - 4, sg < 0 ? y1 + d : y1 - 3, b + 8, 3);
 			}
 		}
@@ -2107,13 +2108,13 @@ function zeichneAufbau(g, W, H) {
 	if (art === "lang") { const sy = hoehe(LANG.R * 1.15) ; wicklung(0, LANG.l / 2, LANG.R, LANG.R * 1.15, sy); innen = LANG.R * sy; titel(klein ? "lange Spule: ℓ = 60 cm, N = 120" : "lange Spule im Längsschnitt: ℓ = 60 cm, N = 120, R = 4,0 cm"); }
 	if (art === "paar") { /* flache Spulen, Halterung und Stativ weggelassen */
 		const sy = hoehe(HH.R * 1.1); for (const v of [-1, 1]) wicklung(v * zustand.a / 2, 0.7, HH.R * 0.9, HH.R * 1.1, sy);
-		innen = HH.R * 0.9 * sy; titel(klein ? "Spulenpaar: R = 6,7 cm, je N = 320" : "Spulenpaar im Längsschnitt: flache Spulen, R = 6,7 cm, je N = 320");
+		innen = HH.R * 0.9 * sy; titel(klein ? "Spulenpaar: R = 7,0 cm, je N = 320" : "Spulenpaar im Längsschnitt: flache Spulen, R = 7,0 cm, je N = 320");
 	}
 	if (art === "kurz") {
-		const sy = hoehe(4.3), n = zustand.anzahl, ab = KURZ.abstand;
-		for (let k = 0; k < n; k++) wicklung((k - (n - 1) / 2) * ab, KURZ.L / 2, 2.0, 4.3, sy, true);
-		innen = 2.0 * sy;
-		titel((n === 1 ? "eine Schulspule" : n === 2 ? "zwei Schulspulen" : "drei Schulspulen") + (klein ? ", je N = 600" : " im Längsschnitt, je N = 600, ohne Eisenkern"));
+		const sy = hoehe(KURZ.ro), n = zustand.anzahl, ab = KURZ.abstand;
+		for (let k = 0; k < n; k++) wicklung((k - (n - 1) / 2) * ab, KURZ.L / 2, KURZ.ri, KURZ.ro, sy, true);
+		innen = KURZ.ri * sy;
+		titel((n === 1 ? "eine Schulspule" : n === 2 ? "zwei Schulspulen" : "drei Schulspulen") + (klein ? ", je N = 500" : " im Längsschnitt, je N = 500, ohne Eisenkern"));
 	}
 	const X = px(zustand.sonde);
 	const stiel = (laenge) => { /* Axialsonde: Plättchen an der Spitze, Stiel nach rechts */
@@ -2163,7 +2164,7 @@ function zeichneDiagramm() {
 	gD.clearRect(0, 0, WD, HD);
 	const art = aktArt(), bb = bereich();
 	const I = zustand.I;
-	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.01) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : art === "paar" ? 6 : 20;
+	const yMax = art === "draht" ? Math.max(0.5, Math.ceil(MU0 * zustand.n * Number(document.getElementById("regler-i").max) / (2 * Math.PI * 0.01) * 1e3 * 1.1 * 10) / 10) : art === "lang" ? 1.5 : art === "paar" ? 6 : 14;
 	const inv = art === "draht" && zustand.inv;
 	const u = P.achsen(gD, inv ? { dx: 56, dy: 22, dw: WD - 80, dh: HD - 78, xMin: 0, xMax: 110, xSchritt: 20, yMin: 0, yMax, yLabel: "B", yEinheit: "mT" } : { dx: 56, dy: 22, dw: WD - 80, dh: HD - 64, xMin: art === "draht" ? 0 : bb.min, xMax: bb.max, yMin: 0, yMax, xLabel: art === "draht" ? "r" : "x", xEinheit: "cm", yLabel: "B", yEinheit: "mT" });
 	if (inv) { /* Achsenbeschriftung mit echten Brüchen */
