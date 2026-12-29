@@ -2136,7 +2136,7 @@ function zeichneAufbau(g, W, H) {
 		g.strokeStyle = "#6A3D9A"; g.lineWidth = 2; g.beginPath(); g.moveTo(px(0) - 6, yA - 6); g.lineTo(px(0) + 6, yA + 6); g.moveTo(px(0) + 6, yA - 6); g.lineTo(px(0) - 6, yA + 6); g.stroke();
 		g.strokeStyle = "#555"; g.lineWidth = 1; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(px(0), yA + 13); g.lineTo(px(0), H - 26); g.moveTo(X, yA + 12); g.lineTo(X, H - 26); g.stroke(); g.setLineDash([]);
 		titel((zustand.n > 1 ? "Bündel aus " + zustand.n + " Leitern" : "gerader Leiter") + (klein ? ", Strom hinein" : ", Blick längs des Leiters: Strom in die Zeichenebene hinein"));
-		g.save(); g.translate(X, yA); g.rotate(-Math.PI / 2 + zustand.kipp * Math.PI / 180); stiel(Math.max(20, yA - oben)); plaettchen(); g.restore();
+		g.save(); g.translate(X, yA); g.rotate(zustand.kipp * Math.PI / 180); g.save(); g.translate(-12, 0); stiel(px(bb.max) - X + 34); g.restore(); g.rotate(Math.PI / 2); plaettchen(); g.restore(); /* Tangentialsonde: Stiel zeigt auf den Leiter, Plättchen liegt längs im Stiel */
 	} else {
 		/* Feldpfeile neben der Achse: Länge entspricht B an dieser Stelle */
 		if (zustand.theorie) {
