@@ -646,7 +646,7 @@ canvas.sim { touch-action: pan-y; }
 .vkarte.richtig { border-color: #2E7D32; box-shadow: inset 0 0 0 1px #2E7D32; opacity: 1; } .vkarte.falsch { border-color: #C62828; box-shadow: inset 0 0 0 1px #C62828; opacity: 1; }
 .rechenweg { overflow-wrap: anywhere; } .breit { flex: 1 1 14rem; }
 @media (max-width: 640px) { .vergleich { grid-template-columns: repeat(2, 1fr); } .rechenweg { font-size: 0.9rem; } .schrittkasten { padding: 0.45rem 0.55rem; } }
-.wz { white-space: nowrap; }
+.bruch { font-size: 0.78em; } .bruch .bruch { font-size: 0.9em; } .wurzel > span { display: inline-block; } .rechenweg > div { margin: 0.35rem 0; } .rechenweg .ein { padding-left: 1.35em; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -4127,9 +4127,9 @@ const VK = (() => {
 	const eck = (x, y, b, h, r) => rund(x + b - r, y + r, r, -90, 0, 5).concat(rund(x + b - r, y + h - r, r, 0, 90, 5), rund(x + r, y + h - r, r, 90, 180, 5), rund(x + r, y + r, r, 180, 270, 5));
 
 	/* ---------- Auto von der Seite, fährt nach rechts, Länge 4,2; Ursprung = Straße unter der Mitte; k = Verformung der Front 0..1 ---------- */
-	function rad(P, x, y, r, platt) {
+	function rad(P, x, y, r, platt, dreh = 0) {
 		P.kreis(x, y, r, { f: "#26292E", l: "#111316", d: 0.012 }); P.kreis(x, y, r * 0.66, { verlauf: [x, y + r * 0.6, x, y - r * 0.6, "#F2F4F6", "#9AA2AB"], l: "#5F6770", d: 0.01 });
-		for (let i = 0; i < 5; i++) { const w = GR(90 + 72 * i + (platt ? 20 : 0)); P.viel(band([[x + 0.03 * Math.cos(w), y + 0.03 * Math.sin(w), 0.018], [x + r * 0.56 * Math.cos(w), y + r * 0.56 * Math.sin(w), 0.026]]), { f: "#7B838C" }); }
+		for (let i = 0; i < 5; i++) { const w = GR(90 + 72 * i + (platt ? 20 : 0)) - dreh; P.viel(band([[x + 0.03 * Math.cos(w), y + 0.03 * Math.sin(w), 0.018], [x + r * 0.56 * Math.cos(w), y + r * 0.56 * Math.sin(w), 0.026]]), { f: "#7B838C" }); }
 		P.kreis(x, y, r * 0.15, { f: "#4B525A" });
 	}
 	function verformt(k) {
@@ -4173,7 +4173,7 @@ const VK = (() => {
 		Q.viel(V([[1.78, 0.3], [2.07, 0.31], [2.1, 0.43], [1.78, 0.45]]), { f: "#2E3238", a: 0.85 }); Q.viel([[-2.1, 0.33], [-1.78, 0.3], [-1.78, 0.42], [-2.12, 0.47]], { f: "#2E3238", a: 0.85 });
 		/* Falten */
 		if (k > 0.12) { const n = Math.round(2 + 4 * k); for (let i = 0; i < n; i++) { const a = 1.0 + i * 1.0 / n, p = V([[a, 0.88], [a + 0.09, 0.76], [a - 0.02, 0.66], [a + 0.07, 0.54]]); Q.viel(p, { offen: true, l, d: 0.02 }); Q.viel(p.map(q => [q[0] + 0.022, q[1]]), { offen: true, l: "#FFFFFF", d: 0.012, a: 0.5 }); } }
-		rad(Q, -1.28, 0.31, 0.31); rad(Q, xr, 0.31, 0.31, true);
+		rad(Q, -1.28, 0.31, 0.31, false, opt.winkel); rad(Q, xr, 0.31, 0.31, true, opt.winkel); if (opt.bremst) for (const [q, a] of [[0.34, 0.16], [0.22, 0.3]]) Q.kreis(-2.0, 0.82, q, { f: "#FF2A2A", a });
 		if (k > 0.25) { const n = Math.round(14 * k), xf = v([2.1, 0.4])[0]; for (let i = 0; i < n; i++) { const a = xf - 0.15 + ((i * 0.37) % 1) * 0.75, b = 0.0 - ((i * 0.61) % 1) * 0.07, g = 0.03 + ((i * 0.29) % 1) * 0.03; Q.viel([[a, b], [a + g, b + 0.012], [a + g * 0.4, b + g]], { f: i % 3 ? "#DDEBF2" : h, l: "#6B7680", d: 0.005 }); } }
 	}
 	/* Lieferwagen von der Seite, parkt, Länge 5,2 */
@@ -4348,11 +4348,80 @@ const VK = (() => {
 		for (let x = Math.floor(a / 9) * 9 + 1; x < b; x += 9) if (Math.abs(x - xh) > 3.6) baumOben(P, x, -6.1, 0.85);
 	}
 	function unfallBild(P) {   /* 0 bis 33,2 x -6,4 bis 5,2; Spur 4,0 bis 24,0; Anhänger bei 26 */
-		const b = 33.2; strasseOben(P, 0, b, 26.15, "trocken", -7.0, 5.0); for (const [x, r] of [[2.2, 0.95], [18.4, 0.9]]) baumOben(P, x, -5.2, r); hausOben(P, 5.4, -7.6, 7.2, 3.2, "#D98B73", "#B4614A"); for (const x of [13.3, 14.1, 14.9, 15.7, 16.5]) baumOben(P, x, -4.25, 0.45);
+		const b = 33.2; strasseOben(P, 0, b, 26.15, "trocken", -7.0, 5.0); for (const [x, r] of [[2.2, 0.95], [18.4, 0.9]]) baumOben(P, x, -5.2, r); hausOben(P, 5.4, -7.6, 7.2, 3.2, "#D98B73", "#B4614A"); for (const x of [13.3, 14.1, 14.9, 15.7, 16.5]) baumOben(P, x, -4.75, 0.45);
 		bremsspur(P, 4.0, 24.0, -1.7); for (let i = 0; i < 16; i++) { const x = 23.4 + ZF(i + 7) * 1.7, y = -3 + ZF(i + 77) * 2.6; P.viel([[x, y], [x + 0.12, y + 0.05], [x + 0.05, y + 0.14]], { f: i % 3 ? "#EAF4F9" : "#8DB9E6", l: "#6B7680", d: 0.012 }); }
 		anhaenger(P, 26.15, -1.55); autoOben(P, 20.9, 1.85, GR(4), "blau", 0.44);
 		for (const [x, y] of [[1.4, -0.35], [1.4, -3.0], [30.6, -0.4], [30.6, -3.0], [16.9, 0.45], [24.4, 0.75]]) kegel(P, x, y);
 		tafel(P, 3.1, -0.02, 1); tafel(P, 28.6, -1.7, 2); tafel(P, 17.0, 2.45, 3); polizistOben(P, 12.6, 0.75, GR(-75));
+	}
+
+	/* ---------- Häuserzeile von der Seite (Boden y = 0, bis 5,3 hoch), für Blatt und Simulation gleich ---------- */
+	const ZEILE = [[3.3, 2.65, "#FBEBC4", "#EBCF94", "#C4644B", 3, 1], [3.0, 4.15, "#DCE7D2", "#BBD0AC", "#A9553F", 3, 0], 2.5, [3.4, 4.3, "#F6D9CB", "#E3B49E", "#B85B45", 3, 2], [2.9, 2.6, "#D6E3F0", "#B2C8DE", "#A9553F", 3, 1], [3.2, 4.2, "#F3E3EE", "#D9B9CE", "#C4644B", 3, 1], 2.3, [3.3, 2.7, "#E9E4D4", "#CDC4A8", "#B85B45", 3, 0], [3.1, 4.1, "#FBE3C0", "#E9BE85", "#A9553F", 3, 2]];
+	const ZL = ZEILE.reduce((s, q) => s + (typeof q === "number" ? q : q[0] + 0.45), 0);
+	function strassenzug(P, a, b, o) {
+		strassenseite(P, a, b, o); const h = []; for (let x = a; x < b + 0.5; x += 0.5) h.push([Math.min(x, b), 2.0 + 0.45 * Math.sin(0.5 * x + 1) + 0.2 * Math.sin(1.1 * x)]); P.viel(h.concat([[b, 0], [a, 0]]), { f: F.huegel });
+		for (let x = Math.floor(a / ZL) * ZL - 0.8; x < b;) for (const q of ZEILE) { if (typeof q === "number") { if (x + q > a && x < b) SZ.baum(P, x + q / 2 - 0.2, 0, 1.0); x += q; } else { if (x + q[0] + 0.3 > a && x - 0.3 < b) haus(P, x, 0, ...q); x += q[0] + 0.45; } }
+	}
+	function pfuetze(P, x, y, r) { P.viel(glatt([[x - r, y], [x - 0.5 * r, y + 0.11 * r], [x + 0.4 * r, y + 0.13 * r], [x + r, y + 0.02 * r], [x + 0.5 * r, y - 0.11 * r], [x - 0.4 * r, y - 0.12 * r]], 6, true), { verlauf: [0, y + 0.13 * r, 0, y - 0.12 * r, "#C3D6E4", "#8FA6BA"], a: 0.8 }); P.viel(glatt([[x - 0.5 * r, y + 0.03 * r], [x - 0.1 * r, y + 0.06 * r], [x + 0.25 * r, y + 0.045 * r]], 4), { offen: true, l: "#FFFFFF", d: 0.014, a: 0.8 }); }
+	function teddyBild(P) {   /* in cm: 0 bis 16,6 x -1,5 bis 2,6; Stoßstangen bei 2,2, Teddy ab 13,05 */
+		const b = 16.6; strassenzug(lage(P, 0, 0.3, 0, 0.43), 0, b / 0.43, 5.35);
+		R(P, 0, 0.02, b, 0.29, { verlauf: [0, 0.31, 0, 0.02, "#C9C6BE", "#B1ADA3"] }); for (let x = 0.5; x < b; x += 0.8) P.viel([[x, 0.29], [x - 0.1, 0.06]], { offen: true, l: "#96928A", d: 0.01 }); R(P, 0, -0.05, b, 0.1, { f: "#99958C", l: "#75726A", d: 0.008 });
+		R(P, 0, -1.5, b, 1.45, { verlauf: [0, -0.05, 0, -1.5, "#737A83", "#565C65"] }); for (let x = 0.15; x < b; x += 1.0) R(P, x, -0.74, 0.55, 0.045, { f: "#FFFFFF" });
+		for (const [x, y, r] of [[6.6, -0.38, 0.6], [9.6, -1.12, 0.75], [11.4, -0.4, 0.5], [7.0, -1.25, 0.45], [15.3, -0.42, 0.65]]) pfuetze(P, x, y, r);
+		auto(P, 1.19, -0.6, "blau", 0, 1, 0.48); auto(P, 1.19, -1.4, "rot", 0, 1, 0.48); teddy(P, 13.45, -1.38, 0.85);
+	}
+	/* ---------- Sportwagen von der Seite, Länge 4,5; Ursprung = Straße unter der Mitte ---------- */
+	function sportwagen(P, x, y, m = 1) {
+		const Q = lage(P, x, y, 0, m), l = "#10294D", bo = a => rund(a, 0.33, 0.42, 0, 180, 12);
+		Q.viel(glatt([[-2.3, 0.03], [-1.2, -0.05], [1.2, -0.05], [2.3, 0.03], [1.2, 0.09], [-1.2, 0.09]], 5, true), { f: "#000000", a: 0.18 });
+		const oben = glatt([[-2.24, 0.42], [-2.26, 0.7], [-2.05, 0.86], [-1.5, 0.96], [-0.85, 1.13], [-0.2, 1.21], [0.3, 1.14], [0.75, 0.95], [1.3, 0.8], [1.85, 0.66], [2.2, 0.48], [2.27, 0.3]], 6), unten = [[2.2, 0.17], [1.82, 0.17]].concat(bo(1.4), [[0.95, 0.15], [-0.95, 0.15]], bo(-1.4), [[-1.85, 0.2], [-2.2, 0.27]]);
+		Q.viel(oben.concat(unten), { verlauf: [0, 1.2, 0, 0.15, "#7DB0E4", "#1F559D"], l, d: 0.022 });
+		/* dunkles Heck mit dem Bogen hinter der Tür */
+		Q.viel(glatt([[-0.12, 1.2], [-0.62, 1.0], [-0.72, 0.6], [-0.5, 0.33], [-0.1, 0.22]], 6).concat([[-0.95, 0.17]], bo(-1.4), [[-1.85, 0.2], [-2.2, 0.27]], glatt([[-2.24, 0.42], [-2.26, 0.7], [-2.05, 0.86], [-1.5, 0.96], [-0.85, 1.13], [-0.12, 1.2]], 6)), { verlauf: [0, 1.2, 0, 0.15, "#2F6FB8", "#123A70"], l, d: 0.014 });
+		Q.viel(glatt([[-0.12, 1.2], [-0.62, 1.0], [-0.72, 0.6], [-0.5, 0.33], [-0.1, 0.22]], 6), { offen: true, l: "#E6EBF0", d: 0.035 });
+		Q.viel(glatt([[-0.46, 0.96], [-0.3, 1.09], [-0.05, 1.14], [0.28, 1.08], [0.7, 0.9]], 6).concat(glatt([[0.7, 0.9], [0.2, 0.86], [-0.5, 0.85]], 4)), { verlauf: [0, 1.14, 0, 0.85, "#CFE3EE", "#F4FBFF"], l: "#30353B", d: 0.016 });
+		Q.viel([[0.18, 1.1], [0.22, 0.87], [0.12, 0.3]], { offen: true, l, d: 0.013 }); Q.viel(band([[-0.28, 0.7, 0.015], [-0.14, 0.71, 0.015]]), { f: "#E8EAEC", l, d: 0.006 });
+		Q.viel(glatt([[0.4, 0.9], [0.4, 0.98], [0.5, 1.0], [0.54, 0.91]], 4, true), { f: "#1F559D", l, d: 0.012 });
+		Q.viel(glatt([[0.75, 0.86], [1.3, 0.72], [1.8, 0.6]], 6), { offen: true, l: "#FFFFFF", d: 0.022, a: 0.5 }); Q.viel([[1.88, 0.5], [2.17, 0.43], [2.08, 0.52], [1.78, 0.6]], { f: "#FFF6C2", l: "#6A6F75", d: 0.01 }); Q.viel([[1.9, 0.2], [2.22, 0.22], [2.25, 0.32], [1.95, 0.36]], { f: "#22262C" });
+		Q.viel([[-2.26, 0.62], [-1.98, 0.64], [-1.98, 0.7], [-2.24, 0.7]], { f: "#D8232A" }); Q.viel([[-2.2, 0.25], [-1.86, 0.2], [-1.88, 0.36], [-2.23, 0.42]], { f: "#22262C" });
+		Q.viel([[-1.88, 0.9], [-1.84, 1.1]], { offen: true, l: "#22262C", d: 0.05 }); Q.viel([[-2.2, 1.12], [-1.62, 1.1], [-1.62, 1.16], [-2.2, 1.2]], { f: "#1B4B8A", l, d: 0.014 });
+		rad(Q, -1.4, 0.33, 0.33); rad(Q, 1.4, 0.33, 0.33);
+	}
+	function autobahnBild(P) {   /* in cm: -2,36 bis 14,04 x -1,65 bis 2,2; 1,35 cm je 100 m */
+		const a = -2.36, b = 14.04, w = (f, h) => { const p = []; for (let x = a; x < b + 0.2; x += 0.2) p.push([Math.min(x, b), h(x)]); P.viel(p.concat([[b, 0.6], [a, 0.6]]), f); };
+		R(P, a, 0.6, b - a, 1.6, { verlauf: [0, 2.2, 0, 0.8, F.himmel, F.dunst] }); for (const [x, y, m] of [[1.2, 1.9, 0.5], [6.4, 1.95, 0.45], [11.6, 1.85, 0.55]]) SZ.wolke(P, x, y, m);
+		w({ f: F.huegel }, x => 1.32 + 0.16 * Math.sin(0.6 * x + 1) + 0.07 * Math.sin(1.5 * x)); w({ verlauf: [0, 1.1, 0, 0.6, F.wiese, F.wieseD] }, x => 0.98 + 0.04 * Math.sin(0.9 * x));
+		for (const [x, m] of [[-1.7, 0.3], [-1.2, 0.24], [2.1, 0.27], [3.6, 0.22], [4.0, 0.28], [7.2, 0.25], [9.5, 0.3], [10.0, 0.22], [12.8, 0.28]]) SZ.baum(P, x, 0.86, m);
+		R(P, a, -1.65, b - a, 2.35, { verlauf: [0, 0.7, 0, -1.65, "#8A8F96", "#6B6F75"] }); for (const y of [0.56, -1.56]) R(P, a, y, b - a, 0.04, { f: "#FFFFFF" }); for (let x = a + 0.1; x < b; x += 0.9) R(P, x, -0.5, Math.min(0.5, b - x), 0.04, { f: "#FFFFFF" });
+		for (let x = a + 0.3; x < b; x += 0.6) R(P, x, 0.7, 0.05, 0.16, { f: "#6B737B" }); R(P, a, 0.79, b - a, 0.1, { verlauf: [0, 0.89, 0, 0.79, "#F1F3F5", "#A9B0B8"], l: "#6B737B", d: 0.008 });
+		auto(P, -1.2, -0.28, "gruen", 0, 1, 0.5); sportwagen(P, -1.22, -1.4, 0.47);
+	}
+	/* ---------- von oben: Fahrrad mit Fahrer (nach rechts), Lkw, Kreuzung, Überholen ---------- */
+	function radOben(P, x, y, w, m = 1) {
+		const Q = lage(P, x, y, w, m); Q.viel(glatt([[-0.85, -0.12], [0, -0.42], [0.85, -0.12], [0.8, 0.06], [-0.8, 0.06]], 5, true), { f: "#000000", a: 0.2 });
+		for (const a of [-0.55, 0.55]) Q.viel(band([[a - 0.3, 0, 0.035], [a + 0.3, 0, 0.035]]), { f: "#1A1C20" }); Q.viel([[-0.5, 0], [0.5, 0]], { offen: true, l: "#B4231F", d: 0.05 }); Q.viel(band([[0.4, -0.3, 0.025], [0.46, 0, 0.025], [0.4, 0.3, 0.025]]), { f: "#30353B" });
+		for (const s of [-1, 1]) { Q.viel(band([[-0.18, s * 0.1, 0.085], [0.1, s * 0.16, 0.07]]), { f: "#3E4B63", l: "#232C3D", d: 0.015 }); Q.viel(band([[-0.05, s * 0.24, 0.07], [0.2, s * 0.32, 0.055], [0.39, s * 0.27, 0.045]]), { f: "#F0B23E", l: "#8F5E12", d: 0.015 }); Q.kreis(0.41, s * 0.27, 0.05, { f: F.haut }); }
+		Q.viel(glatt([[-0.28, -0.2], [-0.05, -0.29], [0.08, -0.2], [0.1, 0.2], [-0.05, 0.29], [-0.28, 0.2]], 5, true), { verlauf: [0, 0.3, 0, -0.3, "#F7C860", "#DE9A25"], l: "#8F5E12", d: 0.018 });
+		Q.viel(glatt([[-0.13, -0.1], [0.05, -0.135], [0.22, 0], [0.05, 0.135], [-0.13, 0.1]], 5, true), { f: "#5B8DB8", l: "#2F5577", d: 0.018 }); for (const s of [-0.055, 0.055]) Q.viel([[-0.06, s], [0.1, s]], { offen: true, l: "#2F5577", d: 0.025 });
+	}
+	function lkwOben(P, x, y) {   /* Mitte bei (x, y), Länge 14 */
+		const Q = lage(P, x, y); R(Q, -6.8, -1.6, 13.9, 2.7, { f: "#000000", a: 0.2 }); for (const a of [-5.2, -3.8, 4.9]) for (const s of [-1, 1]) R(Q, a, s * 1.22 - 0.13, 0.95, 0.26, { f: "#1A1C20" });
+		R(Q, 4.0, -0.35, 1.0, 0.7, { f: "#2E3238" }); R(Q, -7, -1.25, 11.3, 2.5, { verlauf: [0, 1.25, 0, -1.25, "#FFFFFF", "#CDD3D9"], l: "#5F6770", d: 0.04 }); for (let i = 1; i < 8; i++) Q.viel([[-7 + i * 1.41, -1.15], [-7 + i * 1.41, 1.15]], { offen: true, l: "#B4BBC3", d: 0.025 });
+		Q.viel(eck(4.7, -1.2, 2.3, 2.4, 0.22), { verlauf: [0, 1.2, 0, -1.2, "#FBE08A", "#D9A21B"], l: "#7F5C08", d: 0.04 }); Q.viel([[6.35, -1.02], [6.82, -0.9], [6.82, 0.9], [6.35, 1.02]], { f: "#DCEEF6", l: "#30353B", d: 0.025 }); for (const s of [-1, 1]) R(Q, 6.3, s * 1.38 - 0.14, 0.24, 0.28, { f: "#2E3238" });
+	}
+	function kreuzungBild(P) {   /* 0 bis 62 x -7,6 bis 4,75, maßstäblich; Stoßstange bei 5, Fahrrad bei 55 */
+		strasseOben(P, 0, 62, undefined, "trocken", -8, 4.75); const m = 53.5; R(P, m - 3, -8, 6, 5, { f: "#8A8F95" }); for (const x of [m - 2.85, m + 2.75]) R(P, x, -8, 0.1, 4.1, { f: "#FFFFFF" }); for (let y = -8; y < -4.4; y += 1.6) R(P, m - 0.06, y, 0.12, 0.9, { f: "#FFFFFF" });
+		for (let i = 0; i < 4; i++) P.viel([[m + 0.25 + i * 0.66, -3.1], [m + 0.75 + i * 0.66, -3.1], [m + 0.5 + i * 0.66, -3.85]], { f: "#FFFFFF" });
+		hausOben(P, 16, -10.2, 9.5, 5.4, "#D98B73", "#B4614A"); hausOben(P, 32, -10.6, 8, 5.6, "#C9A27C", "#99714C"); for (const [x, r] of [[3, 1.15], [11.4, 1.3], [28.6, 1.25], [59.8, 0.0]]) if (r) baumOben(P, x, -5.9, r); for (let i = 0; i < 6; i++) baumOben(P, 42.6 + i * 1.15, -4.9, 0.72);
+		autoOben(P, 2.88, -1.7, 0, "blau"); radOben(P, 55, -5.6, GR(90), 1.45);
+		P.viel([[59.3, -6.9], [59.3, -5.9]], { offen: true, l: "#6B737B", d: 0.16 }); P.viel([[57.9, -4.0], [60.7, -4.0], [59.3, -6.3]], { f: "#FFFFFF", l: "#D8232A", d: 0.38 });
+	}
+	function ueberholBild(P) {   /* 0 bis 44 x -8,2 bis 5,8, nicht maßstäblich */
+		const b = 44; R(P, 0, -8.2, b, 14, { verlauf: [0, 5.8, 0, -8.2, "#BFDB9F", "#A9CB86"] }); R(P, 0, -5.3, b, 9.6, { verlauf: [0, 4.3, 0, -5.3, "#9BA0A6", "#858A91"] });
+		for (let i = 0; i < 90; i++) P.kreis(ZF(i + 1200) * b, -5.1 + ZF(i + 1700) * 9.2, 0.045, { f: i % 2 ? "#FFFFFF" : "#3A3F46", a: 0.22 }); R(P, 0, 3.6, b, 0.18, { f: "#FFFFFF" }); R(P, 0, -3.7, b, 0.28, { f: "#FFFFFF" }); for (let x = 0.8; x < b; x += 4.5) R(P, x, -0.09, Math.min(2.6, b - x), 0.18, { f: "#FFFFFF" });
+		for (const y of [4.75, -6.0]) { for (let x = 1; x < b; x += 3) R(P, x, y - 0.12, 0.26, 0.5, { f: "#6B737B" }); R(P, 0, y, b, 0.26, { verlauf: [0, y + 0.26, 0, y, "#F1F3F5", "#A9B0B8"], l: "#6B737B", d: 0.03 }); }
+		for (const [x, r] of [[14, 0.9], [18.5, 0.75], [23, 0.95], [27, 0.7]]) baumOben(P, x, -7.4, r);
+		lkwOben(P, 21, -1.8); autoOben(P, 4, -1.8, 0, "rot"); autoOben(P, 20.5, 1.8, 0, "rot", 0, 0.55); autoOben(P, 39.6, -1.8, 0, "rot");
 	}
 
 	/* ---------- vier Stellschrauben, je 4,0 x 2,6 ---------- */
@@ -4405,7 +4474,7 @@ const VK = (() => {
 		const male = (Z, x, y) => { const Q = lage(Z, x, y, GR(-128), 5.2); Q.viel(band([[-0.03, -0.17, 0.12], [-0.02, -0.06, 0.09], [0, 0.0, 0.05]]), { f: F.hemd, l: "#8F5E12", d: 0.007 }); SZ.kopf(Q, [0, 0], 0, helm); };
 		const M = SZ.rekorder(); male(M, 0, 0); let u = 9; M.teile.forEach(t => t.p && t.p.forEach(q => { u = Math.min(u, q[1]); })); male(P, 0.95, 0.43 - u); Object.assign(F, alt);
 	}
-	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, STELL, helmBild };
+	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
 })();
 
 /* ==========================================================================
@@ -4418,7 +4487,16 @@ const VK = (() => {
 const BR = (z, n) => KI.bruch(z, n), KMH = "&nbsp;" + BR("km", "h"), MS = "&nbsp;" + BR("m", "s"), MS2 = "&nbsp;" + BR("m", "s²"), gr = t => '<i class="gr">' + t + "</i>", nb = "&nbsp;";
 const zahl = (x, st = 1) => (x < 0 && Number(x.toFixed(st)) !== 0 ? "−" : "") + Math.abs(x).toFixed(st).replace(".", ",");
 const V0 = gr("v") + "<sub>0</sub>", DX = "Δ" + gr("x");
-const W = t => '<span class="wz">√<span class="wurzel">' + t + "</span></span>";
+const W = t => '<span class="wurzel"><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 12 L3 10.5 L6 19.3 L10 0.7" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span>' + t + "</span></span>";
+/* Einheiten in Texten immer als Bruch, wie auf dem Blatt */
+const mb = t => String(t).replace(/(&nbsp;|\u00a0| )?km\/h/g, KMH).replace(/(&nbsp;|\u00a0| )?m\/s²/g, MS2).replace(/(&nbsp;|\u00a0| )?m\/s(?!²)/g, MS);
+/* Text mit km/h als Bruch auf der Leinwand (y = Mitte) */
+function bruchText(c, t, x, y, g, farbe, ausr = "left", stil = "") {
+	const [a, e] = t.split(" km/h"); KI.text(c, "", 0, 0, g, farbe, "left", stil); if (e === undefined) { KI.text(c, t, x, y, g, farbe, ausr, stil); return; }
+	const k = g * 0.8, wa = c.measureText(a + " ").width, we = c.measureText(e).width, wb = k * 1.55, x0 = ausr === "right" ? x - wa - wb - we : x;
+	KI.text(c, a, x0, y, g, farbe, "left", stil); KI.text(c, "km", x0 + wa + wb / 2, y - k * 0.52, k, farbe, "center", stil); KI.text(c, "h", x0 + wa + wb / 2, y + k * 0.62, k, farbe, "center", stil);
+	c.strokeStyle = farbe; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x0 + wa, y); c.lineTo(x0 + wa + wb, y); c.stroke(); if (e) KI.text(c, e, x0 + wa + wb, y, g, farbe, "left", stil);
+}
 const BELAG = { trocken: { a: 7, n: "trocken" }, nass: { a: 5, n: "nass" }, schnee: { a: 2.5, n: "voll Schnee" } };
 const STUFEN = [15, 30, 45, 60], VERFORMT = { 15: 0.2, 30: 0.44, 45: 0.68, 60: 0.92 }, TR = 1.0, FAELLE = 3, TOL = 0.04, ACHSE = 0.85, SPUR_Y = -1.7;
 const LACKE = ["blau", "rot", "gruen", "silber", "gelb", "tuerkis"];
@@ -4476,7 +4554,7 @@ function splitter(P, f) { for (let i = 0; i < 14; i++) { const a = ((i * 0.377) 
 
 const BAU = {};
 BAU.gutachten = function (b) {
-	const id = "gutachten", SERIE = KI.serie(id), el = KI.el;
+	const id = "gutachten", SERIE = KI.serie(id), el = (t, k, h) => h === undefined ? KI.el(t, k) : KI.el(t, k, mb(h));
 	b.appendChild(el("p", "hinweis", "Ein Anhänger mit Heu ist von einem Hof auf die Straße gerollt, ein Auto ist dagegen gefahren. Verletzt wurde niemand. Das Auto steht schon auf der anderen Spur. <b>War der Fahrer zu schnell? Hätte er den Unfall vermeiden können?</b>"));
 	const serieEl = el("div", "serie"); b.appendChild(serieEl);
 	const karte = el("div", "auftragkarte"); b.appendChild(karte);
@@ -4498,7 +4576,7 @@ BAU.gutachten = function (b) {
 	const X = (x, g, B) => (x - g.von) * B / (g.bis - g.von);
 	function zeichne() {
 		if (!rahmen.clientWidth) return;
-		const g = grenzen(), br = g.bis - g.von, lw = KI.leinwand(cv, w => (OB - UN) * w / br + (film ? 64 : 0)), c = lw.ctx, B = lw.B, s = B / br, hs = (OB - UN) * s, P = SZ.aufLeinwand(c, x => (x - g.von) * s, y => (OB - y) * s, s);
+		const g = grenzen(), br = g.bis - g.von, lw = KI.leinwand(cv, w => (OB - UN) * w / br + (film ? 74 : 0)), c = lw.ctx, B = lw.B, s = B / br, hs = (OB - UN) * s, P = SZ.aufLeinwand(c, x => (x - g.von) * s, y => (OB - y) * s, s);
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, lw.H);
 		const bild = hintergrund((film ? "film" : "ort") + S.nr + f.L + f.z + f.farbe, B, g.von, br, Q => { stelle(Q, f, g.von, g.bis, film ? undefined : -ACHSE); if (!film) { splitter(Q, f); VK.autoOben(Q, -5.6, 1.75, 0.07, f.farbe, VERFORMT[f.vA]); const x = -Math.max(f.L, 15) * 0.62 - 1; VK.kegel(Q, g.von + 0.9, -0.5); VK.kegel(Q, g.von + 0.9, -2.9); VK.kegel(Q, 3.6, -0.5); VK.kegel(Q, 3.6, -2.9); VK.polizistOben(Q, x, 1.1, -1.4); } });
 		c.save(); c.beginPath(); c.rect(0, 0, B, hs); c.clip(); c.drawImage(bild, 0, 0, B, hs);
@@ -4526,11 +4604,11 @@ BAU.gutachten = function (b) {
 		c.strokeStyle = "#D8232A"; c.setLineDash([5, 4]); c.lineWidth = 1.4; c.beginPath(); c.moveTo(X(-0.05, g, B), (OB - 3.3) * s); c.lineTo(X(-0.05, g, B), (OB + 3.4) * s); c.stroke(); c.setLineDash([]);
 		const kA = A.prall ? VERFORMT[f.vA] : 0, kG = G.prall ? Math.min(0.95, r.vG * 3.6 / 66) : 0, mitte = (q, k) => front + q.s - (0.8 + 1.32 * (1 - 0.55 * k));
 		if (A.prall) splitter(P, f); VK.autoOben(P, mitte(A, kA), SPUR_Y, 0, f.farbe, kA); VK.autoOben(P, mitte(G, kG), 1.7, 0, "silber", kG);
-		const x = X(front, g, B); c.strokeStyle = "#0000BF"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, (OB - 3.4) * s); c.lineTo(x, (OB + 3.4) * s); c.stroke(); schildchen(c, "Gefahr erkannt", x, (OB + 4.4) * s, B);
+		const x = X(front, g, B); c.strokeStyle = "#0000BF"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, (OB - 3.4) * s); c.lineTo(x, (OB + 3.4) * s); c.stroke(); schildchen(c, "Gefahr erkannt", x, Math.max((OB + 4.4) * s, hs - 12), B);
 	}
 	function tachos(c, B, hs) {
 		const t = film.t, A = lauf(r.v0, r.a, r.d, t), G = lauf(r.ve, r.a, r.d, t), kl = B < 520 ? 13 : 16;
-		[[G, "erlaubt: " + f.vz + " km/h", r.vG], [A, "der Unfall: " + zahl(r.v0 * 3.6, 0) + " km/h", r.vA]].forEach(([L, n, vp], i) => { const y = hs + 17 + i * 28; KI.text(c, (i ? "untere Spur, " : "obere Spur, ") + n, 6, y, kl, "#111", "left"); KI.text(c, L.prall ? "Aufprall mit " + zahl(vp * 3.6, 0) + " km/h" : L.steht ? "steht, " + zahl(r.d - L.s) + " m Platz" : zahl(L.v * 3.6, 0) + " km/h", B - 6, y, kl, L.prall ? "#C62828" : L.steht ? "#2E7D32" : "#2E8B3A", "right", "bold"); });
+		[[G, "erlaubt: " + f.vz + " km/h", r.vG], [A, "der Unfall: " + zahl(r.v0 * 3.6, 0) + " km/h", r.vA]].forEach(([L, n, vp], i) => { const y = hs + 19 + i * 35; bruchText(c, (i ? "untere Spur, " : "obere Spur, ") + n, 6, y, kl, "#111", "left"); bruchText(c, L.prall ? "Aufprall mit " + zahl(vp * 3.6, 0) + " km/h" : L.steht ? "steht, " + zahl(r.d - L.s) + " m Platz" : zahl(L.v * 3.6, 0) + " km/h", B - 6, y, kl, L.prall ? "#C62828" : L.steht ? "#2E7D32" : "#2E8B3A", "right", "bold"); });
 	}
 	function takt(z) { if (!film || !film.an) return; if (!rahmen.clientWidth) { film.an = false; return; } const dt = film.alt ? Math.min(0.05, (z - film.alt) / 1000) : 0; film.alt = z; film.t += dt * 0.6; if (film.t >= filmEnde()) { film.t = filmEnde(); film.an = false; } zeichne(); if (film.an) anim = requestAnimationFrame(takt); }
 	function filmAb() { film = { t: 0, an: true, alt: 0 }; cancelAnimationFrame(anim); zeichne(); rahmen.scrollIntoView({ block: "center", behavior: "smooth" }); anim = requestAnimationFrame(takt); }
@@ -4581,7 +4659,7 @@ BAU.gutachten = function (b) {
 			kn.addEventListener("click", los); i.addEventListener("keydown", e => { if (e.key === "Enter" && !e.repeat) los(); }); zeichne(); return;
 		}
 		meldeZeile(k, okV0(), okV0() ? "Richtig: " + zahl(r.v0 * 3.6, 0) + nb + "km/h bei erlaubten " + f.vz + nb + "km/h." : "Du hast " + zahl(S.v0, S.v0 % 1 ? 1 : 0) + nb + "km/h eingetragen, es sind " + zahl(r.v0 * 3.6, 0) + nb + "km/h. " + diagnose(f, r, S.v0));
-		k.appendChild(el("div", "rechenweg", "<div>" + V0 + " = " + W(gr("v") + "² + 2 · |" + gr("a") + "| · " + DX) + " = " + W("(" + zahl(r.vA, 2) + nb + "m/s)² + 2 · " + zahl(r.a) + nb + "m/s² · " + zahl(f.L) + nb + "m") + "</div><div>" + V0 + " = " + zahl(r.v0, 2) + MS + " = " + zahl(r.v0 * 3.6, 0) + KMH + "</div>"));
+		k.appendChild(el("div", "rechenweg", "<div>" + V0 + " = " + W(gr("v") + "² + 2 · |" + gr("a") + "| · " + DX) + "</div><div class=\"ein\">= " + W("(" + zahl(r.vA, 2) + nb + "m/s)² + 2 · " + zahl(r.a) + nb + "m/s² · " + zahl(f.L) + nb + "m") + "</div><div class=\"ein\">= " + zahl(r.v0, 2) + MS + " = " + zahl(r.v0 * 3.6, 0) + KMH + "</div>"));
 		/* 4 Urteil */
 		k = kasten(4, "Hätte der Fahrer den Unfall mit den erlaubten " + f.vz + nb + "km/h vermeiden können?");
 		if (S.schritt === 3) {
@@ -4615,10 +4693,10 @@ BAU.gutachten = function (b) {
 	}
 	function gutachten() {
 		return [{ art: "titel", t: "Unfallgutachten, Fall " + (S.nr + 1) }, { art: "bild", quelle: bildOrt() },
-			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Spuren: ", fett: true }, { t: "Bremsspur " + zahl(f.L) + " m, Fahrbahn " + BELAG[f.z].n + " (a = −" + zahl(r.a) + " m/s²), Aufprall mit " + f.vA + " km/h." }] },
-			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Geschwindigkeit vor dem Bremsen: ", fett: true }, { t: zahl(r.v0 * 3.6, 0) + " km/h, erlaubt sind " + f.vz + " km/h." }] },
-			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Abstand bei der Reaktion: ", fett: true }, { t: zahl(r.d) + " m. Anhalteweg aus " + f.vz + " km/h: " + zahl(r.s) + " m." }] },
-			{ art: "kasten", groesse: 22, rand: r.weg ? "#C62828" : "#2E7D32", hg: "#fff", teile: [{ t: "Ergebnis: " + (r.weg ? "vermeidbar. " : "nicht vermeidbar. "), fett: true }, { t: fazit().replace(/&nbsp;/g, " ") }] },
+			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Spuren: ", fett: true }, { t: mb("Bremsspur " + zahl(f.L) + " m, Fahrbahn " + BELAG[f.z].n + " (<i>a</i> = −" + zahl(r.a) + " m/s²), Aufprall mit " + f.vA + " km/h.") }] },
+			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Geschwindigkeit vor dem Bremsen: ", fett: true }, { t: mb(zahl(r.v0 * 3.6, 0) + " km/h, erlaubt sind " + f.vz + " km/h.") }] },
+			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Abstand bei der Reaktion: ", fett: true }, { t: mb(zahl(r.d) + " m. Anhalteweg aus " + f.vz + " km/h: " + zahl(r.s) + " m.") }] },
+			{ art: "kasten", groesse: 22, rand: r.weg ? "#C62828" : "#2E7D32", hg: "#fff", teile: [{ t: "Ergebnis: " + (r.weg ? "vermeidbar. " : "nicht vermeidbar. "), fett: true }, { t: mb(fazit().replace(/&nbsp;/g, " ")) }] },
 			{ art: "kasten", groesse: 20, rand: "#999", hg: "#fff", teile: [{ t: "Meine Schritte in diesem Fall: " + S.treffer.slice(S.nr * 3, S.nr * 3 + 3).map(q => q ? "✓" : "✗").join(" ") }] }];
 	}
 	function bildOrt() { const alt = film; if (alt) { film = null; zeichne(); } const q = KI.canvasKopie(cv); if (alt) { film = alt; zeichne(); } return q; }

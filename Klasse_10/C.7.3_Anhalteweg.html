@@ -1259,7 +1259,7 @@ function haeuser() {
 function szene() {
 	let g = ctx.createLinearGradient(0, 0, 0, G.haus); g.addColorStop(0, "#BFE3F5"); g.addColorStop(1, "#F5FBFE");
 	ctx.fillStyle = g; ctx.fillRect(0, 0, W, G.haus);
-	haeuser();
+	if (z.modus === "vergleich") haeuserVK(); else haeuser();
 	/* Gehweg hinten mit Platten */
 	ctx.fillStyle = "#D9D8D2"; ctx.fillRect(0, G.weg, W, G.wegU - G.weg);
 	ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;
@@ -1643,8 +1643,17 @@ document.getElementById("f-start").addEventListener("click", () => { z.zeigeWert
 /* ==========================================================================
    Modus vergleich (2026-12-30, für C.9.2): zwei Autos nebeneinander, Teddy am Haltepunkt des blauen Autos
    ========================================================================== */
-const TEDDY = (() => {
-	const T = 2 * Math.PI;
+/* ANFANG gemeinsame Szene C.9.2 (einbau_c73.py) */
+/* C.9.2: Zeichenflächen, Formen und Figur, Kopie aus C.9.1_szene.js (2026-12-30). Bilder dazu: C.9.2_bilder.js */
+const SZ = (() => {
+	const T = 2 * Math.PI, F = {
+		hemd: "#F0B347", hemdD: "#CF8A22", hemdH: "#F9D28A", hose: "#46526A", hoseD: "#323B4E", hoseH: "#64728E",
+		haut: "#F1C7A1", hautD: "#D9A27A", haar: "#5A3A24", helm: "#5B8DB8", helmD: "#3C678E", helmH: "#A9CBE4", schoner: "#2E3238", schonerH: "#565C66",
+		schuh: "#F4F4F2", schuhD: "#B9BBBE", sohle: "#C94F3D", holz: "#C58B52", holzD: "#8C5A2B", griff: "#3A3D42", achse: "#8E959C", rolle: "#F2E3B0", rolleD: "#A58B45",
+		beton: "#D5D2CA", betonH: "#E9E7E1", betonD: "#B3AFA5", fuge: "#A29E94", kante: "#7B8087", kanteH: "#C9CED4",
+		himmel: "#BFE3F5", dunst: "#F7FCFE", huegel: "#D3E3C4", wiese: "#A9CB86", wieseD: "#8FB56C", laub: "#7FAE5A", laubD: "#5F8F40", laubH: "#A5CB7F", stamm: "#8A6242"
+	};
+	/* ---------- Zeichenflächen ---------- */
 	function aufLeinwand(c, X, Y, s) {
 		const farbe = st => {
 			if (!st.verlauf) return st.f;
@@ -1661,12 +1670,19 @@ const TEDDY = (() => {
 			kreis(x, y, r, st) { c.beginPath(); c.arc(X(x), Y(y), r * s, 0, T); male(st); }
 		};
 	}
-function lage(P, x, y, w = 0, m = 1, sp = 1) {
+	function rekorder() {
+		const teile = [];
+		return { teile, viel(p, st) { teile.push({ p: p.map(q => [+q[0].toFixed(4), +q[1].toFixed(4)]), ...st }); }, kreis(x, y, r, st) { teile.push({ k: [+x.toFixed(4), +y.toFixed(4), +r.toFixed(4)], ...st }); } };
+	}
+	/* Verschiebung, Drehung (Bogenmaß), Maßstab, Spiegelung */
+	function lage(P, x, y, w = 0, m = 1, sp = 1) {
 		const co = Math.cos(w) * m, si = Math.sin(w) * m, um = q => [x + co * q[0] * sp - si * q[1], y + si * q[0] * sp + co * q[1]];
 		const st2 = st => { const n = { ...st }; if (st.verlauf) { const v = st.verlauf, a = um([v[0], v[1]]), b = um([v[2], v[3]]); n.verlauf = [a[0], a[1], b[0], b[1], v[4], v[5]]; } if (st.d) n.d = st.d * m; return n; };
 		return { viel: (p, st) => P.viel(p.map(um), st2(st)), kreis: (a, b, r, st) => { const q = um([a, b]); P.kreis(q[0], q[1], r * m, st2(st)); } };
 	}
-function glatt(p, n = 8, zu = false) {
+	/* ---------- Formen ---------- */
+	/* geglättete Linie durch Punkte (Catmull-Rom), n Teile je Abschnitt */
+	function glatt(p, n = 8, zu = false) {
 		const r = [], N = p.length, g = i => zu ? p[(i + N) % N] : p[Math.max(0, Math.min(N - 1, i))];
 		for (let i = 0; i < (zu ? N : N - 1); i++) {
 			const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
@@ -1675,7 +1691,8 @@ function glatt(p, n = 8, zu = false) {
 		if (!zu) r.push(p[N - 1]);
 		return r;
 	}
-function band(g, plus = 0, versatz = 0) {
+	/* Glied: Band veränderlicher Breite mit runden Enden längs einer leicht gerundeten Gelenklinie; g = [[x, y, r], …] */
+	function band(g, plus = 0, versatz = 0) {
 		const m = []; const n = g.length;
 		for (let i = 0; i < n; i++) {
 			if (i === 0 || i === n - 1 || g[i].length > 3) { m.push(g[i]); continue; }
@@ -1690,7 +1707,338 @@ function band(g, plus = 0, versatz = 0) {
 		for (let k = 1; k < 7; k++) { kappe1.push(pkt(e, Math.PI / 2 - k * Math.PI / 7, m[e][2])); kappe0.push(pkt(0, -Math.PI / 2 - k * Math.PI / 7, m[0][2])); }
 		return L.concat(kappe1, R.reverse(), kappe0);
 	}
-function teddy(P, x, y, m = 1) {
+	const RAND = 0.007;
+	function glied(P, g, f, fd, fh, seite = 1) {
+		P.viel(band(g, RAND), { f: fd }); P.viel(band(g), { f });
+		if (fh) P.viel(band(g.map(q => [q[0], q[1], q[2] * 0.42].concat(q.length > 3 ? [1] : [])), 0, seite * 0.9), { f: fh, a: 0.6 });
+	}
+	/* ---------- Figur ---------- */
+	const MASS = { ober: 0.40, unter: 0.41, rumpf: 0.47, oarm: 0.27, uarm: 0.235 };
+	/* Kniepunkt aus Hüfte und Knöchel, Knie nach vorn (rechts) */
+	function knie(h, k) {
+		const dx = k[0] - h[0], dy = k[1] - h[1], d = Math.min(Math.hypot(dx, dy), MASS.ober + MASS.unter - 0.002), a = (MASS.ober ** 2 - MASS.unter ** 2 + d * d) / (2 * d), q = Math.sqrt(Math.max(0, MASS.ober ** 2 - a * a)), ex = dx / Math.hypot(dx, dy), ey = dy / Math.hypot(dx, dy);
+		return [h[0] + a * ex - q * ey, h[1] + a * ey + q * ex];
+	}
+	const grad = z => z * Math.PI / 180, von = (p, w, l) => [p[0] + l * Math.cos(grad(w)), p[1] + l * Math.sin(grad(w))];
+	/* Haltungen: huefte, rumpf (Winkel), kopf (Neigung), fv/fh = Knöchel vorn/hinten, sv/sh = Schuhneigung, arme [Oberarm, Unterarm] als Winkel, zopf */
+	const HALTUNG = {
+		laufen:  { huefte: [0.02, 0.86], rumpf: 66, kopf: -6, fv: [0.16, 0.085], sv: 0, fh: [-0.56, 0.50], sh: -78, av: [-118, -38], ah: [-20, 62], zopf: 168 },
+		sprung:  { huefte: [0.00, 0.98], rumpf: 68, kopf: -6, fv: [0.34, 0.42], sv: 8, fh: [-0.40, 0.32], sh: -48, av: [-150, -100], ah: [12, 52], zopf: 158 },
+		stehen:  { huefte: [-0.07, 0.86], rumpf: 80, kopf: -6, fv: [0.17, 0.19], sv: 0, fh: [-0.19, 0.19], sh: 0, av: [-74, -52], ah: [-122, -98], zopf: 194 },
+		hocke:   { huefte: [-0.24, 0.66], rumpf: 47, kopf: -18, fv: [0.17, 0.19], sv: 0, fh: [-0.19, 0.19], sh: 0, av: [-26, 12], ah: [-140, -168], zopf: 172 },
+		flug:    { huefte: [-0.25, 0.64], rumpf: 43, kopf: -16, fv: [0.17, 0.19], sv: 0, fh: [-0.19, 0.19], sh: 0, av: [-10, 26], ah: [160, 138], zopf: 150 },
+		landung: { huefte: [-0.27, 0.53], rumpf: 40, kopf: -14, fv: [0.17, 0.19], sv: 0, fh: [-0.19, 0.19], sh: 0, av: [-16, 14], ah: [-172, 172], zopf: 120 },
+		bremsen: { huefte: [-0.13, 0.81], rumpf: 92, kopf: -2, fv: [0.12, 0.19], sv: 0, fh: [-0.44, 0.085], sh: 16, av: [-32, 6], ah: [-150, -176], zopf: 205 },
+		jubel:   { huefte: [-0.04, 0.88], rumpf: 88, kopf: 4, fv: [0.17, 0.19], sv: 0, fh: [-0.19, 0.19], sh: 0, av: [62, 78], ah: [122, 104], zopf: 215 }
+	};
+	function zwischen(a, b, t) {
+		if (t <= 0) return a; if (t >= 1) return b;
+		const m = (x, y) => Array.isArray(x) ? x.map((q, i) => m(q, y[i])) : x + (y - x) * t, r = {};
+		for (const k in a) r[k] = typeof a[k] === "boolean" ? a[k] : m(a[k], b[k]); return r;
+	}
+	function schuh(P, kn, w) {
+		const Q = lage(P, kn[0], kn[1], grad(w));
+		const form = glatt([[-0.055, 0.03], [-0.075, -0.02], [-0.072, -0.058], [0.02, -0.06], [0.13, -0.06], [0.165, -0.045], [0.15, -0.012], [0.09, 0.012], [0.05, 0.045]], 5, true);
+		Q.viel(form, { f: F.schuh, l: "#6E7278", d: 0.009 });
+		Q.viel([[-0.078, -0.05], [0.165, -0.05], [0.16, -0.075], [-0.07, -0.075]], { f: F.sohle, l: "#7A2D22", d: 0.006 });
+		Q.viel([[0.045, 0.02], [0.075, 0.004]], { offen: true, l: "#8E9298", d: 0.008 }); Q.viel([[0.062, 0.034], [0.095, 0.014]], { offen: true, l: "#8E9298", d: 0.008 });
+	}
+	function hand(P, h, w, hinten) {
+		const Q = lage(P, h[0], h[1], grad(w)), f = hinten ? F.hautD : F.haut;
+		Q.viel(band([[-0.01, 0, 0.028], [0.045, 0.004, 0.027], [0.088, -0.004, 0.017]], 0.005), { f: "#9C6B4E" });
+		Q.viel(band([[-0.01, 0, 0.028], [0.045, 0.004, 0.027], [0.088, -0.004, 0.017]]), { f });
+		Q.viel(band([[0.02, 0.018, 0.013], [0.058, 0.044, 0.011]], 0.003), { f: "#9C6B4E" }); Q.viel(band([[0.02, 0.018, 0.013], [0.058, 0.044, 0.011]]), { f });
+	}
+	let pads = true;
+	function arm(P, s, a, hinten) {
+		const e = von(s, a[0], MASS.oarm), h = von(e, a[1], MASS.uarm), f = hinten ? F.hautD : F.haut;
+		hand(P, h, a[1], hinten);
+		glied(P, [[s[0], s[1], 0.044], [e[0], e[1], 0.037], [h[0], h[1], 0.027]], f, "#9C6B4E", hinten ? null : "#FBE0C6");
+		const m = [s[0] + (e[0] - s[0]) * 0.62, s[1] + (e[1] - s[1]) * 0.62];
+		glied(P, [[s[0], s[1], 0.062], [m[0], m[1], 0.058]], hinten ? F.hemdD : F.hemd, "#8F5E12", hinten ? null : F.hemdH);
+		if (!pads) return;
+		const v1 = von(e, a[0] + 180, 0.035), v2 = von(e, a[1], 0.04);
+		P.viel(band([[v1[0], v1[1], 0.043], [e[0], e[1], 0.046, 1], [v2[0], v2[1], 0.041]]), { f: F.schoner }); P.kreis(e[0], e[1], 0.021, { f: F.schonerH });
+	}
+	function bein(P, h, k, w, hinten) {
+		const kn = knie(h, k), f = hinten ? F.hoseD : F.hose;
+		schuh(P, k, w);
+		glied(P, [[h[0], h[1], 0.092], [kn[0], kn[1], 0.065], [k[0], k[1] + 0.03, 0.047]], f, "#1F2633", hinten ? null : F.hoseH);
+		if (!pads) return;
+		const a = Math.atan2(kn[1] - h[1], kn[0] - h[0]), b = Math.atan2(k[1] - kn[1], k[0] - kn[0]);
+		P.viel(band([[kn[0] - 0.045 * Math.cos(a), kn[1] - 0.045 * Math.sin(a), 0.066], [kn[0], kn[1], 0.071, 1], [kn[0] + 0.055 * Math.cos(b), kn[1] + 0.055 * Math.sin(b), 0.062]]), { f: F.schoner });
+		const v = [kn[0] + 0.03, kn[1] + 0.012]; P.kreis(v[0], v[1], 0.032, { f: F.schonerH });
+	}
+	function kopf(P, n, w, helmAn = true) {
+		const Q = lage(P, n[0], n[1], grad(w));
+		/* Ursprung = Halsansatz, Blick nach rechts */
+		glied(Q, [[0, -0.02, 0.043], [0.015, 0.07, 0.04]], F.hautD, "#9C6B4E", null);
+		const ges = glatt([[-0.05, 0.12], [0.0, 0.055], [0.055, 0.035], [0.095, 0.05], [0.103, 0.078], [0.112, 0.098], [0.108, 0.112], [0.128, 0.132], [0.112, 0.155], [0.112, 0.2], [0.04, 0.235], [-0.06, 0.2]], 6, true);
+		Q.viel(ges, { f: F.haut, l: "#9C6B4E", d: 0.008 });
+		Q.viel(glatt([[-0.075, 0.19], [-0.085, 0.1], [-0.05, 0.055], [-0.022, 0.085], [-0.012, 0.15], [0.01, 0.2]], 5, true), { f: F.haar });
+		Q.viel(glatt([[-0.02, 0.145], [-0.032, 0.12], [-0.02, 0.098], [0.0, 0.112], [0.002, 0.138]], 4, true), { f: F.hautD, l: "#9C6B4E", d: 0.005 });
+		Q.kreis(0.078, 0.148, 0.011, { f: "#2B2B2B" }); Q.viel([[0.06, 0.172], [0.095, 0.176]], { offen: true, l: F.haar, d: 0.009 });
+		Q.viel(glatt([[0.062, 0.078], [0.078, 0.07], [0.098, 0.076]], 4), { offen: true, l: "#A2433A", d: 0.009 });
+		if (!helmAn) { Q.viel(glatt([[0.118, 0.19], [0.112, 0.235], [0.06, 0.27], [-0.02, 0.275], [-0.09, 0.235], [-0.1, 0.16], [-0.08, 0.1], [-0.045, 0.13], [-0.03, 0.18], [0.04, 0.215]], 6, true), { f: F.haar, l: "#3A2415", d: 0.008 }); return; }
+		/* Kinnriemen, Helm */
+		Q.viel([[-0.005, 0.18], [0.012, 0.1], [0.05, 0.036]], { offen: true, l: F.schoner, d: 0.011 });
+		const helm = glatt([[0.128, 0.182], [0.118, 0.235], [0.07, 0.285], [0.0, 0.3], [-0.075, 0.275], [-0.118, 0.215], [-0.112, 0.15], [-0.085, 0.142], [-0.055, 0.168], [0.02, 0.186]], 6, true);
+		Q.viel(helm, { verlauf: [0, 0.3, 0, 0.14, F.helmH, F.helm], l: F.helmD, d: 0.01 });
+		for (const [a, b] of [[0.075, 0.245], [0.01, 0.258], [-0.052, 0.243]]) Q.viel(band([[a - 0.018, b - 0.012, 0.009], [a + 0.012, b + 0.006, 0.009]]), { f: F.helmD });
+	}
+	function zopf(P, p, w) {
+		const a = von(p, w, 0.1), b = von(a, w - 14, 0.11), c = von(b, w + 12, 0.09);
+		P.viel(band([[p[0], p[1], 0.03], [a[0], a[1], 0.038], [b[0], b[1], 0.031], [c[0], c[1], 0.008]], 0.005), { f: "#3A2415" });
+		P.viel(band([[p[0], p[1], 0.03], [a[0], a[1], 0.038], [b[0], b[1], 0.031], [c[0], c[1], 0.008]]), { f: F.haar });
+		P.viel(band([[p[0], p[1], 0.008], [a[0], a[1] + 0.01, 0.009], [b[0], b[1] + 0.008, 0.005]]), { f: "#8A6242" });
+	}
+	/* Agatha: Ursprung = Boden unter der Körpermitte; h = Haltung */
+	function agatha(P, h) {
+		const H = h.huefte, S = von(H, h.rumpf, MASS.rumpf), N = von(S, h.rumpf + 4, 0.045), schulter = von(H, h.rumpf, MASS.rumpf - 0.045);
+		const kw = h.kopf, zp = [N[0] + Math.cos(grad(kw)) * -0.1 - Math.sin(grad(kw)) * 0.15, N[1] + Math.sin(grad(kw)) * -0.1 + Math.cos(grad(kw)) * 0.15];
+		arm(P, schulter, h.ah, true);
+		bein(P, [H[0] - 0.012, H[1]], h.fh, h.sh, true);
+		if (!h.ohneZopf) zopf(P, zp, h.zopf);
+		bein(P, [H[0] + 0.012, H[1]], h.fv, h.sv, false);
+		const m = von(H, h.rumpf + 5, 0.24), st = von(H, h.rumpf + 180, 0.04);
+		glied(P, [[st[0], st[1], 0.098], [m[0], m[1], 0.098], [schulter[0], schulter[1], 0.092]], F.hemd, "#8F5E12", F.hemdH, 0.8);
+		kopf(P, N, kw, !h.ohneHelm);
+		arm(P, schulter, h.av, false);
+	}
+	/* andere Person: Farben für einen Aufruf tauschen */
+	function person(P, h, farben) { const alt = { ...F }; Object.assign(F, farben); pads = false; agatha(P, h); pads = true; Object.assign(F, alt); }
+	/* Skateboard: Ursprung = Boden unter der Mitte, Standfläche 0,115 m */
+	function board(P) {
+		for (const x of [-0.24, 0.24]) {
+			P.viel([[x - 0.05, 0.095], [x + 0.05, 0.095], [x + 0.022, 0.045], [x - 0.022, 0.045]], { f: F.achse, l: "#5F6368", d: 0.006 });
+			P.kreis(x, 0.036, 0.036, { f: F.rolle, l: F.rolleD, d: 0.009 }); P.kreis(x, 0.036, 0.011, { f: "#6B5A2A" });
+		}
+		const o = glatt([[-0.43, 0.165], [-0.35, 0.112], [-0.28, 0.103], [0.28, 0.103], [0.35, 0.112], [0.43, 0.165]], 6);
+		P.viel(band(o.map(q => [q[0], q[1], 0.0135]), 0.004), { f: F.holzD }); P.viel(band(o.map(q => [q[0], q[1] - 0.003, 0.0105])), { f: F.holz });
+		P.viel(o.map(q => [q[0], q[1] + 0.011]), { offen: true, l: F.griff, d: 0.011 });
+	}
+	/* Rollwagen mit n Sandsäcken (je 5 kg) vorn; Standfläche wie beim Board */
+	function wagen(P, n) {
+		for (const x of [-0.46, 0.46]) { P.viel([[x - 0.045, 0.1], [x + 0.045, 0.1], [x + 0.02, 0.05], [x - 0.02, 0.05]], { f: F.achse, l: "#5F6368", d: 0.006 }); P.kreis(x, 0.045, 0.045, { f: "#4A4E55", l: "#25282D", d: 0.008 }); P.kreis(x, 0.045, 0.018, { f: "#C9CED4" }); }
+		P.viel([[-0.62, 0.088], [0.62, 0.088], [0.62, 0.118], [-0.62, 0.118]], { verlauf: [0, 0.118, 0, 0.088, "#D9A468", F.holz], l: F.holzD, d: 0.009 });
+		const reihe = [[0.44, 0], [0.44, 1], [0.44, 2], [0.44, 3], [0.44, 4]];
+		for (let i = 0; i < n; i++) {
+			const [x, z] = reihe[i], y = 0.121 + z * 0.095, Q = lage(P, x + (z % 2 ? 0.012 : -0.008), y);
+			Q.viel(glatt([[-0.15, 0.012], [-0.155, 0.05], [-0.12, 0.09], [0, 0.098], [0.12, 0.09], [0.155, 0.05], [0.15, 0.012], [0, 0.0]], 5, true), { verlauf: [0, 0.1, 0, 0, "#EBD9AE", "#C9AE74"], l: "#8D7440", d: 0.008 });
+			Q.viel([[-0.155, 0.05], [-0.19, 0.075]], { offen: true, l: "#8D7440", d: 0.016 }); Q.viel([[-0.05, 0.045], [0.05, 0.045]], { offen: true, l: "#A88C52", d: 0.007 });
+		}
+	}
+	/* ---------- Bahn: Plateau, Rampe (Höhe hr), Kante (Höhe hk) ---------- */
+	function bahn(o) {
+		const { xr, lr, xk, hr, hk } = o;   /* Rampenanfang, Rampenlänge (waagrecht), Kante, Rampenhöhe, Kantenhöhe */
+		return x => x > xk ? 0 : x <= xr ? hr + hk : x >= xr + lr ? hk : hk + hr * (1 + Math.cos(Math.PI * (x - xr) / lr)) / 2;
+	}
+	function baum(P, x, y, m, f = 0) {
+		const Q = lage(P, x, y, 0, m);
+		Q.viel([[-0.09, 0], [-0.055, 0.9], [-0.2, 1.35], [-0.14, 1.37], [0, 1.05], [0.17, 1.45], [0.22, 1.41], [0.065, 0.9], [0.1, 0]], { verlauf: [-0.1, 0, 0.1, 0, "#A67C58", "#6F4C31"] });
+		for (const [a, b, r] of [[-0.5, 1.6, 0.42], [0.48, 1.62, 0.45], [0, 1.45, 0.42], [-0.25, 2.05, 0.46], [0.32, 2.1, 0.44], [0.02, 2.4, 0.36]]) Q.kreis(a, b, r, { f: F.laubD });
+		for (const [a, b, r] of [[-0.52, 1.66, 0.36], [0.44, 1.7, 0.38], [0, 1.55, 0.36], [-0.27, 2.12, 0.39], [0.29, 2.17, 0.37], [0, 2.46, 0.3]]) Q.kreis(a, b, r, { f: F.laub });
+		for (const [a, b, r] of [[-0.62, 1.78, 0.17], [0.33, 1.86, 0.17], [-0.36, 2.26, 0.19], [0.2, 2.32, 0.16], [-0.06, 2.6, 0.13]]) Q.kreis(a, b, r, { f: F.laubH, a: 0.8 });
+	}
+	function wolke(P, x, y, m) { for (const [a, b, r] of [[-0.45, 0, 0.2], [0, 0.12, 0.32], [0.45, 0.02, 0.23], [-0.2, -0.02, 0.2], [0.24, -0.02, 0.2]]) P.kreis(x + a * m, y + b * m, r * m, { f: "#FFFFFF", a: 0.92 }); }
+	function laterne(P, x, y) {
+		P.viel([[x - 0.09, y], [x + 0.09, y], [x + 0.05, y + 0.16], [x - 0.05, y + 0.16]], { f: "#4D545C" });
+		P.viel([[x - 0.026, y + 0.1], [x + 0.026, y + 0.1], [x + 0.02, y + 2.75], [x - 0.02, y + 2.75]], { verlauf: [x - 0.026, 0, x + 0.026, 0, "#8E969E", "#4D545C"] });
+		P.viel(glatt([[x, y + 2.7], [x + 0.06, y + 2.92], [x + 0.3, y + 2.97]], 6), { offen: true, l: "#5E666E", d: 0.045 });
+		P.viel([[x + 0.24, y + 2.99], [x + 0.6, y + 2.95], [x + 0.58, y + 2.9], [x + 0.26, y + 2.91]], { f: "#4D545C" }); P.viel([[x + 0.3, y + 2.905], [x + 0.55, y + 2.9], [x + 0.5, y + 2.87], [x + 0.34, y + 2.875]], { f: "#FFF3B8" });
+	}
+	function bank(P, x, y) {
+		for (const a of [0.12, 1.28]) { P.viel([[x + a, y], [x + a + 0.07, y], [x + a + 0.07, y + 0.4], [x + a, y + 0.4]], { f: "#5E666E" }); P.viel([[x + a, y + 0.4], [x + a + 0.05, y + 0.4], [x + a + 0.0, y + 0.82], [x + a - 0.05, y + 0.82]], { f: "#5E666E" }); }
+		for (const b of [0.4, 0.55, 0.7]) P.viel([[x, y + b], [x + 1.45, y + b], [x + 1.45, y + b + 0.085], [x, y + b + 0.085]], { f: "#C08A55", l: F.holzD, d: 0.01 });
+	}
+	/* Landschaft: Ausschnitt von a bis b, unten u, oben o */
+	function himmel(P, a, b, u, o) { P.viel([[a, u], [b, u], [b, o], [a, o]], { verlauf: [0, o, 0, 0, F.himmel, F.dunst] }); }
+	function landschaft(P, a, b, o) {
+		const w = (f, h, k) => { const p = [[a, 0]]; for (let x = a; x < b; x += 0.25) p.push([x, h(x)]); p.push([b, h(b)], [b, 0]); P.viel(p, k || { f }); };
+		w(F.huegel, x => 1.15 + 0.42 * Math.sin(0.62 * x + 0.4) + 0.2 * Math.sin(1.45 * x + 1)); w(F.wiese, x => 0.42 + 0.12 * Math.sin(0.8 * x + 2.2), { verlauf: [0, 0.6, 0, 0, F.wiese, F.wieseD] });
+	}
+	function park(P, o, a, b, u) {
+		const y = bahn(o), oben = [];
+		/* Boden */
+		P.viel([[a, u], [b, u], [b, 0], [a, 0]], { verlauf: [0, 0, 0, u, F.beton, F.betonD] });
+		for (let x = Math.ceil(a / 1.6) * 1.6; x < b; x += 1.6) P.viel([[x, 0], [x - 0.12, u]], { offen: true, l: F.fuge, d: 0.012 });
+		P.viel([[a, 0], [b, 0]], { offen: true, l: F.kante, d: 0.022 });
+		/* Körper der Rampe */
+		for (let x = a; x < o.xk; x += 0.08) oben.push([x, y(x)]); oben.push([o.xk, o.hk]);
+		P.viel(oben.concat([[o.xk, 0], [a, 0]]), { verlauf: [0, o.hr + o.hk, 0, 0, F.betonH, F.beton], l: F.kante, d: 0.014 });
+		/* Fugen im Beton */
+		for (let z = 0.45; z < o.hr + o.hk - 0.12; z += 0.5) { let e = a; for (const q of oben) if (q[1] > z + 0.06) e = q[0]; P.viel([[a, z], [e, z]], { offen: true, l: F.fuge, d: 0.009, a: 0.7 }); }
+		for (let x = Math.ceil(a / 1.3) * 1.3; x < o.xk - 0.2; x += 1.3) P.viel([[x, 0], [x, y(x) - 0.08]], { offen: true, l: F.fuge, d: 0.009, a: 0.7 });
+		/* Fahrfläche und Stahlkante */
+		P.viel(oben, { offen: true, l: F.kante, d: 0.06 }); P.viel(oben.map(q => [q[0], q[1] + 0.008]), { offen: true, l: F.kanteH, d: 0.02 });
+		P.viel([[o.xk - 0.07, o.hk + 0.025], [o.xk + 0.012, o.hk + 0.025], [o.xk + 0.012, o.hk - 0.09], [o.xk - 0.07, o.hk - 0.09]], { f: "#AEB5BC", l: "#5F6368", d: 0.01 });
+	}
+	/* Graffito auf dem Beton: Sterne und Welle */
+	function graffito(P, x, y, m) {
+		const stern = (a, b, r, f) => { const p = []; for (let i = 0; i < 10; i++) { const q = i % 2 ? r * 0.45 : r, w = Math.PI / 2 + i * Math.PI / 5; p.push([a + q * Math.cos(w), b + q * Math.sin(w)]); } P.viel(p, { f, l: "#4B5563", d: 0.018 * m }); };
+		P.viel(glatt([[x - 0.75 * m, y - 0.05 * m], [x - 0.4 * m, y + 0.2 * m], [x, y - 0.02 * m], [x + 0.4 * m, y - 0.24 * m], [x + 0.8 * m, y + 0.02 * m]], 8), { offen: true, l: "#7FB3C8", d: 0.15 * m, a: 0.75 });
+		stern(x - 0.45 * m, y + 0.22 * m, 0.2 * m, "#F3CF63"); stern(x + 0.42 * m, y - 0.03 * m, 0.27 * m, "#E99A7C"); stern(x + 0.02 * m, y + 0.24 * m, 0.12 * m, "#FFFFFF");
+	}
+	/* Matte: linke Kante bei x, Länge l */
+	function matte(P, x, l) {
+		P.viel([[x, 0.01], [x + l, 0.01], [x + l, 0.2], [x, 0.2]], { verlauf: [0, 0.2, 0, 0, "#6FA8D6", "#3D6F9E"], l: "#274C70", d: 0.014 });
+		for (let i = 1; i < 4; i++) P.viel([[x + l * i / 4, 0.02], [x + l * i / 4, 0.19]], { offen: true, l: "#274C70", d: 0.008, a: 0.6 });
+		P.viel([[x + 0.02, 0.185], [x + l - 0.02, 0.185]], { offen: true, l: "#CFE4F5", d: 0.016 });
+	}
+	return { F, HALTUNG, kopf, MASS, person, glied, stufe: von, aufLeinwand, rekorder, lage, glatt, band, zwischen, agatha, board, wagen, bahn, baum, wolke, laterne, bank, himmel, landschaft, park, graffito, matte };
+})();
+
+/* ==========================================================================
+   C.9.2 Straßenverkehr: Autos, Unfallstelle, E-Scooter, Stellschrauben, Teddy, Helm (Kast, Klasse 10, 2026-12-30)
+   Eine Quelle für Blatt und Simulation, alles in Metern (y nach oben). Blatt: bilder_c92.py macht daraus TikZ.
+   ========================================================================== */
+const VK = (() => {
+	const { F, HALTUNG: H, glatt, band, lage } = SZ, GR = z => z * Math.PI / 180;
+	const R = (P, x, y, b, h, st) => P.viel([[x, y], [x + b, y], [x + b, y + h], [x, y + h]], st);
+	const LACK = { blau: ["#8DB9E6", "#2B66A6", "#173C66"], rot: ["#EF8A80", "#B4231F", "#6B1210"], gruen: ["#9CCB9B", "#3F8446", "#234D28"], silber: ["#F1F3F5", "#A9B0B8", "#5F6770"], gelb: ["#FBE08A", "#D9A21B", "#7F5C08"], tuerkis: ["#8FD3D0", "#2C8A8A", "#175050"] };
+	const rund = (x, y, r, a, b, n = 10) => { const p = []; for (let i = 0; i <= n; i++) { const w = GR(a + (b - a) * i / n); p.push([x + r * Math.cos(w), y + r * Math.sin(w)]); } return p; };
+
+	const eck = (x, y, b, h, r) => rund(x + b - r, y + r, r, -90, 0, 5).concat(rund(x + b - r, y + h - r, r, 0, 90, 5), rund(x + r, y + h - r, r, 90, 180, 5), rund(x + r, y + r, r, 180, 270, 5));
+
+	/* ---------- Auto von der Seite, fährt nach rechts, Länge 4,2; Ursprung = Straße unter der Mitte; k = Verformung der Front 0..1 ---------- */
+	function rad(P, x, y, r, platt, dreh = 0) {
+		P.kreis(x, y, r, { f: "#26292E", l: "#111316", d: 0.012 }); P.kreis(x, y, r * 0.66, { verlauf: [x, y + r * 0.6, x, y - r * 0.6, "#F2F4F6", "#9AA2AB"], l: "#5F6770", d: 0.01 });
+		for (let i = 0; i < 5; i++) { const w = GR(90 + 72 * i + (platt ? 20 : 0)) - dreh; P.viel(band([[x + 0.03 * Math.cos(w), y + 0.03 * Math.sin(w), 0.018], [x + r * 0.56 * Math.cos(w), y + r * 0.56 * Math.sin(w), 0.026]]), { f: "#7B838C" }); }
+		P.kreis(x, y, r * 0.15, { f: "#4B525A" });
+	}
+	function verformt(k) {
+		return ([x, y]) => {
+			if (x <= 0.62 || !k) return [x, y];
+			const u = (x - 0.62) / 1.5, z = Math.sin(u * 9.5 + y * 4) * 0.045 * k * Math.min(1, u * 2), oben = y > 0.62 ? (y - 0.62) / 0.4 : 0;
+			return [0.62 + (x - 0.62) * (1 - 0.6 * k) + z - 0.10 * k * u * (y > 0.45 && y < 0.75 ? 1 : 0), y + oben * 0.42 * k * Math.sin(Math.PI * Math.min(1, u * 1.15)) - (y > 0.3 && u > 0.8 ? 0.05 * k : 0)];
+		};
+	}
+	function auto(P, x, y, farbe, k = 0, sp = 1, m = 1, opt = {}) {
+		const [h, d, l] = LACK[farbe], Q = lage(P, x, y, 0, m, sp), v = verformt(k), V = p => p.map(v);
+		Q.viel(glatt([[-2.15, 0.03], [-1.2, -0.05], [1.2, -0.05], [2.15, 0.03], [1.2, 0.09], [-1.2, 0.09]], 5, true), { f: "#000000", a: 0.18 });
+		const xr = 1.28 - 0.3 * k;
+		/* Unterboden und Radkästen */
+		Q.viel([[-1.75, 0.24], [xr + 0.42, 0.24], [xr + 0.3, 0.74], [-1.72, 0.74]], { f: "#1E2126" });
+		const dach = glatt([[-2.02, 0.95], [-1.86, 1.12], [-1.45, 1.4], [-0.75, 1.49], [0.0, 1.44], [0.42, 1.22], [0.86, 0.98]], 6);
+		const haube = V(glatt([[0.86, 0.98], [1.25, 0.94], [1.68, 0.86], [1.97, 0.72], [2.08, 0.55], [2.1, 0.4], [2.04, 0.27]], 5));
+		const bogen = (a, r) => rund(a, 0.31, r, 0, 180, 12);
+		const unten = [[1.72, 0.24], [xr + 0.41, 0.24]].map(q => q[0] > 1.7 ? v(q) : q).concat(bogen(xr, 0.4), [[xr - 0.42, 0.22], [-0.86, 0.22]], bogen(-1.28, 0.4), [[-1.7, 0.24], [-2.05, 0.28], [-2.12, 0.5], [-2.1, 0.75]]);
+		Q.viel(dach.concat(haube, unten), { verlauf: [0, 1.45, 0, 0.22, h, d], l, d: 0.022 });
+		/* Lichtkante, Schweller */
+		Q.viel(V(glatt([[-2.0, 0.86], [-1.0, 0.9], [0.3, 0.88], [1.1, 0.83], [1.7, 0.75]], 6)), { offen: true, l: "#FFFFFF", d: 0.022, a: 0.45 });
+		Q.viel([[-0.86, 0.25], [xr - 0.42, 0.25], [xr - 0.42, 0.33], [-0.86, 0.33]], { f: l, a: 0.55 });
+		/* Fenster */
+		const glas = { verlauf: [0, 1.42, 0, 0.95, "#CFE3EE", "#F4FBFF"], l: "#30353B", d: 0.016 };
+		Q.viel([[-1.72, 1.0], [-1.42, 1.27], [-1.3, 1.33], [-1.06, 1.37], [-1.06, 0.99]], glas);
+		Q.viel([[-0.98, 0.99], [-0.98, 1.38], [-0.7, 1.41], [-0.22, 1.38], [-0.22, 0.99]], glas);
+		Q.viel([[-0.14, 0.99], [-0.14, 1.37], [0.02, 1.35], [0.33, 1.18], [0.62, 1.0]], glas);
+		if (opt.fahrer) { const [hemd, haar] = opt.fahrer; Q.viel(glatt([[-0.72, 0.99], [-0.68, 1.1], [-0.52, 1.13], [-0.4, 0.99]], 4), { f: hemd }); Q.kreis(-0.52, 1.2, 0.095, { f: F.haut, l: "#9C6B4E", d: 0.008 }); Q.viel(glatt([[-0.46, 1.27], [-0.53, 1.31], [-0.62, 1.26], [-0.62, 1.15], [-0.57, 1.2]], 4, true), { f: haar }); }
+		Q.viel([[-0.95, 1.05], [-0.72, 1.36]], { offen: true, l: "#FFFFFF", d: 0.035, a: 0.55 }); Q.viel([[-0.08, 1.05], [0.1, 1.28]], { offen: true, l: "#FFFFFF", d: 0.03, a: 0.5 });
+		if (k > 0.55) for (const [a, b] of [[0.42, 1.12], [0.3, 1.02], [0.12, 1.2]]) Q.viel([[0.22, 1.13], [a, b]], { offen: true, l: "#6B7680", d: 0.01 });
+		/* Türen, Griffe, Spiegel */
+		Q.viel([[-1.02, 0.98], [-1.02, 0.62], [-0.9, 0.36]], { offen: true, l, d: 0.013 }); Q.viel([[-0.18, 0.98], [-0.18, 0.3]], { offen: true, l, d: 0.013 }); Q.viel([[0.66, 0.97], [0.7, 0.72], [0.62, 0.32]], { offen: true, l, d: 0.013 });
+		for (const a of [-0.42, -1.25 + 0.4]) Q.viel(band([[a, 0.8, 0.017], [a + 0.13, 0.8, 0.017]]), { f: "#E8EAEC", l, d: 0.007 });
+		Q.viel(glatt([[0.38, 0.99], [0.36, 1.08], [0.44, 1.12], [0.52, 1.07], [0.52, 0.99]], 4, true), { f: d, l, d: 0.012 });
+		/* Leuchten, Stoßfänger, Kennzeichen */
+		Q.viel([[-2.07, 0.72], [-1.93, 0.7], [-1.88, 0.92], [-2.02, 0.93]], { f: "#D8232A", l: "#7A1014", d: 0.01 });
+		const licht = V([[1.72, 0.64], [2.04, 0.57], [1.98, 0.7], [1.76, 0.78]]);
+		Q.viel(licht, { f: k > 0.3 ? "#C9CED4" : "#FFF6C2", l: "#6A6F75", d: 0.012 });
+		if (k > 0.3) { Q.viel([licht[0], licht[2]], { offen: true, l: "#4B525A", d: 0.012 }); Q.viel([licht[1], licht[3]], { offen: true, l: "#4B525A", d: 0.012 }); }
+		Q.viel(V([[1.78, 0.3], [2.07, 0.31], [2.1, 0.43], [1.78, 0.45]]), { f: "#2E3238", a: 0.85 }); Q.viel([[-2.1, 0.33], [-1.78, 0.3], [-1.78, 0.42], [-2.12, 0.47]], { f: "#2E3238", a: 0.85 });
+		/* Falten */
+		if (k > 0.12) { const n = Math.round(2 + 4 * k); for (let i = 0; i < n; i++) { const a = 1.0 + i * 1.0 / n, p = V([[a, 0.88], [a + 0.09, 0.76], [a - 0.02, 0.66], [a + 0.07, 0.54]]); Q.viel(p, { offen: true, l, d: 0.02 }); Q.viel(p.map(q => [q[0] + 0.022, q[1]]), { offen: true, l: "#FFFFFF", d: 0.012, a: 0.5 }); } }
+		rad(Q, -1.28, 0.31, 0.31, false, opt.winkel); rad(Q, xr, 0.31, 0.31, true, opt.winkel); if (opt.bremst) for (const [q, a] of [[0.34, 0.16], [0.22, 0.3]]) Q.kreis(-2.0, 0.82, q, { f: "#FF2A2A", a });
+		if (k > 0.25) { const n = Math.round(14 * k), xf = v([2.1, 0.4])[0]; for (let i = 0; i < n; i++) { const a = xf - 0.15 + ((i * 0.37) % 1) * 0.75, b = 0.0 - ((i * 0.61) % 1) * 0.07, g = 0.03 + ((i * 0.29) % 1) * 0.03; Q.viel([[a, b], [a + g, b + 0.012], [a + g * 0.4, b + g]], { f: i % 3 ? "#DDEBF2" : h, l: "#6B7680", d: 0.005 }); } }
+	}
+	/* Lieferwagen von der Seite, parkt, Länge 5,2 */
+	function lieferwagen(P, x, y, sp = 1) {
+		const Q = lage(P, x, y, 0, 1, sp);
+		Q.viel(glatt([[-2.65, 0.03], [-1.4, -0.05], [1.4, -0.05], [2.65, 0.03], [1.4, 0.09], [-1.4, 0.09]], 5, true), { f: "#000000", a: 0.18 });
+		R(Q, -2.1, 0.26, 4.2, 0.56, { f: "#1E2126" });
+		const b = a => rund(a, 0.34, 0.44, 0, 180, 12);
+		Q.viel([[-2.55, 0.3], [-2.6, 2.2], [-2.5, 2.36], [1.0, 2.36], [1.32, 2.28], [1.92, 1.36], [2.5, 1.14], [2.62, 0.9], [2.64, 0.3], [2.1, 0.28]].concat(b(1.62), [[-1.06, 0.26]], b(-1.55), [[-2.0, 0.28]]), { verlauf: [0, 2.36, 0, 0.28, "#FFFFFF", "#CDD3D9"], l: "#5F6770", d: 0.022 });
+		R(Q, -2.58, 0.86, 3.4, 0.16, { f: "#E0A21B" }); Q.viel([[0.82, 0.86], [2.56, 0.86], [2.6, 1.0], [0.82, 1.02]], { f: "#E0A21B" });
+		Q.viel([[0.98, 1.34], [0.98, 2.12], [1.22, 2.1], [1.74, 1.34]], { verlauf: [0, 2.1, 0, 1.34, "#CFE3EE", "#F4FBFF"], l: "#30353B", d: 0.016 });
+		Q.viel([[0.88, 2.3], [0.88, 0.34]], { offen: true, l: "#8E969E", d: 0.014 }); Q.viel([[-0.75, 2.3], [-0.75, 0.32]], { offen: true, l: "#8E969E", d: 0.014 }); Q.viel([[-0.75, 1.55], [0.85, 1.55]], { offen: true, l: "#8E969E", d: 0.012 });
+		R(Q, 1.02, 1.12, 0.17, 0.04, { f: "#4B525A" }); R(Q, 0.6, 1.2, 0.17, 0.04, { f: "#4B525A" });
+		/* Paket als Zeichen */
+		Q.viel([[-2.0, 1.45], [-1.62, 1.33], [-1.24, 1.45], [-1.24, 1.86], [-1.62, 2.0], [-2.0, 1.86]], { f: "#D9A468", l: "#7F5C2B", d: 0.018 }); Q.viel([[-2.0, 1.86], [-1.62, 1.74], [-1.24, 1.86]], { offen: true, l: "#7F5C2B", d: 0.018 }); Q.viel([[-1.62, 1.74], [-1.62, 1.33]], { offen: true, l: "#7F5C2B", d: 0.018 });
+		Q.viel([[2.34, 0.78], [2.6, 0.76], [2.56, 0.98], [2.36, 1.02]], { f: "#FFF6C2", l: "#6A6F75", d: 0.012 }); R(Q, -2.6, 0.7, 0.09, 0.36, { f: "#D8232A" }); Q.viel([[1.98, 0.3], [2.66, 0.32], [2.66, 0.5], [2.02, 0.5]], { f: "#4B525A" });
+		R(Q, 1.7, 1.38, 0.12, 0.3, { f: "#30353B" });
+		rad(Q, -1.55, 0.34, 0.34); rad(Q, 1.62, 0.34, 0.34);
+	}
+
+	/* ---------- Haus, Gehweg, Straße von der Seite ---------- */
+	function haus(P, x, y, b, h, wand, wandD, dach, n, tuer = 0) {
+		R(P, x, y, b, h, { verlauf: [0, y + h, 0, y, wand, wandD], l: "#7B746A", d: 0.018 });
+		R(P, x, y, b, 0.28, { f: "#9A9489", a: 0.7 });
+		P.viel([[x - 0.18, y + h], [x + 0.35, y + h + 0.95], [x + b - 0.35, y + h + 0.95], [x + b + 0.18, y + h]], { verlauf: [0, y + h + 0.95, 0, y + h, dach, "#7A3B2C"], l: "#5B2A20", d: 0.018 });
+		for (let i = 1; i < 4; i++) P.viel([[x - 0.18 + i * 0.13, y + h + i * 0.235], [x + b + 0.18 - i * 0.13, y + h + i * 0.235]], { offen: true, l: "#5B2A20", d: 0.01, a: 0.5 });
+		const s = b / n;
+		for (let e = 0; e * 1.75 + 1.7 < h; e++) for (let i = 0; i < n; i++) {
+			const xf = x + s * (i + 0.5) - 0.32, yf = y + 0.75 + e * 1.75;
+			if (e === 0 && i === tuer) { R(P, xf - 0.06, y, 0.76, 1.68, { f: "#EDE7DA", l: "#7B746A", d: 0.012 }); R(P, xf, y, 0.64, 1.6, { verlauf: [0, y + 1.6, 0, y, "#8A5A33", "#5D3A1E"], l: "#3E2612", d: 0.012 }); R(P, xf + 0.12, y + 1.02, 0.4, 0.42, { f: "#DDEFF7" }); P.kreis(xf + 0.55, y + 0.75, 0.03, { f: "#E8C558" }); continue; }
+			R(P, xf - 0.06, yf - 0.08, 0.76, 1.06, { f: "#FBF9F4", l: "#8C857A", d: 0.01 }); R(P, xf, yf, 0.64, 0.9, { verlauf: [0, yf + 0.9, 0, yf, "#A9CADB", "#E4F3FA"] });
+			P.viel([[xf + 0.32, yf], [xf + 0.32, yf + 0.9]], { offen: true, l: "#FBF9F4", d: 0.04 }); P.viel([[xf, yf + 0.6], [xf + 0.64, yf + 0.6]], { offen: true, l: "#FBF9F4", d: 0.035 });
+			if ((i + e) % 2 === 0) { R(P, xf - 0.05, yf - 0.16, 0.74, 0.14, { f: "#A4623A" }); for (let q = 0; q < 6; q++) P.kreis(xf + 0.02 + q * 0.12, yf + 0.02, 0.06, { f: q % 2 ? "#D8463C" : "#5F8F40" }); }
+		}
+	}
+	function strassenseite(P, a, b, o) {
+		R(P, a, 0, b - a, o, { verlauf: [0, o, 0, 0.6, F.himmel, F.dunst] });
+	}
+	function boden(P, a, b, u) {
+		R(P, a, 0.02, b - a, 0.3, { verlauf: [0, 0.32, 0, 0.02, "#D9D5CC", "#C3BEB3"] }); for (let x = Math.ceil(a / 0.8) * 0.8; x < b; x += 0.8) P.viel([[x, 0.3], [x - 0.1, 0.06]], { offen: true, l: "#A29E94", d: 0.01 });
+		R(P, a, -0.05, b - a, 0.1, { f: "#A9A59B", l: "#7D7A72", d: 0.008 });
+		R(P, a, u, b - a, -0.05 - u, { verlauf: [0, -0.05, 0, u, "#8A8F96", "#6B6F75"] });
+	}
+
+	/* ---------- Agatha auf dem E-Scooter; Ursprung Straße unter der Mitte ---------- */
+	function winkel(s, z) {   /* Oberarm und Unterarm, damit die Hand bei z liegt, Ellenbogen unten */
+		const a = SZ.MASS.oarm, b = SZ.MASS.uarm, dx = z[0] - s[0], dy = z[1] - s[1], d = Math.min(a + b - 0.004, Math.hypot(dx, dy)), w = Math.atan2(dy, dx), g = Math.acos((a * a + d * d - b * b) / (2 * a * d)), e = [s[0] + a * Math.cos(w - g), s[1] + a * Math.sin(w - g)];
+		return [(w - g) / GR(1), Math.atan2(z[1] - e[1], z[0] - e[0]) / GR(1)];
+	}
+	function escooter(P) {
+		P.viel(glatt([[-0.75, 0.01], [0, -0.03], [0.8, 0.01], [0, 0.04]], 5, true), { f: "#000000", a: 0.2 });
+		const l = "#1D2024";
+		P.viel(glatt([[-0.72, 0.2], [-0.62, 0.27], [-0.44, 0.23], [-0.36, 0.17]], 5), { offen: true, l: "#3A3F46", d: 0.035 });
+		for (const x of [-0.56, 0.6]) { P.kreis(x, 0.115, 0.115, { f: "#26292E", l: "#0F1113", d: 0.01 }); P.kreis(x, 0.115, 0.066, { f: "#B9C0C7", l: "#5F6770", d: 0.008 }); P.kreis(x, 0.115, 0.022, { f: "#4B525A" }); }
+		P.viel(band([[-0.44, 0.165, 0.035], [0.36, 0.165, 0.035], [0.52, 0.27, 0.03]]), { verlauf: [0, 0.2, 0, 0.12, "#5B626B", "#2C3036"], l, d: 0.01 }); P.viel([[-0.4, 0.2], [0.34, 0.2]], { offen: true, l: "#16A085", d: 0.014 });
+		P.viel(band([[0.6, 0.12, 0.02], [0.565, 0.28, 0.026], [0.41, 1.1, 0.022]]), { verlauf: [0.38, 0, 0.62, 0, "#777F88", "#3A3F46"], l, d: 0.01 });
+		P.viel(band([[0.545, 0.42, 0.034], [0.51, 0.6, 0.034]]), { f: "#16A085", l: "#0C5B4C", d: 0.008 });
+		P.viel(glatt([[0.47, 0.88], [0.56, 0.89], [0.57, 0.95], [0.46, 0.96]], 3, true), { f: "#FFF6C2", l: "#6A6F75", d: 0.01 });
+	}
+	function agathaScooter(P, handy = true) {
+		escooter(P);
+		const dy = 0.09, hu = [-0.1, 0.86], S = [hu[0] + 0.425 * Math.cos(GR(82)), hu[1] + 0.425 * Math.sin(GR(82))];
+		const griff = [0.36, 1.12 - dy], tel = [0.25, 1.19];
+		const h = { huefte: hu, rumpf: 82, kopf: handy ? -26 : -4, fv: [0.13, 0.19], sv: 0, fh: [-0.21, 0.19], sh: 0, av: handy ? winkel(S, tel) : winkel(S, griff), ah: winkel(S, griff), zopf: 188 };
+		const Q = lage(P, 0, dy);
+		/* Rucksack hinter dem Rumpf */
+		Q.viel(glatt([[-0.12, 0.92], [-0.3, 0.92], [-0.33, 1.12], [-0.27, 1.3], [-0.08, 1.32]], 6, true), { verlauf: [-0.33, 0, -0.08, 0, "#A23B72", "#C65A92"], l: "#6B2049", d: 0.012 }); Q.viel(glatt([[-0.31, 0.98], [-0.36, 1.0], [-0.36, 1.1], [-0.31, 1.12]], 4), { f: "#8A2D5E", l: "#6B2049", d: 0.008 });
+		SZ.person(Q, h, { helm: F.helm });
+		P.viel(band([[0.33, 1.1, 0.02], [0.45, 1.13, 0.02]]), { f: "#1D2024" });
+		if (handy) { const T = lage(Q, tel[0] + 0.085, tel[1] + 0.035, GR(62)); T.viel([[-0.05, -0.012], [0.11, -0.012], [0.11, 0.012], [-0.05, 0.012]], { f: "#1D2024" }); T.viel([[-0.04, 0.013], [0.1, 0.013]], { offen: true, l: "#8FD3FF", d: 0.012 }); Q.viel(band([[tel[0] + 0.05, tel[1] + 0.02, 0.014], [tel[0] + 0.1, tel[1] + 0.045, 0.012]]), { f: F.haut, l: "#9C6B4E", d: 0.004 }); }
+	}
+	/* Fußgänger mit Tasche, blickt aufs Handy? nein: tritt hervor, geht nach links */
+	function fussgaenger(P, x, y) {
+		const Q = lage(P, x, y, 0, 1.03, -1), h = { huefte: [0, 0.86], rumpf: 88, kopf: 0, fv: [0.3, 0.1], sv: 12, fh: [-0.3, 0.13], sh: -28, av: [-112, -84], ah: [-62, -30], zopf: 0, ohneZopf: true, ohneHelm: true };
+		Q.viel(glatt([[-0.4, 0.0], [0, -0.03], [0.4, 0.0], [0, 0.03]], 5, true), { f: "#000000", a: 0.2 });
+		SZ.person(Q, h, { hemd: "#4F8A63", hemdD: "#386848", hemdH: "#8CBF9D", hose: "#7A6A58", hoseD: "#594C3E", hoseH: "#A39280", haar: "#3B3B3F" });
+		const T = lage(Q, -0.09, 0.62); T.viel([[-0.02, 0.2], [0.01, 0.04], [0.05, 0.2]], { offen: true, l: "#5D3A1E", d: 0.012 }); T.viel([[-0.15, -0.28], [0.17, -0.28], [0.2, 0.06], [-0.17, 0.06]], { verlauf: [0, 0.06, 0, -0.28, "#E9C58B", "#C59A58"], l: "#7F5C2B", d: 0.01 }); T.viel(glatt([[0.03, 0.06], [0.08, 0.2], [0.17, 0.22], [0.12, 0.06]], 4), { f: "#6FA84F" }); T.viel(band([[-0.08, 0.05, 0.035], [-0.12, 0.2, 0.03]]), { f: "#D9A468", l: "#8C5A2B", d: 0.006 });
+	}
+	function scooterBild(P) {   /* 0 bis 16,6 x -0,75 bis 4,3; Vorderrad bei 2,2, Fußgänger bei 14,2 */
+		const b = 16.6; strassenseite(P, 0, b, 4.3); SZ.wolke(P, 6.9, 3.9, 0.8); SZ.wolke(P, 11.6, 4.0, 0.7);
+		P.viel(glatt([[0, 1.5], [3, 2.0], [6, 1.5], [9.5, 2.1], [13, 1.6], [16.6, 2.0]], 8).concat([[b, 0], [0, 0]]), { f: F.huegel });
+		haus(P, -0.4, 0.3, 3.3, 2.65, "#FBEBC4", "#EBCF94", "#C4644B", 3, 1); haus(P, 3.25, 0.3, 2.9, 2.5, "#DCE7D2", "#BBD0AC", "#A9553F", 3, 0);
+		haus(P, 8.1, 0.3, 3.4, 2.7, "#F6D9CB", "#E3B49E", "#B85B45", 3, 2); haus(P, 14.0, 0.3, 3.2, 2.6, "#D6E3F0", "#B2C8DE", "#A9553F", 3, 1);
+		SZ.baum(P, 7.1, 0.28, 1.05); SZ.baum(P, 12.8, 0.28, 0.9); SZ.laterne(P, 5.9, 0.28);
+		boden(P, 0, b, -0.75); for (let x = 0.3; x < b; x += 1.3) R(P, x, -0.62, 0.75, 0.055, { f: "#FFFFFF" });
+		lieferwagen(P, 11.35, 0.0, 1); auto(P, 16.9, 0.0, "tuerkis");
+		fussgaenger(P, 14.32, -0.22); agathaScooter(lage(P, 1.5, -0.24));
+	}
+
+	/* ---------- Teddy, sitzt; Ursprung Boden, Höhe 1 ---------- */
+	function teddy(P, x, y, m = 1) {
 		const Q = lage(P, x, y, 0, m), f = "#C68A4E", d = "#7D4F22", hl = "#EBC794";
 		Q.viel(glatt([[-0.45, 0], [0, -0.04], [0.45, 0], [0, 0.05]], 5, true), { f: "#000000", a: 0.2 });
 		for (const s of [-1, 1]) { Q.kreis(s * 0.2, 0.9, 0.095, { f, l: d, d: 0.015 }); Q.kreis(s * 0.2, 0.9, 0.05, { f: hl }); }
@@ -1705,20 +2053,233 @@ function teddy(P, x, y, m = 1) {
 		for (const s of [-1, 1]) Q.viel([[0, 0.555], [s * 0.13, 0.6], [s * 0.13, 0.5]], { f: "#C8342E", l: "#7A1512", d: 0.01 }); Q.kreis(0, 0.553, 0.03, { f: "#E2574F", l: "#7A1512", d: 0.008 });
 	}
 
-	return (c, x, y, h) => teddy(aufLeinwand(c, q => x + q * h, q => y - q * h, h), 0, 0, 1);
+	/* ---------- von oben: Auto (fährt nach rechts), Anhänger, Straße ---------- */
+	function autoOben(P, x, y, w, farbe, k = 0, a) {
+		const [h, d, l] = LACK[farbe], Q0 = lage(P, x, y, w), st = s => a === undefined ? s : { ...s, a: (s.a === undefined ? 1 : s.a) * a }, Q = { viel: (p, s) => Q0.viel(p, st(s)), kreis: (u, v, r, s) => Q0.kreis(u, v, r, st(s)) };
+		const v = q => q[0] > 0.8 ? [0.8 + (q[0] - 0.8) * (1 - 0.55 * k) + 0.05 * k * Math.sin(q[1] * 14), q[1] * (1 + 0.04 * k)] : q, V = p => p.map(v);
+		Q.viel(glatt([[-2.0, -1.02], [2.0, -1.02], [2.18, -0.2], [2.15, 0.72], [-2.0, 0.78]], 4, true), { f: "#000000", a: 0.2 });
+		for (const a1 of [-1.28, 1.28 - 0.3 * k]) for (const s of [-1, 1]) R(Q, a1 - 0.31, s * 0.86 - 0.1, 0.62, 0.2, { f: "#1A1C20" });
+		const umriss = glatt([[-2.08, -0.62], [-2.0, -0.84], [-1.4, -0.9], [0.4, -0.88], [1.5, -0.88], [1.92, -0.76], [2.1, -0.4], [2.12, 0], [2.1, 0.4], [1.92, 0.76], [1.5, 0.88], [0.4, 0.88], [-1.4, 0.9], [-2.0, 0.84], [-2.08, 0.62], [-2.12, 0]], 4, true);
+		Q.viel(V(umriss), { verlauf: [0, 0.9, 0, -0.9, h, d], l, d: 0.03 });
+		const glas = { f: "#DCEEF6", l: "#30353B", d: 0.018 };
+		Q.viel(glatt([[0.95, -0.68], [1.06, 0], [0.95, 0.68]], 5).concat(glatt([[0.38, 0.56], [0.46, 0], [0.38, -0.56]], 5)), glas); Q.viel(glatt([[-1.78, 0.6], [-1.85, 0], [-1.78, -0.6]], 5).concat(glatt([[-1.38, -0.52], [-1.43, 0], [-1.38, 0.52]], 5)), glas);
+		for (const s of [-1, 1]) { Q.viel([[0.72, s * 0.74], [0.32, s * 0.64], [-0.42, s * 0.64], [-0.42, s * 0.76]], glas); Q.viel([[-0.5, s * 0.76], [-0.5, s * 0.64], [-1.28, s * 0.6], [-1.5, s * 0.73]], glas); Q.viel(glatt([[0.7, s * 0.86], [0.72, s * 1.02], [0.58, s * 1.04], [0.55, s * 0.88]], 3, true), { f: d, l, d: 0.014 }); }
+		Q.viel([[0.25, 0.5], [-1.25, 0.46]], { offen: true, l: "#FFFFFF", d: 0.06, a: 0.45 });
+		for (const s of [-1, 1]) { const li = V([[2.02, s * 0.44], [1.86, s * 0.76], [1.68, s * 0.74], [1.88, s * 0.44]]); Q.viel(li, { f: k > 0.3 ? "#C9CED4" : "#FFF6C2", l: "#6A6F75", d: 0.012 }); Q.viel([[-2.07, s * 0.4], [-2.0, s * 0.76], [-1.88, s * 0.76], [-1.96, s * 0.4]], { f: "#D8232A" }); Q.viel(V(glatt([[1.02, s * 0.5], [1.5, s * 0.5], [1.85, s * 0.36]], 5)), { offen: true, l, d: 0.014 }); }
+		if (k > 0.12) for (let i = 0; i < Math.round(2 + 4 * k); i++) { const a1 = 1.25 + i * 0.75 / Math.round(2 + 4 * k); Q.viel(V([[a1, -0.7], [a1 + 0.12, -0.35], [a1 - 0.03, 0.02], [a1 + 0.1, 0.38], [a1, 0.7]]), { offen: true, l, d: 0.028 }); }
+	}
+	function anhaenger(P, x, y) {   /* Heuanhänger quer zur Straße, Mitte bei (x, y), 2,2 breit, 4,6 lang, Deichsel unten */
+		R(P, x - 0.98, y - 2.45, 2.3, 4.55, { f: "#000000", a: 0.22 });
+		P.viel(band([[x - 0.5, y - 2.3, 0.05], [x, y - 3.5, 0.05]]), { f: "#4B525A" }); P.viel(band([[x + 0.5, y - 2.3, 0.05], [x, y - 3.5, 0.05]]), { f: "#4B525A" }); P.kreis(x, y - 3.55, 0.12, { f: "#2E3238" });
+		for (const b of [-1.3, 1.3]) for (const s of [-1, 1]) R(P, x + s * 1.12 - 0.13, y + b - 0.42, 0.26, 0.84, { f: "#1A1C20" });
+		R(P, x - 1.08, y - 2.3, 2.16, 4.6, { f: "#A8743F", l: "#5D3A1E", d: 0.04 }); for (let i = 1; i < 9; i++) P.viel([[x - 1.08 + i * 0.24, y - 2.3], [x - 1.08 + i * 0.24, y + 2.3]], { offen: true, l: "#7D522A", d: 0.014 });
+		for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+			const a = x - 0.95 + j * 0.97, b = y - 2.14 + i * 1.45; R(P, a, b, 0.92, 1.36, { verlauf: [a, b + 1.36, a, b, "#F3DC8E", "#D3AE4B"], l: "#8F6F22", d: 0.025 });
+			for (const q of [0.3, 0.62]) P.viel([[a + q, b], [a + q, b + 1.36]], { offen: true, l: "#A8342E", d: 0.022 });
+			for (let q = 0; q < 9; q++) { const u = a + 0.08 + ((q * 0.37 + j * 0.2) % 0.76), w = b + 0.1 + ((q * 0.53 + i * 0.3) % 1.1); P.viel([[u, w], [u + 0.09, w + 0.07 * (q % 2 ? 1 : -1)]], { offen: true, l: "#9E7B28", d: 0.014 }); }
+		}
+	}
+	function baumOben(P, x, y, r) {
+		P.kreis(x + r * 0.12, y - r * 0.14, r, { f: "#000000", a: 0.16 }); P.kreis(x, y, r * 0.96, { f: F.laubD });
+		for (let i = 0; i < 8; i++) { const w = GR(45 * i + 10); P.kreis(x + r * 0.62 * Math.cos(w), y + r * 0.62 * Math.sin(w), r * 0.36, { f: F.laub }); }
+		for (let i = 0; i < 5; i++) { const w = GR(72 * i + 30); P.kreis(x + r * 0.32 * Math.cos(w), y + r * 0.32 * Math.sin(w), r * 0.26, { f: F.laubH, a: 0.85 }); }
+	}
+	function hausOben(P, x, y, b, h, f, d) {
+		R(P, x + 0.25, y - 0.3, b, h, { f: "#000000", a: 0.18 }); R(P, x, y + h / 2, b, h / 2, { f, l: d, d: 0.04 }); R(P, x, y, b, h / 2, { f: d, l: d, d: 0.04 }); R(P, x, y, b, h / 2, { f: "#FFFFFF", a: 0.14 });
+		for (let i = 1; i < 4; i++) for (const s of [0, 1]) P.viel([[x, y + (s * h + (s ? -1 : 1) * i * h / 8)], [x + b, y + (s * h + (s ? -1 : 1) * i * h / 8)]], { offen: true, l: d, d: 0.025, a: 0.6 });
+		P.viel([[x, y + h / 2], [x + b, y + h / 2]], { offen: true, l: "#5B2A20", d: 0.1 }); R(P, x + b * 0.7, y + h * 0.6, 0.55, 0.55, { f: "#8C857A", l: "#4B453B", d: 0.03 });
+	}
+	/* Straße von a bis b, Fahrbahn y = -3,4 bis 3,4; Hof mit Ausfahrt um xh; z = trocken | nass | schnee */
+	const FARBE = { trocken: ["#9BA0A6", "#8A8F95"], nass: ["#666D77", "#525963"], schnee: ["#E3EAF0", "#D3DCE5"] };
+	const ZF = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+	function strasseOben(P, a, b, xh, z = "trocken", u = -7.4, o = 6.4) {
+		const sn = z === "schnee", [f, d] = FARBE[z];
+		R(P, a, u, b - a, o - u, { verlauf: [0, o, 0, u, sn ? "#F6FAFD" : "#BFDb9F".toUpperCase(), sn ? "#E6EEF4" : "#A9CB86"] });
+		for (let i = 0; i < (b - a) * 1.6; i++) { const x = a + ZF(i) * (b - a), y = ZF(i + 500) > 0.5 ? 4.9 + ZF(i + 900) * (o - 5.1) : u + 0.2 + ZF(i + 900) * (-5.1 - u); P.viel([[x, y], [x + 0.08, y + 0.22], [x + 0.14, y]], { offen: true, l: sn ? "#C9D6E0" : "#8FB56C", d: 0.03 }); }
+		/* Gehweg oben */
+		R(P, a, 3.4, b - a, 1.35, { f: sn ? "#EDF2F6" : "#DAD6CD" }); for (let x = Math.ceil(a / 0.9) * 0.9; x < b; x += 0.9) P.viel([[x, 3.55], [x, 4.75]], { offen: true, l: sn ? "#D3DCE5" : "#BDB8AD", d: 0.025 }); R(P, a, 3.4, b - a, 0.16, { f: "#B3AFA5", l: "#8D897F", d: 0.015 });
+		/* Hofeinfahrt unten */
+		if (xh !== undefined) { P.viel([[xh - 2.6, -3.4], [xh - 2.0, -4.4], [xh - 2.0, u], [xh + 2.0, u], [xh + 2.0, -4.4], [xh + 2.6, -3.4]], { f: sn ? "#E9EEF3" : "#D9C6A5", l: sn ? "#CDD8E1" : "#B89F76", d: 0.04 }); if (!sn) for (let i = 0; i < 26; i++) P.kreis(xh - 1.8 + ZF(i + 40) * 3.6, u + 0.2 + ZF(i + 80) * 3.4, 0.05 + 0.05 * ZF(i), { f: "#B89F76" }); }
+		R(P, a, -3.4, b - a, 6.8, { verlauf: [0, 3.4, 0, -3.4, f, d] });
+		for (let i = 0; i < (b - a) * 3; i++) P.kreis(a + ZF(i + 1200) * (b - a), -3.2 + ZF(i + 1700) * 6.4, 0.035, { f: i % 2 ? "#FFFFFF" : "#3A3F46", a: 0.22 });
+		for (const y of [-3.12, 3.12]) R(P, a, y - 0.06, b - a, 0.12, { f: "#FFFFFF", a: sn ? 0.5 : 0.95 });
+		for (let x = Math.ceil(a / 5) * 5 - 5; x < b; x += 5) { const l = Math.max(a, x), r = Math.min(b, x + 3); if (r > l) R(P, l, -0.06, r - l, 0.12, { f: sn ? "#C3CED8" : "#FFFFFF" }); }
+		if (z === "nass") for (let i = 0; i < Math.round((b - a) / 5); i++) { const x = a + 2 + i * 5 + 2 * ZF(i + 60), y = i % 2 ? 1.6 : 2.5 - 5.2 * (i % 4 ? 1 : 0), r = 0.5 + 0.4 * ZF(i + 30); if (Math.abs(y + 1.7) < 1.2) continue; P.viel(glatt([[x - 1.6 * r, y], [x - 0.6 * r, y + 0.55 * r], [x + 0.9 * r, y + 0.4 * r], [x + 1.7 * r, y - 0.05], [x + 0.6 * r, y - 0.5 * r], [x - 0.8 * r, y - 0.42 * r]], 6, true), { verlauf: [0, y + r / 2, 0, y - r / 2, "#B5CADB", "#7E95AB"], l: "#A5BACB", d: 0.02, a: 0.85 }); P.viel(glatt([[x - 0.7 * r, y + 0.2 * r], [x, y + 0.3 * r], [x + 0.6 * r, y + 0.2 * r]], 4), { offen: true, l: "#FFFFFF", d: 0.04, a: 0.7 }); }
+		if (sn) { for (const y of [-2.42, -0.98, 0.98, 2.42]) R(P, a, y - 0.16, b - a, 0.32, { f: "#BCC7D1", a: 0.75 }); for (let i = 0; i < (b - a) * 1.2; i++) P.kreis(a + ZF(i + 3000) * (b - a), u + ZF(i + 3500) * (o - u), 0.06, { f: "#FFFFFF" }); }
+	}
+	/* Bremsspur der Vorderräder: von x1 bis x2 um y */
+	function bremsspur(P, x1, x2, y, z = "trocken") {
+		const f = z === "schnee" ? "#7D8894" : z === "nass" ? "#23272D" : "#2E3135";
+		const hell = z === "schnee" ? "#AAB6C2" : z === "nass" ? "#434952" : "#6D7277"; for (const s of [-0.74, 0.74]) { R(P, x1, y + s - 0.11, x2 - x1, 0.22, { verlauf: [x1, 0, x2, 0, hell, f] }); for (const q of [-0.05, 0.05]) P.viel([[x1 + (x2 - x1) * 0.25, y + s + q], [x2, y + s + q]], { offen: true, l: z === "schnee" ? "#A5B0BB" : "#111316", d: 0.025, a: 0.5 }); }
+	}
+	function tafel(P, x, y, n) {   /* gelbe Spurentafel mit Punkten n */
+		P.viel([[x - 0.42, y - 0.42], [x + 0.5, y - 0.42], [x + 0.62, y - 0.52], [x - 0.3, y - 0.52]], { f: "#000000", a: 0.25 }); P.viel([[x - 0.42, y - 0.42], [x + 0.42, y - 0.42], [x + 0.3, y + 0.42], [x - 0.3, y + 0.42]], { verlauf: [0, y + 0.42, 0, y - 0.42, "#FFE34D", "#F0B90B"], l: "#7F5C08", d: 0.035 });
+	}
+	function kegel(P, x, y) { P.kreis(x + 0.07, y - 0.08, 0.3, { f: "#000000", a: 0.2 }); R(P, x - 0.27, y - 0.27, 0.54, 0.54, { f: "#D9531E", l: "#8A2F0B", d: 0.02 }); P.kreis(x, y, 0.2, { f: "#F47B3A" }); P.kreis(x, y, 0.145, { f: "#FFFFFF" }); P.kreis(x, y, 0.09, { f: "#F47B3A" }); }
+	function polizistOben(P, x, y, w) { const Q = lage(P, x, y, w); Q.viel(glatt([[-0.2, -0.42], [0.16, -0.36], [0.18, 0.36], [-0.2, 0.42], [-0.28, 0]], 5, true), { f: "#D7E84A", l: "#7C8A14", d: 0.025 }); for (const s of [-1, 1]) { Q.viel(band([[0, s * 0.36, 0.09], [0.36, s * 0.28, 0.07]]), { f: "#D7E84A", l: "#7C8A14", d: 0.02 }); Q.kreis(0.42, s * 0.26, 0.07, { f: F.haut }); } R(Q, 0.4, -0.22, 0.34, 0.44, { f: "#FFFFFF", l: "#6B7680", d: 0.02 }); for (const a of [0.48, 0.56, 0.64]) Q.viel([[a, -0.14], [a, 0.14]], { offen: true, l: "#8E969E", d: 0.02 }); Q.kreis(0, 0, 0.21, { f: "#223A5E", l: "#101D31", d: 0.02 }); Q.viel(glatt([[0.12, -0.16], [0.28, 0], [0.12, 0.16]], 4), { f: "#101D31" }); }
+	function kulisseOben(P, a, b, xh, sn) {
+		for (let x = Math.floor(a / 13) * 13 + 3.5; x < b; x += 13) baumOben(P, x, 5.75, 0.95); if (sn) return;
+		for (let x = Math.floor(a / 9) * 9 + 1; x < b; x += 9) if (Math.abs(x - xh) > 3.6) baumOben(P, x, -6.1, 0.85);
+	}
+	function unfallBild(P) {   /* 0 bis 33,2 x -6,4 bis 5,2; Spur 4,0 bis 24,0; Anhänger bei 26 */
+		const b = 33.2; strasseOben(P, 0, b, 26.15, "trocken", -7.0, 5.0); for (const [x, r] of [[2.2, 0.95], [18.4, 0.9]]) baumOben(P, x, -5.2, r); hausOben(P, 5.4, -7.6, 7.2, 3.2, "#D98B73", "#B4614A"); for (const x of [13.3, 14.1, 14.9, 15.7, 16.5]) baumOben(P, x, -4.75, 0.45);
+		bremsspur(P, 4.0, 24.0, -1.7); for (let i = 0; i < 16; i++) { const x = 23.4 + ZF(i + 7) * 1.7, y = -3 + ZF(i + 77) * 2.6; P.viel([[x, y], [x + 0.12, y + 0.05], [x + 0.05, y + 0.14]], { f: i % 3 ? "#EAF4F9" : "#8DB9E6", l: "#6B7680", d: 0.012 }); }
+		anhaenger(P, 26.15, -1.55); autoOben(P, 20.9, 1.85, GR(4), "blau", 0.44);
+		for (const [x, y] of [[1.4, -0.35], [1.4, -3.0], [30.6, -0.4], [30.6, -3.0], [16.9, 0.45], [24.4, 0.75]]) kegel(P, x, y);
+		tafel(P, 3.1, -0.02, 1); tafel(P, 28.6, -1.7, 2); tafel(P, 17.0, 2.45, 3); polizistOben(P, 12.6, 0.75, GR(-75));
+	}
+
+	/* ---------- Häuserzeile von der Seite (Boden y = 0, bis 5,3 hoch), für Blatt und Simulation gleich ---------- */
+	const ZEILE = [[3.3, 2.65, "#FBEBC4", "#EBCF94", "#C4644B", 3, 1], [3.0, 4.15, "#DCE7D2", "#BBD0AC", "#A9553F", 3, 0], 2.5, [3.4, 4.3, "#F6D9CB", "#E3B49E", "#B85B45", 3, 2], [2.9, 2.6, "#D6E3F0", "#B2C8DE", "#A9553F", 3, 1], [3.2, 4.2, "#F3E3EE", "#D9B9CE", "#C4644B", 3, 1], 2.3, [3.3, 2.7, "#E9E4D4", "#CDC4A8", "#B85B45", 3, 0], [3.1, 4.1, "#FBE3C0", "#E9BE85", "#A9553F", 3, 2]];
+	const ZL = ZEILE.reduce((s, q) => s + (typeof q === "number" ? q : q[0] + 0.45), 0);
+	function strassenzug(P, a, b, o) {
+		strassenseite(P, a, b, o); const h = []; for (let x = a; x < b + 0.5; x += 0.5) h.push([Math.min(x, b), 2.0 + 0.45 * Math.sin(0.5 * x + 1) + 0.2 * Math.sin(1.1 * x)]); P.viel(h.concat([[b, 0], [a, 0]]), { f: F.huegel });
+		for (let x = Math.floor(a / ZL) * ZL - 0.8; x < b;) for (const q of ZEILE) { if (typeof q === "number") { if (x + q > a && x < b) SZ.baum(P, x + q / 2 - 0.2, 0, 1.0); x += q; } else { if (x + q[0] + 0.3 > a && x - 0.3 < b) haus(P, x, 0, ...q); x += q[0] + 0.45; } }
+	}
+	function pfuetze(P, x, y, r) { P.viel(glatt([[x - r, y], [x - 0.5 * r, y + 0.11 * r], [x + 0.4 * r, y + 0.13 * r], [x + r, y + 0.02 * r], [x + 0.5 * r, y - 0.11 * r], [x - 0.4 * r, y - 0.12 * r]], 6, true), { verlauf: [0, y + 0.13 * r, 0, y - 0.12 * r, "#C3D6E4", "#8FA6BA"], a: 0.8 }); P.viel(glatt([[x - 0.5 * r, y + 0.03 * r], [x - 0.1 * r, y + 0.06 * r], [x + 0.25 * r, y + 0.045 * r]], 4), { offen: true, l: "#FFFFFF", d: 0.014, a: 0.8 }); }
+	function teddyBild(P) {   /* in cm: 0 bis 16,6 x -1,5 bis 2,6; Stoßstangen bei 2,2, Teddy ab 13,05 */
+		const b = 16.6; strassenzug(lage(P, 0, 0.3, 0, 0.43), 0, b / 0.43, 5.35);
+		R(P, 0, 0.02, b, 0.29, { verlauf: [0, 0.31, 0, 0.02, "#C9C6BE", "#B1ADA3"] }); for (let x = 0.5; x < b; x += 0.8) P.viel([[x, 0.29], [x - 0.1, 0.06]], { offen: true, l: "#96928A", d: 0.01 }); R(P, 0, -0.05, b, 0.1, { f: "#99958C", l: "#75726A", d: 0.008 });
+		R(P, 0, -1.5, b, 1.45, { verlauf: [0, -0.05, 0, -1.5, "#737A83", "#565C65"] }); for (let x = 0.15; x < b; x += 1.0) R(P, x, -0.74, 0.55, 0.045, { f: "#FFFFFF" });
+		for (const [x, y, r] of [[6.6, -0.38, 0.6], [9.6, -1.12, 0.75], [11.4, -0.4, 0.5], [7.0, -1.25, 0.45], [15.3, -0.42, 0.65]]) pfuetze(P, x, y, r);
+		auto(P, 1.19, -0.6, "blau", 0, 1, 0.48); auto(P, 1.19, -1.4, "rot", 0, 1, 0.48); teddy(P, 13.45, -1.38, 0.85);
+	}
+	/* ---------- Sportwagen von der Seite, Länge 4,5; Ursprung = Straße unter der Mitte ---------- */
+	function sportwagen(P, x, y, m = 1) {
+		const Q = lage(P, x, y, 0, m), l = "#10294D", bo = a => rund(a, 0.33, 0.42, 0, 180, 12);
+		Q.viel(glatt([[-2.3, 0.03], [-1.2, -0.05], [1.2, -0.05], [2.3, 0.03], [1.2, 0.09], [-1.2, 0.09]], 5, true), { f: "#000000", a: 0.18 });
+		const oben = glatt([[-2.24, 0.42], [-2.26, 0.7], [-2.05, 0.86], [-1.5, 0.96], [-0.85, 1.13], [-0.2, 1.21], [0.3, 1.14], [0.75, 0.95], [1.3, 0.8], [1.85, 0.66], [2.2, 0.48], [2.27, 0.3]], 6), unten = [[2.2, 0.17], [1.82, 0.17]].concat(bo(1.4), [[0.95, 0.15], [-0.95, 0.15]], bo(-1.4), [[-1.85, 0.2], [-2.2, 0.27]]);
+		Q.viel(oben.concat(unten), { verlauf: [0, 1.2, 0, 0.15, "#7DB0E4", "#1F559D"], l, d: 0.022 });
+		/* dunkles Heck mit dem Bogen hinter der Tür */
+		Q.viel(glatt([[-0.12, 1.2], [-0.62, 1.0], [-0.72, 0.6], [-0.5, 0.33], [-0.1, 0.22]], 6).concat([[-0.95, 0.17]], bo(-1.4), [[-1.85, 0.2], [-2.2, 0.27]], glatt([[-2.24, 0.42], [-2.26, 0.7], [-2.05, 0.86], [-1.5, 0.96], [-0.85, 1.13], [-0.12, 1.2]], 6)), { verlauf: [0, 1.2, 0, 0.15, "#2F6FB8", "#123A70"], l, d: 0.014 });
+		Q.viel(glatt([[-0.12, 1.2], [-0.62, 1.0], [-0.72, 0.6], [-0.5, 0.33], [-0.1, 0.22]], 6), { offen: true, l: "#E6EBF0", d: 0.035 });
+		Q.viel(glatt([[-0.46, 0.96], [-0.3, 1.09], [-0.05, 1.14], [0.28, 1.08], [0.7, 0.9]], 6).concat(glatt([[0.7, 0.9], [0.2, 0.86], [-0.5, 0.85]], 4)), { verlauf: [0, 1.14, 0, 0.85, "#CFE3EE", "#F4FBFF"], l: "#30353B", d: 0.016 });
+		Q.viel([[0.18, 1.1], [0.22, 0.87], [0.12, 0.3]], { offen: true, l, d: 0.013 }); Q.viel(band([[-0.28, 0.7, 0.015], [-0.14, 0.71, 0.015]]), { f: "#E8EAEC", l, d: 0.006 });
+		Q.viel(glatt([[0.4, 0.9], [0.4, 0.98], [0.5, 1.0], [0.54, 0.91]], 4, true), { f: "#1F559D", l, d: 0.012 });
+		Q.viel(glatt([[0.75, 0.86], [1.3, 0.72], [1.8, 0.6]], 6), { offen: true, l: "#FFFFFF", d: 0.022, a: 0.5 }); Q.viel([[1.88, 0.5], [2.17, 0.43], [2.08, 0.52], [1.78, 0.6]], { f: "#FFF6C2", l: "#6A6F75", d: 0.01 }); Q.viel([[1.9, 0.2], [2.22, 0.22], [2.25, 0.32], [1.95, 0.36]], { f: "#22262C" });
+		Q.viel([[-2.26, 0.62], [-1.98, 0.64], [-1.98, 0.7], [-2.24, 0.7]], { f: "#D8232A" }); Q.viel([[-2.2, 0.25], [-1.86, 0.2], [-1.88, 0.36], [-2.23, 0.42]], { f: "#22262C" });
+		Q.viel([[-1.88, 0.9], [-1.84, 1.1]], { offen: true, l: "#22262C", d: 0.05 }); Q.viel([[-2.2, 1.12], [-1.62, 1.1], [-1.62, 1.16], [-2.2, 1.2]], { f: "#1B4B8A", l, d: 0.014 });
+		rad(Q, -1.4, 0.33, 0.33); rad(Q, 1.4, 0.33, 0.33);
+	}
+	function autobahnBild(P) {   /* in cm: -2,36 bis 14,04 x -1,65 bis 2,2; 1,35 cm je 100 m */
+		const a = -2.36, b = 14.04, w = (f, h) => { const p = []; for (let x = a; x < b + 0.2; x += 0.2) p.push([Math.min(x, b), h(x)]); P.viel(p.concat([[b, 0.6], [a, 0.6]]), f); };
+		R(P, a, 0.6, b - a, 1.6, { verlauf: [0, 2.2, 0, 0.8, F.himmel, F.dunst] }); for (const [x, y, m] of [[1.2, 1.9, 0.5], [6.4, 1.95, 0.45], [11.6, 1.85, 0.55]]) SZ.wolke(P, x, y, m);
+		w({ f: F.huegel }, x => 1.32 + 0.16 * Math.sin(0.6 * x + 1) + 0.07 * Math.sin(1.5 * x)); w({ verlauf: [0, 1.1, 0, 0.6, F.wiese, F.wieseD] }, x => 0.98 + 0.04 * Math.sin(0.9 * x));
+		for (const [x, m] of [[-1.7, 0.3], [-1.2, 0.24], [2.1, 0.27], [3.6, 0.22], [4.0, 0.28], [7.2, 0.25], [9.5, 0.3], [10.0, 0.22], [12.8, 0.28]]) SZ.baum(P, x, 0.86, m);
+		R(P, a, -1.65, b - a, 2.35, { verlauf: [0, 0.7, 0, -1.65, "#8A8F96", "#6B6F75"] }); for (const y of [0.56, -1.56]) R(P, a, y, b - a, 0.04, { f: "#FFFFFF" }); for (let x = a + 0.1; x < b; x += 0.9) R(P, x, -0.5, Math.min(0.5, b - x), 0.04, { f: "#FFFFFF" });
+		for (let x = a + 0.3; x < b; x += 0.6) R(P, x, 0.7, 0.05, 0.16, { f: "#6B737B" }); R(P, a, 0.79, b - a, 0.1, { verlauf: [0, 0.89, 0, 0.79, "#F1F3F5", "#A9B0B8"], l: "#6B737B", d: 0.008 });
+		auto(P, -1.2, -0.28, "gruen", 0, 1, 0.5); sportwagen(P, -1.22, -1.4, 0.47);
+	}
+	/* ---------- von oben: Fahrrad mit Fahrer (nach rechts), Lkw, Kreuzung, Überholen ---------- */
+	function radOben(P, x, y, w, m = 1) {
+		const Q = lage(P, x, y, w, m); Q.viel(glatt([[-0.85, -0.12], [0, -0.42], [0.85, -0.12], [0.8, 0.06], [-0.8, 0.06]], 5, true), { f: "#000000", a: 0.2 });
+		for (const a of [-0.55, 0.55]) Q.viel(band([[a - 0.3, 0, 0.035], [a + 0.3, 0, 0.035]]), { f: "#1A1C20" }); Q.viel([[-0.5, 0], [0.5, 0]], { offen: true, l: "#B4231F", d: 0.05 }); Q.viel(band([[0.4, -0.3, 0.025], [0.46, 0, 0.025], [0.4, 0.3, 0.025]]), { f: "#30353B" });
+		for (const s of [-1, 1]) { Q.viel(band([[-0.18, s * 0.1, 0.085], [0.1, s * 0.16, 0.07]]), { f: "#3E4B63", l: "#232C3D", d: 0.015 }); Q.viel(band([[-0.05, s * 0.24, 0.07], [0.2, s * 0.32, 0.055], [0.39, s * 0.27, 0.045]]), { f: "#F0B23E", l: "#8F5E12", d: 0.015 }); Q.kreis(0.41, s * 0.27, 0.05, { f: F.haut }); }
+		Q.viel(glatt([[-0.28, -0.2], [-0.05, -0.29], [0.08, -0.2], [0.1, 0.2], [-0.05, 0.29], [-0.28, 0.2]], 5, true), { verlauf: [0, 0.3, 0, -0.3, "#F7C860", "#DE9A25"], l: "#8F5E12", d: 0.018 });
+		Q.viel(glatt([[-0.13, -0.1], [0.05, -0.135], [0.22, 0], [0.05, 0.135], [-0.13, 0.1]], 5, true), { f: "#5B8DB8", l: "#2F5577", d: 0.018 }); for (const s of [-0.055, 0.055]) Q.viel([[-0.06, s], [0.1, s]], { offen: true, l: "#2F5577", d: 0.025 });
+	}
+	function lkwOben(P, x, y) {   /* Mitte bei (x, y), Länge 14 */
+		const Q = lage(P, x, y); R(Q, -6.8, -1.6, 13.9, 2.7, { f: "#000000", a: 0.2 }); for (const a of [-5.2, -3.8, 4.9]) for (const s of [-1, 1]) R(Q, a, s * 1.22 - 0.13, 0.95, 0.26, { f: "#1A1C20" });
+		R(Q, 4.0, -0.35, 1.0, 0.7, { f: "#2E3238" }); R(Q, -7, -1.25, 11.3, 2.5, { verlauf: [0, 1.25, 0, -1.25, "#FFFFFF", "#CDD3D9"], l: "#5F6770", d: 0.04 }); for (let i = 1; i < 8; i++) Q.viel([[-7 + i * 1.41, -1.15], [-7 + i * 1.41, 1.15]], { offen: true, l: "#B4BBC3", d: 0.025 });
+		Q.viel(eck(4.7, -1.2, 2.3, 2.4, 0.22), { verlauf: [0, 1.2, 0, -1.2, "#FBE08A", "#D9A21B"], l: "#7F5C08", d: 0.04 }); Q.viel([[6.35, -1.02], [6.82, -0.9], [6.82, 0.9], [6.35, 1.02]], { f: "#DCEEF6", l: "#30353B", d: 0.025 }); for (const s of [-1, 1]) R(Q, 6.3, s * 1.38 - 0.14, 0.24, 0.28, { f: "#2E3238" });
+	}
+	function kreuzungBild(P) {   /* 0 bis 62 x -7,6 bis 4,75, maßstäblich; Stoßstange bei 5, Fahrrad bei 55 */
+		strasseOben(P, 0, 62, undefined, "trocken", -8, 4.75); const m = 53.5; R(P, m - 3, -8, 6, 5, { f: "#8A8F95" }); for (const x of [m - 2.85, m + 2.75]) R(P, x, -8, 0.1, 4.1, { f: "#FFFFFF" }); for (let y = -8; y < -4.4; y += 1.6) R(P, m - 0.06, y, 0.12, 0.9, { f: "#FFFFFF" });
+		for (let i = 0; i < 4; i++) P.viel([[m + 0.25 + i * 0.66, -3.1], [m + 0.75 + i * 0.66, -3.1], [m + 0.5 + i * 0.66, -3.85]], { f: "#FFFFFF" });
+		hausOben(P, 16, -10.2, 9.5, 5.4, "#D98B73", "#B4614A"); hausOben(P, 32, -10.6, 8, 5.6, "#C9A27C", "#99714C"); for (const [x, r] of [[3, 1.15], [11.4, 1.3], [28.6, 1.25], [59.8, 0.0]]) if (r) baumOben(P, x, -5.9, r); for (let i = 0; i < 6; i++) baumOben(P, 42.6 + i * 1.15, -4.9, 0.72);
+		autoOben(P, 2.88, -1.7, 0, "blau"); radOben(P, 55, -5.6, GR(90), 1.45);
+		P.viel([[59.3, -6.9], [59.3, -5.9]], { offen: true, l: "#6B737B", d: 0.16 }); P.viel([[57.9, -4.0], [60.7, -4.0], [59.3, -6.3]], { f: "#FFFFFF", l: "#D8232A", d: 0.38 });
+	}
+	function ueberholBild(P) {   /* 0 bis 44 x -8,2 bis 5,8, nicht maßstäblich */
+		const b = 44; R(P, 0, -8.2, b, 14, { verlauf: [0, 5.8, 0, -8.2, "#BFDB9F", "#A9CB86"] }); R(P, 0, -5.3, b, 9.6, { verlauf: [0, 4.3, 0, -5.3, "#9BA0A6", "#858A91"] });
+		for (let i = 0; i < 90; i++) P.kreis(ZF(i + 1200) * b, -5.1 + ZF(i + 1700) * 9.2, 0.045, { f: i % 2 ? "#FFFFFF" : "#3A3F46", a: 0.22 }); R(P, 0, 3.6, b, 0.18, { f: "#FFFFFF" }); R(P, 0, -3.7, b, 0.28, { f: "#FFFFFF" }); for (let x = 0.8; x < b; x += 4.5) R(P, x, -0.09, Math.min(2.6, b - x), 0.18, { f: "#FFFFFF" });
+		for (const y of [4.75, -6.0]) { for (let x = 1; x < b; x += 3) R(P, x, y - 0.12, 0.26, 0.5, { f: "#6B737B" }); R(P, 0, y, b, 0.26, { verlauf: [0, y + 0.26, 0, y, "#F1F3F5", "#A9B0B8"], l: "#6B737B", d: 0.03 }); }
+		for (const [x, r] of [[14, 0.9], [18.5, 0.75], [23, 0.95], [27, 0.7]]) baumOben(P, x, -7.4, r);
+		lkwOben(P, 21, -1.8); autoOben(P, 4, -1.8, 0, "rot"); autoOben(P, 20.5, 1.8, 0, "rot", 0, 0.55); autoOben(P, 39.6, -1.8, 0, "rot");
+	}
+
+	/* ---------- vier Stellschrauben, je 4,0 x 2,6 ---------- */
+	const rahmen = (P, o, u) => R(P, 0, 0, 4, 2.6, { verlauf: [0, 2.6, 0, 0, o, u] });
+	const STELL = {
+		Tacho(P) {
+			rahmen(P, "#3B4754", "#222A33"); const x = 2, y = 0.95, r = 1.32, W = v => 210 - v * 1.5;
+			P.kreis(x, y, r + 0.1, { f: "#0F1317", l: "#9AA3AD", d: 0.05 });
+			P.viel(rund(x, y, r - 0.02, W(0), W(50), 12).concat(rund(x, y, r - 0.14, W(50), W(0), 12)), { f: "#4CAF50" }); P.viel(rund(x, y, r - 0.02, W(50), W(100), 12).concat(rund(x, y, r - 0.14, W(100), W(50), 12)), { f: "#F5B52E" }); P.viel(rund(x, y, r - 0.02, W(100), W(160), 12).concat(rund(x, y, r - 0.14, W(160), W(100), 12)), { f: "#D8352B" });
+			for (let v = 0; v <= 160; v += 10) { const w = GR(W(v)), a = v % 20 ? r - 0.24 : r - 0.32; P.viel([[x + a * Math.cos(w), y + a * Math.sin(w)], [x + (r - 0.16) * Math.cos(w), y + (r - 0.16) * Math.sin(w)]], { offen: true, l: "#FFFFFF", d: v % 20 ? 0.018 : 0.035 }); }
+			const w = GR(W(72)); P.viel(band([[x - 0.18 * Math.cos(w), y - 0.18 * Math.sin(w), 0.05], [x + (r - 0.22) * Math.cos(w), y + (r - 0.22) * Math.sin(w), 0.012]]), { f: "#FF5A3C" }); P.kreis(x, y, 0.13, { verlauf: [0, y + 0.13, 0, y - 0.13, "#C9CED4", "#5F6770"] });
+		},
+		Reaktion(P) {
+			rahmen(P, "#EAF2F8", "#CFDDE8");
+			/* Stoppuhr */
+			const x = 1.25, y = 1.18; R(P, x - 0.13, y + 0.86, 0.26, 0.24, { f: "#8E969E", l: "#4B525A", d: 0.02 }); R(P, x - 0.2, y + 1.06, 0.4, 0.13, { f: "#5F6770", l: "#30353B", d: 0.02 }); const Q = lage(P, x, y, GR(-42)); R(Q, -0.08, 0.86, 0.16, 0.2, { f: "#5F6770" });
+			P.kreis(x, y, 0.92, { verlauf: [0, y + 0.92, 0, y - 0.92, "#D9DEE3", "#7B838C"], l: "#4B525A", d: 0.025 }); P.kreis(x, y, 0.76, { f: "#FFFFFF", l: "#4B525A", d: 0.015 });
+			P.viel([[x, y]].concat(rund(x, y, 0.6, 90, 0, 10)), { f: "#F7C6BF" }); for (let i = 0; i < 12; i++) { const w = GR(30 * i), a = i % 3 ? 0.62 : 0.56; P.viel([[x + a * Math.cos(w), y + a * Math.sin(w)], [x + 0.7 * Math.cos(w), y + 0.7 * Math.sin(w)]], { offen: true, l: "#30353B", d: i % 3 ? 0.02 : 0.04 }); }
+			P.viel(band([[x - 0.14, y, 0.03], [x + 0.58, y, 0.01]]), { f: "#D8352B" }); P.kreis(x, y, 0.07, { f: "#30353B" });
+			/* Handy mit Nachricht, von einer Hand gehalten */
+			const T = lage(P, 2.98, 1.36, GR(-8)); T.viel(band([[0.1, -1.7, 0.34], [0.1, -0.95, 0.32], [0.2, -0.5, 0.3]]), { f: F.haut, l: "#9C6B4E", d: 0.02 });
+			T.viel(eck(-0.5, -0.95, 1.0, 1.9, 0.1), { f: "#1D2024", l: "#5F6770", d: 0.02 }); R(T, -0.43, -0.76, 0.86, 1.54, { verlauf: [0, 0.78, 0, -0.76, "#DDF3E4", "#BFE5CB"] });
+			const blase = (a, b, c, d, f) => { T.viel(eck(a, b, c, d, 0.06), { f, l: "#9FB8A8", d: 0.008 }); for (let i = 0; i < 2; i++) T.viel([[a + 0.07, b + d - 0.1 - i * 0.11], [a + c - 0.09 - i * 0.12, b + d - 0.1 - i * 0.11]], { offen: true, l: "#6B7680", d: 0.028 }); };
+			blase(-0.38, 0.38, 0.6, 0.29, "#FFFFFF"); blase(-0.16, 0.0, 0.54, 0.29, "#8ED7A2"); blase(-0.38, -0.4, 0.66, 0.29, "#FFFFFF"); R(T, -0.12, 0.84, 0.24, 0.04, { f: "#4B525A" });
+			for (const [a, b] of [[-0.56, -0.1], [-0.56, -0.38], [-0.55, -0.64]]) T.viel(band([[a, b, 0.085], [a + 0.14, b + 0.02, 0.08]]), { f: F.haut, l: "#9C6B4E", d: 0.015 }); T.viel(band([[0.56, -0.62, 0.11], [0.5, -0.24, 0.1], [0.34, 0.02, 0.085]]), { f: F.haut, l: "#9C6B4E", d: 0.015 });
+		},
+		Bremse(P) {
+			rahmen(P, "#D8E3EB", "#F3F7FA"); R(P, 0, 0, 4, 0.5, { verlauf: [0, 0.5, 0, 0, "#7D848C", "#5D636A"] });
+			const x = 2.1, y = 1.5, r = 1.02; P.viel(glatt([[0.2, 0.42], [1.2, 0.36], [3.0, 0.36], [3.7, 0.42], [3.0, 0.5], [1.0, 0.5]], 5, true), { f: "#000000", a: 0.25 });
+			/* Kotflügel */
+			P.viel(rund(x, y, 1.22, -8, 188, 24).concat([[0, 1.36], [0, 2.6], [4, 2.6], [4, 1.36]]), { verlauf: [0, 2.6, 0, 1.3, "#8DB9E6", "#2B66A6"], l: "#173C66", d: 0.03 });
+			P.kreis(x, y, r, { f: "#26292E", l: "#0F1113", d: 0.03 }); for (let i = 0; i < 36; i++) { const w = GR(10 * i); P.viel([[x + (r - 0.1) * Math.cos(w), y + (r - 0.1) * Math.sin(w)], [x + (r - 0.01) * Math.cos(w + 0.05), y + (r - 0.01) * Math.sin(w + 0.05)]], { offen: true, l: "#5B626B", d: 0.025 }); }
+			P.kreis(x, y, 0.74, { f: "#3A3F46", l: "#9AA3AD", d: 0.03 }); P.kreis(x, y, 0.6, { verlauf: [x - 0.5, y + 0.5, x + 0.5, y - 0.5, "#F2F4F6", "#8E969E"], l: "#5F6770", d: 0.02 }); for (let i = 0; i < 24; i++) { const w = GR(15 * i), q = i % 2 ? 0.5 : 0.4; P.kreis(x + q * Math.cos(w), y + q * Math.sin(w), 0.028, { f: "#4B525A" }); }
+			P.viel(rund(x, y, 0.68, 20, 78, 10).concat(rund(x, y, 0.33, 78, 20, 10)), { verlauf: [x, y + 0.6, x + 0.5, y, "#F0675C", "#B4231F"], l: "#6B1210", d: 0.025 });
+			for (let i = 0; i < 5; i++) { const w = GR(90 + 72 * i + 30); P.viel(band([[x + 0.12 * Math.cos(w), y + 0.12 * Math.sin(w), 0.05], [x + 0.7 * Math.cos(w), y + 0.7 * Math.sin(w), 0.06]]), { verlauf: [0, y + 0.7, 0, y - 0.7, "#E8EBEE", "#A9B0B8"], l: "#5F6770", d: 0.015 }); } P.kreis(x, y, 0.17, { f: "#C9CED4", l: "#5F6770", d: 0.02 }); P.kreis(x, y, 0.07, { f: "#2B66A6" });
+			R(P, 0.05, 0.43, 1.75, 0.06, { f: "#1D2024", a: 0.7 }); for (const [a, b, g] of [[1.0, 0.72, 0.16], [0.68, 0.86, 0.21], [0.33, 0.8, 0.17], [0.55, 0.62, 0.13]]) P.kreis(a, b, g, { f: "#FFFFFF", a: 0.75 });
+		},
+		Knautsch(P) {
+			rahmen(P, F.himmel, F.dunst); R(P, 0, 0, 4, 0.5, { verlauf: [0, 0.5, 0, 0, "#A9AFB6", "#858B92"] });
+			R(P, 3.12, 0.38, 0.88, 1.9, { verlauf: [3.12, 0, 4, 0, "#E4E1DA", "#B3AFA5"], l: "#7D7A72", d: 0.025 }); for (let i = 0; i < 6; i++) P.viel([[3.12, 0.38 + i * 0.32], [3.42, 0.38 + i * 0.32], [3.42, 0.54 + i * 0.32], [3.12, 0.54 + i * 0.32]], { f: "#F0B90B" }), P.viel([[3.12, 0.54 + i * 0.32], [3.42, 0.54 + i * 0.32], [3.42, Math.min(2.28, 0.7 + i * 0.32)], [3.12, Math.min(2.28, 0.7 + i * 0.32)]], { f: "#26292E" });
+			const k = 0.62, m = 0.87; auto(P, 3.12 - (0.62 + 1.48 * (1 - 0.6 * k)) * m + 0.13, 0.36, "rot", k, 1, m, { fahrer: ["#F2C230", "#F2C230"] });
+			for (const [a, b, w] of [[2.78, 1.5, 60], [2.98, 1.66, 85], [2.56, 1.6, 110]]) P.viel([[a, b], [a + 0.2 * Math.cos(GR(w)), b + 0.2 * Math.sin(GR(w))]], { offen: true, l: "#E08A00", d: 0.045 });
+		}
+	};
+	/* ---------- Kopf mit und ohne Helm trifft auf den Boden, je 3,4 x 2,3 (Maßstab 5 zu 1) ---------- */
+	function helmBild(P, helm) {
+		R(P, 0, 0, 3.4, 2.3, { verlauf: [0, 2.3, 0, 0.4, F.himmel, F.dunst] }); R(P, 0, 0, 3.4, 0.42, { verlauf: [0, 0.42, 0, 0, "#8A8F96", "#5F646B"] }); P.viel([[0, 0.42], [3.4, 0.42]], { offen: true, l: "#4B525A", d: 0.025 });
+		/* Kopf so weit schieben, dass der tiefste Punkt den Boden berührt */
+		const alt = { ...F }; F.helm = "#5B8DB8";
+		const male = (Z, x, y) => { const Q = lage(Z, x, y, GR(-128), 5.2); Q.viel(band([[-0.03, -0.17, 0.12], [-0.02, -0.06, 0.09], [0, 0.0, 0.05]]), { f: F.hemd, l: "#8F5E12", d: 0.007 }); SZ.kopf(Q, [0, 0], 0, helm); };
+		const M = SZ.rekorder(); male(M, 0, 0); let u = 9; M.teile.forEach(t => t.p && t.p.forEach(q => { u = Math.min(u, q[1]); })); male(P, 0.95, 0.43 - u); Object.assign(F, alt);
+	}
+	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
 })();
+
+/* ENDE gemeinsame Szene C.9.2 */
+/* Häuserzeile und Autos aus derselben Szene wie auf dem Blatt C.9.2; die Häuser einmal zeichnen und merken */
+let zeile = {};
+function haeuserVK() {
+	const dpr = window.devicePixelRatio || 1, k = W + "|" + G.haus + "|" + dpr;
+	if (zeile.k !== k) {
+		const c = document.createElement("canvas"), s = G.haus / 5.35; c.width = Math.round(W * dpr); c.height = Math.round(G.haus * dpr);
+		const x = c.getContext("2d"); x.scale(dpr, dpr); VK.strassenzug(SZ.aufLeinwand(x, q => q * s, y => G.haus - y * s, s), 0, W / s, 5.35); zeile = { k, c };
+	}
+	ctx.drawImage(zeile.c, 0, 0, W, G.haus);
+}
+function autoVK(front, y, farbe, o) {
+	const s = G.autoL / 1.98 * 0.98 * 2 / 4.2;
+	if (o.v > 3) { const l = Math.min(1, (o.v - 3) / 20); ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.5; [0.45, 0.75, 1.05].forEach((w, i) => { const x = front - 4.35 * s; ctx.beginPath(); ctx.moveTo(x, y - w * s); ctx.lineTo(x - s * (0.8 + l * 2.8) * (1 - i * 0.2), y - w * s); ctx.stroke(); }); }
+	VK.auto(SZ.aufLeinwand(ctx, q => front + (q - 2.1) * s, q => y - q * s, s), 0, 0, farbe, 0, 1, 1, { winkel: o.weg / (0.31 * s), bremst: o.bremst });
+}
+const TEDDY = (c, x, y, h) => VK.teddy(SZ.aufLeinwand(c, q => x + q * h, q => y - q * h, h), 0, 0, 1);
 let vg = lies("vg", { v1: 30, v2: 50, tr: 1, str: "nass", tipp: null, gefahren: false });
 const ROT = "#C62828";
 function vgF(n) { const f = { v: n === 1 ? vg.v1 : vg.v2, tr: vg.tr, str: vg.str, d: 1e6 }; if (n === 2) f.d = fahrt(vgF(1)).s; return f; }
 function vgLauf() { const a = fahrt(vgF(1)), b = fahrt(vgF(2)); if (vg.v1 === vg.v2) { b.prall = false; b.ende = a.ende; } return { a, b, d: a.s, ende: Math.max(a.ende, b.ende) }; }
 function vgObjekte() {
-	const r = vgLauf(), s = G.autoL / 1.98 * 0.92, laufend = z.t > 0, fertig = z.t >= r.ende - 1e-9 && laufend, y1 = G.strO + (schmal ? 14 : 18), y2 = G.strU - 4;
+	const r = vgLauf(), laufend = z.t > 0, fertig = z.t >= r.ende - 1e-9 && laufend, y1 = G.strO + (schmal ? 14 : 18), y2 = G.strU - 4;
 	const A = zustand(r.a, z.t), Q = zustand(r.b, z.t), th = schmal ? 26 : 32, tx = SX(r.d) + th * 0.5, getroffen = r.b.prall && z.t >= r.b.ende - 1e-9;
 	const flug = getroffen ? Math.min(1, (fertig && z.t - r.b.ende < 0.5 ? 0.5 : z.t - r.b.ende) / 0.5) : 0;
-	auto(SX(A.x), y1, s, FARBE.auto, { v: A.v, winkel: A.x * G.k / (0.19 * s), bremst: laufend && A.phase === "bremsen" && A.v > 0 });
+	autoVK(SX(A.x), y1, "blau", { v: A.v, weg: A.x * G.k, bremst: laufend && A.phase === "bremsen" && A.v > 0 });
 	ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(SX(r.d), G.strO - 4); ctx.lineTo(SX(r.d), G.mass + 8); ctx.stroke(); ctx.setLineDash([]);
 	ctx.save(); ctx.translate(tx + flug * 12, y2 - 3 - Math.sin(Math.PI * flug) * 12); ctx.rotate(flug * 1.4); TEDDY(ctx, 0, 0, th); ctx.restore();
-	auto(SX(Q.x), y2, s, ROT, { v: Q.v, winkel: Q.x * G.k / (0.19 * s), bremst: laufend && Q.phase === "bremsen" && Q.v > 0 });
+	autoVK(SX(Q.x), y2, "rot", { v: Q.v, weg: Q.x * G.k, bremst: laufend && Q.phase === "bremsen" && Q.v > 0 });
 	if (!laufend && vg.gefahren) bemassung(0, r.d, G.mass - 8, de(r.d, 1) + " m", "#555");
 	const h = schmal ? 26 : 30; chip("blau: " + (A.v < 0.01 ? "steht" : Math.round(A.v * 3.6) + " km/h"), 8, 8, FARBE.auto); chip("rot: " + (getroffen ? "am Teddy " + Math.round(r.b.vP * 3.6) + " km/h" : Q.v < 0.01 ? "steht" : Math.round(Q.v * 3.6) + " km/h"), 8, 12 + h, ROT);
 	font(schmal ? 13 : 15, "bold"); const t = "t = " + de(z.t, 2) + " s", w = ctx.measureText(t).width; ctx.fillStyle = "rgba(255,255,255,0.92)"; rrect(W - w - 24, 8, w + 16, 26, 6); ctx.fill(); ctx.fillStyle = "#1A1A1A"; ctx.textAlign = "left"; ctx.fillText(t, W - w - 16, 26);
@@ -1773,7 +2334,7 @@ const AUFTRAG = {
 	frei: { titel: "Dein Auftrag: Erkunden",
 		html: "<ol><li>Prüfe deine Ergebnisse vom Arbeitsblatt: 30 m Abstand, Reaktionszeit 1,0 s, trockene Straße, zuerst 50 " + KMH + ", dann 80 " + KMH + ".</li><li>Verdopple die Geschwindigkeit: Wie ändern sich Reaktionsweg und Bremsweg?</li><li>Bei welcher Geschwindigkeit hält das Auto bei 30 m Abstand gerade noch? Wechsle dann oben zu „Vorhersage“.</li></ol>" },
 	vergleich: { titel: "Dein Auftrag: Zwei Autos, ein Teddy",
-		html: "<ol><li>Zwei Autos fahren nebeneinander und reagieren gleichzeitig. Der Teddy sitzt dort, wo das blaue Auto zum Stehen kommt.</li><li>Schätze: Wie schnell ist das rote Auto noch, wenn es beim Teddy ankommt? Starte dann die Fahrt.</li><li>Verändere Geschwindigkeiten, Reaktionszeit und Straße. Wann hat das rote Auto am Teddy noch gar nicht gebremst?</li></ol>" }
+		html: "<ol><li>Zwei Autos fahren nebeneinander und reagieren gleichzeitig. Der Teddy sitzt dort, wo das blaue Auto zum Stehen kommt.</li><li>Schätze: Wie schnell ist das rote Auto noch, wenn es beim Teddy ankommt? Starte dann die Fahrt.</li><li>Verändere nacheinander Reaktionszeit, Straße und die Geschwindigkeit des roten Autos. Was hilft dem Teddy wirklich?</li></ol>" }
 };
 const HINWEIS = { vorhersage: "Abstände gelten von der Stoßstange bis zum Kind. Im t-v-Diagramm ist die Fläche der Weg.", frei: "Blau: Reaktionsweg, orange: Bremsweg, auf der Straße und als Fläche im t-v-Diagramm.", vergleich: "Die Linien im t-v-Diagramm haben die Farben der Autos. Die Fläche unter jeder Linie ist der Weg bis zum Teddy." };
 function modusSetzen(m) {
