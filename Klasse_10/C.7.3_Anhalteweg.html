@@ -2248,7 +2248,7 @@ const VK = (() => {
 		const male = (Z, x, y) => { const Q = lage(Z, x, y, GR(-128), 5.2); Q.viel(band([[-0.03, -0.17, 0.12], [-0.02, -0.06, 0.09], [0, 0.0, 0.05]]), { f: F.hemd, l: "#8F5E12", d: 0.007 }); SZ.kopf(Q, [0, 0], 0, helm); };
 		const M = SZ.rekorder(); male(M, 0, 0); let u = 9; M.teile.forEach(t => t.p && t.p.forEach(q => { u = Math.min(u, q[1]); })); male(P, 0.95, 0.43 - u); Object.assign(F, alt);
 	}
-	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
+	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, pfuetze, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
 })();
 
 /* ENDE gemeinsame Szene C.9.2 */
@@ -2272,7 +2272,15 @@ let vg = lies("vg", { v1: 30, v2: 50, tr: 1, str: "nass", tipp: null, gefahren: 
 const ROT = "#C62828";
 function vgF(n) { const f = { v: n === 1 ? vg.v1 : vg.v2, tr: vg.tr, str: vg.str, d: 1e6 }; if (n === 2) f.d = fahrt(vgF(1)).s; return f; }
 function vgLauf() { const a = fahrt(vgF(1)), b = fahrt(vgF(2)); if (vg.v1 === vg.v2) { b.prall = false; b.ende = a.ende; } return { a, b, d: a.s, ende: Math.max(a.ende, b.ende) }; }
+/* zwei gültige Ziffern wie auf dem Blatt */
+const zwei = x => de(x, Math.abs(x) < 9.95 ? 1 : 0);
+function vgFahrbahn() {
+	const h = G.strU - G.strO, s = h / 1.7;
+	if (vg.str === "schnee") { ctx.fillStyle = "rgba(236,242,248,0.7)"; ctx.fillRect(0, G.strO, W, h); }
+	if (vg.str === "nass") { const P = SZ.aufLeinwand(ctx, q => q * s, q => G.strO - q * s, s), n = Math.max(3, Math.round(W / 150)); for (let i = 0; i < n; i++) VK.pfuetze(P, (i + 0.45 + 0.2 * Math.sin(i * 7)) * W / s / n, i % 2 ? -1.2 : -0.3, 0.42 + 0.12 * Math.cos(i * 5)); }
+}
 function vgObjekte() {
+	vgFahrbahn();
 	const r = vgLauf(), laufend = z.t > 0, fertig = z.t >= r.ende - 1e-9 && laufend, y1 = G.strO + (schmal ? 14 : 18), y2 = G.strU - 4;
 	const A = zustand(r.a, z.t), Q = zustand(r.b, z.t), th = schmal ? 26 : 32, tx = SX(r.d) + th * 0.5, getroffen = r.b.prall && z.t >= r.b.ende - 1e-9;
 	const flug = getroffen ? Math.min(1, (fertig && z.t - r.b.ende < 0.5 ? 0.5 : z.t - r.b.ende) / 0.5) : 0;
@@ -2280,7 +2288,7 @@ function vgObjekte() {
 	ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(SX(r.d), G.strO - 4); ctx.lineTo(SX(r.d), G.mass + 8); ctx.stroke(); ctx.setLineDash([]);
 	ctx.save(); ctx.translate(tx + flug * 12, y2 - 3 - Math.sin(Math.PI * flug) * 12); ctx.rotate(flug * 1.4); TEDDY(ctx, 0, 0, th); ctx.restore();
 	autoVK(SX(Q.x), y2, "rot", { v: Q.v, weg: Q.x * G.k, bremst: laufend && Q.phase === "bremsen" && Q.v > 0 });
-	if (!laufend && vg.gefahren) bemassung(0, r.d, G.mass - 8, de(r.d, 1) + " m", "#555");
+	if (!laufend && vg.gefahren) bemassung(0, r.d, G.mass - 8, zwei(r.d) + " m", "#555");
 	const h = schmal ? 26 : 30; chip("blau: " + (A.v < 0.01 ? "steht" : Math.round(A.v * 3.6) + " km/h"), 8, 8, FARBE.auto); chip("rot: " + (getroffen ? "am Teddy " + Math.round(r.b.vP * 3.6) + " km/h" : Q.v < 0.01 ? "steht" : Math.round(Q.v * 3.6) + " km/h"), 8, 12 + h, ROT);
 	font(schmal ? 13 : 15, "bold"); const t = "t = " + de(z.t, 2) + " s", w = ctx.measureText(t).width; ctx.fillStyle = "rgba(255,255,255,0.92)"; rrect(W - w - 24, 8, w + 16, 26, 6); ctx.fill(); ctx.fillStyle = "#1A1A1A"; ctx.textAlign = "left"; ctx.fillText(t, W - w - 16, 26);
 }
@@ -2300,7 +2308,7 @@ function vgDiagramm() {
 		const linie = () => { ctx.moveTo(TX(0), VY(q.v0)); ctx.lineTo(TX(tr), VY(q.v0)); if (bis > q.tr) ctx.lineTo(TX(bis), VY(ve)); };
 		ctx.fillStyle = fl; ctx.beginPath(); linie(); ctx.lineTo(TX(bis), U); ctx.lineTo(TX(0), U); ctx.closePath(); ctx.fill();
 		ctx.strokeStyle = f; ctx.lineWidth = 2.8; ctx.lineJoin = "round"; ctx.beginPath(); linie(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(TX(bis), VY(ve), 4.5, 0, 7); ctx.fill(); ctx.stroke();
-		if (q === r.b && q.prall && bis >= q.ende - 1e-9) { font(schmal ? 12 : 13.5, "bold"); ctx.fillStyle = ROT; textBruch("am Teddy: " + de(q.vP, 1) + " m/s", TX(bis) + 11, VY(ve) + 5); }
+		if (q === r.b && q.prall && bis >= q.ende - 1e-9) { font(schmal ? 12 : 13.5, "bold"); ctx.fillStyle = ROT; textBruch("am Teddy: " + zwei(q.vP) + " m/s", TX(bis) + 11, VY(ve) + 5); }
 	}
 }
 function vgZeigen() {
@@ -2310,7 +2318,7 @@ function vgZeigen() {
 	$("g-zeile").hidden = vg.tipp !== null; $("g-regler").hidden = z.modus !== "vergleich" || !frei;
 	const fertig = vg.gefahren && !z.laeuft && z.t > 0;
 	$("g-text").innerHTML = vg.tipp === null ? "Blau fährt 30" + KH + ", Rot 50" + KH + ", beide reagieren nach 1,0 s und bremsen auf nasser Straße mit <i class=\"gr\">a</i> = −5,0 " + MS2 + ". <b>Wie schnell ist Rot noch am Teddy?</b>"
-		: fertig ? "Blau steht nach " + de(r.a.s, 1) + " m beim Teddy. " + (r.b.prall ? "Rot ist dort noch <b>" + de(r.b.vP * 3.6, 0) + KH + "</b> schnell" + (r.d <= r.b.xR ? " und hat noch gar nicht gebremst." : " und hat erst " + de(r.b.dx, 1) + " m gebremst.") : "Rot hält spätestens dort.") + (vg.v1 === 30 && vg.v2 === 50 && vg.tr === 1 && vg.str === "nass" ? " Deine Schätzung: " + zf(vg.tipp) + KH + "." : "")
+		: fertig ? "Blau steht nach " + zwei(r.a.s) + "\u00a0m beim Teddy. " + (r.b.prall ? "Rot ist dort noch <b>" + de(r.b.vP * 3.6, 0) + KH + "</b> schnell" + (r.d <= r.b.xR ? " und hat noch gar nicht gebremst." : " und hat erst " + zwei(r.b.dx) + "\u00a0m gebremst.") : "Rot hält spätestens dort.") + (vg.v1 === 30 && vg.v2 === 50 && vg.tr === 1 && vg.str === "nass" ? " Deine Schätzung: " + zf(vg.tipp) + KH + "." : "")
 		: "Starte die Fahrt.";
 }
 function vgStart() {
@@ -2380,7 +2388,7 @@ function heftBild() {
 	} else if (z.modus === "vergleich") {
 		const f = vg, r = vgLauf();
 		zeilen.push({ t: "Blau " + f.v1 + " km/h, rot " + f.v2 + " km/h, Reaktionszeit " + de(f.tr, 1) + " s, " + STRASSE[f.str].name + " (a = " + de(STRASSE[f.str].a, 1) + " m/s²)", ok: null });
-		if (vg.gefahren) zeilen.push({ t: "Blau steht nach " + de(r.a.s, 1) + " m am Teddy. Rot " + (r.b.prall ? "ist dort noch " + de(r.b.vP * 3.6, 0) + " km/h schnell." : "hält schon nach " + de(r.b.s, 1) + " m."), ok: null });
+		if (vg.gefahren) zeilen.push({ t: "Blau steht nach " + zwei(r.a.s) + "\u00a0m am Teddy. Rot " + (r.b.prall ? "ist dort noch " + de(r.b.vP * 3.6, 0) + " km/h schnell." : "hält schon nach " + zwei(r.b.s) + " m."), ok: null });
 		if (vg.tipp !== null) zeilen.push({ t: "Meine Schätzung (30 km/h und 50 km/h, nass): " + zf(vg.tipp) + " km/h", ok: null });
 	} else {
 		const f = z.frei, r = fahrt(f);

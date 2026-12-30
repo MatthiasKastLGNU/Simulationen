@@ -4474,7 +4474,7 @@ const VK = (() => {
 		const male = (Z, x, y) => { const Q = lage(Z, x, y, GR(-128), 5.2); Q.viel(band([[-0.03, -0.17, 0.12], [-0.02, -0.06, 0.09], [0, 0.0, 0.05]]), { f: F.hemd, l: "#8F5E12", d: 0.007 }); SZ.kopf(Q, [0, 0], 0, helm); };
 		const M = SZ.rekorder(); male(M, 0, 0); let u = 9; M.teile.forEach(t => t.p && t.p.forEach(q => { u = Math.min(u, q[1]); })); male(P, 0.95, 0.43 - u); Object.assign(F, alt);
 	}
-	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
+	return { LACK, R, rund, auto, rad, lieferwagen, haus, boden, escooter, agathaScooter, fussgaenger, scooterBild, teddy, autoOben, anhaenger, baumOben, hausOben, strasseOben, bremsspur, tafel, kegel, polizistOben, kulisseOben, unfallBild, strassenzug, pfuetze, teddyBild, sportwagen, autobahnBild, radOben, lkwOben, kreuzungBild, ueberholBild, STELL, helmBild };
 })();
 
 /* ==========================================================================
@@ -4659,7 +4659,7 @@ BAU.gutachten = function (b) {
 			kn.addEventListener("click", los); i.addEventListener("keydown", e => { if (e.key === "Enter" && !e.repeat) los(); }); zeichne(); return;
 		}
 		meldeZeile(k, okV0(), okV0() ? "Richtig: " + zahl(r.v0 * 3.6, 0) + nb + "km/h bei erlaubten " + f.vz + nb + "km/h." : "Du hast " + zahl(S.v0, S.v0 % 1 ? 1 : 0) + nb + "km/h eingetragen, es sind " + zahl(r.v0 * 3.6, 0) + nb + "km/h. " + diagnose(f, r, S.v0));
-		k.appendChild(el("div", "rechenweg", "<div>" + V0 + " = " + W(gr("v") + "² + 2 · |" + gr("a") + "| · " + DX) + "</div><div class=\"ein\">= " + W("(" + zahl(r.vA, 2) + nb + "m/s)² + 2 · " + zahl(r.a) + nb + "m/s² · " + zahl(f.L) + nb + "m") + "</div><div class=\"ein\">= " + zahl(r.v0, 2) + MS + " = " + zahl(r.v0 * 3.6, 0) + KMH + "</div>"));
+		k.appendChild(el("div", "rechenweg", "<div>" + V0 + " = " + W(gr("v") + "² + 2 · |" + gr("a") + "| · " + DX) + "</div><div class=\"ein\">= " + W("(" + zahl(r.vA, 2) + nb + "m/s)² + 2 · " + zahl(r.a) + nb + "m/s² · " + zahl(f.L) + nb + "m") + "</div><div class=\"ein\">≈ " + zahl(r.v0, 2) + MS + " ≈ " + zahl(r.v0 * 3.6, 0) + KMH + "</div>"));
 		/* 4 Urteil */
 		k = kasten(4, "Hätte der Fahrer den Unfall mit den erlaubten " + f.vz + nb + "km/h vermeiden können?");
 		if (S.schritt === 3) {
@@ -4674,7 +4674,7 @@ BAU.gutachten = function (b) {
 		if (!nahe(U.s, r.s)) t.push(nahe(U.s, r.sB) ? "Beim Anhalteweg fehlt der Reaktionsweg." : "Der Anhalteweg stimmt nicht.");
 		if (U.w !== r.weg) t.push("Der Unfall war " + (r.weg ? "vermeidbar" : "nicht vermeidbar") + ".");
 		meldeZeile(k, ok, ok ? "Richtig: Der Unfall war " + (r.weg ? "vermeidbar" : "nicht vermeidbar") + "." : t.join(" "));
-		k.appendChild(el("div", "rechenweg", "<div>Entfernung: " + V0 + " · " + gr("t") + "<sub>R</sub> + " + DX + " = " + zahl(r.v0, 2) + MS + " · " + zahl(TR) + nb + "s + " + zahl(f.L) + nb + "m = " + zahl(r.d) + nb + "m</div><div>Anhalteweg aus " + f.vz + nb + "km/h: " + zahl(r.ve, 2) + MS + " · " + zahl(TR) + nb + "s + " + BR("(" + zahl(r.ve, 2) + nb + "m/s)²", "2 · " + zahl(r.a) + nb + "m/s²") + " = " + zahl(r.s) + nb + "m " + (r.weg ? "&lt;" : "&gt;") + " " + zahl(r.d) + nb + "m</div>"));
+		k.appendChild(el("div", "rechenweg", "<div>Entfernung: " + V0 + " · " + gr("t") + "<sub>R</sub> + " + DX + " = " + zahl(r.v0, 2) + MS + " · " + zahl(TR) + nb + "s + " + zahl(f.L) + nb + "m ≈ " + zahl(r.d, 0) + nb + "m</div><div>Anhalteweg aus " + f.vz + nb + "km/h: " + zahl(r.ve, 2) + MS + " · " + zahl(TR) + nb + "s + " + BR("(" + zahl(r.ve, 2) + nb + "m/s)²", "2 · " + zahl(r.a) + nb + "m/s²") + " ≈ " + zahl(r.s, 0) + nb + "m " + (r.weg ? "&lt;" : "&gt;") + " " + zahl(r.d, 0) + nb + "m</div>"));
 		k.appendChild(el("p", "fazit", fazit()));
 		const fl = KI.hauptKnopf("play", "Film: beide Fahrten"); fl.addEventListener("click", filmAb); fuss.appendChild(fl);
 		if (S.nr < FAELLE - 1) { const n = KI.hauptKnopf("weiter", "Nächster Fall"); n.addEventListener("click", () => { if (!bereit()) return; S.nr++; S.schritt = 0; S.wahl = S.v0 = S.urteil = null; start(); serieEl.scrollIntoView({ block: "start", behavior: "smooth" }); }); fuss.appendChild(n); }
@@ -4687,7 +4687,7 @@ BAU.gutachten = function (b) {
 	}
 	function fazit() {
 		const k = zahl(r.v0 * 3.6, 0), g = zahl(r.vG * 3.6, 0);
-		if (f.art === 0) return "Mit den erlaubten " + f.vz + nb + "km/h wäre das Auto " + zahl(r.d - r.s) + nb + "m vor dem Anhänger zum Stehen gekommen. Der Fahrer ist mitschuldig.";
+		if (f.art === 0) return "Mit den erlaubten " + f.vz + nb + "km/h wäre das Auto " + zahl(r.d - r.s, r.d - r.s < 9.95 ? 1 : 0) + nb + "m vor dem Anhänger zum Stehen gekommen. Der Fahrer ist mitschuldig.";
 		if (f.art === 1) return "Der Fahrer war mit " + k + nb + "km/h zu schnell. Auch mit " + f.vz + nb + "km/h hätte es gekracht, aber nur mit " + g + nb + "km/h statt mit " + f.vA + nb + "km/h.";
 		return "Der Fahrer war mit " + k + nb + "km/h nicht schneller als erlaubt. Der Anhänger hätte gesichert sein müssen." + (f.z === "trocken" ? "" : " Aber: Bei " + (f.z === "nass" ? "Nässe" : "Schnee") + " muss man langsamer fahren, als das Schild erlaubt.");
 	}
@@ -4695,7 +4695,7 @@ BAU.gutachten = function (b) {
 		return [{ art: "titel", t: "Unfallgutachten, Fall " + (S.nr + 1) }, { art: "bild", quelle: bildOrt() },
 			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Spuren: ", fett: true }, { t: mb("Bremsspur " + zahl(f.L) + " m, Fahrbahn " + BELAG[f.z].n + " (<i>a</i> = −" + zahl(r.a) + " m/s²), Aufprall mit " + f.vA + " km/h.") }] },
 			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Geschwindigkeit vor dem Bremsen: ", fett: true }, { t: mb(zahl(r.v0 * 3.6, 0) + " km/h, erlaubt sind " + f.vz + " km/h.") }] },
-			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Abstand bei der Reaktion: ", fett: true }, { t: mb(zahl(r.d) + " m. Anhalteweg aus " + f.vz + " km/h: " + zahl(r.s) + " m.") }] },
+			{ art: "kasten", groesse: 22, rand: "#0000BF", hg: "#fff", teile: [{ t: "Abstand bei der Reaktion: ", fett: true }, { t: mb(zahl(r.d, 0) + " m. Anhalteweg aus " + f.vz + " km/h: " + zahl(r.s, 0) + " m.") }] },
 			{ art: "kasten", groesse: 22, rand: r.weg ? "#C62828" : "#2E7D32", hg: "#fff", teile: [{ t: "Ergebnis: " + (r.weg ? "vermeidbar. " : "nicht vermeidbar. "), fett: true }, { t: mb(fazit().replace(/&nbsp;/g, " ")) }] },
 			{ art: "kasten", groesse: 20, rand: "#999", hg: "#fff", teile: [{ t: "Meine Schritte in diesem Fall: " + S.treffer.slice(S.nr * 3, S.nr * 3 + 3).map(q => q ? "✓" : "✗").join(" ") }] }];
 	}
