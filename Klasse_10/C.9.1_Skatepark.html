@@ -623,8 +623,18 @@ button.haupt:disabled { opacity: 0.4; cursor: not-allowed; }
 .eingabezeile input[type=text] { font: inherit; font-size: 1.1rem; width: 6em; padding: 0.3rem 0.5rem; border: 1.5px solid var(--blue-frame); border-radius: 1mm; text-align: right; }
 .eingabezeile input[type=text]:disabled { background: #F4F4F4; color: #111; }
 .serie { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; color: #444; margin: 0.2rem 0 0.3rem; }
-.rechenweg > div { margin: 0.55rem 0; line-height: 1.9; }
-.wurzel { white-space: nowrap; border-top: 1.5px solid currentColor; padding: 0.1em 0.15em 0; }
+.rechenweg .wegzeile { margin: 0.7rem 0; }
+.wurzel { display: inline-flex; align-items: stretch; white-space: nowrap; vertical-align: middle; }
+.wurzel > svg { width: 0.7em; height: auto; flex: none; overflow: visible; }
+.wurzel > span { display: inline-flex; align-items: center; border-top: 1.4px solid currentColor; padding: 0.15em 0.15em 0 0.1em; }
+.wegzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.35rem; }
+.wahl.langsam { font-size: 1.5rem; font-weight: bold; line-height: 1; }
+html .rechenweg details.mehr .wegzeile { color: #111; font-size: 1rem; }
+.wegzeile > b { min-width: 5.2rem; }
+.wegzeile .knr { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #0000BF; color: #fff; font-weight: bold; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; }
+.wegzeile .knr:empty { background: none; }
+.messzeile > .wertkarten { flex: 1 1 100%; justify-content: center; }
+.wertkarte .wk-wert { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
 .gv { color: #2E8B3A; }
 #m-werkzeug .koerbe { grid-template-columns: repeat(4, 1fr); }
 #m-werkzeug .karte svg { display: block; width: 100%; max-width: 150px; height: auto; margin: 0 auto 0.3rem; border-radius: 1mm; }
@@ -4012,7 +4022,7 @@ const SZ = (() => {
 		const kw = h.kopf, zp = [N[0] + Math.cos(grad(kw)) * -0.1 - Math.sin(grad(kw)) * 0.15, N[1] + Math.sin(grad(kw)) * -0.1 + Math.cos(grad(kw)) * 0.15];
 		arm(P, schulter, h.ah, true);
 		bein(P, [H[0] - 0.012, H[1]], h.fh, h.sh, true);
-		zopf(P, zp, h.zopf);
+		if (!h.ohneZopf) zopf(P, zp, h.zopf);
 		bein(P, [H[0] + 0.012, H[1]], h.fv, h.sv, false);
 		const m = von(H, h.rumpf + 5, 0.24), st = von(H, h.rumpf + 180, 0.04);
 		glied(P, [[st[0], st[1], 0.098], [m[0], m[1], 0.098], [schulter[0], schulter[1], 0.092]], F.hemd, "#8F5E12", F.hemdH, 0.8);
@@ -4121,6 +4131,22 @@ const BILD = (() => {
 		Q.kreis(0.77, 0.34, 0.045, { f: "#FFF2A8", l: "#8A7A2A", d: 0.01 }); Q.viel([[-0.86, 0.31], [-0.8, 0.31], [-0.8, 0.41], [-0.85, 0.4]], { f: "#D8232A" });
 		rad(Q, -0.5, 0.15, 0.15); rad(Q, 0.52, 0.15, 0.15);
 	}
+	/* Verkehrsflugzeug von der Seite, m = Maßstab */
+	function flieger(P, x, y, m, w, fahrwerk) {
+		const Q = lage(P, x, y, w, m);
+		if (fahrwerk) for (const a of [-0.15, 0.72]) { Q.viel([[a, 0.2], [a, 0.02]], { offen: true, l: "#5E666E", d: 0.03 }); Q.kreis(a, 0, 0.06, { f: "#2B2E33" }); Q.kreis(a, 0, 0.022, { f: "#C9CED4" }); }
+		Q.viel([[-0.95, 0.4], [-1.12, 0.86], [-0.94, 0.86], [-0.6, 0.45]], { f: "#1E5AC8", l: "#143C86", d: 0.012 });
+		Q.viel(glatt([[-1.08, 0.42], [-0.7, 0.46], [0.65, 0.46], [0.95, 0.38], [1.06, 0.28], [0.95, 0.2], [0.6, 0.15], [-0.5, 0.15], [-0.85, 0.28]], 5, true), { verlauf: [0, 0.46, 0, 0.15, "#FFFFFF", "#C6CDD4"], l: "#5F6368", d: 0.013 });
+		for (let a = -0.6; a < 0.7; a += 0.13) Q.kreis(a, 0.35, 0.026, { f: "#4E7FA8" }); Q.viel([[0.8, 0.37], [0.93, 0.34], [0.95, 0.3], [0.8, 0.31]], { f: "#33404F" });
+		Q.viel([[0.2, 0.22], [-0.45, 0.02], [-0.6, 0.02], [-0.2, 0.24]], { f: "#A9B4BE", l: "#5F6368", d: 0.012 }); Q.viel(band([[-0.22, 0.06, 0.05], [0.02, 0.07, 0.058]]), { f: "#7B8794", l: "#4B5563", d: 0.01 }); Q.viel([[-0.98, 0.42], [-1.2, 0.36], [-1.08, 0.36], [-0.8, 0.4]], { f: "#A9B4BE", l: "#5F6368", d: 0.01 });
+	}
+	/* Fahrrad mit Fahrer */
+	function radler(P, x, y, sp, farben, m = 0.72) {
+		const Q = lage(P, x, y, 0, m, sp);
+		for (const a of [-0.5, 0.5]) { const k = []; for (let i = 0; i <= 28; i++) k.push([a + 0.3 * Math.cos(i * Math.PI / 14), 0.31 + 0.3 * Math.sin(i * Math.PI / 14)]); for (let i = 0; i < 4; i++) Q.viel([[a - 0.29 * Math.cos(i * 0.785), 0.31 - 0.29 * Math.sin(i * 0.785)], [a + 0.29 * Math.cos(i * 0.785), 0.31 + 0.29 * Math.sin(i * 0.785)]], { offen: true, l: "#A9B0B7", d: 0.009 }); Q.viel(k, { offen: true, l: "#2B2E33", d: 0.04 }); Q.kreis(a, 0.31, 0.03, { f: "#5F6368" }); }
+		Q.viel([[-0.5, 0.31], [-0.04, 0.29], [-0.22, 0.8], [-0.5, 0.31]], { offen: true, l: "#1E5AC8", d: 0.04 }); Q.viel([[-0.04, 0.29], [0.36, 0.78], [-0.2, 0.74]], { offen: true, l: "#1E5AC8", d: 0.04 }); Q.viel([[0.5, 0.31], [0.34, 0.92], [0.44, 0.95]], { offen: true, l: "#4B5563", d: 0.036 }); Q.viel(band([[-0.34, 0.84, 0.03], [-0.14, 0.84, 0.024]]), { f: "#2B2E33" }); Q.kreis(-0.04, 0.29, 0.06, { f: "#7B8794" });
+		SZ.person(Q, { huefte: [-0.23, 0.93], rumpf: 60, kopf: -12, fv: [0.04, 0.17], sv: 0, fh: [-0.1, 0.38], sh: -12, av: [-52, -8], ah: [-48, -6], zopf: 196 }, { ...farben, schoner: "#46526A", schonerH: "#46526A" });
+	}
 	const SITUATION = {
 		ampel(P) {
 			strasse(P); streifen(P, 0.36, 0.4); auto(P, 1.25, 0.16, 1, "#7FB0DE", "#2F6FAE");
@@ -4184,10 +4210,75 @@ const BILD = (() => {
 			figur(0.93, 1, { hemd: "#C8433A", hemdD: "#93291F", hemdH: "#EA9A90" }); figur(2.07, -1, { hemd: "#4E9A8C", hemdD: "#2C6E62", hemdH: "#9CCFC5", haar: "#C79A4B" });
 		},
 		schaukel(P) {
-			grund(P, F.wiese, F.wieseD); P.viel([[0.95, 0.14], [1.4, 1.68], [2.75, 1.68], [2.95, 0.14]], { offen: true, l: "#8C5A2B", d: 0.075 }); P.viel([[1.28, 0.14], [1.4, 1.68], [2.75, 1.68], [2.6, 0.14]], { offen: true, l: "#B57B45", d: 0.055 });
-			P.viel([[1.62, 1.66], [1.6, 0.5]], { offen: true, l: "#5E666E", d: 0.018 }); P.viel([[2.5, 1.66], [2.52, 0.5]], { offen: true, l: "#5E666E", d: 0.018 }); P.viel([[2.06, 1.66], [1.6, 0.5]], { offen: true, l: "#8E959C", d: 0.014 }); P.viel([[2.06, 1.66], [2.52, 0.5]], { offen: true, l: "#8E959C", d: 0.014 });
-			P.viel(glatt([[1.56, 0.5], [1.75, 0.43], [2.06, 0.41], [2.37, 0.43], [2.56, 0.5]], 6), { offen: true, l: "#D8433A", d: 0.075 }); P.viel(glatt([[1.62, 0.47], [2.06, 0.385], [2.5, 0.47]], 6), { offen: true, l: "#46526A", d: 0.03 });
+			grund(P, F.wiese, F.wieseD); const x0 = 1.98, oben = 1.66;
+			P.viel([[x0 - 0.62, 0.22], [x0, oben], [x0 + 0.62, 0.22]], { offen: true, l: "#8C5A2B", d: 0.055 }); P.viel([[x0 - 0.37, 0.78], [x0 + 0.37, 0.78]], { offen: true, l: "#8C5A2B", d: 0.04 });
+			for (const [a, b] of [[-0.4, 0.44], [0.4, 0.44]]) P.viel([[x0, oben - 0.03], [x0 + a, b]], { offen: true, l: "#5E666E", d: 0.018 });
+			P.viel(glatt([[x0 - 0.4, 0.45], [x0 - 0.2, 0.36], [x0, 0.34], [x0 + 0.2, 0.36], [x0 + 0.4, 0.45]], 6), { offen: true, l: "#46526A", d: 0.03 }); P.viel(band([[x0 - 0.42, 0.45, 0.037], [x0 + 0.42, 0.45, 0.037]]), { f: "#D8433A", l: "#8E2522", d: 0.01 });
 			SZ.person(lage(P, 0.72, 0.36, 0, 0.72), { ...H.sprung, av: [-20, 10], ah: [10, 40], ohneHelm: true }, { hemd: "#7A69B0", hemdD: "#54458A", hemdH: "#B4A8DA", schoner: "#46526A", schonerH: "#46526A" }); streifen(P, 0.3, 0.72, 3);
+			P.viel([[x0 - 0.76, 0.1], [x0, oben], [x0 + 0.76, 0.1]], { offen: true, l: "#B57B45", d: 0.07 }); P.kreis(x0, oben, 0.07, { f: "#B57B45", l: "#8C5A2B", d: 0.012 });
+		},
+		ice(P) {
+			grund(P, F.wiese, F.wieseD); streifen(P, 0.38, 0.72); P.viel([[0, 0.3], [B, 0.3], [B, 0.42], [0, 0.42]], { f: "#A79F92" }); P.viel([[0, 0.43], [B, 0.43]], { offen: true, l: "#5F6368", d: 0.035 });
+			for (const x of [0.72, 1.05, 1.85, 2.18]) P.kreis(x, 0.49, 0.06, { f: "#3B3F45" });
+			P.viel([[0.45, 0.5]].concat(glatt([[0.45, 1.12], [1.9, 1.13], [2.25, 1.05], [2.6, 0.78], [2.72, 0.6], [2.66, 0.5]], 5)), { verlauf: [0, 1.13, 0, 0.5, "#FFFFFF", "#CFD5DB"], l: "#5F6368", d: 0.015 });
+			P.viel([[0.45, 0.68], [2.66, 0.68], [2.7, 0.62], [0.45, 0.62]], { f: "#D8232A" }); P.viel([[0.55, 0.82], [1.95, 0.82], [1.95, 1.0], [0.55, 1.0]], { f: "#33404F" }); for (const x of [0.82, 1.1, 1.38, 1.66]) P.viel([[x, 0.82], [x, 1.0]], { offen: true, l: "#E3E8ED", d: 0.03 });
+			P.viel([[2.12, 1.02], [2.28, 0.98], [2.5, 0.8], [2.2, 0.82]], { f: "#33404F" }); P.kreis(2.6, 0.64, 0.035, { f: "#FFF2A8" });
+		},
+		start(P) {
+			grund(P, "#8A8F96", "#6B6F75"); for (let x = 0.1; x < B; x += 0.62) P.viel([[x, 0.11], [x + 0.36, 0.11], [x + 0.36, 0.15], [x, 0.15]], { f: "#FFFFFF" }); streifen(P, 0.4, 0.62); flieger(P, 1.6, 0.42, 1, 0, true);
+		},
+		begegnung(P) {
+			strasse(P); radler(P, 0.72, 0.14, 1, { hemd: "#C8433A", hemdD: "#93291F", hemdH: "#EA9A90" }); radler(P, 2.28, 0.14, -1, { hemd: "#4E9A8C", hemdD: "#2C6E62", hemdH: "#9CCFC5", helm: "#F0B347", helmD: "#CF8A22", helmH: "#F9D28A" });
+		},
+		rutsche(P) {
+			grund(P, "#8CC6E4", "#4F97C2"); P.viel([[0.3, 0.3], [0.3, 1.35]], { offen: true, l: "#5E666E", d: 0.05 }); P.viel([[0.62, 0.3], [0.62, 1.35]], { offen: true, l: "#5E666E", d: 0.05 }); for (let y = 0.45; y < 1.3; y += 0.16) P.viel([[0.3, y], [0.62, y]], { offen: true, l: "#8E959C", d: 0.03 });
+			P.viel([[1.55, 0.3], [1.55, 0.66]], { offen: true, l: "#5E666E", d: 0.04 });
+			const y = x => 0.42 + 0.92 * (1 + Math.cos(Math.PI * Math.min(1, (x - 0.55) / 1.55))) / 2, p = []; for (let x = 0.55; x <= 2.36; x += 0.06) p.push([x, y(x)]);
+			P.viel([[0.2, 1.34]].concat(p), { offen: true, l: "#B9641A", d: 0.13 }); P.viel([[0.2, 1.36]].concat(p.map(q => [q[0], q[1] + 0.02])), { offen: true, l: "#F2A24A", d: 0.075 });
+			SZ.person(lage(P, 1.32, y(1.32) - 0.1, -0.62, 0.62), { huefte: [-0.1, 0.36], rumpf: 100, kopf: 6, fv: [0.62, 0.3], sv: 60, fh: [0.6, 0.27], sh: 60, av: [20, 62], ah: [150, 118], zopf: 160, ohneHelm: true, ohneZopf: true }, { hemd: "#5B8DB8", hemdD: "#3C678E", hemdH: "#A9CBE4", hose: "#5B8DB8", hoseD: "#3C678E", hoseH: "#A9CBE4", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
+			for (const [a, b] of [[2.42, 0.5], [2.55, 0.6], [2.62, 0.47], [2.5, 0.72]]) P.kreis(a, b, 0.035, { f: "#FFFFFF", a: 0.9 });
+		},
+		pendel(P) {
+			P.viel([[0, 0], [B, 0], [B, HO], [0, HO]], { verlauf: [0, HO, 0, 0, "#F6F2EA", "#E7E0D2"] }); P.viel([[0, 0], [B, 0], [B, 0.2], [0, 0.2]], { verlauf: [0, 0.2, 0, 0, "#E0B07C", "#A87440"] });
+			P.viel([[0.35, 0.2], [0.95, 0.2], [0.95, 0.27], [0.35, 0.27]], { f: "#4A4E55" }); P.viel([[0.5, 0.25], [0.5, 1.66]], { offen: true, l: "#8E959C", d: 0.05 }); P.viel([[0.42, 1.6], [1.62, 1.6]], { offen: true, l: "#8E959C", d: 0.045 }); P.kreis(0.5, 1.6, 0.06, { f: "#4A4E55" });
+			const k = (w, a) => { const g = w * Math.PI / 180, x = 1.55 + 1.05 * Math.sin(g), y = 1.6 - 1.05 * Math.cos(g); P.viel([[1.55, 1.6], [x, y]], { offen: true, l: "#4B5563", d: 0.015, a }); P.kreis(x, y, 0.13, { f: "#C62828", l: "#6E1111", d: 0.014, a }); P.kreis(x - 0.04, y + 0.045, 0.035, { f: "#F6B0AA", a }); };
+			const b = []; for (let w = 0; w <= 52; w += 2) b.push([1.55 + 1.05 * Math.sin(w * Math.PI / 180), 1.6 - 1.05 * Math.cos(w * Math.PI / 180)]); for (let i = 0; i < b.length - 1; i += 2) P.viel([b[i], b[i + 1]], { offen: true, l: "#6B7280", d: 0.016 }); k(0, 0.4); k(52, 1);
+		},
+		rampe(P) {
+			grund(P, F.beton, F.betonD); const y = x => 0.24 + 1.0 * (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (x - 0.6) / 2)))) / 2, p = []; for (let x = 0; x <= 3.001; x += 0.1) p.push([x, y(x)]);
+			P.viel(p.concat([[B, 0], [0, 0]]), { verlauf: [0, 1.2, 0, 0, F.betonH, F.beton] }); P.viel(p, { offen: true, l: F.kante, d: 0.045 }); const n = Math.atan2(y(1.45) - y(1.15), 0.3), Q = lage(P, 1.3, y(1.3) + 0.02, n, 0.68); SZ.board(Q); SZ.agatha(Q, H.hocke);
+		},
+		gueter(P) {
+			grund(P, F.wiese, F.wieseD); P.viel([[0, 0.3], [B, 0.3], [B, 0.4], [0, 0.4]], { f: "#A79F92" }); P.viel([[0, 0.41], [B, 0.41]], { offen: true, l: "#5F6368", d: 0.035 }); streifen(P, 0.3, 0.75, 2);
+			for (const [x, f, d] of [[0.88, "#D08A4A", "#9A5B22"], [2.2, "#7FB0DE", "#2F6FAE"]]) { for (const a of [-0.32, 0.32]) { P.kreis(x + a, 0.5, 0.085, { f: "#3B3F45" }); P.kreis(x + a, 0.5, 0.035, { f: "#C9CED4" }); } P.viel([[x - 0.52, 0.56], [x + 0.52, 0.56], [x + 0.52, 1.15], [x - 0.52, 1.15]], { verlauf: [0, 1.15, 0, 0.56, f, d], l: "#3B3F45", d: 0.016 }); for (let a = -0.34; a < 0.4; a += 0.17) P.viel([[x + a, 0.6], [x + a, 1.11]], { offen: true, l: "#3B3F45", d: 0.012, a: 0.5 }); P.viel([[x - 0.6, 0.63], [x + 0.6, 0.63]], { offen: true, l: "#3B3F45", d: 0.045 }); for (const a of [-0.6, 0.6]) P.viel([[x + a, 0.57], [x + a, 0.69]], { offen: true, l: "#2B2E33", d: 0.035 }); }
+		},
+		torwart(P) {
+			P.viel([[0, 0], [B, 0], [B, HO], [0, HO]], { verlauf: [0, HO, 0, 0.5, "#CFE3F2", "#F5FAFD"] }); P.viel([[0, 0.5], [B, 0.5], [B, 0.95], [0, 0.95]], { f: "#FFFFFF", l: "#A9B4BE", d: 0.014 }); P.viel([[0, 0.5], [B, 0.5], [B, 0.57], [0, 0.57]], { f: "#F0C23B" }); P.viel([[0, 0], [B, 0], [B, 0.5], [0, 0.5]], { verlauf: [0, 0.5, 0, 0, "#EAF6FC", "#B9DCEC"] });
+			P.viel([[0, 0.2], [B, 0.24]], { offen: true, l: "#FFFFFF", d: 0.02 }); P.viel(band([[0.7, 0.62, 0.035], [0.86, 0.62, 0.035]]), { f: "#22252A" }); streifen(P, 0.58, 0.55, 2);
+			const Q = lage(P, 2.05, 0.2, 0, 0.86, -1); SZ.person(Q, { huefte: [-0.14, 0.72], rumpf: 66, kopf: -8, fv: [0.2, 0.13], sv: 0, fh: [-0.26, 0.13], sh: 0, av: [-48, 6], ah: [-60, 20], zopf: 215 }, { hemd: "#1E5AC8", hemdD: "#143C86", hemdH: "#8FB0EC", helm: "#C8433A", helmD: "#8E2522", helmH: "#F2A6A2", sohle: "#E3E6EA" });
+			for (const k of [0.2, -0.26]) { Q.viel([[k - 0.09, 0.02], [k + 0.2, 0.02]], { offen: true, l: "#6B7480", d: 0.022 }); Q.viel(band([[k + 0.02, 0.2, 0.07], [k + 0.04, 0.46, 0.075]]), { f: "#FFFFFF", l: "#6B7480", d: 0.012 }); } Q.viel([[0.42, 0.84], [0.5, 0.1], [0.72, 0.06]], { offen: true, l: "#8C5A2B", d: 0.045 });
+		},
+		paket(P) {
+			grund(P, F.wiese, F.wieseD); SZ.wolke(P, 2.45, 1.45, 0.42); flieger(P, 0.86, 1.05, 0.62, 0, false); const b = []; for (let t = 0; t <= 1.001; t += 0.05) b.push([0.98 + 1.42 * t, 1.12 - 0.86 * t * t]); for (let i = 0; i < 20; i += 2) P.viel([b[i], b[i + 1]], { offen: true, l: "#4B5563", d: 0.018 });
+			P.viel(glatt([[2.1, 0.2], [2.4, 0.26], [2.7, 0.2], [2.4, 0.14]], 6, true), { f: "#FFFFFF", l: "#C62828", d: 0.03 }); P.kreis(2.4, 0.2, 0.035, { f: "#C62828" }); const Q = lage(P, b[13][0], b[13][1], -0.3); Q.viel([[-0.1, -0.08], [0.1, -0.08], [0.1, 0.08], [-0.1, 0.08]], { f: "#D9A468", l: "#8C5A2B", d: 0.014 }); Q.viel([[0, -0.08], [0, 0.08]], { offen: true, l: "#F6E3B8", d: 0.03 });
+		},
+		schlauch(P) {
+			grund(P, F.wiese, F.wieseD); P.viel([[0, 0.3], [0.62, 0.3], [0.62, 1.0], [0, 1.0]], { verlauf: [0, 1, 0, 0.3, "#D9A08A", "#A8604A"], l: "#7A3F2D", d: 0.014 }); for (let y = 0.44; y < 1; y += 0.14) P.viel([[0, y], [0.62, y]], { offen: true, l: "#E9CDBF", d: 0.014 });
+			const b = []; for (let t = 0; t <= 1.001; t += 0.05) b.push([0.86 + 1.4 * t, 1.08 - 0.86 * t * t]); P.viel(b, { offen: true, l: "#5FA9D6", d: 0.075 }); P.viel(b.map(q => [q[0], q[1] + 0.012]), { offen: true, l: "#D6EEFA", d: 0.025 }); P.viel([[-0.05, 1.08], [0.7, 1.08]], { offen: true, l: "#2E7D4F", d: 0.1 }); P.viel([[0.68, 1.08], [0.88, 1.08]], { offen: true, l: "#D9A72E", d: 0.085 });
+			P.viel(glatt([[1.98, 0.2], [2.3, 0.26], [2.66, 0.2], [2.3, 0.15]], 6, true), { f: "#8CC6E4" }); for (const [x, y] of [[2.12, 0.36], [2.42, 0.4], [2.5, 0.3], [2.3, 0.46]]) P.kreis(x, y, 0.03, { f: "#5FA9D6" });
+		},
+		radsprung(P) {
+			grund(P, F.wiese, F.wieseD); P.viel([[0, 0.2], [1.0, 0.2], [1.0, 0.6], [0, 0.6]], { verlauf: [0, 0.6, 0, 0.2, "#D9A468", "#9C6A38"], l: "#7A5228", d: 0.014 }); for (const x of [0.25, 0.5, 0.75]) P.viel([[x, 0.2], [x, 0.56]], { offen: true, l: "#7A5228", d: 0.012 }); P.viel([[0, 0.62], [1.02, 0.62]], { offen: true, l: "#E0B07C", d: 0.05 });
+			const b = []; for (let t = 0; t <= 1.001; t += 0.05) b.push([1.0 + 1.75 * t, 0.66 - 0.44 * t * t]); for (let i = 0; i < 20; i += 2) P.viel([b[i], b[i + 1]], { offen: true, l: "#4B5563", d: 0.018 }); radler(P, 1.55, 0.6, 1, { hemd: "#C2185B", hemdD: "#8A0F40", hemdH: "#EE94B8" }, 0.6);
+		},
+		turm(P) {
+			P.viel([[0, 0], [B, 0], [B, HO], [0, HO]], { verlauf: [0, HO, 0, 0.2, F.himmel, F.dunst] }); P.viel([[0, 0], [B, 0], [B, 0.32], [0, 0.32]], { verlauf: [0, 0.32, 0, 0, "#8CC6E4", "#3E86B4"] }); P.viel([[0, 0], [0.72, 0], [0.72, 0.38], [0, 0.38]], { f: F.beton }); P.viel([[0.72, 0.32], [B, 0.32]], { offen: true, l: "#FFFFFF", d: 0.02, a: 0.8 });
+			P.viel([[0.18, 0.38], [0.42, 0.38], [0.42, 1.05], [0.18, 1.05]], { verlauf: [0.18, 0, 0.42, 0, "#C9CED4", "#8E959C"] }); P.viel([[0, 1.05], [1.0, 1.05], [1.0, 1.12], [0, 1.12]], { f: "#7B8087" }); P.viel([[0.05, 1.12], [0.05, 1.45], [0.6, 1.45]], { offen: true, l: "#5E666E", d: 0.022 });
+			const b = []; for (let t = 0; t <= 1.001; t += 0.05) b.push([1.0 + 1.3 * t, 1.12 - 0.8 * t * t]); for (let i = 0; i < 20; i += 2) P.viel([b[i], b[i + 1]], { offen: true, l: "#4B5563", d: 0.018 });
+			SZ.person(lage(P, 1.42, 0.96, 0, 0.46), { ...H.sprung, ohneHelm: true, ohneZopf: true }, { hemd: F.haut, hemdD: F.hautD, hemdH: "#FBE0C6", hose: "#1E5AC8", hoseD: "#143C86", hoseH: "#8FB0EC", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
+		},
+		mann(P) {   /* Megawoosh: Flug bäuchlings im Neoprenanzug, Ursprung = Körpermitte */
+			SZ.person(lage(P, -0.95, 0.08, -1.45, 1), { huefte: [0, 0.86], rumpf: 92, kopf: 18, fv: [0.06, 0.09], sv: -50, fh: [-0.14, 0.1], sh: -55, av: [82, 88], ah: [100, 94], zopf: 0, ohneZopf: true }, { hemd: "#3A3F48", hemdD: "#23262C", hemdH: "#6B7280", hose: "#3A3F48", hoseD: "#23262C", hoseH: "#6B7280", helm: "#1E5AC8", helmD: "#143C86", helmH: "#8FB0EC", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
 		}
 	};
 	/* ---------- Panorama: maßstäblich in Metern ---------- */
@@ -4198,13 +4289,13 @@ const BILD = (() => {
 	}
 	function panorama(P) {
 		const o = BLATT, y = SZ.bahn(o), a = 0, b = 16.3, u = -0.34, h = 4.05;
-		kulisse(P, o, a, b, u, h); SZ.wolke(P, 6.6, 3.55, 0.85); SZ.wolke(P, 11.6, 3.35, 0.7); SZ.wolke(P, 14.6, 3.6, 0.95);
-		SZ.baum(P, 8.05, 0.1, 0.86); SZ.baum(P, 15.85, 0.05, 1.05); SZ.laterne(P, 11.72, 0.02); SZ.bank(P, 13.15, 0.05);
+		kulisse(P, o, a, b, u, h); SZ.wolke(P, 7.3, 3.2, 0.8); SZ.wolke(P, 10.62, 3.0, 0.6); SZ.wolke(P, 14.3, 3.2, 0.85);
+		SZ.baum(P, 7.66, 0.5, 0.52); SZ.baum(P, 13.9, 0.05, 0.74); SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.25, 0.05);
 		SZ.park(P, o, a, b, u); SZ.graffito(P, 3.0, 0.78, 1.15);
 		const fahrt = (x, pose, w = neigung(o, x), yy = y(x) + 0.035) => { const Q = lage(P, x, yy, w); SZ.board(Q); SZ.agatha(Q, H[pose]); };
 		SZ.agatha(lage(P, 0.78, y(0.78) + 0.035), H.laufen);
 		{ const Q = lage(P, 2.62, y(2.62) + 0.035); SZ.board(Q); SZ.agatha(lage(P, 2.12, y(2.12) + 0.1), H.sprung); }
-		fahrt(4.2, "stehen"); fahrt(6.6, "hocke"); fahrt(8.95, "hocke");
+		fahrt(4.2, "stehen"); fahrt(6.35, "hocke"); fahrt(8.55, "hocke");
 		const v = 5.9, bahn = []; for (let t = 0; t <= 0.3194; t += 0.01597) bahn.push([o.xk + v * t, o.hk + 0.035 - 4.905 * t * t]);
 		for (let i = 0; i < bahn.length - 1; i += 2) P.viel([bahn[i], bahn[i + 1]], { offen: true, l: "#4B5563", d: 0.022 });
 		{ const t = 0.2; fahrt(o.xk + v * t, "flug", 0.05, o.hk + 0.035 - 4.905 * t * t); }
@@ -4224,6 +4315,7 @@ const FV = "#2E8B3A", FP = "#8D5524", KIN = "#C62828", POT = "#1E5AC8", INNEN = 
 const BR = (z, n) => KI.bruch(z, n), MS = "&nbsp;" + BR("m", "s"), gr = t => '<i class="gr">' + t + "</i>", nb = "&nbsp;";
 const zahl = (x, st = 1) => (x < 0 && Number(x.toFixed(st)) !== 0 ? "−" : "") + Math.abs(x).toFixed(st).replace(".", ",");
 const V1 = gr("v") + "<sub>1,A</sub>", VE = gr("v") + "<sub>E</sub>", V0 = gr("v") + "<sub>0</sub>", XW = gr("x") + "<sub>W</sub>", HK = gr("h") + "<sub>K</sub>";
+const wurzel = t => '<span class="wurzel"><svg viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12l2.4-1.4L5.6 19 10 .6" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg><span>' + t + "</span></span>";
 function liesZahl(t) { t = String(t).trim().replace(/[\s\u00A0]|m$/g, "").replace(",", "."); return /^\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN; }
 
 /* ---------- Physik der ganzen Fahrt ---------- */
@@ -4295,8 +4387,8 @@ function mass(c, x, y1, y2, t, links) {
 function szene(c, B, f, z, opt) {
 	const UN = opt.matte ? UNTEN_M : UNTEN, st = f.stand(z), k = kamera(B, st.x), s = k.s, hpx = (HOCH - UN) * s, X = x => (x - k.a) * s, Y = y => (HOCH - y) * s, P = SZ.aufLeinwand(c, X, Y, s), o = f.o;
 	c.save(); c.beginPath(); c.rect(0, 0, B, hpx); c.clip();
-	BILD.kulisse(P, o, 0, LAENGE, UN, HOCH); SZ.wolke(P, 6.6, 3.95, 0.85); SZ.wolke(P, 11.4, 3.7, 0.7); SZ.wolke(P, 14.6, 4.0, 0.95);
-	SZ.baum(P, 8.05, 0.1, 0.86); SZ.baum(P, 15.85, 0.05, 1.05); if (!opt.matte) SZ.laterne(P, 11.9, 0.02); SZ.bank(P, 13.4, 0.05);
+	BILD.kulisse(P, o, 0, LAENGE, UN, HOCH); SZ.wolke(P, 7.3, 3.85, 0.8); SZ.wolke(P, 10.62, 3.65, 0.6); SZ.wolke(P, 14.3, 3.85, 0.85);
+	SZ.baum(P, 7.66, o.hk, 0.52); SZ.baum(P, 13.9, 0.05, 0.74); if (!opt.matte) SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.25, 0.05);
 	SZ.park(P, o, 0, LAENGE, UN); SZ.graffito(P, 3.0, Math.min(0.78, (o.hr + o.hk) * 0.46), Math.min(1.15, (o.hr + o.hk) * 0.68));
 	/* Abschnitte */
 	if (opt.abschnitte) {
@@ -4340,6 +4432,7 @@ function energiesaeule(c, x0, y0, b, h, f, st) {
 		else { KI.text(c, "E", xt, yy, 16, fa, "left", "italic bold"); xt += c.measureText("E").width; KI.text(c, n, xt, yy + 5, 12, fa, "left", "bold"); xt += c.measureText(n).width; KI.text(c, " = ", xt, yy, 14, fa, "left", "bold"); xt += c.measureText(" = ").width; }
 		KI.text(c, Math.round(w) + " J", xt, yy, 14, fa, "left", "bold"); }
 }
+function bruchZeichen(c, x, y, z, n) { c.font = "12px sans-serif"; const b = Math.max(c.measureText(z).width, c.measureText(n).width) + 4; KI.text(c, z, x + b / 2, y - 7, 12, "#111", "center", "bold"); KI.text(c, n, x + b / 2, y + 8, 12, "#111", "center", "bold"); c.strokeStyle = "#111"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + b, y); c.stroke(); }
 function tvDiagramm(c, x0, y0, b, h, f, z) {
 	const vm = 8, tm = Math.ceil((f.t5 + 0.1) * 2) / 2, xa = x0 + 34, yb = y0 + h - 24, bb = b - 34 - 40, hh = h - 58, X = t => xa + t / tm * bb, Y = v => yb - v / vm * hh;
 	c.lineWidth = 1; for (let v = 0; v <= vm; v += 2) { c.strokeStyle = "#DDD"; c.beginPath(); c.moveTo(xa, Y(v)); c.lineTo(xa + bb, Y(v)); c.stroke(); KI.text(c, String(v), xa - 6, Y(v), 13, "#333", "right"); }
@@ -4347,7 +4440,7 @@ function tvDiagramm(c, x0, y0, b, h, f, z) {
 	for (let i = 1; i < 4; i++) { c.strokeStyle = "#8C93C8"; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(g[i]), Y(0)); c.lineTo(X(g[i]), Y(vm)); c.stroke(); c.setLineDash([]); }
 	for (let i = 0; i < 4; i++) { const x = X((g[i] + g[i + 1]) / 2); c.fillStyle = "#8C93C8"; c.beginPath(); c.arc(x, Y(vm) - 9, 8, 0, 7); c.fill(); KI.text(c, String(i + 1), x, Y(vm) - 8.5, 11, "#fff", "center", "bold"); }
 	c.strokeStyle = "#111"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(xa, Y(vm)); c.lineTo(xa, yb); c.lineTo(xa + bb + 6, yb); c.stroke();
-	KI.text(c, "v in m/s", x0 + 4, y0 + 10, 14, "#111", "left", "bold"); KI.text(c, "t in s", xa + bb + 10, yb, 13, "#111", "left");
+	KI.text(c, "v", x0 + 6, y0 + 10, 15, "#111", "left", "italic bold"); KI.text(c, "in", x0 + 19, y0 + 10, 14, "#111", "left", "bold"); bruchZeichen(c, x0 + 36, y0 + 10, "m", "s"); KI.text(c, "t in s", xa + bb + 10, yb, 13, "#111", "left");
 	c.strokeStyle = FV; c.lineWidth = 2.6; c.lineJoin = "round"; c.beginPath(); for (let t = 0; t <= z + 1e-9; t += 0.01) { const v = f.stand(t).v; t ? c.lineTo(X(t), Y(v)) : c.moveTo(X(t), Y(v)); } c.stroke();
 	const v = f.stand(z).v; c.fillStyle = "#fff"; c.strokeStyle = FV; c.lineWidth = 2.4; c.beginPath(); c.arc(X(z), Y(v), 5, 0, 7); c.fill(); c.stroke();
 }
@@ -4356,28 +4449,27 @@ function tvDiagramm(c, x0, y0, b, h, f, z) {
    Modus film
    ========================================================================== */
 BAU.film = function (b) {
-	b.appendChild(KI.el("p", "hinweis", "Starte die Fahrt und halte sie an, wo du willst. Mit den Nummern springst du an den Anfang eines Abschnitts. Der Schieber fährt Bild für Bild vor und zurück."));
+	b.appendChild(KI.el("p", "auftrag", "Halte die Fahrt in jedem Abschnitt an. Prüfe deine Ergebnisse und beobachte, wann <b style=\"color:" + INNEN + "\">innere Energie</b> dazukommt."));
 	const rahmen = KI.el("div", "bildrahmen"), cv = KI.el("canvas", "sim"); cv.setAttribute("aria-label", "Agathas Fahrt im Skatepark"); rahmen.appendChild(cv); b.appendChild(rahmen);
 	const NORM = { m1: 55, m2: 3, v1: 3.5, hr: 1.2, hk: 0.5, xB: 4 };
-	let p = { ...NORM }, f = fahrt(p), z = 0, laeuft = false, tAlt = 0, anim = 0, langsam = false; const zeig = { v: true, p: true };
-	const schieber = KI.el("input", "zeitregler"); schieber.type = "range"; schieber.min = 0; schieber.max = 1000; schieber.step = 1; schieber.value = 0; schieber.setAttribute("aria-label", "Zeit"); b.appendChild(schieber);
-	const mess = KI.el("div", "messzeile"); b.appendChild(mess);
+	let p = { ...NORM }, n2 = 0, f = fahrt(p), z = 0, laeuft = false, tAlt = 0, anim = 0, langsam = false; const zeig = { v: true, p: true };
+	const schieber = KI.el("input", "zeitregler"); schieber.type = "range"; schieber.min = 0; schieber.max = 1000; schieber.step = 1; schieber.value = 0; schieber.setAttribute("aria-label", "Zeit"); KI.heftleiste(b, () => KI.canvasKopie(cv), "Skatepark_Fahrt"); b.appendChild(schieber);
 	const leiste = KI.el("div", "bedienleiste"); b.appendChild(leiste);
+	const mess = KI.el("div", "messzeile"); b.appendChild(mess);
 	const gruppe = t => { const g = KI.el("div", "bgruppe", '<span class="gtitel">' + t + "</span>"), r = KI.el("div", "knopfreihe"); g.appendChild(r); leiste.appendChild(g); return r; };
 	const g1 = gruppe("Fahrt"), start = KI.hauptKnopf("play", "Start"); g1.appendChild(start);
-	const zl = KI.el("button", "wahl", "Zeitlupe"); g1.appendChild(zl);
+	const zl = KI.el("button", "wahl langsam", "›"); zl.title = "Langsamer abspielen"; zl.setAttribute("aria-label", "Langsamer abspielen"); g1.appendChild(zl);
 	const g2 = gruppe("Zum Abschnitt springen");
 	["Aufsprung", "Rampe", "Flug", "Bremsen"].forEach((n, i) => { const k = KI.el("button", "wahl", '<span class="knr">' + (i + 1) + "</span>" + n); k.addEventListener("click", () => { halt(); z = [0, f.t2, f.t3, f.t4][i] + 1e-6; zeichne(); }); g2.appendChild(k); });
-	const g3 = gruppe("Pfeile"); for (const [k, n] of [["v", "Geschwindigkeit"], ["p", "Impuls"]]) { const w = KI.el("button", "wahl aktiv", n); w.addEventListener("click", () => { zeig[k] = !zeig[k]; w.classList.toggle("aktiv", zeig[k]); zeichne(); }); g3.appendChild(w); }
+	const g3 = gruppe("Pfeile"); for (const [k, n] of [["v", "Geschwindigkeit"], ["p", "Impuls"]]) { const w = KI.el("button", "wahl aktiv", '<svg width="60" height="34" viewBox="0 0 46 26" aria-hidden="true"><path d="M3 17h28v-4l12 7-12 7v-4H3z" transform="translate(0 -4)" fill="' + (k === "v" ? FV : FP) + '"/><text x="13" y="10" font-size="13" font-style="italic" fill="' + (k === "v" ? FV : FP) + '">' + k + "</text></svg>"); w.title = n; w.setAttribute("aria-label", "Pfeil " + n); w.addEventListener("click", () => { zeig[k] = !zeig[k]; w.classList.toggle("aktiv", zeig[k]); zeichne(); }); g3.appendChild(w); }
 	const rb = KI.el("div", "reglerblock"); b.appendChild(rb); const regler = [];
-	for (const [k, n, a, e, st, ei, d] of [["v1", "Anlauf " + V1, 2.5, 4.5, 0.1, MS, 1], ["m2", "Masse des Boards " + gr("m") + "<sub>2</sub>", 1, 30, 1, nb + "kg", 0], ["hr", "Höhe der Rampe " + gr("h"), 0.6, 1.6, 0.1, nb + "m", 1]]) {
-		const l = KI.el("label", ""), t = KI.el("span", ""), i = KI.el("input"); i.type = "range"; i.min = a; i.max = e; i.step = st; i.value = p[k]; i.setAttribute("aria-label", KI.reinText ? KI.reinText(n) : k);
-		const schreib = () => { t.innerHTML = n + " = " + zahl(p[k], d) + ei; }; schreib(); l.appendChild(t); l.appendChild(i); rb.appendChild(l);
-		i.addEventListener("input", () => { p[k] = parseFloat(i.value); schreib(); f = fahrt(p); halt(); z = Math.min(z, f.t5); zeichne(); }); regler.push([k, i, schreib]);
+	for (const [k, n, a, e, st, ei, d] of [["v1", "Anlauf " + V1, 2.5, 4.5, 0.1, MS, 1], ["n", "", 0, 4, 1, "", 0], ["hr", "Höhe der Rampe " + gr("h"), 0.6, 1.6, 0.1, nb + "m", 1]]) {
+		const l = KI.el("label", ""), t = KI.el("span", ""), i = KI.el("input"); i.type = "range"; i.min = a; i.max = e; i.step = st; i.value = k === "n" ? n2 : p[k]; i.setAttribute("aria-label", { v1: "Anlauf", n: "Fahrzeug: Skateboard oder Rollwagen mit Sandsäcken", hr: "Höhe der Rampe" }[k]);
+		const schreib = () => { t.innerHTML = k === "n" ? (n2 ? "Rollwagen, " + n2 + (n2 > 1 ? " Sandsäcke" : " Sandsack") : "Skateboard") + ": " + gr("m") + "<sub>2</sub> = " + zahl(p.m2, n2 ? 0 : 1) + nb + "kg" : n + " = " + zahl(p[k], d) + ei; }; schreib(); l.appendChild(t); l.appendChild(i); rb.appendChild(l);
+		i.addEventListener("input", () => { if (k === "n") { n2 = +i.value; p.m2 = n2 ? 10 + 5 * n2 : 3; } else p[k] = parseFloat(i.value); schreib(); f = fahrt(p); halt(); z = Math.min(z, f.t5); zeichne(); }); regler.push([k, i, schreib]);
 	}
-	b.appendChild(KI.el("p", "fussnote", "Agatha: 55" + nb + "kg. Kante: 0,50" + nb + "m. Bremsweg: 4,0" + nb + "m. Reibung und Luftwiderstand wirken nur beim Bremsen. Höhenenergie bezogen auf den Boden, auf dem Blatt bezogen auf das untere Ende der Rampe."));
-	KI.heftleiste(b, () => KI.canvasKopie(cv), "Skatepark_Fahrt");
-	const kopf = KI.symbolKnopf("zurueck", "Werte wie auf dem Arbeitsblatt", () => { p = { ...NORM }; regler.forEach(([k, i, s]) => { i.value = p[k]; s(); }); f = fahrt(p); halt(); z = 0; zeichne(); }); g1.appendChild(kopf);
+	b.appendChild(KI.el("details", "mehr", "<summary>Angaben zur Fahrt</summary><p>Agatha: 55" + nb + "kg, Kante: 0,50" + nb + "m, Bremsweg: 4,0" + nb + "m. Reibung wirkt nur beim Bremsen, Luftwiderstand gar nicht. Die Höhe zählt hier ab dem Boden, auf dem Blatt ab dem unteren Ende der Rampe. Deshalb ist die Höhenenergie hier größer.</p>"));
+	const kopf = KI.symbolKnopf("zurueck", "Werte wie auf dem Arbeitsblatt", () => { p = { ...NORM }; n2 = 0; regler.forEach(([k, i, s]) => { i.value = k === "n" ? 0 : p[k]; s(); }); f = fahrt(p); halt(); z = 0; zeichne(); }); g1.appendChild(kopf);
 	function beschrifte() { start.innerHTML = KI.icon(laeuft ? "pause" : "play", 18) + "<span>" + (laeuft ? "Anhalten" : z > 0 && z < f.t5 ? "Weiter" : "Start") + "</span>"; }
 	function halt() { laeuft = false; cancelAnimationFrame(anim); beschrifte(); }
 	function takt(t) { if (!laeuft) return; const dt = tAlt ? Math.min(0.05, (t - tAlt) / 1000) : 0; tAlt = t; z += dt * (langsam ? 0.2 : 0.7); if (z >= f.t5) { z = f.t5; halt(); } zeichne(); if (laeuft) anim = requestAnimationFrame(takt); }
@@ -4388,15 +4480,15 @@ BAU.film = function (b) {
 		if (!rahmen.clientWidth) { halt(); return; }   /* Reiter verborgen */
 		const schmal = (cv.clientWidth || b.clientWidth) < 620, hD = 210;
 		const lw = KI.leinwand(cv, w => (HOCH - UNTEN) * kamera(w, 0).s + (schmal ? 2 * hD + 14 : hD + 10)), c = lw.ctx, B = lw.B; c.fillStyle = "#fff"; c.fillRect(0, 0, B, lw.H);
-		const hs = szene(c, B, f, z, { abschnitte: true, zeigeV: zeig.v, zeigeP: zeig.p }), st = f.stand(z);
+		const hs = szene(c, B, f, z, { abschnitte: true, zeigeV: zeig.v, zeigeP: zeig.p, saecke: n2 || undefined }), st = f.stand(z);
 		if (schmal) { energiesaeule(c, 8, hs + 10, B - 16, hD - 8, f, st); tvDiagramm(c, 8, hs + hD + 12, B - 10, hD - 8, f, z); }
 		else { energiesaeule(c, 12, hs + 10, B * 0.4 - 12, hD - 8, f, st); tvDiagramm(c, B * 0.43, hs + 10, B * 0.57 - 6, hD - 8, f, z); }
 		schieber.value = Math.round(z / f.t5 * 1000);
-		const T = ["<span>" + '<span class="gv">' + gr("v") + "</span> = <b>" + zahl(st.v, 2) + "</b>" + MS + "</span>", "<span>Höhe = <b>" + zahl(st.y, 2) + "</b>" + nb + "m</span>"];
-		if (st.ph === 1) T.push("<span>" + (st.frei ? "vor dem Aufsprung" : "nach dem Aufsprung") + "</span>");
-		if (st.ph === 3) T.push("<span>Flugzeit = <b>" + zahl(z - f.t3, 2) + "</b>" + nb + "s</span>", "<span>Weite ab Kante = <b>" + zahl(st.x - f.o.xk, 2) + "</b>" + nb + "m</span>");
-		if (st.ph === 4) T.push("<span>Weite " + XW + " = <b>" + zahl(f.w.xW, 2) + "</b>" + nb + "m</span>", "<span>Bremszeit = <b>" + zahl(Math.min(z - f.t4, f.w.tB), 2) + "</b>" + nb + "s</span>");
-		mess.innerHTML = T.join(""); beschrifte();
+		const karte = (t, n, w, e) => '<div class="wertkarte"><div class="wk-titel">' + t + '</div><div class="wk-wert">' + (n ? "<span>" + n + nb + "=" + nb + "</span>" : "") + "<span>" + w + "</span>" + e + "</div></div>", M = nb + "m", SEK = nb + "s";
+		const T = [karte("Geschwindigkeit", '<span class="gv">' + gr("v") + "</span>", zahl(st.v, 2), MS), karte("Höhe", "", zahl(st.y, 2), M)];
+		if (st.ph === 3) T.push(karte("Flugzeit", gr("t"), zahl(z - f.t3, 2), SEK), karte("Weite ab der Kante", gr("x"), zahl(st.x - f.o.xk, 2), M));
+		if (st.ph === 4) T.push(karte("Weite", XW, zahl(f.w.xW, 2), M), karte("Bremszeit", gr("t") + "<sub>B</sub>", zahl(Math.min(z - f.t4, f.w.tB), 2), SEK));
+		mess.innerHTML = '<div class="wertkarten">' + T.join("") + "</div>"; beschrifte();
 	}
 	new ResizeObserver(() => { if (rahmen.clientWidth) zeichne(); }).observe(rahmen); zeichne();
 	window._film = { stelle: q => { halt(); z = q; zeichne(); }, f: () => f };
@@ -4416,26 +4508,29 @@ function neueFahrt() {
 	}
 }
 function diagnose(p, w, x) {
-	const nah = q => Math.abs(x - q) <= 0.025 * q, V = v => v * w.tF;
-	if (nah(V(Math.sqrt(p.v1 ** 2 + 2 * GG * p.hr)))) return "Du hast mit " + V1 + " in die Rampe gerechnet. Beim Aufsprung wird Agatha aber langsamer: Dort brauchst du die Impulserhaltung.";
-	if (nah(V(Math.sqrt(2 * GG * p.hr)))) return "Du hast die Rampe aus der Ruhe gerechnet. Agatha hat oben schon die Geschwindigkeit " + VE + ".";
-	if (nah(V(w.vE + Math.sqrt(2 * GG * p.hr)))) return "Geschwindigkeiten darfst du an der Rampe nicht addieren. Addiert werden die Energien.";
-	if (nah(V(w.vE)) || nah(V(p.v1))) return "Du hast die Rampe vergessen. Dort wird Agatha schneller.";
-	if (nah(V(Math.sqrt(w.vE ** 2 + 2 * GG * (p.hr + p.hk))))) return "Bis zur Kante zählt nur die Höhe der Rampe, nicht auch die Höhe der Kante.";
-	if (nah(w.v0 * Math.sqrt(2 * (p.hr + p.hk) / GG)) || nah(w.v0 * Math.sqrt(2 * p.hr / GG))) return "Für die Flugzeit zählt nur die Höhe der Kante.";
-	if (nah(w.v0 * Math.sqrt(p.hk / GG)) || nah(w.v0 * 2 * p.hk / GG)) return "Prüfe die Flugzeit: Aus " + HK + " = ½ · " + gr("g") + " · " + gr("t") + "² folgt " + gr("t") + " = √(2 · " + HK + " : " + gr("g") + ").";
+	const nah = q => Math.abs(x - q) <= 0.025 * q, V = v => v * w.tF, funde = [];
+	if (nah(V(Math.sqrt(p.v1 ** 2 + 2 * GG * p.hr)))) funde.push("Du hast mit " + V1 + " in die Rampe gerechnet. Beim Aufsprung wird Agatha aber langsamer: Dort brauchst du die Impulserhaltung.");
+	if (nah(V(Math.sqrt(2 * GG * p.hr)))) funde.push("Du hast die Rampe aus der Ruhe gerechnet. Agatha hat oben schon die Geschwindigkeit " + VE + ".");
+	if (nah(V(w.vE + Math.sqrt(2 * GG * p.hr)))) funde.push("Geschwindigkeiten darfst du an der Rampe nicht addieren. Addiert werden die Energien.");
+	if (nah(V(w.vE)) || nah(V(p.v1))) funde.push("Du hast die Rampe vergessen. Dort wird Agatha schneller.");
+	if (nah(V(Math.sqrt(w.vE ** 2 + 2 * GG * (p.hr + p.hk))))) funde.push("Bis zur Kante zählt nur die Höhe der Rampe, nicht auch die Höhe der Kante.");
+	if (nah(w.v0 * Math.sqrt(2 * (p.hr + p.hk) / GG)) || nah(w.v0 * Math.sqrt(2 * p.hr / GG))) funde.push("Für die Flugzeit zählt nur die Höhe der Kante.");
+	if (nah(w.v0 * Math.sqrt(p.hk / GG)) || nah(w.v0 * 2 * p.hk / GG)) funde.push("Prüfe die Flugzeit: Aus " + HK + " = " + BR(1, 2) + " · " + gr("g") + " · " + gr("t") + "² folgt " + gr("t") + " = " + wurzel(BR("2 · " + HK, gr("g"))) + ".");
+	/* passen zwei Fehler zufällig zum selben Wert, keine Vermutung äußern */
+	if (funde.length === 1) return funde[0];
 	return "Vergleiche deine Rechnung Schritt für Schritt mit dem Lösungsweg.";
 }
 BAU.matte = function (b) {
 	const id = "matte";
-	b.appendChild(KI.el("p", "hinweis", "Agatha springt auf einen ruhenden Rollwagen mit Sandsäcken, rollt die Rampe hinunter und fliegt waagerecht von der Kante. Berechne, wie weit von der Kante entfernt die <b>Mitte der Matte</b> liegen muss. Je Fahrt hast du <b>einen Versuch</b>. Eine Abweichung bis 4" + nb + "% zählt als Treffer. Reibung und Luftwiderstand vernachlässigst du."));
+	b.appendChild(KI.el("p", "auftrag", "Berechne, wie weit von der Kante die <b>Mitte der Matte</b> liegen muss. Du hast je Fahrt <b>einen Versuch</b>."));
+	b.appendChild(KI.el("p", "hinweis", "Bis 4" + nb + "% Abweichung zählen als Treffer. Reibung und Luftwiderstand vernachlässigst du."));
 	const serieEl = KI.el("div", "serie"); b.appendChild(serieEl);
 	const karte = KI.el("div", "auftragkarte"); b.appendChild(karte);
 	const rahmen = KI.el("div", "bildrahmen"), cv = KI.el("canvas", "sim"); cv.setAttribute("aria-label", "Fahrt mit dem Rollwagen und Matte"); rahmen.appendChild(cv); b.appendChild(rahmen);
 	const zeile = KI.el("div", "eingabezeile"); zeile.appendChild(KI.el("span", "", "Mitte der Matte: " + XW + " =")); b.appendChild(zeile);
 	const feld = KI.el("input"); feld.type = "text"; feld.inputMode = "decimal"; feld.autocomplete = "off"; feld.placeholder = "?"; feld.setAttribute("aria-label", "Weite in m"); zeile.appendChild(feld); zeile.appendChild(KI.el("span", "", "m"));
 	const los = KI.hauptKnopf("play", "Matte legen und starten"); zeile.appendChild(los);
-	const tippKn = KI.symbolKnopf("tipp", "Tipp (kostet einen Stern)", () => { if (tippEl.hidden && !versucht) { tipps++; merke(true); } tippEl.hidden = false; }); zeile.appendChild(tippKn);
+	const tippKn = KI.symbolKnopf("tipp", "Tipp", () => { if (tippEl.hidden && !versucht) { tipps++; merke(true); } tippEl.hidden = false; }); zeile.appendChild(tippKn);
 	const tippEl = KI.el("div", "erkl", KI.icon("tipp", 15) + " Vier Schritte: Aufsprung mit der Impulserhaltung, Rampe mit der Energieerhaltung, Flugzeit aus der Höhe der Kante, dann die Weite. Runde erst am Ende."); tippEl.hidden = true; b.appendChild(tippEl);
 	const rueck = KI.el("p", "rueck"); b.appendChild(rueck); const weg = KI.el("div", "rechenweg"); weg.hidden = true; b.appendChild(weg); const weiterEl = KI.el("div", "leiste"); b.appendChild(weiterEl);
 	const SERIE = KI.serie(id); let p, f, nr = 0, treffer = [], tipps = 0, protokoll = [], versucht = false, eingabe = null, z = 0, jubel = 0, laeuft = false, anim = 0, tAlt = 0, fertigLauf = false;
@@ -4453,7 +4548,7 @@ BAU.matte = function (b) {
 		if (versucht || laeuft) return; const x = liesZahl(feld.value);
 		if (isNaN(x) || x <= 0) { KI.meldung("Trage zuerst die berechnete Weite in m ein."); feld.focus(); return; }
 		if (x > 6.5) { KI.meldung("So weit reicht der Platz nicht. Prüfe die Einheit: Gesucht ist die Weite in m."); return; }
-		versucht = true; eingabe = x; sperre(true); merke(); laeuft = true; tAlt = 0; z = 0; anim = requestAnimationFrame(takt);
+		versucht = true; eingabe = x; feld.value = feld.value.trim().replace(".", ","); sperre(true); merke(); laeuft = true; tAlt = 0; z = 0; anim = requestAnimationFrame(takt);
 		if (B() < 620) rahmen.scrollIntoView({ block: "center", behavior: "smooth" });
 	}
 	const B = () => cv.clientWidth || 700;
@@ -4465,17 +4560,22 @@ BAU.matte = function (b) {
 	}
 	const trifft = () => Math.abs(eingabe - f.w.xW) <= TOLERANZ * f.w.xW;
 	function auswerten() {
-		const w = f.w, ok = trifft(), M = p.m1 + p.m2, W = t => '√<span class="wurzel">' + t + "</span>";
+		const w = f.w, ok = trifft(), M = p.m1 + p.m2, W = wurzel;
 		treffer.push(ok); nr++; rueck.className = "rueck " + (ok ? "gut" : "schlecht");
 		rueck.innerHTML = ok ? "Treffer! Agatha landet nach " + zahl(w.xW, 2) + nb + "m auf der Matte." : "Daneben: Agatha landet nach " + zahl(w.xW, 2) + nb + "m, deine Matte liegt bei " + zahl(eingabe, 2) + nb + "m. " + diagnose(p, w, eingabe);
 		if (ok) KI.funken(rueck, 10);
-		weg.innerHTML = "<div><b>1 Aufsprung:</b> " + VE + " = " + BR(gr("m") + "<sub>1</sub> · " + V1, gr("m") + "<sub>1</sub> + " + gr("m") + "<sub>2</sub>") + " = " + BR("55" + nb + "kg · " + zahl(p.v1) + nb + "m/s", M + nb + "kg") + " = " + zahl(w.vE, 2) + MS + "</div><div><b>2 Rampe:</b> " + V0 + " = " + W(VE + "² + 2 · " + gr("g") + " · " + gr("h")) + " = " + W("(" + zahl(w.vE, 2) + nb + "m/s)² + 2 · 9,81" + nb + "m/s² · " + zahl(p.hr, 2) + nb + "m") + " = " + zahl(w.v0, 2) + MS + "</div><div><b>3 Flug:</b> " + gr("t") + " = " + W("2 · " + HK + " : " + gr("g")) + " = " + W("2 · " + zahl(p.hk, 2) + nb + "m : 9,81" + nb + "m/s²") + " = " + zahl(w.tF, 3) + nb + "s, &nbsp;" + XW + " = " + V0 + " · " + gr("t") + " = " + zahl(w.xW, 2) + nb + "m</div>"; weg.hidden = false;
-		protokoll.push({ ok, text: "Wagen " + p.m2 + " kg, Anlauf " + zahl(p.v1) + " m/s, Rampe " + zahl(p.hr, 2) + " m, Kante " + zahl(p.hk, 2) + " m: Weite " + zahl(w.xW, 2) + " m, meine Matte bei " + zahl(eingabe, 2) + " m." }); merke(false); zeigeSerie();
+		const zl = (n, name, t) => '<div class="wegzeile"><span class="knr">' + n + "</span><b>" + name + "</b>" + t.map(q => "<span>" + q + "</span>").join("") + "</div>", G = "9,81" + nb + BR("m", "s²");
+		weg.innerHTML = '<details class="mehr"' + (ok ? "" : " open") + "><summary>Lösungsweg</summary>" +
+			zl(1, "Aufsprung", [VE + " =", BR(gr("m") + "<sub>1</sub> · " + V1, gr("m") + "<sub>1</sub> + " + gr("m") + "<sub>2</sub>"), "=", BR("55" + nb + "kg · " + zahl(p.v1) + MS, M + nb + "kg"), "= " + zahl(w.vE, 2), MS]) +
+			zl(2, "Rampe", [V0 + " =", W("<span>" + VE + "² + 2 · " + gr("g") + " · " + gr("h") + "</span>"), "=", W("<span>(" + zahl(w.vE, 2) + "</span>" + MS + "<span>)² + 2 ·" + nb + "</span><span>9,81" + nb + "</span>" + BR("m", "s²") + "<span>" + nb + "· " + zahl(p.hr, 2) + nb + "m</span>"), "= " + zahl(w.v0, 2), MS]) +
+			zl(3, "Flug", [gr("t") + " =", W(BR("2 · " + HK, gr("g"))), "=", W(BR("2 · " + zahl(p.hk, 2) + nb + "m", G)), "= " + zahl(w.tF, 3) + nb + "s"]) +
+			zl("", "", [XW + " = " + V0 + " · " + gr("t") + " = <b>" + zahl(w.xW, 2) + nb + "m</b>"]) + "</details>"; weg.hidden = false;
+		protokoll.push({ ok, text: "Wagen " + p.m2 + " kg, Anlauf " + zahl(p.v1) + " Meter pro Sekunde, Rampe " + zahl(p.hr, 2) + " m, Kante " + zahl(p.hk, 2) + " m: Weite " + zahl(w.xW, 2) + " m, meine Matte bei " + zahl(eingabe, 2) + " m." }); merke(false); zeigeSerie();
 		if (nr < FAHRTEN) { const n = KI.hauptKnopf("weiter", "Nächste Fahrt"); n.addEventListener("click", neu); weiterEl.appendChild(n); } else fertig();
 	}
 	function fertig() {
 		SERIE.loesche(0); const t = treffer.filter(Boolean).length; let s = t >= 4 ? 3 : t === 3 ? 2 : t === 2 ? 1 : 0; if (s && tipps) s = Math.max(1, s - 1);
-		const e = KI.el("p", "rueck " + (s ? "gut" : "schlecht"), "Serie beendet: " + t + " von " + FAHRTEN + " Treffern" + (tipps ? " (mit Tipp)" : "") + ". " + (s ? KI.sterneHtml(s) : "Rechne in der nächsten Serie jeden Abschnitt einzeln.")); weiterEl.appendChild(e); if (s) { KI.bestwert(id, s); KI.funken(e, 16); }
+		const e = KI.el("p", "rueck " + (s ? "gut" : "schlecht"), "Serie beendet: " + t + " von " + FAHRTEN + " Treffern" + ". " + (s ? KI.sterneHtml(s) : "Rechne in der nächsten Serie jeden Abschnitt einzeln.")); weiterEl.appendChild(e); if (s) { KI.bestwert(id, s); KI.funken(e, 16); }
 		const n = KI.hauptKnopf("zurueck", "Neue Serie"); n.addEventListener("click", neueSerie); weiterEl.appendChild(n); heft.hidden = false;
 	}
 	function zeichne() { if (!rahmen.clientWidth) return; const lw = KI.leinwand(cv, w => (HOCH - UNTEN_M) * kamera(w, 0).s), c = lw.ctx; c.fillStyle = "#fff"; c.fillRect(0, 0, lw.B, lw.H); szene(c, lw.B, f, z, { matte: true, masse: true, ziel: eingabe, saecke: p.n, jubel, zeigeV: laeuft || fertigLauf ? !jubel : false }); }
@@ -4505,24 +4605,24 @@ BAU.werkzeug = function (b) {
 		dinge: [
 			{ svg: alsSvg("ampel"), text: "Ein Auto bremst gleichmäßig. Wie lange dauert es, bis es steht?", korb: 0, warum: Z },
 			{ svg: alsSvg("mofa"), text: "Ein Mofa fährt gleichmäßig beschleunigt an. Wo ist es nach 3 s?", korb: 0, warum: Z },
-			{ text: "Ein ICE bremst gleichmäßig. Nach welcher Zeit hält er?", korb: 0, warum: Z },
-			{ text: "Ein Flugzeug beschleunigt gleichmäßig. Wo auf der Startbahn ist es nach 10 s?", korb: 0, warum: Z },
-			{ text: "Zwei Radfahrer fahren sich mit konstanter Geschwindigkeit entgegen. Wann treffen sie sich?", korb: 0, warum: Z },
+			{ svg: alsSvg("ice"), text: "Ein ICE bremst gleichmäßig. Nach welcher Zeit hält er?", korb: 0, warum: Z },
+			{ svg: alsSvg("start"), text: "Ein Flugzeug beschleunigt gleichmäßig. Wo auf der Startbahn ist es nach 10 s?", korb: 0, warum: Z },
+			{ svg: alsSvg("begegnung"), text: "Zwei Radfahrerinnen fahren sich mit konstanter Geschwindigkeit entgegen. Wann treffen sie sich?", korb: 0, warum: Z },
 			{ svg: alsSvg("achterbahn"), text: "Eine Achterbahn rollt vom Startberg ins Tal. Wie schnell ist sie unten?", korb: 1, warum: E },
 			{ svg: alsSvg("trampolin"), text: "Lucia springt mit bekannter Geschwindigkeit vom Trampolin ab. Wie hoch kommt sie?", korb: 1, warum: E },
-			{ text: "Ein Kind rutscht eine glatte Wasserrutsche hinunter. Wie schnell ist es unten?", korb: 1, warum: E },
-			{ text: "Ein Pendel wird losgelassen. Wie schnell ist es am tiefsten Punkt?", korb: 1, warum: E },
-			{ text: "Ein Skateboarder rollt mit bekannter Geschwindigkeit eine Rampe hinauf. Welche Höhe erreicht er?", korb: 1, warum: E },
+			{ svg: alsSvg("rutsche"), text: "Ein Kind rutscht eine glatte Wasserrutsche hinunter. Wie schnell ist es unten?", korb: 1, warum: E },
+			{ svg: alsSvg("pendel"), text: "Ein Pendel wird losgelassen. Wie schnell ist es am tiefsten Punkt?", korb: 1, warum: E },
+			{ svg: alsSvg("rampe"), text: "Agatha rollt mit bekannter Geschwindigkeit eine Rampe hinauf. Welche Höhe erreicht sie?", korb: 1, warum: E },
 			{ svg: alsSvg("scooter"), text: "Zwei Autoscooter verhaken sich beim Zusammenstoß. Wie schnell sind sie danach?", korb: 2, warum: I },
 			{ svg: alsSvg("eis"), text: "Cäcilia und Agnes stoßen sich auf dem Eis voneinander ab. Wie schnell gleitet Agnes weg?", korb: 2, warum: I },
 			{ svg: alsSvg("schaukel"), text: "Anastasia springt auf eine ruhende Nestschaukel. Wie schnell bewegen sich beide direkt danach?", korb: 2, warum: I + " Erst danach hilft die Energieerhaltung für die Höhe." },
-			{ text: "Ein Güterwagen koppelt an einen stehenden Wagen an. Wie schnell rollen beide weiter?", korb: 2, warum: I },
-			{ text: "Ein Torwart steht auf glattem Eis und fängt einen Puck. Wie schnell gleitet er mit ihm weg?", korb: 2, warum: I },
+			{ svg: alsSvg("gueter"), text: "Ein Güterwagen koppelt an einen stehenden Wagen an. Wie schnell rollen beide weiter?", korb: 2, warum: I },
+			{ svg: alsSvg("torwart"), text: "Ein Torwart steht auf glattem Eis und fängt einen Puck. Wie schnell gleitet er mit ihm weg?", korb: 2, warum: I },
 			{ svg: alsSvg("tisch"), text: "Ein Ball rollt über die Tischkante. Wie weit vom Tisch entfernt trifft er auf?", korb: 3, warum: W },
-			{ text: "Ein Flugzeug fliegt waagerecht und wirft ein Paket ab. Wie weit vor dem Ziel muss es das tun?", korb: 3, warum: W },
-			{ text: "Wasser strömt waagerecht aus einem Schlauch. Wie weit entfernt trifft es auf den Boden?", korb: 3, warum: W },
-			{ text: "Eine Radfahrerin springt waagerecht von einer Rampe. Wie weit fliegt sie?", korb: 3, warum: W },
-			{ text: "Laurentius läuft waagerecht vom Fünfmeterturm. Wie weit vom Turm entfernt taucht er ein?", korb: 3, warum: W }
+			{ svg: alsSvg("paket"), text: "Ein Flugzeug fliegt waagerecht und wirft ein Paket ab. Wie weit vor dem Ziel muss es das tun?", korb: 3, warum: W },
+			{ svg: alsSvg("schlauch"), text: "Wasser strömt waagerecht aus einem Schlauch. Wie weit entfernt trifft es auf den Boden?", korb: 3, warum: W },
+			{ svg: alsSvg("radsprung"), text: "Eine Radfahrerin springt waagerecht von einer Rampe. Wie weit fliegt sie?", korb: 3, warum: W },
+			{ svg: alsSvg("turm"), text: "Laurentius läuft waagerecht vom Fünfmeterturm. Wie weit vom Turm entfernt taucht er ein?", korb: 3, warum: W }
 		] });
 };
 const MI = { film: '<path fill="currentColor" d="M8 5v14l11-7z"/>', matte: '<path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>', werkzeug: '<path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>' };
