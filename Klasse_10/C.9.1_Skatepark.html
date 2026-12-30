@@ -615,7 +615,7 @@ button.haupt:disabled { opacity: 0.4; cursor: not-allowed; }
 .messzeile { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.6rem; margin-top: 0.5rem; font-size: 1.05rem; min-height: 1.8rem; }
 .messzeile b { font-variant-numeric: tabular-nums; }
 .reglerblock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 1.4rem; margin-top: 0.8rem; }
-.reglerblock label { display: block; font-size: 0.95rem; }
+.reglerblock label { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.55rem; font-size: 0.95rem; }
 .reglerblock input[type=range] { width: 100%; accent-color: var(--blue-frame); }
 .fussnote { font-size: 0.85rem; color: #555; margin: 0.6rem 0 0; }
 .auftragkarte { border: 2px solid var(--karte-rand); border-radius: 2mm; padding: 0.6rem 0.8rem; background: #FBFBFF; margin: 0.3rem 0 0.6rem; font-size: 1.02rem; line-height: 1.55; }
@@ -628,7 +628,9 @@ button.haupt:disabled { opacity: 0.4; cursor: not-allowed; }
 .wurzel > svg { width: 0.7em; height: auto; flex: none; overflow: visible; }
 .wurzel > span { display: inline-flex; align-items: center; border-top: 1.4px solid currentColor; padding: 0.15em 0.15em 0 0.1em; }
 .wegzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.35rem; }
-.wahl.langsam { font-size: 1.5rem; font-weight: bold; line-height: 1; }
+html button.wahl.langsam { font-size: 1.45rem; font-weight: bold; line-height: 1; padding: 0 0.6rem 0.2rem; }
+#m-film .bedienleiste { gap: 0.5rem 0.7rem; }
+#m-film .knopfreihe .wahl { padding-left: 0.4rem; padding-right: 0.4rem; }
 html .rechenweg details.mehr .wegzeile { color: #111; font-size: 1rem; }
 .wegzeile > b { min-width: 5.2rem; }
 .wegzeile .knr { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #0000BF; color: #fff; font-weight: bold; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; }
@@ -4071,7 +4073,8 @@ const SZ = (() => {
 		P.viel(glatt([[x, y + 2.7], [x + 0.06, y + 2.92], [x + 0.3, y + 2.97]], 6), { offen: true, l: "#5E666E", d: 0.045 });
 		P.viel([[x + 0.24, y + 2.99], [x + 0.6, y + 2.95], [x + 0.58, y + 2.9], [x + 0.26, y + 2.91]], { f: "#4D545C" }); P.viel([[x + 0.3, y + 2.905], [x + 0.55, y + 2.9], [x + 0.5, y + 2.87], [x + 0.34, y + 2.875]], { f: "#FFF3B8" });
 	}
-	function bank(P, x, y) {
+	function bank(P0, x0, y0, m = 1) {
+		const P = lage(P0, x0, y0, 0, m), x = 0, y = 0;
 		for (const a of [0.12, 1.28]) { P.viel([[x + a, y], [x + a + 0.07, y], [x + a + 0.07, y + 0.4], [x + a, y + 0.4]], { f: "#5E666E" }); P.viel([[x + a, y + 0.4], [x + a + 0.05, y + 0.4], [x + a + 0.0, y + 0.82], [x + a - 0.05, y + 0.82]], { f: "#5E666E" }); }
 		for (const b of [0.4, 0.55, 0.7]) P.viel([[x, y + b], [x + 1.45, y + b], [x + 1.45, y + b + 0.085], [x, y + b + 0.085]], { f: "#C08A55", l: F.holzD, d: 0.01 });
 	}
@@ -4278,7 +4281,7 @@ const BILD = (() => {
 			SZ.person(lage(P, 1.42, 0.96, 0, 0.46), { ...H.sprung, ohneHelm: true, ohneZopf: true }, { hemd: F.haut, hemdD: F.hautD, hemdH: "#FBE0C6", hose: "#1E5AC8", hoseD: "#143C86", hoseH: "#8FB0EC", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
 		},
 		mann(P) {   /* Megawoosh: Flug bäuchlings im Neoprenanzug, Ursprung = Körpermitte */
-			SZ.person(lage(P, -0.95, 0.08, -1.45, 1), { huefte: [0, 0.86], rumpf: 92, kopf: 18, fv: [0.06, 0.09], sv: -50, fh: [-0.14, 0.1], sh: -55, av: [82, 88], ah: [100, 94], zopf: 0, ohneZopf: true }, { hemd: "#3A3F48", hemdD: "#23262C", hemdH: "#6B7280", hose: "#3A3F48", hoseD: "#23262C", hoseH: "#6B7280", helm: "#1E5AC8", helmD: "#143C86", helmH: "#8FB0EC", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
+			SZ.person(lage(P, -0.95, 0.08, -1.45, 1), { huefte: [0, 0.86], rumpf: 92, kopf: 18, fv: [0.06, 0.09], sv: -50, fh: [-0.14, 0.1], sh: -55, av: [82, 88], ah: [100, 94], zopf: 0, ohneZopf: true }, { hemd: "#3A3F48", hemdD: "#23262C", hemdH: "#6B7280", hose: "#3A3F48", hoseD: "#23262C", hoseH: "#6B7280", helm: "#D62828", helmD: "#9B1B1B", helmH: "#F28B82", schuh: F.haut, schuhD: F.hautD, sohle: F.haut });
 		}
 	};
 	/* ---------- Panorama: maßstäblich in Metern ---------- */
@@ -4290,7 +4293,7 @@ const BILD = (() => {
 	function panorama(P) {
 		const o = BLATT, y = SZ.bahn(o), a = 0, b = 16.3, u = -0.34, h = 4.05;
 		kulisse(P, o, a, b, u, h); SZ.wolke(P, 7.3, 3.2, 0.8); SZ.wolke(P, 10.62, 3.0, 0.6); SZ.wolke(P, 14.3, 3.2, 0.85);
-		SZ.baum(P, 7.66, 0.5, 0.52); SZ.baum(P, 13.9, 0.05, 0.74); SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.25, 0.05);
+		SZ.baum(P, 7.72, 0.5, 0.4); SZ.baum(P, 13.89, 0.05, 0.62); SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.31, 0.05, 0.8);
 		SZ.park(P, o, a, b, u); SZ.graffito(P, 3.0, 0.78, 1.15);
 		const fahrt = (x, pose, w = neigung(o, x), yy = y(x) + 0.035) => { const Q = lage(P, x, yy, w); SZ.board(Q); SZ.agatha(Q, H[pose]); };
 		SZ.agatha(lage(P, 0.78, y(0.78) + 0.035), H.laufen);
@@ -4388,7 +4391,7 @@ function szene(c, B, f, z, opt) {
 	const UN = opt.matte ? UNTEN_M : UNTEN, st = f.stand(z), k = kamera(B, st.x), s = k.s, hpx = (HOCH - UN) * s, X = x => (x - k.a) * s, Y = y => (HOCH - y) * s, P = SZ.aufLeinwand(c, X, Y, s), o = f.o;
 	c.save(); c.beginPath(); c.rect(0, 0, B, hpx); c.clip();
 	BILD.kulisse(P, o, 0, LAENGE, UN, HOCH); SZ.wolke(P, 7.3, 3.85, 0.8); SZ.wolke(P, 10.62, 3.65, 0.6); SZ.wolke(P, 14.3, 3.85, 0.85);
-	SZ.baum(P, 7.66, o.hk, 0.52); SZ.baum(P, 13.9, 0.05, 0.74); if (!opt.matte) SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.25, 0.05);
+	SZ.baum(P, 7.72, o.hk, 0.4); SZ.baum(P, 13.89, 0.05, 0.62); if (!opt.matte) SZ.laterne(P, 11.55, 0.02); SZ.bank(P, 13.31, 0.05, 0.8);
 	SZ.park(P, o, 0, LAENGE, UN); SZ.graffito(P, 3.0, Math.min(0.78, (o.hr + o.hk) * 0.46), Math.min(1.15, (o.hr + o.hk) * 0.68));
 	/* Abschnitte */
 	if (opt.abschnitte) {
@@ -4426,6 +4429,7 @@ function energiesaeule(c, x0, y0, b, h, f, st) {
 	let e = 0; const beschr = [];
 	for (const [n, w, fa] of [["pot", st.pot, POT], ["kin", st.kin, KIN], ["innen", st.innen, INNEN]]) { if (w > 0.5) { c.fillStyle = fa; c.fillRect(xs, Y(e + w), bs, Y(e) - Y(e + w)); } beschr.push([n, w, fa, Y(e + w / 2)]); e += w; }
 	c.strokeStyle = "#444"; c.lineWidth = 1.4; c.strokeRect(xs, Y(f.E0), bs, yb - Y(f.E0));
+	KI.text(c, "Höhe ab dem Boden", xs + bs / 2, yb + 13, 12, "#555", "center");
 	/* Beschriftung rechts daneben, ohne Überlappung */
 	let zuletzt = yb + 14; for (const [n, w, fa, y] of beschr) { if (w < 0.5) continue; const yy = Math.min(y, zuletzt - 21); zuletzt = yy; let xt = xs + bs + 12;
 		if (n === "innen") { KI.text(c, "innere Energie ", xt, yy, 14, fa, "left", "bold"); xt += c.measureText("innere Energie ").width; }
@@ -4458,10 +4462,10 @@ BAU.film = function (b) {
 	const mess = KI.el("div", "messzeile"); b.appendChild(mess);
 	const gruppe = t => { const g = KI.el("div", "bgruppe", '<span class="gtitel">' + t + "</span>"), r = KI.el("div", "knopfreihe"); g.appendChild(r); leiste.appendChild(g); return r; };
 	const g1 = gruppe("Fahrt"), start = KI.hauptKnopf("play", "Start"); g1.appendChild(start);
-	const zl = KI.el("button", "wahl langsam", "›"); zl.title = "Langsamer abspielen"; zl.setAttribute("aria-label", "Langsamer abspielen"); g1.appendChild(zl);
+	const zl = KI.el("button", "wahl langsam", "››"); zl.title = "Langsamer abspielen"; zl.setAttribute("aria-label", "Langsamer abspielen"); g1.appendChild(zl);
 	const g2 = gruppe("Zum Abschnitt springen");
 	["Aufsprung", "Rampe", "Flug", "Bremsen"].forEach((n, i) => { const k = KI.el("button", "wahl", '<span class="knr">' + (i + 1) + "</span>" + n); k.addEventListener("click", () => { halt(); z = [0, f.t2, f.t3, f.t4][i] + 1e-6; zeichne(); }); g2.appendChild(k); });
-	const g3 = gruppe("Pfeile"); for (const [k, n] of [["v", "Geschwindigkeit"], ["p", "Impuls"]]) { const w = KI.el("button", "wahl aktiv", '<svg width="60" height="34" viewBox="0 0 46 26" aria-hidden="true"><path d="M3 17h28v-4l12 7-12 7v-4H3z" transform="translate(0 -4)" fill="' + (k === "v" ? FV : FP) + '"/><text x="13" y="10" font-size="13" font-style="italic" fill="' + (k === "v" ? FV : FP) + '">' + k + "</text></svg>"); w.title = n; w.setAttribute("aria-label", "Pfeil " + n); w.addEventListener("click", () => { zeig[k] = !zeig[k]; w.classList.toggle("aktiv", zeig[k]); zeichne(); }); g3.appendChild(w); }
+	const g3 = gruppe("Pfeile"); for (const [k, n] of [["v", "Geschwindigkeit"], ["p", "Impuls"]]) { const w = KI.el("button", "wahl aktiv", '<svg width="46" height="26" viewBox="0 0 46 26" aria-hidden="true"><path d="M3 17h28v-4l12 7-12 7v-4H3z" transform="translate(0 -4)" fill="' + (k === "v" ? FV : FP) + '"/><text x="13" y="10" font-size="13" font-style="italic" fill="' + (k === "v" ? FV : FP) + '">' + k + "</text></svg>"); w.title = n; w.setAttribute("aria-label", "Pfeil " + n); w.addEventListener("click", () => { zeig[k] = !zeig[k]; w.classList.toggle("aktiv", zeig[k]); zeichne(); }); g3.appendChild(w); }
 	const rb = KI.el("div", "reglerblock"); b.appendChild(rb); const regler = [];
 	for (const [k, n, a, e, st, ei, d] of [["v1", "Anlauf " + V1, 2.5, 4.5, 0.1, MS, 1], ["n", "", 0, 4, 1, "", 0], ["hr", "Höhe der Rampe " + gr("h"), 0.6, 1.6, 0.1, nb + "m", 1]]) {
 		const l = KI.el("label", ""), t = KI.el("span", ""), i = KI.el("input"); i.type = "range"; i.min = a; i.max = e; i.step = st; i.value = k === "n" ? n2 : p[k]; i.setAttribute("aria-label", { v1: "Anlauf", n: "Fahrzeug: Skateboard oder Rollwagen mit Sandsäcken", hr: "Höhe der Rampe" }[k]);
