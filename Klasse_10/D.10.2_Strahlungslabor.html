@@ -4092,9 +4092,9 @@ function bauLabor(b) {
 	/* Erklärung nur aus den eigenen Messwerten */
 	function gruende(i) {
 		const q = F.p[i], n = q.n, hat = a => a in q.rate, mw = magnetWerte(i), g = [], nah = "nur noch etwa der Nulleffekt";
-		if (hat("a")) g.push("Papier senkt die Impulse stark, von " + n.ohne + " auf " + n.papier + ". " + STR.a + " ist dabei."); else g.push("Papier ändert kaum etwas (" + n.ohne + " und " + n.papier + "). Keine " + STR.a + "" + (hat("b") ? ", nur ein kleiner Teil der " + STR.b + " bleibt im Papier." : "."));
+		if (hat("a")) g.push("Papier senkt die Impulse stark, von " + n.ohne + " auf " + n.papier + ". " + STR.a + " ist dabei."); else g.push("Papier ändert kaum etwas (" + n.ohne + " und " + n.papier + "). " + (n.papier > n.ohne ? "Dass es hinter Papier sogar mehr sind, ist Zufall. " : "") + "Keine " + STR.a + "" + (hat("b") ? ", nur ein kleiner Teil der " + STR.b + " bleibt im Papier." : "."));
 		if (hat("b")) g.push("Aluminium senkt sie " + (hat("a") ? "weiter " : "stark, ") + "von " + n.papier + " auf " + n.alu + ". " + STR.b + " ist dabei.");
-		else if (hat("g")) g.push("Aluminium ändert gegenüber Papier kaum etwas (" + n.papier + " und " + n.alu + "). Keine " + STR.b + ".");
+		else if (hat("g")) g.push("Aluminium ändert gegenüber Papier kaum etwas (" + n.papier + " und " + n.alu + "). " + (n.alu > n.papier ? "Dass es sogar mehr sind, ist Zufall. " : "") + "Keine " + STR.b + ".");
 		if (hat("g")) g.push("Hinter Aluminium bleiben " + n.alu + " Impulse, viel mehr als der Nulleffekt. Erst Blei schwächt sie deutlich, auf " + n.blei + ". " + STR.g + " ist dabei.");
 		else g.push("Hinter " + (hat("b") ? "Aluminium" : "Papier") + " bleibt mit " + (hat("b") ? n.alu : n.papier) + " Impulsen " + nah + ", er schwankt zufällig. " + (hat("b") ? "Keine " : "Weder " + HNAME.b + "- noch ") + HNAME.g + "-Strahlung.");
 		if (mw.includes("unten")) g.push(hat("b") ? "Magnetfeld: Unten kommen " + n.unten + " Impulse an. Das Feld lenkt die negativ geladenen Elektronen der " + STR.b + " dorthin ab." : "Magnetfeld: Unten bleibt mit " + n.unten + " Impulsen " + nah + ". Nichts wird messbar abgelenkt, also keine " + STR.b + ".");
