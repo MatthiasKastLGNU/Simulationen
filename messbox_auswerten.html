@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="de" data-fern><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messung auswerten</title>
+<style>
+:root {
+	--blue-frame:  #0000BF;   /* blue!75!black       */
+	--blue-title:  #F2F2FF;   /* blue!5!white        */
+	--red-frame:   #BF0000;   /* red!75!black        */
+	--red-title:   #FFF2F2;   /* red!5!white         */
+	--green-frame: #295C06;   /* OliveGreen!75!black */
+	--green-title: #F5FAF3;   /* OliveGreen!5!white  */
+	--text:        #111111;
+	--kopf-grau:   #808080;
+	--schrift: 'Libertinus Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	padding: 1rem 0.6rem 2.5rem;
+	background: #E8E8E8;
+	font-family: var(--schrift);
+	font-size: 16px;
+	line-height: 1.45;
+	color: var(--text);
+}
+
+/* Das "Blatt": weisse Seite mit Schatten */
+.blatt {
+	max-width: 820px;
+	margin: 0 auto;
+	background: #fff;
+	padding: 1.6rem 1.8rem 2rem;
+	box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+}
+
+/* Kopfzeile: nur zentrierter Kapiteltitel, graue Trennlinie (scrlayer-Optik) */
+.kopf {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.2rem 1rem;
+	color: var(--kopf-grau);
+	border-bottom: 0.15mm solid var(--kopf-grau);
+	padding-bottom: 0.25rem;
+	margin-bottom: 1.1rem;
+	font-size: 1rem;
+}
+.kopf .kapitel { font-weight: bold; color: var(--blue-frame); text-align: center; flex: 1; }
+
+/* tcolorbox-Nachbau: .tcb + Farbklasse (blau | rot | gruen) */
+.tcb { border: 2px solid; border-radius: 1mm; margin: 1.1rem 0; overflow: hidden; background: #fff; }
+.tcb > .tcb-title { font-weight: bold; padding: 0.22rem 0.9rem; border-bottom: 2px solid; }
+.tcb > .tcb-body { padding: 0.65rem 0.75rem 0.8rem; }
+.tcb.blau  { border-color: var(--blue-frame); }
+.tcb.blau  > .tcb-title { color: var(--blue-frame);  background: var(--blue-title);  border-color: var(--blue-frame); }
+.tcb.rot   { border-color: var(--red-frame); }
+.tcb.rot   > .tcb-title { color: var(--red-frame);   background: var(--red-title);   border-color: var(--red-frame); }
+.tcb.gruen { border-color: var(--green-frame); }
+.tcb.gruen > .tcb-title { color: var(--green-frame); background: var(--green-title); border-color: var(--green-frame); }
+
+/* Formelzeichen kursiv (wie Mathe-Modus) */
+i.gr { font-family: var(--schrift); font-style: italic; }
+sub, sup { font-size: 0.72em; }
+
+/* Simulations-Canvas */
+canvas.sim { display: block; width: 100%; height: auto; touch-action: manipulation; }
+
+.kopf .platzhalter { visibility: hidden; }
+.steuerung .zeile > label { flex: 0 0 10.5em; }
+.fuss-autor { text-align: right; color: #808080; font-size: 0.9rem; margin-top: 1.4rem; }
+.bedienleiste { display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: flex-end; margin-top: 0.7rem; }
+.bgruppe { display: inline-flex; flex-direction: column; gap: 0.25rem; }
+</style>
+<style id="kast-design">
+/* ==========================================================================
+   Kast-Design 2026-11 (Klasse 12): ein Bediensystem für alle Simulationen
+   Gilt für SimUI-, KI- und Einzeldateien gleichermaßen. Rollen statt Einzelstile:
+   Modus · Hauptaktion · Auswahl · Schalter · Werkzeug | Hauptwert · Nebenwert · Hinweis
+   Farben der Größen wie im TikZ-Farbschema der Arbeitsblätter (2026-10-18).
+   ========================================================================== */
+:root {
+	--ui: #0000BF; --ui-dunkel: #00008F; --ui-hell: #EEF0FF; --ui-zart: #F7F8FF;
+	--rand: #C9CDD6; --rand-zart: #E3E6EC; --flaeche: #F2F3F6; --flaeche2: #E8EAEF;
+	--text2: #4A4F59; --text3: #737884;
+	--gut: #2E7D32; --gut-hg: #EEF7EE; --falsch: #C62828; --falsch-hg: #FDF0F0; --gold: #E0A100;
+	/* Farbschema der Blätter */
+	--f-plus: #E03030; --f-minus: #3050E0; --f-F: #BF0000; --f-E: #D46A00; --f-B: #00838F;
+	--f-v: #2E8B3A; --f-p: #8D5524; --f-a: #C2185B; --f-I: #6A3D9A; --f-hilfe: #808080;
+	--f-phi-n: #3050E0; --f-phi-m: #8A3FB0; --f-phi-h: #E03030;
+	--r-knopf: 6px; --r-karte: 8px;
+}
+/* Formelzeichen in der Farbe ihrer Größe (wie im Blatt) */
+html.kd i.gF, html.kd .gF { color: var(--f-F); } html.kd i.gE, html.kd .gE { color: var(--f-E); }
+html.kd i.gB, html.kd .gB { color: var(--f-B); } html.kd i.gv, html.kd .gv { color: var(--f-v); }
+html.kd i.gp, html.kd .gp { color: var(--f-p); } html.kd i.ga, html.kd .ga { color: var(--f-a); }
+html.kd i.gI, html.kd .gI { color: var(--f-I); } html.kd .gplus { color: var(--f-plus); } html.kd .gminus { color: var(--f-minus); }
+html.kd .gphi { color: var(--f-phi-m); }
+/* Index in der Farbe des Formelzeichens (Kast 2026-11-12: „F rot, aber der Index L nicht. Das sollte bitte nie vorkommen!“).
+   Andere Färbungen (style, eigene Klassen, nachgeladene Texte) gleicht kast_design.js an. */
+html.kd .gF + sub { color: var(--f-F); } html.kd .gE + sub { color: var(--f-E); } html.kd .gB + sub { color: var(--f-B); }
+html.kd .gv + sub { color: var(--f-v); } html.kd .gp + sub { color: var(--f-p); } html.kd .ga + sub { color: var(--f-a); }
+html.kd .gI + sub { color: var(--f-I); } html.kd .gplus + sub { color: var(--f-plus); } html.kd .gminus + sub { color: var(--f-minus); }
+html.kd .gphi + sub { color: var(--f-phi-m); }
+/* Bruchstrich immer über die ganze Breite des längeren Teils (Kast 2026-11-12: „Bruchstrich bei 1/4pi*epsilon_0 lang genug machen!“).
+   Vorher hing der Strich am Zähler und war bei „1“ nur so breit wie die 1. */
+html.kd .bruch { align-items: stretch; }
+html.kd .bruch > .z, html.kd .bruch > .n { text-align: center; }
+
+/* ---------- Auftrag: was ist zu tun? Großer grüner Kasten (Kast 2026-11-12: „Aufgabenstellung muss auch
+   immer viel prominenter sein. Allgemeine Regel!“). Erkennt alle bisherigen Formen: p.auftrag (auch kast_interaktiv),
+   div.auftrag, p.hinweis#auftrag, .sp-auftrag, p.aufgabe-text, .aufgabentext; in grünen Kästen nur große Schrift. ---------- */
+html.kd p.auftrag, html.kd div.auftrag, html.kd p.hinweis#auftrag, html.kd .sp-auftrag, html.kd p.aufgabe-text, html.kd .aufgabentext {
+	position: relative; font-size: 1.1rem; color: #111; line-height: 1.5; margin: 0 0 0.75rem;
+	padding: 0.55rem 0.8rem 0.55rem 2.55rem; background: #F3F8EF;
+	border: 2px solid #295C06; border-left-width: 6px; border-radius: 2mm; box-shadow: 0 2px 6px rgba(41,92,6,0.12);
+}
+html.kd p.auftrag::before, html.kd div.auftrag::before, html.kd p.hinweis#auftrag::before, html.kd .sp-auftrag::before, html.kd p.aufgabe-text::before, html.kd .aufgabentext::before {
+	content: ""; position: absolute; left: 0.62rem; top: 0.68rem; width: 1.3rem; height: 1.3rem; background: #295C06;
+	-webkit-mask: var(--kd-auftrag-symbol) center / contain no-repeat; mask: var(--kd-auftrag-symbol) center / contain no-repeat;
+}
+html.kd { --kd-auftrag-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2m-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z'/%3E%3C/svg%3E"); }
+html.kd p.auftrag:empty, html.kd div.auftrag:empty, html.kd .sp-auftrag:empty, html.kd p.aufgabe-text:empty, html.kd .aufgabentext:empty { display: none; }
+/* schon in einem grünen Aufgabenkasten: kein Kasten im Kasten, nur große Schrift */
+html.kd .tcb.gruen p.aufgabe-text, html.kd .tcb.gruen p.auftrag, html.kd .tcb.gruen .aufgabentext {
+	padding: 0; background: none; border: none; box-shadow: none; border-radius: 0;
+}
+html.kd .tcb.gruen p.aufgabe-text::before, html.kd .tcb.gruen p.auftrag::before, html.kd .tcb.gruen .aufgabentext::before { content: none; }
+/* eigener Auftragskasten (tcb mit .auftrag-text oder Körper #auftrag): kräftiger Rahmen, große Schrift, Symbol im Titel */
+html.kd .auftrag-text, html.kd .tcb-body#auftrag, html.kd .tcb.auftrag-kasten > .tcb-body { font-size: 1.1rem; color: #111; line-height: 1.5; }
+html.kd .auftrag-text p { margin: 0; }
+html.kd .auftrag-text .einleitung { margin: 0 0 0.35rem; }
+html.kd .auftrag-text ol { margin: 0; padding-left: 1.6rem; }
+html.kd .auftrag-text ol li { margin: 0.12rem 0; padding-left: 0.15rem; }
+html.kd .auftrag-text ol li::marker { color: #295C06; font-weight: bold; }
+html.kd .tcb.auftrag-kasten, html.kd .tcb:has(> .tcb-body#auftrag), html.kd .tcb:has(> .tcb-body.auftrag-text) { border-width: 2.5px; box-shadow: 0 2px 8px rgba(41,92,6,0.13); }
+html.kd .tcb.auftrag-kasten > .tcb-title, html.kd .tcb:has(> .tcb-body#auftrag) > .tcb-title, html.kd .tcb:has(> .tcb-body.auftrag-text) > .tcb-title {
+	font-size: 1.12rem; padding: 0.35rem 0.9rem; display: flex; align-items: center; gap: 0.45rem;
+}
+html.kd .tcb.auftrag-kasten > .tcb-title:not(:has(svg))::before, html.kd .tcb:has(> .tcb-body#auftrag) > .tcb-title:not(:has(svg))::before, html.kd .tcb:has(> .tcb-body.auftrag-text) > .tcb-title:not(:has(svg))::before {
+	content: ""; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor;
+	-webkit-mask: var(--kd-auftrag-symbol) center / contain no-repeat; mask: var(--kd-auftrag-symbol) center / contain no-repeat;
+}
+
+/* ---------- 1 Modus: Leiste über dem Kasten (Segmentleiste) ---------- */
+html.kd .modusleiste {
+	display: flex; flex-wrap: wrap; gap: 3px; width: fit-content; max-width: 100%;
+	padding: 3px; margin: 0 0 0.75rem; background: var(--ui-hell); border-radius: 9px;
+	border: 1px solid #D9DDF7;
+}
+html.kd .modusleiste button {
+	font: inherit; font-size: 0.95rem; line-height: 1.2; min-height: 2.15rem;
+	padding: 0.3rem 0.95rem; border: none !important; border-radius: var(--r-knopf);
+	background: transparent; color: var(--ui); cursor: pointer; box-shadow: none !important;
+	display: inline-flex; align-items: center; gap: 0.4rem; font-weight: normal;
+}
+html.kd .modusleiste button:hover:not(.aktiv) { background: rgba(0,0,191,0.07); }
+html.kd .modusleiste button.aktiv { background: var(--ui) !important; color: #fff !important; box-shadow: 0 1px 2px rgba(0,0,80,0.3) !important; }
+html.kd .modusleiste button svg { width: auto; height: 1.15rem; max-width: 2rem; flex: none; }
+
+/* ---------- Bediengruppen: kleiner Titel über den Elementen ---------- */
+html.kd .bedienleiste, html.kd div.gruppen {
+	display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: flex-end; margin-top: 0.7rem;
+}
+html.kd .bgruppe, html.kd div.gruppen > div.gr, html.kd div.gk { display: inline-flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+html.kd .btitel, html.kd .gtitel, html.kd div.gt, html.kd .gk-titel {
+	font-size: 0.78rem; color: var(--text3); letter-spacing: 0.01em; line-height: 1.2; font-weight: normal;
+}
+html.kd .knopfleiste, html.kd .knopfreihe, html.kd div.kn, html.kd .ik-leiste { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+
+/* ---------- 3 Auswahl (eins aus mehreren): Segmente in einer grauen Schale ---------- */
+html.kd .k-wahl {
+	display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; width: fit-content; max-width: 100%;
+	background: var(--flaeche); border: 1px solid var(--rand-zart); border-radius: 8px;
+}
+html.kd .k-wahl > button {
+	font: inherit; font-size: 0.9rem; line-height: 1.2; min-height: 2.15rem; min-width: 2.4rem;
+	padding: 0.25rem 0.7rem; border: 1px solid transparent !important; border-radius: var(--r-knopf);
+	background: transparent !important; color: #2B2F36 !important; box-shadow: none !important; font-weight: normal;
+	display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; cursor: pointer;
+}
+html.kd .k-wahl > button:hover:not(.aktiv):not(:disabled) { background: rgba(0,0,0,0.05) !important; }
+html.kd .k-wahl > button.aktiv {
+	background: #fff !important; color: var(--ui) !important; border-color: var(--ui) !important;
+	box-shadow: 0 1px 3px rgba(0,0,60,0.18) !important;
+}
+html.kd .k-wahl > button:disabled { opacity: 0.4; cursor: default; }
+html.kd .k-wahl > button svg { width: auto; height: 1.3rem; max-width: 2.2rem; flex: none; }
+html.kd .k-wahl > button.gross svg, html.kd .k-wahl > button.ik.gross svg { width: auto; height: 1.6rem; max-width: 2.6rem; }
+
+/* einzelne Knöpfe ohne Rolle (z. B. Polung tauschen): ruhig, grau */
+html.kd .k-einzel {
+	font: inherit; font-size: 0.9rem; min-height: 2.15rem; min-width: 2.4rem; padding: 0.25rem 0.7rem;
+	border: 1px solid var(--rand) !important; border-radius: var(--r-knopf); background: #fff !important;
+	color: #2B2F36 !important; box-shadow: 0 1px 1px rgba(0,0,0,0.05) !important;
+	display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; cursor: pointer;
+}
+html.kd .k-einzel:hover:not(:disabled) { background: var(--flaeche) !important; }
+html.kd .k-einzel.aktiv { border-color: var(--ui) !important; color: var(--ui) !important; background: var(--ui-hell) !important; }
+
+/* ---------- 4 Schalter (an/aus): Pille mit Leuchtpunkt ---------- */
+html.kd label.chip {
+	display: inline-flex; align-items: center; gap: 0; position: relative; flex: 0 0 auto !important;
+	min-height: 2.15rem; padding: 0.2rem 0.85rem 0.2rem 0.6rem; border-radius: 999px;
+	border: 1px solid var(--rand) !important; background: #fff !important; color: #2B2F36 !important;
+	box-shadow: none !important; font-size: 0.9rem; cursor: pointer; min-width: 0 !important; white-space: nowrap;
+}
+html.kd label.chip::before {
+	content: ""; flex: none; width: 0.62rem; height: 0.62rem; border-radius: 50%;
+	border: 1.5px solid #A3A8B3; background: #fff; margin-right: 0.45rem; transition: background 0.15s, border-color 0.15s;
+}
+html.kd label.chip:hover { background: var(--flaeche) !important; }
+html.kd label.chip:has(input:checked) { background: var(--ui-hell) !important; border-color: var(--ui) !important; color: var(--ui) !important; }
+html.kd label.chip:has(input:checked)::before { background: var(--ui); border-color: var(--ui); box-shadow: 0 0 0 2px rgba(0,0,191,0.15); }
+html.kd label.chip:has(input:disabled) { opacity: 0.4; cursor: default; }
+html.kd label.chip:has(input:focus-visible) { outline: 2px solid #6B7BFF; outline-offset: 2px; }
+html.kd label.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+html.kd label.chip span[data-chipicon] { margin-right: 0.3rem; }
+html.kd span[data-chipicon] svg { width: 1.15rem; height: 1.15rem; display: block; }
+/* Umschaltknöpfe (aria-pressed), z. B. Pfeile ein/aus: wie Schalter, Pille mit Leuchtpunkt */
+html.kd .k-schaltgruppe { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+html.kd button.k-schalt {
+	font: inherit; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto;
+	min-height: 2.15rem; padding: 0.2rem 0.8rem 0.2rem 0.6rem; border-radius: 999px; cursor: pointer;
+	border: 1px solid var(--rand) !important; background: #fff !important; color: #2B2F36 !important; box-shadow: none !important;
+}
+html.kd button.k-schalt::before {
+	content: ""; flex: none; width: 0.62rem; height: 0.62rem; border-radius: 50%;
+	border: 1.5px solid #A3A8B3; background: #fff; transition: background 0.15s, border-color 0.15s;
+}
+html.kd button.k-schalt:hover:not(:disabled) { background: var(--flaeche) !important; }
+html.kd button.k-schalt[aria-pressed="true"] { background: var(--ui-hell) !important; border-color: var(--ui) !important; color: var(--ui) !important; }
+html.kd button.k-schalt[aria-pressed="true"]::before { background: var(--ui); border-color: var(--ui); box-shadow: 0 0 0 2px rgba(0,0,191,0.15); }
+html.kd button.k-schalt:disabled { opacity: 0.4; cursor: default; }
+html.kd button.k-schalt svg { width: auto; height: 1.3rem; max-width: 2.2rem; flex: none; }
+/* gewöhnliche Häkchen außerhalb von Chips */
+html.kd input[type="checkbox"] { accent-color: var(--ui); width: 1.05rem; height: 1.05rem; }
+
+/* ---------- 2 Hauptaktion: blau gefüllt, fett, eine pro Kasten ---------- */
+html.kd button.haupt {
+	font: inherit; font-size: 1rem; font-weight: bold; line-height: 1.2; min-height: 2.5rem;
+	padding: 0.35rem 1.15rem; border: 1px solid var(--ui) !important; border-radius: var(--r-knopf);
+	background: var(--ui) !important; color: #fff !important; cursor: pointer;
+	box-shadow: 0 1px 2px rgba(0,0,80,0.25), inset 0 1px 0 rgba(255,255,255,0.15) !important;
+	display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+}
+html.kd button.haupt:hover:not(:disabled) { background: var(--ui-dunkel) !important; }
+html.kd button.haupt:active:not(:disabled) { transform: translateY(1px); }
+html.kd button.haupt:disabled { opacity: 0.45; cursor: default; }
+html.kd button.haupt.an, html.kd button.haupt.aktiv, html.kd button.haupt.laeuft { background: #fff !important; color: var(--ui) !important; }
+html.kd button.haupt svg { width: auto; height: 1.25rem; max-width: 2rem; flex: none; }
+/* Start/Pause als runder Knopf (nur Symbol) */
+html.kd button.haupt.k-rund { width: 2.6rem; height: 2.6rem; min-height: 0; padding: 0; border-radius: 50%; }
+html.kd button.haupt.k-rund svg { width: 1.45rem; height: 1.45rem; }
+
+/* Gerät ein/aus (Strom, Quelle): bernstein wie eine Kontrollleuchte */
+html.kd .schalter-an { background: #FFF4D6 !important; border-color: #E0A100 !important; color: #8A5A00 !important; box-shadow: 0 0 0 1px #E0A100 inset !important; }
+/* Bewegung (Tempo, Schritt): dunkel wie ein Gerät */
+html.kd button.beweg, html.kd button.ik.pfeil {
+	min-height: 2.15rem; border-radius: var(--r-knopf); background: #2E3238 !important; border: 1px solid #2E3238 !important;
+	color: #fff !important; box-shadow: none !important;
+}
+html.kd button.beweg:hover:not(:disabled), html.kd button.ik.pfeil:hover:not(:disabled) { background: #474C54 !important; }
+html.kd button.ik.pfeil { min-width: 2.9rem; min-height: 2.4rem; padding: 0 0.5rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+html.kd button.ik.pfeil svg { width: auto; height: 1.4rem; }
+html.kd .gk-hinweis { font-size: 0.75rem; color: var(--text3); line-height: 1.15; margin-left: 0.25rem; }
+html.kd button.beweg.aktiv { color: #FFD34D !important; border-color: #FFD34D !important; }
+
+/* ---------- 5 Werkzeug: kleine graue Symbole unter dem Bild rechts ---------- */
+html.kd .bildrahmen { position: relative; }
+html.kd .bildleiste {
+	position: static !important; display: flex; justify-content: flex-end; align-items: center;
+	gap: 2px; margin: 3px 0 0.35rem; flex-wrap: wrap; background: none; padding: 0;
+}
+html.kd .bildleiste button, html.kd button.neben, html.kd button.symbol {
+	font: inherit; font-size: 0.8rem; min-height: 2rem; min-width: 2rem; padding: 0.2rem 0.35rem;
+	border: 1px solid transparent !important; border-radius: var(--r-knopf); background: transparent !important;
+	color: var(--text3) !important; box-shadow: none !important; font-weight: normal;
+	display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; cursor: pointer;
+}
+html.kd .bildleiste button:hover:not(:disabled), html.kd button.neben:hover:not(:disabled), html.kd button.symbol:hover:not(:disabled) {
+	background: var(--flaeche) !important; color: #222 !important; border-color: var(--rand-zart) !important;
+}
+html.kd .bildleiste button:disabled, html.kd button.neben:disabled { opacity: 0.35; cursor: default; }
+html.kd .bildleiste button svg, html.kd button.neben svg, html.kd button.symbol svg { width: 1.1rem; height: 1.1rem; }
+/* Pause/Start eines laufenden Diagramms bleibt kenntlich */
+html.kd .bildleiste button:not(.neben):not(.symbol)[data-icon="play"], html.kd .bildleiste button:not(.neben):not(.symbol)[data-icon="pause"] { color: var(--ui) !important; }
+
+/* ---------- Regler: Beschriftung · Schiene · Wert ---------- */
+html.kd input[type="range"] {
+	-webkit-appearance: none; appearance: none; background: transparent; height: 1.6rem; margin: 0;
+	min-width: 110px; cursor: pointer; --anteil: 50%; --spur: var(--ui);
+}
+html.kd input[type="range"]:focus { outline: none; }
+html.kd input[type="range"]::-webkit-slider-runnable-track {
+	height: 5px; border-radius: 3px;
+	background: linear-gradient(to right, var(--spur) 0, var(--spur) var(--anteil), #D5D8E0 var(--anteil), #D5D8E0 100%);
+}
+html.kd input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; background: #D5D8E0; }
+html.kd input[type="range"]::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--spur); }
+html.kd input[type="range"]::-webkit-slider-thumb {
+	-webkit-appearance: none; width: 1.15rem; height: 1.15rem; margin-top: calc(2.5px - 0.575rem); border-radius: 50%;
+	background: #fff; border: 2px solid var(--spur); box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+html.kd input[type="range"]::-moz-range-thumb {
+	width: 0.95rem; height: 0.95rem; border-radius: 50%; background: #fff; border: 2px solid var(--spur); box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+html.kd input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(0,0,191,0.18); }
+html.kd input[type="range"]:disabled { opacity: 0.35; cursor: default; }
+/* Wert neben dem Regler: ruhige Pille, antippbar (regler_tippen) */
+html.kd input[type="range"] ~ .wert, html.kd input[type="range"] ~ .wertanz, html.kd .wert-tippbar, html.kd .regler .wert {
+	display: inline-block; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right;
+	min-width: 4.6em; padding: 0.1rem 0.45rem; border-radius: 5px; background: var(--flaeche);
+	color: #1D2027; font-size: 0.92rem; font-weight: 600; text-decoration: none !important; border: none !important;
+}
+html.kd .wert-tippbar:hover { background: var(--ui-hell); color: var(--ui); cursor: text; box-shadow: inset 0 0 0 1px #B8BFF2; }
+html.kd .zeile > label, html.kd .steuerung .zeile > label { font-size: 0.92rem; color: var(--text2); }
+
+/* ---------- Werte: Hauptwert · Nebenwerte (Wertkarten) ---------- */
+html.kd .wertkarten, html.kd div.werte { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.2rem; }
+html.kd .wertkarte, html.kd div.werte > .karte {
+	flex: 1 1 8.5rem; min-width: 0; border: 1px solid var(--rand-zart) !important; border-radius: var(--r-karte);
+	padding: 0.35rem 0.7rem 0.4rem; background: #FAFBFC !important; box-shadow: none !important;
+}
+html.kd .wertkarte .wk-titel, html.kd .wertkarte .wk-t, html.kd div.werte > .karte > .klein {
+	font-size: 0.76rem; overflow-wrap: break-word; color: var(--text3); line-height: 1.25; white-space: normal;
+}
+html.kd .wertkarte .wk-wert, html.kd .wertkarte .wk-w, html.kd div.werte > .karte > .gross {
+	font-size: 1.3rem; font-weight: 600; color: #15181E; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.3;
+}
+html.kd .wertkarte .wk-text { font-size: 0.85rem; color: var(--text2); }
+/* Hauptwert: worum es geht */
+html.kd .wertkarte.betont, html.kd div.werte > .karte.haupt {
+	flex: 2 1 12rem; border: 2px solid var(--ui) !important; background: var(--ui-zart) !important;
+}
+html.kd .wertkarte.betont .wk-titel, html.kd .wertkarte.betont .wk-t, html.kd div.werte > .karte.haupt > .klein { color: var(--ui); }
+html.kd .wertkarte.betont .wk-wert, html.kd .wertkarte.betont .wk-w, html.kd div.werte > .karte.haupt > .gross { font-size: 1.6rem; font-weight: bold; color: #0A0C40; }
+html.kd .kd-werte { border-top: none !important; padding-top: 0 !important; line-height: 1.45 !important; }
+html.kd .wertkarte.klein { flex: 0 1 auto; }
+html.kd .wertkarte.klein .wk-wert { font-size: 1.05rem; }
+html.kd p.urteil { margin: 0.45rem 0 0; padding: 0.35rem 0.7rem; border-radius: 0 6px 6px 0; font-weight: 600; font-size: 0.95rem; }
+html.kd p.urteil.gut { border-left: 4px solid var(--gut); background: var(--gut-hg); color: #1B5E20; }
+html.kd p.urteil.schlecht { border-left: 4px solid var(--falsch); background: var(--falsch-hg); color: #8E1B1B; }
+html.kd p.urteil.neutral { border-left: 4px solid var(--ui); background: var(--ui-zart); color: #0A0C40; }
+/* Nebenwerte als ruhige Zeile */
+html.kd .auswertung { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--rand-zart); font-size: 0.95rem; line-height: 1.65; color: #1D2027; }
+html.kd .auswertung .naeherung { color: var(--text3); font-size: 0.88rem; }
+
+/* ---------- Hinweise: klein, grau, am Ende; Modell einklappbar ---------- */
+html.kd .fussnote, html.kd p.hinweis:not(#auftrag), html.kd div.hinweis { font-size: 0.86rem; color: var(--text3); line-height: 1.45; margin: 0.5rem 0 0; }
+html.kd details.mehr { margin: 0.55rem 0 0; font-size: 0.86rem; color: var(--text3); }
+html.kd details.mehr > summary {
+	cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 0.35rem;
+	color: var(--text3); font-size: 0.84rem; padding: 0.15rem 0.5rem 0.15rem 0.3rem; border-radius: 999px; user-select: none;
+}
+html.kd details.mehr > summary::-webkit-details-marker { display: none; }
+html.kd details.mehr > summary::before {
+	content: "i"; display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+	border: 1.3px solid currentColor; font: italic bold 0.72rem/1 Georgia, serif;
+}
+html.kd details.mehr > summary:hover { background: var(--flaeche); color: #333; }
+html.kd details.mehr[open] > summary { color: #333; }
+html.kd details.mehr > .mehr-inhalt { padding: 0.35rem 0 0 0.3rem; line-height: 1.45; }
+html.kd details.mehr > .mehr-inhalt > p { margin: 0 0 0.35rem; }
+/* ---------- Kasten einklappen (Kast 2026-11-12: „dass man viel wegklappen kann, was nicht so wichtig ist. Das ist super!!“)
+   Markup: <div class="tcb blau" data-klapp="zu"> (startet zu) oder data-klapp="auf". Titel antippen klappt; kast_design.js. ---------- */
+html.kd .tcb[data-klapp] > .tcb-title { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 0.5rem; }
+html.kd .tcb[data-klapp] > .tcb-title > .kd-klapp-text { flex: 1; min-width: 0; }
+html.kd .tcb[data-klapp] > .tcb-title > .kd-pfeil { flex: none; font-size: 0.85rem; transition: transform 0.15s; }
+html.kd .tcb[data-klapp] > .tcb-title > .kd-zu-hinweis { flex: none; font-weight: normal; font-size: 0.8rem; opacity: 0.75; }
+html.kd .tcb[data-klapp].kd-zu > .tcb-title { border-bottom-color: transparent; }
+html.kd .tcb[data-klapp].kd-zu > .tcb-title > .kd-pfeil { transform: rotate(-90deg); }
+html.kd .tcb[data-klapp]:not(.kd-zu) > .tcb-title > .kd-zu-hinweis { display: none; }
+html.kd .tcb[data-klapp].kd-zu > :not(.tcb-title) { display: none !important; }
+@media print { html.kd .tcb[data-klapp].kd-zu > :not(.tcb-title) { display: block !important; } html.kd .tcb[data-klapp] > .tcb-title > .kd-pfeil, html.kd .kd-zu-hinweis { display: none; } }
+
+/* ---------- Eingabelücken (Spiele, Aufträge): deutlich, Einheit dahinter ---------- */
+html.kd input[type="number"], html.kd input[type="text"].eingabe, html.kd input.eingabe, html.kd .eingabe input {
+	font: inherit; font-size: 1.05rem; font-variant-numeric: tabular-nums; text-align: right;
+	padding: 0.25rem 0.5rem; min-height: 2.2rem; border: 1.5px solid #9EA5B5; border-radius: var(--r-knopf);
+	background: #fff; color: #111; box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);
+}
+html.kd input[type="number"]:focus, html.kd input.eingabe:focus, html.kd .eingabe input:focus { outline: none; border-color: var(--ui); box-shadow: 0 0 0 3px rgba(0,0,191,0.15); }
+html.kd input.richtig, html.kd .eingabe.richtig input { border-color: var(--gut) !important; background: var(--gut-hg) !important; }
+html.kd input.falsch, html.kd .eingabe.falsch input { border-color: var(--falsch) !important; background: var(--falsch-hg) !important; }
+html.kd .einheit { color: var(--text2); margin-left: 0.25rem; white-space: nowrap; }
+
+/* Rückmeldung nach dem Prüfen */
+html.kd .rueckmeldung.gut, html.kd .meldung.gut { border-left: 4px solid var(--gut); background: var(--gut-hg); padding: 0.4rem 0.7rem; border-radius: 0 6px 6px 0; }
+html.kd .rueckmeldung.schlecht, html.kd .meldung.schlecht { border-left: 4px solid var(--falsch); background: var(--falsch-hg); padding: 0.4rem 0.7rem; border-radius: 0 6px 6px 0; }
+
+/* ---------- Messtabelle ---------- */
+html.kd table.messtabelle, html.kd table.mess { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+html.kd table.messtabelle thead th, html.kd table.mess thead th { font-weight: 600; color: #222; background: #FAFBFC; }
+html.kd table.messtabelle td:first-child, html.kd table.mess td:first-child { color: var(--text3); }
+html.kd tr.messzeile.neu td:not(.weg) { animation: kd-neu 1.2s ease-out; }
+@keyframes kd-neu { from { background: #FFF3C4; } to { background: transparent; } }
+
+/* ---------- Bild ---------- */
+html.kd canvas.sim { border-radius: 4px; }
+
+/* ---------- Handy: größere Tippflächen ---------- */
+@media (max-width: 560px) {
+	html.kd .modusleiste { width: 100%; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
+	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
+	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
+	html.kd .bedienleiste, html.kd div.gruppen { gap: 0.6rem 0.9rem; }
+	html.kd .k-wahl > button, html.kd label.chip, html.kd .k-einzel { min-height: 2.4rem; }
+	html.kd .bildleiste button { min-height: 2.3rem; min-width: 2.3rem; }
+	html.kd .wertkarte, html.kd div.werte > .karte { flex-basis: 7rem; }
+	html.kd .wertkarte .wk-wert, html.kd .wertkarte .wk-w, html.kd div.werte > .karte > .gross { font-size: 1.15rem; }
+	html.kd .wertkarte.betont .wk-wert, html.kd .wertkarte.betont .wk-w, html.kd div.werte > .karte.haupt > .gross { font-size: 1.4rem; }
+}
+@media print { html.kd .bildleiste, html.kd details.mehr > summary::before { display: none; } }
+/* Wertkarten: leere Karten ausblenden, Karten nicht über die ganze Zeile ziehen */
+html.kd .wertkarte:has(> .wk-wert:empty) { display: none; }
+html.kd .wertkarte { max-width: 17rem; }
+html.kd .wertkarte.betont { max-width: 24rem; }
+</style>
+<script id="kast-design-js">
+/* Kast-Design 2026-11: Rollen zuweisen, Reglerschiene füllen, einheitliches Messgerät */
+(() => {
+	document.documentElement.classList.add("kd");
+
+	/* ---------------- Digitalmessgerät für Canvas-Bilder ----------------
+	   KastMessgeraet.digital(ctx, x, y, {text, einheit, titel, groesse, farbe, aus, buchsen, anker})
+	   (x, y) ist die Mitte (anker "mitte"), sonst "links"/"rechts" an der Gehäusekante.
+	   Gibt {x, y, b, h} des Gehäuses zurück. */
+	const SEG = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc",
+		"7": "abc", "8": "abcdefg", "9": "abcfgd", "-": "g", "−": "g", " ": "", "E": "afged", "r": "eg", "o": "cdeg",
+		"L": "fed", "A": "abcefg", "H": "bcefg", "P": "abefg", "U": "bcdef", "n": "ceg", "t": "fged", "F": "aefg", "C": "adef" };
+	function segmente(ctx, x, y, h, zeichen, farbe, geist) {
+		const w = h * 0.54, t = Math.max(1.5, h * 0.13), g = Math.max(0.6, t * 0.12), k = 0.1;
+		const quer = yc => { const x0 = t / 2 + g, x1 = w - t / 2 - g;
+			return [[x0, yc], [x0 + t / 2, yc - t / 2], [x1 - t / 2, yc - t / 2], [x1, yc], [x1 - t / 2, yc + t / 2], [x0 + t / 2, yc + t / 2]]; };
+		const hoch = (xc, y0, y1) => { y0 += g; y1 -= g;
+			return [[xc, y0], [xc + t / 2, y0 + t / 2], [xc + t / 2, y1 - t / 2], [xc, y1], [xc - t / 2, y1 - t / 2], [xc - t / 2, y0 + t / 2]]; };
+		const o = t / 2, m = h / 2, u = h - t / 2, l = t / 2, r = w - t / 2;
+		const S = { a: quer(o), g: quer(m), d: quer(u), f: hoch(l, o, m), b: hoch(r, o, m), e: hoch(l, m, u), c: hoch(r, m, u) };
+		ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, -k, 1, k * h, 0);
+		const male = (s, f) => { ctx.fillStyle = f; ctx.beginPath(); S[s].forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); };
+		if (geist) for (const s of "abcdefg") male(s, geist);
+		for (const s of (SEG[zeichen] || "")) male(s, farbe);
+		ctx.restore();
+		return w;
+	}
+	function rr(ctx, x, y, b, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, b, h, r); else ctx.rect(x, y, b, h); }
+	const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
+	function digital(ctx, x, y, o) {
+		o = o || {};
+		const h = o.groesse || 22, text = String(o.text == null ? "" : o.text).replace(/−/g, "-");
+		const einheit = o.einheit || "", aus = !!o.aus;
+		const pad = h * 0.32, w = h * 0.54, sp = h * 0.2, komma = h * 0.2;
+		/* Zeichen zerlegen: Komma/Punkt hängt am vorigen Ziffernfeld */
+		const z = []; for (const c of text) { if ((c === "," || c === ".") && z.length) z[z.length - 1].k = true; else z.push({ c, k: false }); }
+		const stellen = Math.max(o.stellen || 0, z.length);
+		while (z.length < stellen) z.unshift({ c: " ", k: false });
+		const zifB = stellen * (w + sp) - sp + komma * 0.4;
+		ctx.save();
+		const fE = Math.round(h * 0.5);
+		ctx.font = "600 " + fE + "px " + SCHRIFT;
+		const eB = einheit ? ctx.measureText(einheit).width + pad * 0.7 : 0;
+		const lB = zifB + eB + pad * 2 + h * 0.1, lH = h + pad * 2;
+		const fT = Math.max(10, Math.round(h * 0.42));
+		const nackt = !!o.ohneGehaeuse, rand = nackt ? 0 : h * 0.3, kopf = nackt ? 0 : o.titel ? Math.max(h * 0.62, fT * 1.45) : rand;
+		let tB = 0; if (o.titel && !nackt) { ctx.font = fT + "px " + SCHRIFT; tB = ctx.measureText(o.titel).width + h * 0.5; }
+		const gB = Math.max(lB + rand * 2, tB), gH = lH + kopf + rand + (o.buchsen && !nackt ? h * 0.75 : 0);
+		let gx = x - gB / 2; if (o.anker === "links") gx = x; else if (o.anker === "rechts") gx = x - gB;
+		const gy = o.oben ? y : y - (kopf + lH / 2);
+		/* Gehäuse */
+		if (!nackt) {
+		ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = h * 0.35; ctx.shadowOffsetY = h * 0.08;
+		const gg = ctx.createLinearGradient(0, gy, 0, gy + gH); gg.addColorStop(0, "#474D56"); gg.addColorStop(1, "#272B31");
+		ctx.fillStyle = gg; rr(ctx, gx, gy, gB, gH, h * 0.32); ctx.fill();
+		ctx.shadowColor = "transparent";
+		ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1; rr(ctx, gx + 0.5, gy + 0.5, gB - 1, gH - 1, h * 0.3); ctx.stroke();
+		if (o.farbe) { ctx.fillStyle = o.farbe; rr(ctx, gx + h * 0.25, gy + gH - h * 0.13, gB - h * 0.5, h * 0.07, h * 0.04); ctx.fill(); }
+		if (o.titel) {
+			ctx.fillStyle = "#D9DEE5"; ctx.font = fT + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+			ctx.fillText(o.titel, gx + Math.max(rand, h * 0.25), gy + kopf * 0.55);
+		}
+		}
+		/* Anzeige (reflektierendes LCD) */
+		const lx = gx + (gB - lB) / 2, ly = gy + kopf;
+		const lg = ctx.createLinearGradient(0, ly, 0, ly + lH);
+		if (aus) { lg.addColorStop(0, "#9AA493"); lg.addColorStop(1, "#8C9685"); } else { lg.addColorStop(0, "#D3DEC3"); lg.addColorStop(1, "#BBC9A6"); }
+		ctx.fillStyle = lg; rr(ctx, lx, ly, lB, lH, h * 0.14); ctx.fill();
+		ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; rr(ctx, lx + 0.5, ly + 0.5, lB - 1, lH - 1, h * 0.13); ctx.stroke();
+		ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(lx + 2, ly + 2, lB - 4, lH * 0.18);
+		const tinte = "#141C0E", geist = aus ? null : "rgba(20,28,14,0.06)";
+		let cx = lx + pad;
+		const cy = ly + pad;
+		for (const e of z) {
+			if (!aus) {
+				if (SEG[e.c] !== undefined) segmente(ctx, cx, cy, h, e.c, tinte, geist);
+				else { ctx.fillStyle = tinte; ctx.font = "bold " + Math.round(h) + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(e.c, cx, cy); }
+				if (e.k) { ctx.fillStyle = tinte; ctx.beginPath(); ctx.arc(cx + w + sp * 0.35, cy + h - h * 0.07, h * 0.08, 0, 7); ctx.fill(); }
+			}
+			cx += w + sp;
+		}
+		if (einheit && !aus) {
+			ctx.fillStyle = tinte; ctx.font = "600 " + fE + "px " + SCHRIFT; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+			ctx.fillText(einheit, lx + lB - pad * 0.8, cy + h - h * 0.02);
+		}
+		/* Buchsen */
+		if (o.buchsen && !nackt) {
+			const by = ly + lH + h * 0.48;
+			for (const [bx, f] of [[gx + gB * 0.3, "#C62828"], [gx + gB * 0.7, "#1A1A1A"]]) {
+				ctx.fillStyle = f; ctx.beginPath(); ctx.arc(bx, by, h * 0.2, 0, 7); ctx.fill();
+				ctx.fillStyle = "#0B0B0B"; ctx.beginPath(); ctx.arc(bx, by, h * 0.08, 0, 7); ctx.fill();
+			}
+		}
+		ctx.restore();
+		return { x: gx, y: gy, b: gB, h: gH, lcd: { x: lx, y: ly, b: lB, h: lH } };
+	}
+	/* Digitalwaage: (x, y) = Mitte der Telleroberseite; {text, einheit, breite, titel, stellen} */
+	function waage(ctx, x, y, o) {
+		o = o || {};
+		const b = o.breite || 140, th = Math.max(4, b * 0.045), tb = b * 0.62, hb = Math.max(26, b * 0.27), yk = y + th + Math.max(3, b * 0.03);
+		ctx.save();
+		/* Teller */
+		const gt = ctx.createLinearGradient(0, y, 0, y + th);
+		gt.addColorStop(0, "#F1F3F6"); gt.addColorStop(1, "#A9B0BA");
+		ctx.fillStyle = gt; ctx.strokeStyle = "#7A828D"; ctx.lineWidth = 1;
+		rr(ctx, x - tb / 2, y, tb, th, th / 2); ctx.fill(); ctx.stroke();
+		ctx.fillStyle = "#8A929C"; ctx.fillRect(x - b * 0.05, y + th, b * 0.1, yk - y - th);
+		/* Gehäuse */
+		ctx.shadowColor = "rgba(0,0,0,0.22)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+		const gg = ctx.createLinearGradient(0, yk, 0, yk + hb);
+		gg.addColorStop(0, "#F5F6F8"); gg.addColorStop(1, "#C6CCD4");
+		ctx.fillStyle = gg; rr(ctx, x - b / 2, yk, b, hb, Math.min(8, hb * 0.25)); ctx.fill();
+		ctx.shadowColor = "transparent"; ctx.strokeStyle = "#7A828D"; ctx.lineWidth = 1; rr(ctx, x - b / 2 + 0.5, yk + 0.5, b - 1, hb - 1, Math.min(8, hb * 0.25)); ctx.stroke();
+		ctx.fillStyle = "#3C4148"; ctx.fillRect(x - b / 2 + 3, yk + hb - 3, b - 6, 1.2);
+		const gr = Math.round(Math.min(hb * 0.42, b * 0.13));
+		const m = digital(ctx, x - b * 0.06, yk + hb * 0.48, { text: o.text, einheit: o.einheit, groesse: gr, stellen: o.stellen, ohneGehaeuse: true, aus: o.aus });
+		/* Tara-Taste */
+		const tx = Math.min(x + b / 2 - hb * 0.32, m.x + m.b + (x + b / 2 - m.x - m.b) / 2);
+		ctx.fillStyle = "#3C4148"; ctx.beginPath(); ctx.arc(tx, yk + hb * 0.48, Math.max(3.5, hb * 0.13), 0, 7); ctx.fill();
+		ctx.fillStyle = "#E8EAED"; ctx.font = "bold " + Math.max(7, Math.round(hb * 0.15)) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+		ctx.fillText("T", tx, yk + hb * 0.49);
+		if (o.titel) { ctx.fillStyle = "#555B63"; ctx.font = "12px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(o.titel, x, yk + hb + 5); }
+		ctx.restore();
+		return { x: x - b / 2, y: y, b: b, h: yk + hb - y, unten: yk + hb };
+	}
+	/* Zeigermessgerät: KastMessgeraet.analog(ctx, x, y, {wert, min, max, teile, fein, beschrift, einheit, titel, breite, farbe, unten, buchsen, anker, oben})
+	   Skala von min bis max (bei min = −max Nullpunkt in der Mitte), teile Hauptstriche, fein Zwischenstriche je Teil,
+	   beschrift(w) liefert die Zahl an einem Hauptstrich (Standard: Betrag, deutsch). unten: kleine Zeile unter der Skala (z. B. „Messbereich 30 mV“).
+	   (x, y) ist die Mitte (anker "mitte"), sonst "links"/"rechts" an der Gehäusekante; oben: y ist die Oberkante. Gibt {x, y, b, h, buchsen} zurück. */
+	function analog(ctx, x, y, o) {
+		o = o || {};
+		const b = o.breite || 150, min = o.min == null ? -1 : o.min, max = o.max == null ? 1 : o.max, sp = max - min || 1;
+		const teile = o.teile || 4, fein = o.fein || 5;
+		const fT = Math.max(10, Math.round(b * 0.075)), rand = b * 0.06;
+		const kopf = o.titel ? Math.max(b * 0.13, fT * 1.6) : rand;
+		const fB = b - 2 * rand, fH = b * 0.5;
+		const fuss = (o.unten ? Math.max(b * 0.1, fT * 1.5) : rand) + (o.buchsen ? b * 0.14 : 0) + (o.farbe ? b * 0.03 : 0);
+		const gH = kopf + fH + fuss;
+		let gx = x - b / 2; if (o.anker === "links") gx = x; else if (o.anker === "rechts") gx = x - b;
+		const gy = o.oben ? y : y - gH / 2;
+		ctx.save();
+		/* Gehäuse wie beim Digitalgerät */
+		ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = b * 0.06; ctx.shadowOffsetY = b * 0.015;
+		const gg = ctx.createLinearGradient(0, gy, 0, gy + gH); gg.addColorStop(0, "#474D56"); gg.addColorStop(1, "#272B31");
+		ctx.fillStyle = gg; rr(ctx, gx, gy, b, gH, b * 0.06); ctx.fill();
+		ctx.shadowColor = "transparent";
+		ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1; rr(ctx, gx + 0.5, gy + 0.5, b - 1, gH - 1, b * 0.055); ctx.stroke();
+		if (o.titel) { ctx.fillStyle = "#D9DEE5"; ctx.font = fT + "px " + SCHRIFT; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(o.titel, gx + rand, gy + kopf * 0.52); }
+		/* Skalenblatt */
+		const fx = gx + rand, fy = gy + kopf;
+		const fg = ctx.createLinearGradient(0, fy, 0, fy + fH); fg.addColorStop(0, "#FDFCF7"); fg.addColorStop(1, "#ECE8DC");
+		ctx.fillStyle = fg; rr(ctx, fx, fy, fB, fH, b * 0.03); ctx.fill();
+		ctx.strokeStyle = "rgba(0,0,0,0.4)"; rr(ctx, fx + 0.5, fy + 0.5, fB - 1, fH - 1, b * 0.028); ctx.stroke();
+		const px = fx + fB / 2, py = fy + fH * 0.9, R = fH * 0.72, halb = 0.30 * Math.PI;
+		const winkel = w => -Math.PI / 2 - halb + (w - min) / sp * 2 * halb;
+		ctx.save(); rr(ctx, fx, fy, fB, fH, b * 0.03); ctx.clip();
+		/* Spiegelband */
+		ctx.strokeStyle = "rgba(150,160,175,0.35)"; ctx.lineWidth = R * 0.05;
+		ctx.beginPath(); ctx.arc(px, py, R * 0.86, winkel(min), winkel(max)); ctx.stroke();
+		/* Skalenbogen und Striche */
+		ctx.strokeStyle = "#1E2228"; ctx.lineWidth = Math.max(1, b * 0.007);
+		ctx.beginPath(); ctx.arc(px, py, R, winkel(min), winkel(max)); ctx.stroke();
+		const n = teile * fein, deu = v => (Math.round(v * 1000) / 1000).toString().replace(".", ",");
+		const beschrift = o.beschrift || (v => deu(Math.abs(v)));
+		ctx.fillStyle = "#1E2228"; ctx.font = Math.max(9, Math.round(b * 0.068)) + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+		for (let i = 0; i <= n; i++) {
+			const v = min + sp * i / n, a = winkel(v), haupt = i % fein === 0, mitte = !haupt && fein % 2 === 0 && i % (fein / 2) === 0;
+			const l = haupt ? R * 0.13 : mitte ? R * 0.09 : R * 0.055;
+			ctx.lineWidth = haupt ? Math.max(1.2, b * 0.009) : Math.max(0.8, b * 0.005);
+			ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * R, py + Math.sin(a) * R); ctx.lineTo(px + Math.cos(a) * (R - l), py + Math.sin(a) * (R - l)); ctx.stroke();
+			if (haupt) ctx.fillText(beschrift(v), px + Math.cos(a) * R * 1.13, py + Math.sin(a) * R * 1.13);
+		}
+		/* Einheit rechts unten im Blatt: dort kommt der Zeiger nie hin */
+		if (o.einheit) { ctx.font = "600 " + Math.max(10, Math.round(b * 0.085)) + "px " + SCHRIFT; ctx.fillText(o.einheit, px + R * 0.7, py - R * 0.12); }
+		/* Zeiger mit Schatten */
+		const wv = Math.max(min - sp * 0.04, Math.min(max + sp * 0.04, +o.wert || 0)), az = winkel(wv), lz = R * 1.02;
+		ctx.lineCap = "round";
+		ctx.strokeStyle = "rgba(0,0,0,0.18)"; ctx.lineWidth = Math.max(1.6, b * 0.013);
+		ctx.beginPath(); ctx.moveTo(px + 1.5, py + 2); ctx.lineTo(px + 1.5 + Math.cos(az) * lz, py + 2 + Math.sin(az) * lz); ctx.stroke();
+		ctx.strokeStyle = "#C62828";
+		ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(az) * lz, py + Math.sin(az) * lz); ctx.stroke();
+		const kg = ctx.createRadialGradient(px - b * 0.01, py - b * 0.01, 0, px, py, b * 0.045);
+		kg.addColorStop(0, "#6B7380"); kg.addColorStop(1, "#1E2228");
+		ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(px, py, b * 0.04, 0, 7); ctx.fill();
+		/* Glas */
+		const glas = ctx.createLinearGradient(0, fy, 0, fy + fH * 0.45); glas.addColorStop(0, "rgba(255,255,255,0.5)"); glas.addColorStop(1, "rgba(255,255,255,0)");
+		ctx.fillStyle = glas; ctx.fillRect(fx, fy, fB, fH * 0.45);
+		ctx.restore();
+		let yy = fy + fH;
+		if (o.unten) { ctx.fillStyle = "#C9CFD8"; ctx.font = fT + "px " + SCHRIFT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.unten, gx + b / 2, yy + Math.max(b * 0.1, fT * 1.5) / 2); yy += Math.max(b * 0.1, fT * 1.5); } else yy += rand;
+		const buchsen = [];
+		if (o.buchsen) {
+			const by = yy + b * 0.06;
+			for (const [bx, f] of [[gx + b * 0.3, "#C62828"], [gx + b * 0.7, "#1A1A1A"]]) {
+				ctx.fillStyle = f; ctx.beginPath(); ctx.arc(bx, by, b * 0.04, 0, 7); ctx.fill();
+				ctx.fillStyle = "#0B0B0B"; ctx.beginPath(); ctx.arc(bx, by, b * 0.016, 0, 7); ctx.fill();
+				buchsen.push([bx, by]);
+			}
+		}
+		if (o.farbe) { ctx.fillStyle = o.farbe; rr(ctx, gx + b * 0.05, gy + gH - b * 0.035, b * 0.9, b * 0.014, b * 0.008); ctx.fill(); }
+		ctx.restore();
+		return { x: gx, y: gy, b: b, h: gH, buchsen };
+	}
+	window.KastMessgeraet = { digital, waage, analog };
+
+	/* ---------------- Wertkarten aus Code ----------------
+	   KastWerte.karten(el, [{titel, wert, betont, klein}], mehrHtml, mehrTitel)
+	   Hauptwert betont, Nebenwerte normal; Zusatzinfos in einem einklappbaren „Mehr“,
+	   dessen Zustand beim ständigen Neuzeichnen erhalten bleibt. */
+	function karten(el, liste, mehr, mehrTitel, nach) {
+		if (!el) return;
+		el.classList.add("kd-werte");
+		let reihe = el.querySelector(":scope > .wertkarten"), det = el.querySelector(":scope > details.mehr");
+		if (!reihe) { el.innerHTML = ""; reihe = document.createElement("div"); reihe.className = "wertkarten"; el.appendChild(reihe); det = null; }
+		const html = liste.filter(Boolean).map(k => '<div class="wertkarte' + (k.betont ? " betont" : "") + (k.klein ? " klein" : "") + '"><div class="wk-titel">' + k.titel + '</div><div class="wk-wert">' + k.wert + "</div></div>").join("");
+		if (reihe.innerHTML !== html) reihe.innerHTML = html;
+		let na = el.querySelector(":scope > .kd-nach");
+		if (nach) { if (!na) { na = document.createElement("div"); na.className = "kd-nach"; reihe.after(na); } if (na.innerHTML !== nach) na.innerHTML = nach; }
+		else if (na) na.remove();
+		if (mehr) {
+			if (!det) { det = document.createElement("details"); det.className = "mehr"; det.innerHTML = '<summary></summary><div class="mehr-inhalt"></div>'; el.appendChild(det); }
+			const t = mehrTitel || "Details";
+			if (det.firstChild.textContent !== t) det.firstChild.textContent = t;
+			if (det.lastChild.innerHTML !== mehr) det.lastChild.innerHTML = mehr;
+		} else if (det) det.remove();
+	}
+	window.KastWerte = { karten };
+
+	/* ---------------- Rollen der Knöpfe ---------------- */
+	const ROLLE = ["haupt", "neben", "symbol", "beweg", "pfeil", "zeile-weg"];
+	const hatRolle = b => ROLLE.some(k => b.classList.contains(k));
+	function rollen(wurzel) {
+		/* data-schalter: Anzeige ein/aus, Zustand steht im Code als .aktiv/.an → aria-pressed daraus spiegeln (2026-11-04) */
+		wurzel.querySelectorAll("button[data-schalter]").forEach(b => {
+			const an = String(b.classList.contains("aktiv") || b.classList.contains("an"));
+			if (b.getAttribute("aria-pressed") !== an) b.setAttribute("aria-pressed", an);
+		});
+		const behaelter = wurzel.querySelectorAll(".knopfleiste, .knopfreihe, div.kn, .ik-leiste");
+		behaelter.forEach(k => {
+			if (k.closest(".modusleiste, .bildleiste") || k.classList.contains("modusleiste") || k.classList.contains("bildleiste")) return;
+			const kinder = Array.from(k.children);
+			const bs = kinder.filter(e => e.tagName === "BUTTON" && !hatRolle(e));
+			const fremd = kinder.filter(e => !(e.tagName === "BUTTON" && !hatRolle(e)) && !(e.tagName === "SPAN" && !e.textContent.trim()));
+			const schalt = bs.filter(b => b.hasAttribute("aria-pressed"));
+			const wahl = bs.length >= 2 && fremd.length === 0 && schalt.length === 0 && bs.some(b => b.classList.contains("aktiv") || b.dataset.wert !== undefined || b.dataset.modus !== undefined);
+			k.classList.toggle("k-wahl", wahl);
+			k.classList.toggle("k-schaltgruppe", schalt.length > 0 && schalt.length === bs.length);
+			bs.forEach(b => { const s = b.hasAttribute("aria-pressed"); b.classList.toggle("k-schalt", s); b.classList.toggle("k-einzel", !wahl && !s); });
+		});
+		wurzel.querySelectorAll("button.wahl").forEach(b => {
+			const k = b.parentElement;
+			if (k && !k.classList.contains("k-wahl") && Array.from(k.children).every(e => e.tagName === "BUTTON" && e.classList.contains("wahl"))) k.classList.add("k-wahl");
+		});
+		wurzel.querySelectorAll("button.haupt").forEach(b => b.classList.toggle("k-rund", !b.textContent.trim() && b.querySelectorAll("svg").length === 1));
+	}
+	/* ---------------- Reglerfarbe nach Größe (TikZ-Farbschema) ----------------
+	   Nur Größen mit eigener Farbe; Spannung, Länge, Masse, Zeit bleiben im Bedienblau. */
+	const GROESSE = [
+		[/flussdichte|magnetfeld|umlenkfeld|filter-magnetfeld|\bB\b/i, "B"],
+		[/stromst[äa]rke|spulenstrom|\bI\b/i, "I"],
+		[/feldst[äa]rke|\bE-feld/i, "E"],
+		[/geschwindigkeit|str[öo]mung/i, "v"],
+		[/kraft\b/i, "F"]];
+	function reglerText(r) {
+		const z = r.closest(".zeile"), lb = z && z.querySelector(":scope > label");
+		const gr = r.closest(".bgruppe, div.gr, .regler");
+		const t = gr && gr.querySelector(".btitel, .gtitel, .gt");
+		return [lb && lb.textContent, t && t.textContent, r.getAttribute("aria-label")].filter(Boolean).join(" ");
+	}
+	function reglerFarbe(r) {
+		if (r.dataset.kdFarbe) return;
+		const txt = reglerText(r).replace(/\s+/g, " ");
+		let g = r.dataset.groesse || null;
+		if (g === "-") g = null;
+		/* <html data-groessenfarben="aus">: Blätter dieser Stufe zeichnen noch nicht im TikZ-Farbschema → Regler bleiben blau */
+		else if (!g && document.documentElement.dataset.groessenfarben !== "aus") for (const [re, k] of GROESSE) if (re.test(txt) && !/energie|spannung|winkel|richtung|zeit|abstand|l[äa]nge|masse|unsicherheit|leistung/i.test(txt.split(" ")[0])) { g = k; break; }
+		r.dataset.kdFarbe = g || "-";
+		if (!g) return;
+		r.style.setProperty("--spur", "var(--f-" + g + ")");
+		const z = r.closest(".zeile"), gr = r.closest(".bgruppe, div.gr, .regler");
+		const ort = (z && z.querySelector(":scope > label")) || (gr && gr.querySelector(".btitel, .gtitel, .gt"));
+		if (ort) ort.querySelectorAll("i.gr").forEach(i => { if (i.textContent.trim() === g) i.classList.add("g" + g); });
+	}
+	/* ---------------- Reglerschiene ---------------- */
+	function schiene(r) {
+		const a = +r.min || 0, b = r.max === "" ? 100 : +r.max, v = +r.value;
+		const p = b > a ? (v - a) / (b - a) * 100 : 0;
+		const s = p.toFixed(2) + "%"; if (r.style.getPropertyValue("--anteil") !== s) r.style.setProperty("--anteil", s);
+	}
+	const alleSchienen = () => document.querySelectorAll('input[type="range"]').forEach(r => { reglerFarbe(r); schiene(r); });
+	/* Auftrag prominent und oben (Kast 2026-11-12: „Man übersieht den Auftrag“, „Aufgabenstellung muss auch immer viel
+	   prominenter sein. Allgemeine Regel!“): Ein Kasten „Auftrag“, „Beobachtungsauftrag“ oder „Ausprobieren“ (bzw. mit
+	   Körper #auftrag) wird als Auftragskasten gezeichnet; steht er direkt hinter einem Simulationskasten, kommt er
+	   darüber. Steht etwas anderes dazwischen (z. B. eine Vorhersage), bleibt die Reihenfolge des Autors. */
+	function auftragOben() {
+		const titel = t => { const e = t.querySelector(":scope > .tcb-title"); return e ? e.textContent.trim() : ""; };
+		document.querySelectorAll(".tcb").forEach(t => {
+			/* auch der grüne Modus-Hinweiskasten oben (#hinweis-text, v. a. Kl. 12/13): das ist der Auftrag des Modus */
+			if (!(t.querySelector(":scope > .tcb-body#auftrag, :scope > .tcb-body#hinweis-text") || /^(Beobachtungsauftrag|Auftrag|Ausprobieren)$/.test(titel(t)))) return;
+			t.classList.add("auftrag-kasten");
+			let v = t.previousElementSibling;
+			/* verborgene Kästen (anderer Modus) und Unsichtbares dazwischen überspringen */
+			while (v && (!v.classList.contains("tcb") || v.offsetHeight === 0)) { if (!v.classList.contains("tcb") && v.offsetHeight > 0 && !v.matches("script, style")) return; v = v.previousElementSibling; }
+			if (v && /^Simulation\b/.test(titel(v)) && !t.dataset.bleibt) v.before(t);
+		});
+	}
+	/* Index in der Farbe seines Formelzeichens (Kast 2026-11-12: „F rot, aber der Index L nicht. Das sollte bitte nie
+	   vorkommen!“): Folgt ein <sub> direkt (nur Leerraum dazwischen) auf ein Element, dessen Farbe von der Umgebung
+	   abweicht, bekommt der Index dieselbe Farbe. Gilt auch für Texte, die später per Skript entstehen. */
+	function indexFarben(wurzel) {
+		(wurzel || document).querySelectorAll("sub").forEach(s => {
+			let v = s.previousSibling;
+			while (v && v.nodeType === 3 && !v.textContent.trim()) v = v.previousSibling;
+			if (!v || v.nodeType !== 1 || !s.parentElement) return;
+			const fz = getComputedStyle(v).color, fu = getComputedStyle(s.parentElement).color;
+			if (fz !== fu) { if (!s.style.color || s.dataset.kdFarbe) { s.style.color = fz; s.dataset.kdFarbe = "1"; } }
+			else if (s.dataset.kdFarbe) { s.style.color = ""; delete s.dataset.kdFarbe; }
+		});
+	}
+	/* Kästen einklappen (Kast 2026-11-12: „viel wegklappen, was nicht so wichtig ist“): .tcb[data-klapp="zu"|"auf"].
+	   Zustand je Seite im Sitzungsspeicher (übersteht das Neuladen nach OneNote); nach dem Aufklappen ein resize-Ereignis,
+	   damit Zeichnungen im Kasten ihre Breite neu messen. */
+	function klappen() {
+		document.querySelectorAll(".tcb[data-klapp]").forEach((t, i) => {
+			const ti = t.querySelector(":scope > .tcb-title"); if (!ti || ti.dataset.kdKlapp) return;
+			ti.dataset.kdKlapp = "1";
+			const sp = document.createElement("span"); sp.className = "kd-klapp-text";
+			while (ti.firstChild) sp.appendChild(ti.firstChild);
+			ti.append(sp);
+			ti.insertAdjacentHTML("beforeend", "<span class='kd-zu-hinweis'>antippen zum Öffnen</span><span class='kd-pfeil' aria-hidden='true'>▾</span>");
+			ti.setAttribute("role", "button"); ti.tabIndex = 0;
+			const schluessel = "kd-klapp:" + location.pathname + ":" + (t.id || i);
+			let zu = t.dataset.klapp === "zu";
+			try { const m = sessionStorage.getItem(schluessel); if (m !== null) zu = m === "1"; } catch (e) { }
+			const setze = (z, merken) => {
+				t.classList.toggle("kd-zu", z); ti.setAttribute("aria-expanded", z ? "false" : "true");
+				if (merken) { try { sessionStorage.setItem(schluessel, z ? "1" : "0"); } catch (e) { } }
+				if (!z) requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+			};
+			setze(zu, false);
+			ti.addEventListener("click", e => { if (e.target.closest("button, a, input, select, label")) return; setze(!t.classList.contains("kd-zu"), true); });
+			ti.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setze(!t.classList.contains("kd-zu"), true); } });
+		});
+	}
+	function los() {
+		klappen();
+		auftragOben();
+		indexFarben(document);
+		rollen(document);
+		alleSchienen();
+		document.addEventListener("input", e => { if (e.target.type === "range") schiene(e.target); }, true);
+		setInterval(alleSchienen, 400);
+		let warte = null;
+		new MutationObserver(ms => {
+			if (ms.every(m => m.target.closest && m.target.closest("table"))) return;
+			clearTimeout(warte); warte = setTimeout(() => { rollen(document); alleSchienen(); }, 30);
+		}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "aria-pressed"] });
+		let warteIndex = null;   /* auch in Tabellen und nachgeladenen Texten (eigener Beobachter, ohne Tabellenfilter) */
+		new MutationObserver(() => { clearTimeout(warteIndex); warteIndex = setTimeout(() => indexFarben(document), 40); })
+			.observe(document.body, { childList: true, subtree: true });
+		const start = Date.now();
+		new MutationObserver(ms => {
+			if (Date.now() - start < 2000) return;
+			for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches && n.matches("tr.messzeile")) {
+				n.classList.add("neu"); setTimeout(() => n.classList.remove("neu"), 1300);
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	}
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", los); else los();
+})();
+</script>
+
+<style>
+.blatt { max-width: 1100px; padding: .9rem 1.3rem 1.2rem; }
+[hidden] { display: none !important; }
+.kopf .nummer { white-space: nowrap; }
+.punkt { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; background: #C62828; margin-right: .4rem; }
+.punkt.da { background: #2E7D32; }
+#hinweis { background: #FFF6DB; border: 1px solid #D9B84A; border-radius: 1mm; padding: .5rem .8rem; margin: .7rem 0; font-size: 1.05rem; }
+.karten { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0; }
+.live { position: relative; overflow: hidden; flex: 1 1 17rem; border: 1px solid #D5D9E4; border-left: 6px solid var(--f); border-radius: 10px; padding: .45rem .8rem .55rem .7rem; display: flex; align-items: center; gap: .8rem; background: linear-gradient(90deg, var(--h), #fff 60%); box-shadow: 0 2px 6px rgba(20,30,70,.09); }
+.live > * { position: relative; } .live .spur { position: absolute; top: 0; height: 100%; }
+.live .zeichen svg { display: block; height: 3.9rem; width: auto; } .live .zahl { flex: 1; }
+.live small { display: block; color: #555; font-size: .95rem; }
+.live b { font-size: 2.7rem; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--f); }
+.live button, .leise { border: 1px solid #C3C8D4; border-radius: 9px; padding: .5rem .9rem; font: inherit; font-size: 1rem; color: #2B2F36; background: #fff; min-height: 2.7rem; cursor: pointer; box-shadow: 0 1px 2px rgba(20,30,70,.08); }
+.live button:active, .leise:active { transform: translateY(1px); background: #F0F2FA; }
+.live button:disabled, .leise:disabled { opacity: .4; }
+#start, #notieren { min-height: 3rem; font-size: 1.15rem; border-radius: 10px; } #start { min-width: 8rem; }
+#start.stopp { background: #C62828 !important; border-color: #C62828 !important; }
+#kurz { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; min-height: 3rem; } #kurz span { white-space: nowrap; }
+#lauf { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.3rem; } #laufzeit { font-variant-numeric: tabular-nums; }
+.blink { width: .9rem; height: .9rem; border-radius: 50%; background: #C62828; animation: blink 1.2s infinite; } @keyframes blink { 50% { opacity: .25; } }
+#balken { width: 12rem; max-width: 40vw; height: .6rem; border-radius: 1rem; background: #E4E7F0; overflow: hidden; } #balken i { display: block; height: 100%; width: 0; background: #C62828; border-radius: 1rem; }
+.knopfleiste button .sy { height: 1.65rem !important; max-width: 3rem !important; } html.kd .k-wahl > button { min-height: 2.7rem; min-width: 3.1rem; }
+#diateil { border: 1px solid #DDE1EC; border-radius: 10px; padding: .6rem .6rem .3rem; background: #fff; box-shadow: 0 2px 6px rgba(20,30,70,.06); }
+.ansicht-gross .live .zeichen svg { height: 7rem; } .ansicht-gross .live .zahl { flex: none; } .ansicht-gross .live { flex-direction: column; justify-content: center; text-align: center; padding: 1.2rem; }
+.ansicht-gross .live b { font-size: min(9rem, 19vw); }
+.ansicht-gross .live small { font-size: 1.5rem; }
+.leiste { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: .6rem 0; }
+.leiste .rechts { margin-left: auto; }
+.teilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.ansicht-beides .teilen { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+.ansicht-dia #tabteil, .ansicht-tab #diateil, .ansicht-gross .teilen, .ansicht-gross #werkzeuge, .ansicht-gross #werte { display: none; }
+#dia { display: block; width: 100%; height: 390px; touch-action: pan-y; cursor: crosshair; }
+#dia.ziehen { touch-action: none; }
+.tabs { display: flex; gap: .8rem; align-items: flex-start; } .tabwrap { flex: 1 1 0; min-width: 0; max-height: 430px; overflow: auto; }
+.werttab tbody tr:nth-child(even) { background: #F8F9FE; } .werttab { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.werttab th, .werttab td { border: 1px solid #DDE1EC; padding: .28rem .5rem; text-align: center; }
+.werttab th { background: #F2F2FF; font-weight: 600; position: sticky; top: 0; }
+.werttab td.weg { width: 2.6rem; padding: 0; } .werttab td.weg button { border: 0; background: none; font-size: 1.2rem; padding: .3rem .6rem; color: #777; cursor: pointer; }
+.werttab tr.aus td { color: #aaa; text-decoration: line-through; } .werttab tr.aus td.weg { text-decoration: none; }
+.werttab tbody tr { cursor: pointer; }
+input.xfeld { width: 6rem; font: inherit; font-size: 1.3rem; text-align: right; padding: .35rem .5rem; border: 1.5px solid #888; border-radius: 6px; font-variant-numeric: tabular-nums; }
+input.textfeld, .einst select { font: inherit; padding: .35rem .5rem; border: 1px solid #888; border-radius: 6px; max-width: 100%; }
+.einst { display: flex; flex-wrap: wrap; gap: .7rem 1.5rem; align-items: center; }
+.einst label { white-space: nowrap; }
+#werte { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .5rem; align-items: center; }
+.wk { border: 1px solid #D5D9E4; border-radius: 8px; padding: .3rem .8rem; background: #F8F9FE; } .wk small { display: block; color: #555; } .wk b { font-size: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alt { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #ddd; } .alt span { flex: 1 1 14rem; }
+#toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: #222; color: #fff; padding: .7rem 1.2rem; border-radius: 8px; font-size: 1.05rem; z-index: 20; max-width: 90vw; }
+.teilen { position: relative; } #bildort { position: absolute; left: 0; top: 0; width: 100%; z-index: 5; visibility: hidden; pointer-events: none; } .ansicht-beides #bildort { width: 62%; } #bildort img { display: block; width: 100%; background: #fff; border-radius: 10px; -webkit-user-select: auto; user-select: auto; } #bildort.blitz { visibility: visible; } #bildort img { box-shadow: 0 6px 24px rgba(20,30,70,.35); }
+#teilzeig { position: fixed; inset: 0; background: #fff; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; padding: .8rem; } #qrort { width: min(68vh, 94vw); aspect-ratio: 1; } #qrort svg { display: block; width: 100%; height: 100%; } #teilkopf { font-size: 1.3rem; text-align: center; margin-bottom: .5rem; } #teilqr, #teilalle { display: flex; flex-direction: column; align-items: center; gap: .5rem; } #teilalle p { margin: 0; text-align: center; font-size: 1.15rem; } #teilzu { position: absolute; right: .8rem; top: .8rem; } #teilzeig.nur-alle #teilqr { display: none; } #teilzeig.nur-alle #teillink { font-size: 1.5rem; padding: 1.1rem 2.2rem; } #teilzeig .reihe { flex-wrap: wrap; justify-content: center; }
+html[data-fern] #arten, html[data-fern] #karten, html[data-fern] #bedien, html[data-fern] #einstbox, html[data-fern] #boxbox, html[data-fern] #ansichten [data-wert="gross"] { display: none !important; }
+#bildzeig { position: fixed; inset: 0; background: rgba(15,20,40,.72); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1rem; } #bildzeig img { display: block; max-width: 100%; max-height: 68vh; background: #fff; border-radius: 4px; } #bildzeig p { color: #fff; margin: 0; font-size: 1.15rem; }
+@media (max-width: 760px) { .ansicht-beides .teilen { grid-template-columns: minmax(0, 1fr); } .blatt { padding: .7rem .6rem; } #dia { height: 290px; } .live b { font-size: 2.2rem; } .leiste .rechts { margin-left: 0; } }
+.sy { width: auto; height: 1.45em; vertical-align: -.35em; flex: none; }
+button.nur { min-width: 2.9rem; min-height: 2.6rem; padding: .3rem .6rem; display: inline-flex; align-items: center; justify-content: center; } button.nur .sy { height: 1.6rem; vertical-align: 0; }
+#werkzeuge .bildleiste { margin: 0 0 0 auto !important; } #werkzeuge .bildleiste button { min-width: 2.9rem; min-height: 2.6rem; } #werkzeuge .bildleiste .sy { width: auto !important; height: 1.5rem !important; }
+.leise[aria-pressed=true] { background: #E6ECFA; border-color: #0000BF; color: #0000BF; }
+details.mehr > summary::before { display: none !important; } details.mehr > summary .sy { margin-right: .4rem; color: #555; }
+.ansicht-gross .live:not(:only-child) b { font-size: min(6.4rem, 17vw); }
+.live .spur { left: 56%; width: 41%; } .live[data-kopf="5"] .spur { width: calc(44% - 9rem); } .ansicht-gross .live .spur { left: 0; width: 100%; }
+.werttab th { white-space: nowrap; padding: .28rem .35rem; }
+@media (min-width: 761px) { .ansicht-beides .teilen.zwei { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
+@media (max-width: 760px) { .live .spur { display: none; } .live .zeichen svg { height: 3.2rem; } .live[data-kopf="5"] .zeichen svg { height: 2.8rem; } .live { gap: .5rem; padding-right: .5rem; } .live button { padding: .5rem; } .live small { white-space: nowrap; } .ansicht-gross .live:not(:only-child) b { font-size: 17vw; } }
+</style>
+</head><body><div class="blatt ansicht-dia" id="blatt">
+<div class="kopf"><span class="nummer"><span class="punkt" id="punkt"></span><span id="boxname">Messbox</span></span><span class="kapitel">Messbox</span><span class="nummer" id="verb"></span></div>
+<div id="hinweis" hidden></div>
+<div class="tcb gruen auftrag-kasten" id="auf" hidden><div class="tcb-title" id="auft"></div><div class="tcb-body auftrag-text"><ol id="aufx"></ol></div></div>
+<div class="leiste">
+ <div class="knopfleiste" id="arten"><button type="button" data-wert="verlauf" data-sy="verlauf" data-text="Verlauf"></button><button type="button" data-wert="punkte" data-sy="punkte" data-text="Punkt für Punkt"></button></div>
+ <div class="knopfleiste rechts" id="ansichten"><button type="button" data-wert="dia" data-sy="dia" title="Diagramm"></button><button type="button" data-wert="tab" data-sy="tab" title="Tabelle"></button><button type="button" data-wert="beides" data-sy="beides" title="Diagramm und Tabelle"></button><button type="button" data-wert="gross" data-sy="gross" title="Große Zahl"></button></div>
+</div>
+<div class="karten" id="karten"></div>
+<div class="leiste" id="bedien">
+ <button type="button" class="haupt" id="start">▶ Start</button><span id="lauf" hidden><span class="blink"></span><b id="laufzeit"></b><span id="balken"><i></i></span></span><button type="button" class="leise" id="kurz"></button>
+ <button type="button" class="haupt" id="zurueck" data-sy="haken" data-text="Messung übernehmen" hidden></button><span id="notiz"><label><span id="xname"></span> = <input class="xfeld" id="xwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label> <span id="xeinheit"></span>&ensp;<button type="button" class="haupt" id="notieren" data-sy="stift" data-text="Notieren"></button></span>
+ <button type="button" class="leise" id="neu" data-sy="neu" title="Neue Messreihe"></button>
+</div>
+<div class="teilen"><div id="diateil"><canvas id="dia"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div></div>
+<div class="leiste" id="werkzeuge">
+ <div class="knopfleiste" id="wz"><button type="button" data-wert="lesen" data-sy="lesen" title="Messpunkt ablesen"></button><button type="button" data-wert="marken" data-sy="marken" title="Zwei Marken"></button><button type="button" data-wert="gerade" data-sy="gerade" title="Ausgleichsgerade"></button></div>
+ <button type="button" class="leise" id="anpassen"></button>
+ <span class="rechts bildleiste"><button type="button" class="leise" id="teilen" data-sy="qr" data-text="Teilen"></button> <button type="button" class="neben" id="kopieren" data-sy="kopie" title="Bild kopieren"></button> <button type="button" class="neben" id="bilddatei" data-sy="laden" title="Bild speichern"></button></span>
+</div>
+<div id="werte"></div>
+<details class="mehr" id="einstbox"><summary data-sy="zahnrad" data-text="Einstellungen"></summary><div class="mehr-inhalt einst" id="einst"></div></details>
+<details class="mehr" id="altbox"><summary data-sy="uhr" data-text="Frühere Messungen"></summary><div class="mehr-inhalt" id="altliste"></div></details>
+<details class="mehr" id="csvbox"><summary data-sy="tab" data-text="Messwerte für Excel"></summary><div class="mehr-inhalt"><button type="button" class="leise" id="csv" data-sy="laden" data-text="Tabelle speichern"></button></div></details>
+<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt" id="boxinfo"></div></details>
+<div class="fuss-autor">Kast</div></div>
+<div id="toast" hidden></div>
+<div id="teilzeig" hidden><button type="button" class="neben" id="teilzu" data-sy="kreuz" title="Schließen"></button>
+<div id="teilqr"><div id="teilkopf"></div><div id="qrort"></div><div class="k-wahl" id="teilmenge" role="radiogroup" aria-label="Anzahl der Punkte"></div></div>
+<div id="teilalle"><p id="alletext"></p><button type="button" class="haupt" id="teillink" data-sy="senden"></button></div></div>
+<div id="bildzeig" hidden><p id="bildtext"></p><div id="bildgross"></div><button type="button" class="leise" id="bildzu" data-text="Schließen" data-sy="kreuz"></button></div>
+<script>
+"use strict";
+const $ = i => document.getElementById(i), el = (t, a = {}, ...k) => { const e = Object.assign(document.createElement(t), a); e.append(...k); return e; };
+const de = (x, n) => { if (!isFinite(x)) return "?"; const s = x.toFixed(n); return (Number(s) === 0 ? s.replace("-", "") : s).replace(".", ",").replace("-", "−"); };
+const ziff = (x, n = 3) => { if (!isFinite(x)) return "?"; if (x === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(x))); return e < -4 || e > 5 ? de(x / 10 ** e, n - 1) + "·10" + String(e).replace(/[-\d]/g, c => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]) : de(x, Math.max(0, n - 1 - e)); };
+const lesZahl = s => { s = s.trim().replace(/[−–]/g, "-").replace(",", "."); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; };
+/* ---------- Piktogramme (24er-Raster, Strich in Textfarbe) ---------- */
+const SYM = {
+ verlauf: '<path d="M4 3v17h17"/><path d="M6.500 15c2.500-10 5-10 7-4s4 5 6.500-4"/>',
+ punkte: '<path d="M4 3v17h17"/><g fill="currentColor" stroke="none"><circle cx="8" cy="16" r="1.800"/><circle cx="12" cy="12.500" r="1.800"/><circle cx="16" cy="9.500" r="1.800"/><circle cx="20" cy="5.500" r="1.800"/></g>',
+ dia: '<rect x="2" y="4" width="20" height="16" rx="1.500"/><path d="M5 16l4-6 4 3 6-6"/>',
+ tab: '<rect x="2" y="4" width="20" height="16" rx="1.500"/><path d="M2 9.300h20M2 14.600h20M12 4v16"/>',
+ beides: '<rect x="1.500" y="4" width="30" height="16" rx="1.500"/><path d="M19 4v16M19 9.300h12.500M19 14.600h12.500M25.200 4v16M4.500 16l4-6 3 3 4.500-6"/>|33',
+ gross: '<rect x="1.500" y="4" width="25" height="16" rx="1.500"/><text x="14" y="16.700" text-anchor="middle" font-size="12.500" font-weight="700" fill="currentColor" stroke="none">2,4</text>|28',
+ lesen: '<path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/>',
+ marken: '<path d="M4 3v18M24 3v18" stroke-dasharray="3 2"/><path d="M7 12h14M10 9l-3 3 3 3M18 9l3 3-3 3"/>|28',
+ gerade: '<path d="M2 21L22 3"/><g fill="currentColor" stroke="none"><circle cx="6" cy="14.500" r="1.900"/><circle cx="11" cy="15.500" r="1.900"/><circle cx="14" cy="8" r="1.900"/><circle cx="19.500" cy="8.500" r="1.900"/></g>',
+ stift: '<path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/><path d="M14 6.500l3.500 3.500"/>',
+ neu: '<path d="M2 5h13M2 11h8M2 17h7M17 11v10M12 16h10"/>',
+ kopie: '<rect x="8" y="7" width="13" height="14" rx="1.500"/><path d="M5 16H4.500A1.500 1.500 0 0 1 3 14.500v-11A1.500 1.500 0 0 1 4.500 2h10A1.500 1.500 0 0 1 16 3.500V4"/>',
+ laden: '<path d="M12 3v12M7 10.500l5 5 5-5M4 20.500h16"/>',
+ zahnrad: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.500"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22M5 5l2.400 2.400M16.600 16.600L19 19M19 5l-2.400 2.400M7.400 16.600L5 19"/>',
+ uhr: '<circle cx="12" cy="12" r="9.500"/><path d="M12 6v6l4 2.500"/>',
+ box: '<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="8" height="8"/><circle cx="17.500" cy="9.500" r="1.200"/><circle cx="17.500" cy="14.500" r="1.200"/>',
+ null: '<path d="M1 12h6M4.500 9L7.500 12l-3 3M27 12h-6M23.500 9l-3 3 3 3"/><ellipse cx="14" cy="12" rx="3.600" ry="6"/>|28',
+ start: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', stopp: '<rect x="5" y="5" width="14" height="14" rx="1" fill="currentColor"/>',
+ anpassen: '<path d="M3 2.500h18M3 21.500h18M12 6v12M9 9l3-3 3 3M9 15l3 3 3-3"/>',
+ schere: '<circle cx="5" cy="6" r="2.800"/><circle cx="5" cy="18" r="2.800"/><path d="M7.500 7.500L21 17M7.500 16.500L21 7"/>',
+ ganz: '<path d="M2 4v16M26 4v16M5 12h18M9 8l-4 4 4 4M19 8l4 4-4 4"/>|28',
+ aus: '<circle cx="12" cy="12" r="4"/><path d="M4 4l16 16M20 4L4 20"/>', mit: '<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+ ursprung: '<path d="M4 3v17h17M4 20L20 5"/><circle cx="4" cy="20" r="2.200" fill="currentColor"/>',
+ auf: '<path d="M2 19V5h7l2 3h9v3M2 19l4-8h17l-4 8z"/>', blass: '<path d="M3 18c4-12 8-12 11-6s4 4 7 0" stroke-opacity=".35"/><path d="M3 14c4-12 8-12 11-6s4 4 7 0"/>',
+ qr: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v4M14 21h2M20 21h1"/>',
+ extern: '<path d="M13 3h8v8M21 3l-10 10M18 14v6H4V6h6"/>',
+ senden: '<path d="M12 15V2M8 6l4-4 4 4M7 10H4v11h16V10h-3"/>',
+ haken: '<path d="M4 13l5 5L20 6"/>',
+ kreuz: '<path d="M5 5l14 14M19 5L5 19"/>',
+ sand: '<path d="M6 2.500h12M6 21.500h12M7.500 2.500c0 5 9 6 9 9.500s-9 4.500-9 9.500M16.500 2.500c0 5-9 6-9 9.500s9 4.500 9 9.500"/>',
+ thermo: '<path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0z"/><path d="M12 9v9"/>',
+ feld: '<path d="M2 12h18M15 7l5 5-5 5"/><path d="M4 5c5-3 9-3 12 0M4 19c5 3 9 3 12 0" stroke-opacity=".5"/>',
+ weg: '<path d="M4 6.500h16M9 6V3.500h6V6M6 6.500l1 14.500h10l1-14.500M10 10v7.500M14 10v7.500"/>'
+};
+const sym = n => { const [i, w] = SYM[n].split("|"); return `<svg class="sy" viewBox="0 0 ${w || 24} 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i}</svg>`; };
+/* Knopf beschriften: ohne Wort steht die Bedeutung in title und aria-label */
+function schild(b, n, wort, titel) { const k = n + "|" + (wort || "") + "|" + (titel || ""); if (b.dataset.schild === k) return b; b.dataset.schild = k; b.innerHTML = sym(n); if (wort) b.append("\u2002" + wort); else b.classList.add("nur"); if (titel) { b.title = titel; b.setAttribute("aria-label", titel); } return b; }
+document.querySelectorAll("[data-sy]").forEach(b => schild(b, b.dataset.sy, b.dataset.text, b.title));
+/* Köpfe, die messen können. bereich = Startbereich der Achse, st = Nachkommastellen */
+const KOPF = {
+ 1: { name: "Temperatur", achse: "Temperatur", kursiv: false, einheit: "°C", farbe: "#BF0000", st: 1, bereich: [0, 50], art: "verlauf", link: "temperatur" },
+ 5: { name: "Magnetfeld", achse: "B", kursiv: true, einheit: "mT", farbe: "#00838F", st: 2, bereich: [-2, 2], art: "punkte", link: "hall" }
+};
+const NAMEN = ["", "Temperaturkopf", "Lichtkopf", "Abstandskopf", "Kraftkopf", "Hall-Stab", "Spannungskopf", "U-I-Kopf", "Lichtschranke"];
+const RATEN = [1, 5, 20, 50, 100, 200], TAKTE = [1, 5, 10, 30, 60], DAUERN = [0, 5, 10, 30, 60, 300, 600, 900, 1800, 2700];
+const dauerText = s => !s ? "bis Stopp" : s < 60 ? s + " s" : s / 60 + " min";
+
+/* ---------- Auftrag und Einstellung aus dem Link (QR-Code vom Blatt oder Simulation) ---------- */
+const FERN = document.documentElement.hasAttribute("data-fern"); let A = {};
+function liesLink() {
+ const p = new URLSearchParams(location.hash.slice(1)); A = {};
+ const art = p.get("art"); if (art === "verlauf" || art === "punkte") A.art = art;
+ const k = p.get("kopf"); if (k) A.kopf = Number(Object.keys(KOPF).find(i => KOPF[i].link === k)) || 0;
+ const zahl = (n, a, b) => { const x = lesZahl(p.get(n) || ""); if (x >= a && x <= b) A[n] = x; };
+ zahl("rate", .01, 200); zahl("dauer", 1, 86400); zahl("takt", 1, 3600);
+ if (p.get("spalte")) A.spalte = p.get("spalte").slice(0, 40);
+ if (p.get("werte")) A.werte = p.get("werte").split(";").map(lesZahl).filter(isFinite).slice(0, 60);
+ if (p.get("auftrag")) A.auftrag = p.get("auftrag").slice(0, 1200).split("|").map(s => s.trim()).filter(Boolean).slice(0, 8);
+ if (p.get("von")) A.von = p.get("von").slice(0, 60);
+ if (/^[\w./-]{1,80}\.html$/.test(p.get("ziel") || "") && !p.get("ziel").includes("..")) A.ziel = p.get("ziel"); A.rueck = p.get("rueck") === "1" && !!window.opener;
+ if (["dia", "tab", "beides", "gross"].includes(p.get("ansicht"))) A.ansicht = p.get("ansicht");
+}
+/* ---------- gemerkte Einstellungen ---------- */
+const merk = JSON.parse(localStorage.messbox || "{}");
+const E = Object.assign({ art: null, ansicht: null, rate: 20, takt: 1, dauer: 0, spalte: "I in A", wz: "lesen", ursprung: false }, merk);
+const sichereE = () => { try { localStorage.messbox = JSON.stringify(E); } catch (e) { } };
+const teileSpalte = s => { const m = s.match(/^(.*?)\s+in\s+(\S.*)$/); return m ? { name: m[1].trim(), einheit: m[2].trim() } : { name: s.trim() || "x", einheit: "" }; };
+
+/* ---------- Messreihen: M ist die gezeigte. Verlauf: kan = [{b, kopf, t, v, n, aus}], Punkte: punkte = [{x, y, aus}] ---------- */
+let M = null, blass = [];
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const leer = art => ({ id: neueId(), zeit: Date.now(), art, kan: [], punkte: [], empf: 0, y: {} });
+function dazu(k, t, v) { if (k.n >= k.t.length) { const T = new Float64Array(k.n * 2 + 256), V = new Float32Array(k.n * 2 + 256); T.set(k.t); V.set(k.v); k.t = T; k.v = V; } k.t[k.n] = t; k.v[k.n++] = v; }
+const kanal = (m, b, kopf) => { let k = m.kan.find(x => x.b === b); if (!k) { k = { b, kopf, t: new Float64Array(256), v: new Float32Array(256), n: 0, aus: [] }; m.kan.push(k); m.kan.sort((x, y) => x.b - y.b); } return k; };
+const hatWerte = m => !!m && (m.punkte.length > 0 || m.kan.some(k => k.n > 0));
+const imSchnitt = (m, t) => !m.schnitt || (t >= m.schnitt[0] && t <= m.schnitt[1]);
+
+/* ---------- Speicher auf dem iPad ---------- */
+let db = null;
+const dbAuf = new Promise(r => { try { const q = indexedDB.open("messbox", 1); q.onupgradeneeded = () => q.result.createObjectStore("messung", { keyPath: "id" }); q.onsuccess = () => { db = q.result; r(); }; q.onerror = () => r(); } catch (e) { r(); } });
+const dbTu = (art, f) => new Promise(r => { if (!db) return r(null); try { const t = db.transaction("messung", art), q = f(t.objectStore("messung")); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => { r(null); }; } catch (e) { r(null); } });
+let zuSichern = false, sichertGerade = false, speicherWarn = false;
+async function sichere() {
+ if (!zuSichern || sichertGerade || !hatWerte(M)) return; zuSichern = false; sichertGerade = true;
+ const m = { ...M, kan: M.kan.map(k => ({ ...k, t: k.t.slice(0, k.n), v: k.v.slice(0, k.n) })) };
+ const ok = await dbTu("readwrite", s => s.put(m)); sichertGerade = false;
+ if (ok === null && !speicherWarn) { speicherWarn = true; toast("Das iPad speichert gerade nicht. Seite nicht schließen."); }
+ localStorage.messboxOffen = JSON.stringify({ id: M.id, link: location.hash });
+}
+setInterval(sichere, 2000);
+const geaendert = () => { zuSichern = true; };
+
+/* ---------- Verbindung ---------- */
+const box = { da: false, war: false, boot: 0, kopf: [0, 0], wert: [NAN(), NAN()], fehl: 0, erst: true, d: null };
+function NAN() { return NaN; }
+const verlaufY = [[], []];
+async function hol(u, o = {}, ms = 3000) { const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { return await fetch(u, { cache: "no-store", signal: a.signal, ...o }); } finally { clearTimeout(t); } }
+const befehl = async (u, d = {}) => { const r = await hol(u, { method: "POST", headers: { "X-Messbox": "1", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(d) }); if (!r.ok) throw Error(r.status); return r.text(); };
+function lies(buf) {
+ const v = new DataView(buf); if (buf.byteLength < 68 || v.getUint32(0, true) !== 0x3158424D) throw Error("Antwort");
+ const u = i => v.getUint32(i, true), f = i => v.getFloat32(i, true);
+ const d = { boot: u(4), lauf: u(8), gesamt: u(12), ab: u(16), anzahl: u(20), ms: u(24), dauer: u(28), rate: f(32), takt: u(36), kopf: [v.getUint8(40), v.getUint8(41)], laeuft: !!v.getUint8(42), zeichen: v.getUint8(43), wert: [f(44), f(48)], null: [f(52), f(56)], u5: u(60), laufKopf: [v.getUint8(64), v.getUint8(65)], nr: v.getUint8(66), t: [], v: [] };
+ if (buf.byteLength !== 68 + d.anzahl * 8) throw Error("Länge");
+ for (let i = 0; i < d.anzahl; i++) { d.t.push(u(68 + i * 8)); d.v.push(f(72 + i * 8)); }
+ return d;
+}
+let holt = false, takt = 0;
+async function frage() {
+ if (holt) return; holt = true; clearTimeout(takt); let gleich = false;
+ try {
+  const l = M && M.lauf || 0, d = lies(await (await hol(`/d?lauf=${l}&ab=${M && M.lauf ? M.empf : 0}`)).arrayBuffer());
+  box.fehl = 0; if (!box.da) { box.da = true; zeigeVerbindung(); }
+  await verarbeite(d); gleich = d.gesamt > d.ab + d.anzahl;
+ } catch (e) { if (++box.fehl >= 3 && box.da) { box.da = false; zeigeVerbindung(); } }
+ holt = false; takt = setTimeout(frage, gleich ? 5 : box.d && box.d.laeuft ? 150 : 220);
+}
+async function verarbeite(d) {
+ box.d = d;
+ if (box.boot && box.boot !== d.boot && M && M.laeuft) { M.laeuft = false; M.abbruch = true; geaendert(); toast("Die Box war kurz ohne Strom. Die Messung bis dahin ist gesichert."); bedienung(); }
+ const neuBoot = box.boot !== d.boot; box.boot = d.boot;
+ if (box.erst) { box.erst = false; await uebernimm(d); }
+ if (d.kopf.join() !== box.kopf.join() || neuBoot) { box.kopf = d.kopf; koepfe(); }
+ box.wert = d.wert;
+ const j = performance.now(); d.wert.forEach((w, i) => { const y = verlaufY[i]; if (isFinite(w)) y.push([j, w]); while (y.length && j - y[0][0] > 1100) y.shift(); });
+ if (M && M.art === "verlauf" && M.lauf && M.lauf === d.lauf && M.boot === d.boot) {
+  if (d.ab === M.empf && d.anzahl) {
+   for (let i = 0; i < d.anzahl; i++) { const b = d.t[i] > 0x7FFFFFFF ? 1 : 0; dazu(kanal(M, b, d.laufKopf[b]), (d.t[i] & 0x7FFFFFFF) / 1e4, d.v[i]); }
+   M.empf += d.anzahl; M.ms = d.ms; geaendert(); neuZeichnen = tabNeu = true;
+  }
+  M.ms = d.ms;
+  if (M.laeuft && !d.laeuft && M.empf >= d.gesamt) { M.laeuft = false; geaendert(); if (d.zeichen & 1) toast("Der Speicher der Box ist voll."); bedienung(); tabNeu = true; }
+ }
+ lebendig(); zeigeHinweis();
+}
+/* nach dem Laden: laufende oder noch nicht gesicherte Messung der Box holen, sonst die zuletzt offene */
+async function uebernimm(d) {
+ await dbAuf; const alle = await dbTu("readonly", s => s.getAll()) || [];
+ let offen = {}; try { offen = JSON.parse(localStorage.messboxOffen || "{}"); } catch (e) { }
+ const g = d.lauf && alle.find(m => m.boot === d.boot && m.lauf === d.lauf), vonBox = () => { M = leer("verlauf"); Object.assign(M, { boot: d.boot, lauf: d.lauf, rate: d.rate, takt: d.takt, dauer: d.dauer / 1000, laeuft: true, zeit: Date.now() - d.ms }); };
+ const o = offen.link === location.hash && alle.find(x => x.id === offen.id);
+ if (d.laeuft) { if (g) { M = g; M.laeuft = true; } else vonBox(); }
+ else if (o && Date.now() - o.zeit < 864e5) { M = o; M.laeuft = false; }
+ else if (d.lauf && !g && !location.hash) vonBox();   // fertige Messung liegt noch in der Box, z. B. nach einem Gerätewechsel; bei einem neuen Auftrag stört sie
+ if (M) setArt(M.art, true);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) sichere(); else if (!FERN) frage(); });
+addEventListener("pagehide", sichere);
+
+/* ---------- Oberfläche ---------- */
+let art = "verlauf", ansicht = "dia", neuZeichnen = true, tabNeu = true, toastUhr = 0;
+function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastUhr); toastUhr = setTimeout(() => $("toast").hidden = true, 3500); }
+function wahl(id, f) { $(id).addEventListener("click", e => { const b = e.target.closest("button[data-wert]"); if (b) f(b.dataset.wert); }); }
+function zeigeWahl(id, w) { $(id).querySelectorAll("button").forEach(b => { b.classList.toggle("aktiv", b.dataset.wert === w); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", b.dataset.wert === w); }); }
+function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "verbunden" : "getrennt"; zeigeHinweis(); }
+function zeigeHinweis() {
+ if (FERN) { $("hinweis").hidden = !!M; $("hinweis").textContent = "Noch keine Messung. QR-Code auf der Messbox-Seite scannen oder eine frühere Messung öffnen."; return; }
+ let t = "";
+ const messend = box.kopf.filter(k => KOPF[k]);
+ if (!box.da) t = "Keine Verbindung zur Box. iPad entsperrt? Kabel fest?" + (M && M.laeuft ? " Die Box misst weiter, solange sie Strom hat. Fehlende Werte kommen nach." : "");
+ else if (box.d && box.d.zeichen & 2) t = "Zu viel Strom an einer Buchse. Kopf abziehen, die Box versucht es von selbst wieder.";
+ else if (A.kopf && !box.kopf.includes(A.kopf)) t = "Für diesen Versuch fehlt: " + NAMEN[A.kopf] + ".";
+ else if (!messend.length) t = box.kopf.some(Boolean) ? NAMEN[box.kopf.find(Boolean)] + " erkannt. Messen kann die Box damit noch nicht." : "Kopf anstecken.";
+ $("hinweis").textContent = t; $("hinweis").hidden = !t;
+}
+let punktB = 0;   // Buchse für „Punkt für Punkt“
+/* Zeichen in den Karten: Säule steigt mit der Temperatur, Pfeil zeigt Richtung und Stärke des Felds längs des Stabs */
+const THERMO = '<svg viewBox="0 0 30 64"><path d="M9 40V10a6 6 0 0 1 12 0v30a11 11 0 1 1-12 0z" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="15" cy="49" r="7.500" fill="#BF0000"/><rect class="saeule" x="12.500" y="10" width="5" height="40" fill="#BF0000"/><path d="M22 14h4M22 21h3M22 28h4M22 35h3" stroke="#555" stroke-width="1.500"/></svg>';
+const STAB = '<svg viewBox="0 0 84 64"><rect x="2" y="25" width="38" height="14" rx="3" fill="#E9ECF2" stroke="#555" stroke-width="2"/><rect x="33" y="28" width="5" height="8" fill="#222"/><path d="M8 32h16" stroke="#9AA" stroke-width="2"/><g class="pfeil" fill="none" stroke="#00838F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path/></g></svg>';
+const spur = [[], []];
+function zeichneKarte(c, i, w) {
+ const j = performance.now(), s = spur[i], da = box.da && isFinite(w); if (da && (!s.length || j - s[s.length - 1][0] > 180)) s.push([j, w]); while (s.length && j - s[0][0] > 30000) s.shift();
+ if (box.kopf[i] === 1) { const y = 46 - 36 * Math.max(0, Math.min(1, ((da ? w : 0) + 10) / 120)), e = c.querySelector(".saeule"); e.setAttribute("y", y); e.setAttribute("height", 50 - y); }
+ else { const l = da ? Math.min(34, 13 * Math.log10(1 + Math.abs(w) * 20)) : 0, e = c.querySelector(".pfeil path"), a = 46, b = a + l; e.setAttribute("d", l < 5 ? "" : w > 0 ? `M${a} 32H${b}M${b - 6} 25l7 7-7 7` : `M${a} 32H${b}M${a + 6} 25l-7 7 7 7`); }
+ const v = c.querySelector(".spur"), W = v.clientWidth, H = v.clientHeight, r = devicePixelRatio || 1; if (!W) return; if (v.width !== Math.round(W * r)) { v.width = Math.round(W * r); v.height = Math.round(H * r); } const g = v.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); if (s.length < 3) return;
+ let lo = Infinity, hi = -Infinity; s.forEach(q => { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); const u = Math.max(hi - lo, box.kopf[i] === 1 ? 2 : .3), m = (hi + lo) / 2, X = t => W - (j - t) / 30000 * W, Y = y => H * .55 - (y - m) / u * H * .6;
+ g.strokeStyle = KOPF[box.kopf[i]].farbe + "38"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); s.forEach((q, n) => n ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke();
+}
+function koepfe() {
+ const da = [0, 1].filter(i => KOPF[box.kopf[i]]);
+ if (!da.includes(punktB) || (A.kopf && box.kopf[punktB] !== A.kopf)) { const i = da.find(i => box.kopf[i] === A.kopf); punktB = i !== undefined ? i : da.find(i => box.kopf[i] === 5) ?? da[0] ?? 0; }
+ $("karten").replaceChildren(...da.map(i => {
+  const k = KOPF[box.kopf[i]], w = el("b"), s = el("small", { textContent: `Buchse ${i + 2} · ${k.name}` });
+  const p = el("span", { className: "zeichen" }); p.innerHTML = box.kopf[i] === 1 ? THERMO : STAB;
+  const c = el("div", { className: "live" }, el("canvas", { className: "spur" }), p, el("span", { className: "zahl" }, s, w)); c.dataset.b = i; c.dataset.kopf = box.kopf[i]; c.style.setProperty("--f", k.farbe); c.style.setProperty("--h", k.farbe + "12");
+  if (box.kopf[i] === 5) { const n = schild(el("button", { type: "button" }), "null", "Nullen", "Auf null setzen"); n.onclick = () => { verlaufY[i].length = 0; befehl("/null", { b: i }).then(() => toast("Auf null gesetzt."), () => toast("Nicht angekommen, bitte noch einmal.")); }; c.append(n); }
+  return c;
+ }));
+ if (!M && !E.art && !A.art && da.length) setArt(KOPF[box.kopf[punktB]].art, true);
+ bedienung(); lebendig(); einstellungen(); neuZeichnen = tabNeu = true;
+}
+function lebendig() {
+ document.querySelectorAll(".live").forEach(c => { const i = +c.dataset.b, k = KOPF[box.kopf[i]]; if (!k) return; const w = box.wert[i]; zeichneKarte(c, i, w); c.querySelector("b").textContent = box.da && isFinite(w) ? de(w, k.st) + " " + k.einheit : "…"; const n = c.querySelector("button"); if (n) n.disabled = !box.da || !!(box.d && box.d.laeuft); });
+ const l = M && M.laeuft, t = l ? (M.ms || 0) / 1000 : 0; $("lauf").hidden = !l; if (l) { $("laufzeit").textContent = Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") + (M.dauer ? " von " + dauerText(M.dauer) : ""); $("balken").hidden = !M.dauer; $("balken").firstChild.style.width = Math.min(100, 100 * t / (M.dauer || 1)) + "%"; }
+}
+function setArt(a, still) { if (M && M.laeuft && a !== "verlauf") { toast("Erst die Messung stoppen."); return; } art = a; if (!still) { E.art = a; sichereE(); if (M && M.art !== a) { sichere(); M = null; } } zeigeWahl("arten", a); bedienung(); einstellungen(); neuZeichnen = tabNeu = true; }
+function setAnsicht(a, still) { ansicht = a; if (!still) { E.ansicht = a; sichereE(); } $("blatt").className = "blatt ansicht-" + a; zeigeWahl("ansichten", a); neuZeichnen = tabNeu = true; }
+const spalte = () => M && M.art === "punkte" && M.spalte || teileSpalte(A.spalte || E.spalte);
+const nameHtml = s => s.length === 1 && /[a-zA-Zℓφϑλ]/.test(s) ? el("i", { className: "gr", textContent: s }) : document.createTextNode(s);
+const rate = () => A.rate || E.rate, taktS = () => A.takt || E.takt, dauer = () => A.dauer || E.dauer;
+function bedienung() {
+ const v = art === "verlauf", l = !!(M && M.laeuft), mess = box.kopf.some(k => KOPF[k]);
+ $("start").hidden = $("kurz").hidden = !v; $("notiz").hidden = v; $("neu").hidden = v || !(M && M.punkte.length);
+ schild($("start"), l ? "stopp" : "start", l ? "Stopp" : "Start"); $("start").classList.toggle("stopp", l); $("kurz").hidden = !v || l; $("start").disabled = !l && !mess; $("notieren").disabled = !mess;
+ const r = []; if (box.kopf.includes(5)) r.push(["feld", de(rate(), rate() % 1 ? 2 : 0) + "/s"]); if (box.kopf.includes(1)) r.push(["thermo", taktS() === 1 ? "1/s" : "alle " + taktS() + " s"]); r.push(["sand", dauer() ? dauerText(dauer()) : "∞"]);
+ $("kurz").innerHTML = r.map(([n, w]) => `<span>${sym(n)}&#8202;${w}</span>`).join("") + sym("zahnrad"); $("kurz").title = "Einstellungen"; $("kurz").setAttribute("aria-label", "Einstellungen"); $("kurz").disabled = l;
+ const s = spalte(); $("xname").replaceChildren(nameHtml(s.name)); $("xeinheit").textContent = s.einheit;
+ $("zurueck").hidden = !A.rueck || l || !hatWerte(M); $("arten").hidden = !!(A.auftrag && A.art); $("werkzeuge").hidden = !hatWerte(M);
+ if (!v && !$("xwert").value && document.activeElement !== $("xwert")) naechstesX();
+}
+function einstellungen() {
+ const z = [], sel = (t, werte, w, text, f) => { const s = el("select"); if (!werte.includes(w)) werte = [...werte, w].sort((a, b) => a - b); werte.forEach(x => s.append(el("option", { value: x, textContent: text(x), selected: x === w }))); s.onchange = () => { f(Number(s.value)); sichereE(); bedienung(); }; z.push(el("label", {}, t + " ", s)); };
+ if (art === "verlauf") {
+  if (box.kopf.includes(5)) sel("Magnetfeld:", RATEN, rate(), x => x + " pro Sekunde", x => { E.rate = x; delete A.rate; });
+  if (box.kopf.includes(1)) sel("Temperatur:", TAKTE, taktS(), x => x === 1 ? "jede Sekunde" : "alle " + x + " s", x => { E.takt = x; delete A.takt; });
+  sel("Dauer:", DAUERN, dauer(), dauerText, x => { E.dauer = x; delete A.dauer; });
+ } else {
+  const f = el("input", { className: "textfeld", value: (s => s.name + (s.einheit ? " in " + s.einheit : ""))(spalte()), maxLength: 40, size: 14 });
+  f.onchange = () => { const s = teileSpalte(f.value); E.spalte = f.value.trim() || "x"; delete A.spalte; if (M && M.art === "punkte") { M.spalte = s; geaendert(); } sichereE(); bedienung(); neuZeichnen = tabNeu = true; };
+  z.push(el("label", {}, "Eingetippte Größe: ", f));
+  const da = [0, 1].filter(i => KOPF[box.kopf[i]]);
+  if (da.length > 1) sel("Gemessen wird:", da, punktB, i => KOPF[box.kopf[i]].name + " (Buchse " + (i + 2) + ")", i => { if (M && M.art === "punkte" && M.punkte.length) { neueReihe(); } punktB = i; neuZeichnen = tabNeu = true; });
+ }
+ $("einst").replaceChildren(...z);
+}
+$("kurz").onclick = () => { $("einstbox").open = true; $("einstbox").scrollIntoView({ block: "center", behavior: "smooth" }); };
+
+/* ---------- Messen ---------- */
+let startet = false;
+$("start").onclick = async () => {
+ if (startet) return; startet = true;
+ try {
+  if (M && M.laeuft) { await befehl("/stopp"); frage(); }
+  else {
+   zuSichern = zuSichern || false; await sichere();
+   const lauf = Number(await befehl("/start", { rate: rate(), takt: taktS(), dauer: Math.round(dauer() * 1000) }));
+   M = leer("verlauf"); Object.assign(M, { boot: box.boot, lauf, rate: rate(), takt: taktS(), dauer: dauer(), laeuft: true, von: A.von }); marken = null; wahlP = null; bedienung(); neuZeichnen = tabNeu = true; frage();
+  }
+ } catch (e) { toast("Die Box antwortet nicht. Bitte noch einmal antippen."); }
+ startet = false;
+};
+function naechstesX() {
+ const p = M && M.art === "punkte" ? M.punkte : [], w = A.werte; let x = NaN;
+ if (w) x = w[p.length] ?? NaN; else if (p.length > 1) { const d = p[p.length - 1].x - p[p.length - 2].x; if (d) x = p[p.length - 1].x + d; }
+ $("xwert").value = isFinite(x) ? String(+x.toPrecision(10)).replace(".", ",").replace("-", "−") : "";
+}
+function notiere() {
+ const x = lesZahl($("xwert").value), k = KOPF[box.kopf[punktB]], y = verlaufY[punktB];
+ if (!isFinite(x)) { toast("Erst " + spalte().name + " eintippen."); $("xwert").focus(); return; }
+ if (!box.da || !k || !y.length) { toast("Gerade kommt kein Messwert."); return; }
+ if (!M || M.art !== "punkte") { M = leer("punkte"); M.kopf = box.kopf[punktB]; M.b = punktB; M.spalte = spalte(); M.von = A.von; }
+ M.punkte.push({ x, y: y.reduce((s, q) => s + q[1], 0) / y.length }); wahlP = null;
+ geaendert(); naechstesX(); $("xwert").blur(); bedienung(); neuZeichnen = tabNeu = true;
+}
+$("notieren").onclick = notiere;
+$("xwert").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); notiere(); } });
+$("xwert").addEventListener("focus", e => e.target.select());
+function neueReihe() { zuSichern = true; sichere(); M = null; wahlP = null; $("xwert").value = ""; bedienung(); neuZeichnen = tabNeu = true; }
+$("neu").onclick = () => { neueReihe(); toast("Die alte Messreihe steht unter „Frühere Messungen“."); };
+
+/* ---------- Zeichnen ---------- */
+const schritt = (s, n) => { const r = s / n, p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+const rund = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return ([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(a => a >= m - 1e-9)) * p; };
+const ZEITEN = [5, 10, 20, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200, 10800, 14400, 21600, 43200, 86400];
+/* wächst nur, in runden Sprüngen; schrumpft nie von selbst */
+function weite(b, lo, hi) { let [a, c] = b; const r = (c - a) * .02; if (hi > c - r) c = Math.max(c, hi > 0 ? rund(hi * 1.1) : 0); if (lo < a + (a < 0 ? r : 0)) a = Math.min(a, lo < 0 ? -rund(-lo * 1.1) : a); return [a, c]; }
+function spanne(k, m) { if (k.min === undefined || k.bis > k.n) { k.min = Infinity; k.max = -Infinity; k.bis = 0; } for (; k.bis < k.n; k.bis++) { const v = k.v[k.bis]; if (k.aus.includes(k.bis)) continue; if (v < k.min) k.min = v; if (v > k.max) k.max = v; } return [k.min, k.max]; }
+const stellen = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+let lage = null, marken = null, wahlP = null, eng = false;
+function achsenbild(g, x0, y0, W, H, xb, yb, farbe, yt, xt, xf = 1, F = 14) {
+ const L = x0 + F * 3.9, R = x0 + W - F, O = y0 + F * 1.9, U = y0 + H - F * (xt ? 2.9 : 1.6), X = x => L + (R - L) * (x - xb[0]) / (xb[1] - xb[0]), Y = y => U - (U - O) * (y - yb[0]) / (yb[1] - yb[0]);
+ g.fillStyle = "#FAFBFF"; g.fillRect(L, O, R - L, U - O);
+ g.font = F + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.lineWidth = 1; g.textBaseline = "alphabetic";
+ const sx = schritt((xb[1] - xb[0]) / xf, Math.max(3, Math.min(8, (R - L) / (F * 5)))), sy = schritt(yb[1] - yb[0], Math.max(2, Math.min(7, (U - O) / (F * 2.6))));
+ g.textAlign = "center"; for (let i = Math.ceil(xb[0] / xf / sx - 1e-9); i * sx * xf <= xb[1] + 1e-9 * sx * xf; i++) { const x = X(i * sx * xf); g.strokeStyle = "#DDE"; g.beginPath(); g.moveTo(x, O); g.lineTo(x, U); g.stroke(); if (xt || xt === "") { g.fillStyle = "#333"; g.fillText(de(i * sx, stellen(sx)), x, U + F * 1.2); } }
+ g.textAlign = "right"; for (let i = Math.ceil(yb[0] / sy - 1e-9); i * sy <= yb[1] + 1e-9 * sy; i++) { const y = Y(i * sy); g.strokeStyle = i ? "#DDE" : "#889"; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.fillStyle = "#333"; g.fillText(de(i * sy, stellen(sy)), L - F * .4, y + F * .35); }
+ g.strokeStyle = "#222"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, O - F * .3); g.lineTo(L, U); g.lineTo(R + F * .4, U); g.stroke();
+ const schrift = (t, x, y, re) => { const e = t.match(/^(.*?)( in .*)?$/), ku = e[1].length === 1; const f1 = (ku ? "italic " : "") + g.font.replace("italic ", ""), f2 = g.font.replace("italic ", ""); g.font = f1; const w1 = g.measureText(e[1]).width; g.font = f2; const w2 = g.measureText(e[2] || "").width; let a = re ? x - w1 - w2 : x; g.textAlign = "left"; g.font = f1; g.fillText(e[1], a, y); g.font = f2; g.fillText(e[2] || "", a + w1, y); };
+ g.fillStyle = farbe; schrift(yt, x0 + 2, y0 + F, false); g.fillStyle = "#333"; if (xt) schrift(xt, R + F * .4, y0 + H - F * .35, true);
+ return { L, R, O, U, X, Y, F };
+}
+function linieZeichnen(g, a, k, m, farbe, dick) {
+ const T = 3.5 * (k.dt ? k.dt : k.kopf === 1 ? m.takt || 1 : 1 / (m.rate || 20)); g.strokeStyle = g.fillStyle = farbe; g.lineWidth = dick; g.lineJoin = "round";
+ const weit = k.n > 1 && (a.X(k.t[k.n - 1]) - a.X(k.t[0])) / k.n > a.F / 2; let vor = -1e9, px = -1e9, lo = 0, hi = 0, letzt = 0, offen = false; g.beginPath();
+ for (let i = 0; i < k.n; i++) {
+  const t = k.t[i]; if (!imSchnitt(m, t) || k.aus.includes(i)) continue; const x = a.X(t), y = a.Y(k.v[i]);
+  if (t - vor > T) { if (offen) { g.lineTo(px, lo); g.lineTo(px, hi); g.lineTo(px, letzt); } g.moveTo(x, y); g.lineTo(x + .01, y); px = x; lo = hi = letzt = y; offen = true; }
+  else if (x - px < .7) { lo = Math.min(lo, y); hi = Math.max(hi, y); letzt = y; }
+  else { g.lineTo(px, lo); g.lineTo(px, hi); g.lineTo(px, letzt); g.lineTo(x, y); px = x; lo = hi = letzt = y; }
+  vor = t;
+ }
+ if (offen) { g.lineTo(px, lo); g.lineTo(px, hi); g.lineTo(px, letzt); } g.stroke();
+ for (let i = 0; i < k.n && (weit || k.aus.length); i++) { if (!imSchnitt(m, k.t[i])) continue; const w = k.aus.includes(i); if (!w && !weit) continue; g.beginPath(); g.arc(a.X(k.t[i]), a.Y(k.v[i]), dick * 1.5, 0, 7); if (w) { g.strokeStyle = "#999"; g.lineWidth = 1; g.stroke(); } else g.fill(); }
+}
+function regression(p, ur) { const n = p.length; if (n < 2) return null; let sx = 0, sy = 0; for (const q of p) { sx += q[0]; sy += q[1]; } const mx = sx / n, my = sy / n; let xx = 0, xy = 0, yy = 0, ox = 0, oxy = 0; for (const q of p) { const dx = q[0] - mx, dy = q[1] - my; xx += dx * dx; xy += dx * dy; yy += dy * dy; ox += q[0] * q[0]; oxy += q[0] * q[1]; } if (!(xx > 0)) return null; const a = ur ? oxy / ox : xy / xx, b = ur ? 0 : my - a * mx; let r = 0; for (const q of p) r += (q[1] - a * q[0] - b) ** 2; return { a, b, r2: yy > 0 ? 1 - r / yy : NaN, n }; }
+const bereichP = (k, m) => { const p = [], [a, b] = marken || [-Infinity, Infinity]; for (let i = 0; i < k.n; i++) if (k.t[i] >= a && k.t[i] <= b && imSchnitt(m, k.t[i]) && !k.aus.includes(i)) p.push([k.t[i], k.v[i]]); return p; };
+function zeichne(g, W, H, F, bild) {
+ g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); const l = [];
+ if (art === "punkte") {
+  const s = spalte(), kf = KOPF[M && M.kopf || box.kopf[punktB]] || KOPF[5], alt = blass.filter(m => m.art === "punkte" && m.kopf === (M && M.kopf || box.kopf[punktB]) && m.spalte.name === s.name);
+  const P = (M ? M.punkte : []), alle = [...P, ...alt.flatMap(m => m.punkte)], xs = alle.map(p => p.x), ys = alle.filter(p => !p.aus).map(p => p.y);
+  if (A.werte && !M) xs.push(...A.werte);
+  const xb = weite([0, 0], Math.min(0, ...xs), Math.max(0, ...xs)), yb = weite([0, 0], Math.min(0, ...ys), Math.max(0, ...ys)); if (xb[0] === xb[1]) xb[1] = 5; if (yb[0] === yb[1]) yb[1] = 1;
+  const a = achsenbild(g, 0, 0, W, H, xb, yb, kf.farbe, kf.achse + " in " + kf.einheit, s.name + (s.einheit ? " in " + s.einheit : ""), 1, F), pkt = (p, f) => { g.beginPath(); g.arc(a.X(p.x), a.Y(p.y), F * .33, 0, 7); if (p.aus) { g.strokeStyle = "#999"; g.lineWidth = 1; g.stroke(); } else { g.fillStyle = f; g.fill(); } };
+  alt.forEach(m => m.punkte.forEach(p => pkt(p, "#B7BCC8")));
+  if (E.wz === "gerade") { const r = regression(P.filter(p => !p.aus).map(p => [p.x, p.y]), E.ursprung); if (r) { g.save(); g.beginPath(); g.rect(a.L, a.O, a.R - a.L, a.U - a.O); g.clip(); g.strokeStyle = "#0000BF"; g.lineWidth = F * .12; g.beginPath(); g.moveTo(a.X(xb[0]), a.Y(r.a * xb[0] + r.b)); g.lineTo(a.X(xb[1]), a.Y(r.a * xb[1] + r.b)); g.stroke(); g.restore(); } }
+  P.forEach((p, i) => { pkt(p, kf.farbe); if (!bild && wahlP && wahlP.i === i) { g.strokeStyle = "#0000BF"; g.lineWidth = 2; g.beginPath(); g.arc(a.X(p.x), a.Y(p.y), F * .65, 0, 7); g.stroke(); } });
+  l.push({ a, punkte: P });
+ } else {
+  const kan = M && M.kan.length ? M.kan : [0, 1].filter(i => KOPF[box.kopf[i]]).map(i => ({ b: i, kopf: box.kopf[i], t: [], v: [], n: 0, aus: [] })); if (!kan.length) kan.push({ b: 0, kopf: 1, t: [], v: [], n: 0, aus: [] });
+  const m = M || { y: {}, kan: [] }, tEnde = Math.max(0, ...kan.map(k => k.n ? k.t[k.n - 1] : 0), M && M.laeuft ? M.ms / 1000 || 0 : 0), d = M ? M.dauer : dauer();
+  const alt = blass.filter(b => b.art === "verlauf"), tAlt = Math.max(0, ...alt.flatMap(b => b.kan.map(k => k.t[k.n - 1] || 0)));
+  let xb = [0, Math.max(d || 0, ZEITEN.find(z => z >= Math.max(tEnde * 1.01, tAlt)) || tEnde)]; if (!d && !tEnde && !tAlt) xb[1] = box.kopf.includes(5) ? 10 : 60; if (d) xb[1] = Math.max(d, tAlt); if (m.schnitt) xb = m.schnitt.slice();
+  const min = xb[1] > 300, h = H / kan.length;
+  kan.forEach((k, i) => {
+   const kf = KOPF[k.kopf]; let yb = m.y[k.b] || kf.bereich, sp = spanne(k, m); alt.forEach(b => b.kan.forEach(q => { if (q.kopf === k.kopf) { const s = spanne(q, b); sp = [Math.min(sp[0], s[0]), Math.max(sp[1], s[1])]; } }));
+   if (sp[1] >= sp[0]) { yb = weite(yb, sp[0], sp[1]); if (M) m.y[k.b] = yb; if (eng) { const u = Math.max(sp[1] - sp[0], 4 * 10 ** -kf.st), s = schritt(u * 1.1, 5); yb = [Math.floor((sp[0] - u * .04) / s) * s, Math.ceil((sp[1] + u * .04) / s) * s]; } }
+   const a = achsenbild(g, 0, i * h, W, h, xb, yb, kf.farbe, kf.achse + " in " + kf.einheit, i === kan.length - 1 ? "t in " + (min ? "min" : "s") : null, min ? 60 : 1, F);
+   alt.forEach(b => b.kan.forEach(q => { if (q.kopf === k.kopf) linieZeichnen(g, a, q, { ...b, schnitt: m.schnitt }, "#B7BCC8", F * .13); }));
+   linieZeichnen(g, a, k, m, kf.farbe, F * .15);
+   if (M && (E.wz === "marken" || E.wz === "gerade") && marken && k.n) marken.forEach((t, j) => { g.strokeStyle = "#0000BF"; g.lineWidth = F * .1; g.setLineDash([F * .4, F * .3]); g.beginPath(); g.moveTo(a.X(t), a.O); g.lineTo(a.X(t), a.U); g.stroke(); g.setLineDash([]); if (!bild && !i) { g.fillStyle = "#0000BF"; g.beginPath(); g.arc(a.X(t), a.O, F * .75, 0, 7); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(j + 1, a.X(t), a.O + F * .35); } });
+   if (M && E.wz === "gerade" && marken) { const r = regression(bereichP(k, m), E.ursprung); if (r) { g.save(); g.beginPath(); g.rect(a.L, a.O, a.R - a.L, a.U - a.O); g.clip(); g.strokeStyle = "#0000BF"; g.lineWidth = F * .12; g.beginPath(); g.moveTo(a.X(xb[0]), a.Y(r.a * xb[0] + r.b)); g.lineTo(a.X(xb[1]), a.Y(r.a * xb[1] + r.b)); g.stroke(); g.restore(); } }
+   if (!bild && wahlP && wahlP.k === k && k.n > wahlP.i) { g.strokeStyle = "#0000BF"; g.lineWidth = 2; g.beginPath(); g.arc(a.X(k.t[wahlP.i]), a.Y(k.v[wahlP.i]), F * .65, 0, 7); g.stroke(); }
+   if (!bild && M && M.laeuft && k.n) { const x = a.X(k.t[k.n - 1]), y = a.Y(k.v[k.n - 1]); g.fillStyle = kf.farbe + "30"; g.beginPath(); g.arc(x, y, F * .75, 0, 7); g.fill(); g.fillStyle = kf.farbe; g.beginPath(); g.arc(x, y, F * .36, 0, 7); g.fill(); }
+   l.push({ a, k });
+  });
+ }
+ if (!bild && !hatWerte(M) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen und Messwert notieren" : M && M.laeuft ? "" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
+ return l;
+}
+function male() {
+ const c = $("dia"); if (!c.clientWidth) return; const zwei = art === "verlauf" && ((M && M.kan.length > 1) || (!(M && M.kan.length) && box.kopf.filter(k => KOPF[k]).length > 1)); c.style.height = zwei ? (innerWidth < 760 ? "400px" : "440px") : "";
+ document.querySelector(".teilen").classList.toggle("zwei", zwei);
+ const W = c.clientWidth, H = c.clientHeight, r = devicePixelRatio || 1; c.width = W * r; c.height = H * r; const g = c.getContext("2d"); g.scale(r, r); lage = zeichne(g, W, H, 14, false);
+}
+/* ---------- Tabelle ---------- */
+function tabelle() {
+ const alt = [...$("tabs").children].map(e => e.scrollTop), rolle = t => el("div", { className: "tabwrap" }, t);
+ if (art === "punkte") {
+  const s = spalte(), kf = KOPF[M && M.kopf || box.kopf[punktB]] || KOPF[5], P = M ? M.punkte : [];
+  const kopfz = (n, e) => { const t = el("th"); t.append(nameHtml(n), e ? " in " + e : ""); return t; };
+  const b = el("tbody"); P.forEach((p, i) => { const x = el("button", { type: "button", textContent: "×", title: "Zeile löschen" }), z = el("tr", { className: p.aus ? "aus" : "" }, el("td", { textContent: String(p.x).replace(".", ",").replace("-", "−") }), el("td", { textContent: de(p.y, kf.st) }), el("td", { className: "weg" }, x)); x.onclick = e => { e.stopPropagation(); P.splice(i, 1); wahlP = null; geaendert(); $("xwert").value = ""; bedienung(); neuZeichnen = tabNeu = true; rueck = { m: M, i, p }; toastRueck(); }; z.onclick = () => { p.aus = !p.aus; geaendert(); neuZeichnen = tabNeu = true; }; b.append(z); });
+  if (!P.length) b.append(el("tr", {}, el("td", { colSpan: 3, textContent: "noch keine Messwerte" })));
+  $("tabs").replaceChildren(rolle(el("table", { className: "werttab" }, el("thead", {}, el("tr", {}, kopfz(s.name, s.einheit), kopfz(kf.achse, kf.einheit), el("th", { className: "weg" }))), b)));
+ } else {
+  const kan = M ? M.kan : [];
+  $("tabs").replaceChildren(...(kan.length ? kan.map(k => {
+   const kf = KOPF[k.kopf], idx = []; for (let i = 0; i < k.n; i++) if (imSchnitt(M, k.t[i])) idx.push(i); const n = Math.max(1, Math.ceil(idx.length / 200)), b = el("tbody"), st = k.dt ? Math.max(0, Math.min(3, Math.ceil(-Math.log10(k.dt) + .3))) : k.kopf === 1 ? 0 : Math.max(0, Math.ceil(Math.log10(M.rate || 1) - 1e-9));
+   let j = 0; const z = []; for (; j < idx.length; j += n) z.push(idx[j]); if (M.laeuft) z.splice(0, z.length - 30);
+   z.forEach(i => { const r = el("tr", { className: k.aus.includes(i) ? "aus" : "" }, el("td", { textContent: de(k.t[i], st) }), el("td", { textContent: de(k.v[i], kf.st) })); r.onclick = () => { waehleAus(k, i); }; b.append(r); });
+   const th = el("th", { style: "color:" + kf.farbe }); th.append(nameHtml(kf.achse), " in " + kf.einheit); const t = el("table", { className: "werttab" }, el("thead", {}, el("tr", {}, el("th", {}, el("i", { className: "gr", textContent: "t" }), " in s"), th)), b); if (n > 1) t.append(el("caption", { textContent: "jeder " + n + ". Wert", style: "caption-side:bottom" })); return rolle(t);
+  }) : [el("table", { className: "werttab" }, el("tbody", {}, el("tr", {}, el("td", { textContent: "noch keine Messwerte" }))))]));
+ }
+ const unten = M && (M.laeuft || art === "punkte"); [...$("tabs").children].forEach((e, i) => { e.scrollTop = unten ? 1e6 : tabUnten ? 0 : alt[i] || 0; }); tabUnten = unten;
+}
+let rueck = null, tabUnten = false;
+function toastRueck() { toast("Zeile gelöscht. "); const b = el("button", { type: "button", textContent: "Rückgängig", style: "font:inherit;color:#fff;background:none;border:1px solid #fff;border-radius:6px;padding:.2rem .6rem" }); b.onclick = () => { if (rueck && M === rueck.m) { M.punkte.splice(rueck.i, 0, rueck.p); geaendert(); $("xwert").value = ""; bedienung(); neuZeichnen = tabNeu = true; } $("toast").hidden = true; }; $("toast").append(b); }
+function waehleAus(k, i) { const j = k.aus.indexOf(i); if (j < 0) k.aus.push(i); else k.aus.splice(j, 1); k.min = undefined; geaendert(); neuZeichnen = tabNeu = true; }
+
+/* ---------- Werkzeuge ---------- */
+function setWz(w) { E.wz = w; sichereE(); zeigeWahl("wz", w); wahlP = null; if (w !== "lesen" && art === "verlauf" && M && !marken) { const t = Math.max(0, ...M.kan.map(k => k.n ? k.t[k.n - 1] : 0)), [a, b] = M.schnitt || [0, t]; marken = [a + (b - a) * .25, a + (b - a) * .75]; } neuZeichnen = true; }
+wahl("wz", setWz);
+$("anpassen").onclick = () => { eng = !eng; neuZeichnen = true; };
+const naechster = (k, t) => { let a = 0, b = k.n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (k.t[m] < t) a = m; else b = m; } return Math.abs(k.t[a] - t) < Math.abs(k.t[b] - t) ? a : b; };
+let zieht = -1;
+const ort = e => { const r = $("dia").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+$("dia").addEventListener("pointerdown", e => {
+ if (!lage || !M) return; const [x, y] = ort(e);
+ if (art === "verlauf" && marken && E.wz !== "lesen") { const a = lage[0].a, d = marken.map(t => Math.abs(a.X(t) - x)); zieht = d[0] < d[1] ? 0 : 1; if (d[zieht] > 45) zieht = -1; else { $("dia").setPointerCapture(e.pointerId); $("dia").classList.add("ziehen"); e.preventDefault(); } return; }
+ let best = 40 ** 2, w = null;
+ for (const l of lage) if (l.punkte) l.punkte.forEach((p, i) => { const d = (l.a.X(p.x) - x) ** 2 + (l.a.Y(p.y) - y) ** 2; if (d < best) { best = d; w = { i, p }; } });
+ else if (l.k.n && y > l.a.O - 20 && y < l.a.U + 20) { const t = (x - l.a.L) / (l.a.R - l.a.L), t0 = l.a.X(0), t1 = l.a.X(1); w = { k: l.k, i: naechster(l.k, (x - t0) / (t1 - t0)) }; }
+ wahlP = w; neuZeichnen = true;
+});
+$("dia").addEventListener("pointermove", e => { if (zieht < 0) return; const a = lage[0].a, t0 = a.X(0), t1 = a.X(1), k = lage[0].k; let t = (Math.max(a.L, Math.min(a.R, ort(e)[0])) - t0) / (t1 - t0); if (k.n) t = k.t[naechster(k, t)]; marken[zieht] = t; neuZeichnen = true; });
+["pointerup", "pointercancel"].forEach(n => $("dia").addEventListener(n, () => { if (zieht >= 0) { zieht = -1; $("dia").classList.remove("ziehen"); marken.sort((a, b) => a - b); neuZeichnen = true; } }));
+$("dia").addEventListener("touchmove", e => { if (zieht >= 0) e.preventDefault(); }, { passive: false });
+function werteZeigen() {
+ const w = [], karte = (t, x) => w.push(el("div", { className: "wk" }, el("small", {}, ...[].concat(t)), el("b", { textContent: x }))), knopf = (s, t, f, an) => { const b = schild(el("button", { type: "button", className: "leise" }), s, "", t); if (an !== undefined) b.setAttribute("aria-pressed", an); b.onclick = f; w.push(b); };
+ $("anpassen").hidden = art !== "verlauf"; schild($("anpassen"), "anpassen", "", "Skala an Messwerte anpassen"); $("anpassen").setAttribute("aria-pressed", eng); zeigeWahl("wz", E.wz);
+ $("wz").querySelector('[data-wert="marken"]').hidden = art === "punkte";
+ if (hatWerte(M)) {
+  const i = s => el("i", { className: "gr", textContent: s });
+  if (E.wz === "lesen" || (art === "punkte" && E.wz !== "gerade")) {
+   if (!wahlP) { if (!M.laeuft) w.push(el("span", { textContent: "Messpunkt im Diagramm antippen.", style: "color:#555" })); }
+   else if (wahlP.p) { const s = spalte(), kf = KOPF[M.kopf]; karte(s.name, ziff(wahlP.p.x, 4) + " " + s.einheit); karte(kf.achse, de(wahlP.p.y, kf.st) + " " + kf.einheit); knopf(wahlP.p.aus ? "mit" : "aus", wahlP.p.aus ? "Zählt wieder mit" : "Ausreißer: zählt nicht mit", () => { wahlP.p.aus = !wahlP.p.aus; geaendert(); neuZeichnen = tabNeu = true; }); }
+   else { const k = wahlP.k, kf = KOPF[k.kopf]; karte(i("t"), de(k.t[wahlP.i], k.kopf === 1 ? 0 : 2) + " s"); karte(kf.kursiv ? i(kf.achse) : kf.achse, de(k.v[wahlP.i], kf.st) + " " + kf.einheit); knopf(k.aus.includes(wahlP.i) ? "mit" : "aus", k.aus.includes(wahlP.i) ? "Zählt wieder mit" : "Ausreißer: zählt nicht mit", () => waehleAus(k, wahlP.i)); }
+  } else if (art === "verlauf" && marken) {
+   const [a, b] = marken.slice().sort((x, y) => x - y);
+   if (E.wz === "marken") {
+    karte(["Δ", i("t")], de(b - a, b - a < 100 ? 2 : 0) + " s");
+    M.kan.forEach(k => { if (!k.n) return; const kf = KOPF[k.kopf], p = bereichP(k, M); if (p.length < 2) return; const d = p[p.length - 1][1] - p[0][1], dt = p[p.length - 1][0] - p[0][0], z = kf.kursiv ? i(kf.achse) : kf.achse; karte(["Δ ", z], de(d, kf.st) + " " + kf.einheit); karte(["Steigung ", z.cloneNode ? z.cloneNode(true) : z], ziff(d / dt) + " " + kf.einheit + "/s"); karte("Mittelwert", de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit); });
+    knopf("schere", "Auf diesen Bereich zuschneiden", () => { M.schnitt = [a, b]; marken = [a + (b - a) * .25, a + (b - a) * .75]; geaendert(); neuZeichnen = tabNeu = true; });
+   } else M.kan.forEach(k => { const kf = KOPF[k.kopf], r = regression(bereichP(k, M), E.ursprung); if (r) { karte(["Steigung ", kf.kursiv ? i(kf.achse) : kf.achse], ziff(r.a) + " " + kf.einheit + "/s"); if (!E.ursprung) karte("Achsenabschnitt", de(r.b, kf.st + 1) + " " + kf.einheit); karte("R²", de(r.r2, 4)); } });
+  } else if (art === "punkte") {
+   const s = spalte(), kf = KOPF[M.kopf], r = regression(M.punkte.filter(p => !p.aus).map(p => [p.x, p.y]), E.ursprung);
+   if (r) { karte("Steigung", ziff(r.a) + " " + kf.einheit + (s.einheit ? "/" + s.einheit : "")); if (!E.ursprung) karte("Achsenabschnitt", de(r.b, kf.st + 1) + " " + kf.einheit); karte("R²", de(r.r2, 4)); } else w.push(el("span", { textContent: "Für eine Gerade braucht es zwei verschiedene Messpunkte." }));
+  }
+  if (E.wz === "gerade") knopf("ursprung", "Gerade durch den Ursprung", () => { E.ursprung = !E.ursprung; sichereE(); neuZeichnen = true; }, E.ursprung);
+  if (M.schnitt) knopf("ganz", "Ganze Messung zeigen", () => { delete M.schnitt; marken = null; if (E.wz !== "lesen") setWz(E.wz); geaendert(); neuZeichnen = tabNeu = true; });
+ }
+ $("werte").replaceChildren(...w);
+}
+
+/* ---------- Mitnehmen ---------- */
+const stempel = m => { const d = new Date(m.zeit), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`; };
+const titel = m => (m.art === "punkte" ? KOPF[m.kopf].name : m.kan.map(k => KOPF[k.kopf].name).join("_") || "Messung");
+const mitKast = c => { const f = 2, z = el("canvas"); z.width = c.width; z.height = c.height + 26 * f; const g = z.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, z.width, z.height); g.drawImage(c, 0, 0); g.font = 15 * f + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillStyle = "#888"; g.textAlign = "right"; g.fillText("Kast", z.width - 10 * f, z.height - 8 * f); return z.toDataURL("image/png"); };
+function bildUrl() {
+ const c = el("canvas"); c.width = 1600;
+ if (ansicht !== "tab") { c.height = art === "verlauf" && M.kan.length > 1 ? 1200 : 900; zeichne(c.getContext("2d"), c.width, c.height, 30, true); return mitKast(c); }
+ const sp = art === "punkte" ? [[spalte().name + (spalte().einheit ? " in " + spalte().einheit : ""), KOPF[M.kopf].achse + " in " + KOPF[M.kopf].einheit], ...M.punkte.filter(p => !p.aus).map(p => [String(p.x).replace(".", ","), de(p.y, KOPF[M.kopf].st)])] : (k => { const id = [...Array(k.n).keys()].filter(i => imSchnitt(M, k.t[i]) && !k.aus.includes(i)), n = Math.max(1, Math.ceil(id.length / 25)), kf = KOPF[k.kopf]; return [["t in s", kf.achse + " in " + kf.einheit], ...id.filter((_, j) => j % n === 0).map(i => [de(k.t[i], k.kopf === 1 ? 0 : 2), de(k.v[i], kf.st)])]; })(M.kan[0]);
+ c.width = 800; c.height = sp.length * 54 + 24; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = g.strokeStyle = "#111"; g.textAlign = "center";
+ sp.forEach((z, j) => { g.font = (j ? "" : "bold ") + "30px 'Libertinus Sans','Segoe UI',sans-serif"; z.forEach((t, i) => g.fillText(t, 200 + 400 * i, 12 + 54 * j + 37)); }); [0, 1, sp.length].forEach(j => { g.lineWidth = j === 1 ? 2 : 3; g.beginPath(); g.moveTo(12, 12 + 54 * j); g.lineTo(788, 12 + 54 * j); g.stroke(); });
+ return mitKast(c);
+}
+let heftbild = null, heftUhr = 0;
+/* Safari (http, ohne Zwischenablage-Schnittstelle) kopiert nur ein sichtbares, fertig geladenes Bild: Es liegt fertig bereit, blitzt beim Antippen kurz über dem Diagramm auf und wird dabei kopiert. Kein Dialog. */
+function bereite() { if (!hatWerte(M)) return; const u = bildUrl(); if (heftbild && heftbild.src === u) return; heftbild = el("img", { alt: "Messung als Bild", src: u }); $("bildort").replaceChildren(heftbild); }
+function vorbereiten() { clearTimeout(heftUhr); if (M && !M.laeuft) heftUhr = setTimeout(() => { if (zieht < 0) bereite(); }, 500); }
+const APFEL = /iP(ad|hone|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const SAFARI = APFEL || (/Safari/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent));
+const pngDatei = () => { bereite(); const z = atob(heftbild.src.split(",")[1]), b = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) b[i] = z.charCodeAt(i); return new File([b], titel(M) + "_" + stempel(M) + ".png", { type: "image/png" }); };
+function kopiert() {
+ $("bildort").classList.add("blitz");
+ const b = $("kopieren"), z = b.getBoundingClientRect(), q = heftbild.getBoundingClientRect(), f = heftbild.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - q.left - q.width / 2}px, ${z.top + z.height / 2 - q.top - q.height / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)" });
+ f.onfinish = f.oncancel = () => { $("bildort").classList.remove("blitz"); schild(b, "haken", "", "Bild kopiert"); b.style.color = "#2E7D32"; setTimeout(() => { schild(b, "kopie", "", "Bild kopieren"); b.style.color = ""; }, 1400); };
+ toast("Bild kopiert");
+}
+/* https: echte Zwischenablage. Box (http): Safari kopiert das sichtbare Bild per execCommand; Edge und Chrome legen so nur HTML ab, darum dort das große Bild */
+$("kopieren").onclick = async () => {
+ if (!hatWerte(M)) return; clearTimeout(heftUhr); const datei = pngDatei();
+ if (window.isSecureContext && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": datei.slice(0, datei.size, "image/png") })]); return kopiert(); } catch (e) { } }
+ if (SAFARI) {
+  $("bildort").classList.add("blitz"); let ok = false; const s = getSelection(), a = document.createRange();
+  try { a.selectNode(heftbild); s.removeAllRanges(); s.addRange(a); ok = heftbild.offsetWidth > 0 && document.execCommand("copy"); } catch (e) { } s.removeAllRanges();
+  if (ok) return kopiert(); $("bildort").classList.remove("blitz"); return grossesBild("Bild lange drücken, dann „Kopieren“ wählen");
+ }
+ grossesBild(matchMedia("(pointer: coarse)").matches ? "Bild lange drücken, dann „Bild kopieren“ wählen" : "Rechtsklick auf das Bild, dann „Bild kopieren“ wählen");
+};
+function grossesBild(text) { $("bildtext").textContent = text; $("bildgross").replaceChildren(el("img", { src: heftbild.src, alt: "Messung als Bild" })); $("bildzeig").hidden = false; }
+$("bildzu").onclick = () => { $("bildzeig").hidden = true; };
+$("bildzeig").onclick = e => { if (e.target === $("bildzeig")) $("bildzeig").hidden = true; };
+const speichere = (b, n) => { const u = URL.createObjectURL(b), a = el("a", { href: u, download: n }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+$("bilddatei").onclick = async () => {
+ if (!hatWerte(M)) return; clearTimeout(heftUhr); const f = pngDatei();
+ if (APFEL && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { } return; }
+ if (APFEL) return grossesBild("Bild lange drücken, dann „In Fotos sichern“ wählen");
+ speichere(f, f.name);
+};
+$("csv").onclick = () => {
+ if (!hatWerte(M)) return; const q = (x, n) => x.toFixed(n).replace(".", ","); let z;
+ if (M.art === "punkte") { const s = spalte(), kf = KOPF[M.kopf]; z = [[s.name + (s.einheit ? " in " + s.einheit : ""), kf.achse + " in " + kf.einheit], ...M.punkte.filter(p => !p.aus).map(p => [String(p.x).replace(".", ","), q(p.y, 4)])].map(r => r.join(";")); }
+ else { const sp = M.kan.map(k => { const kf = KOPF[k.kopf], r = [["t in s", kf.achse + " in " + kf.einheit]]; for (let i = 0; i < k.n; i++) if (imSchnitt(M, k.t[i]) && !k.aus.includes(i)) r.push([q(k.t[i], 4), q(k.v[i], 4)]); return r; }); z = []; for (let i = 0; i < Math.max(...sp.map(s => s.length)); i++) z.push(sp.map(s => (s[i] || ["", ""]).join(";")).join(";;")); }
+ speichere(new Blob(["\ufeff" + z.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" }), titel(M) + "_" + stempel(M) + ".csv");
+};
+
+/* ---------- Teilen: Messung im Link, als QR-Code oder zurück an die Simulation ---------- */
+const HEIM = "https://matthiaskastlgnu.github.io", ZIEL = HEIM + "/Simulationen/";
+const b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const strom = async (u, s) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+/* Verlauf: gleichmäßiges Raster, bei zu vielen Werten gemittelt. Stufe 0 = Lücke, 1 bis m zwischen kleinstem und größtem Wert, Differenzen als Zickzack-Varint, gepackt */
+async function packe(m, hoechstens) {
+ const p = new URLSearchParams({ mb: 1, art: m.art, z: Math.round(m.zeit / 1000) }), kurz = x => String(+x.toPrecision(6)); if (m.von) p.set("von", m.von);
+ if (m.art === "punkte") { const P = m.punkte.filter(q => !q.aus); p.set("kopf", KOPF[m.kopf].link); p.set("spalte", m.spalte.name + (m.spalte.einheit ? " in " + m.spalte.einheit : "")); p.set("x", P.map(q => kurz(q.x)).join(";")); p.set("y", P.map(q => q.y.toFixed(KOPF[m.kopf].st + 1)).join(";")); return { text: p.toString(), n: P.length, alle: P.length }; }
+ let n = 0, alle = 0, rest = hoechstens; const kan = m.kan.filter(k => k.n).sort((a, b) => a.n - b.n);   // kurze Reihen zuerst, lange bekommt den Rest
+ for (const [j, k] of kan.entries()) {
+  const je = Math.floor(rest / (kan.length - j));
+  const idx = []; for (let i = 0; i < k.n; i++) if (imSchnitt(m, k.t[i]) && !k.aus.includes(i)) idx.push(i); if (!idx.length) continue; alle += idx.length;
+  const d0 = k.dt || (k.kopf === 1 ? m.takt || 1 : 1 / (m.rate || 20)), t0 = k.t[idx[0]], N = Math.round((k.t[idx[idx.length - 1]] - t0) / d0) + 1, f = Math.max(1, Math.ceil(N / je)), Z = Math.ceil(N / f), s = new Float64Array(Z), a = new Uint32Array(Z);
+  for (const i of idx) { const q = Math.min(Z - 1, Math.floor(Math.round((k.t[i] - t0) / d0) / f)); s[q] += k.v[i]; a[q]++; }
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < Z; i++) if (a[i]) { s[i] /= a[i]; lo = Math.min(lo, s[i]); hi = Math.max(hi, s[i]); }
+  const M1 = Math.max(1, Math.min(4095, Math.ceil((hi - lo) * 10 ** KOPF[k.kopf].st * 4))), o = []; let v = 0;
+  for (let i = 0; i < Z; i++) { const q = a[i] ? 1 + Math.round((hi > lo ? (s[i] - lo) / (hi - lo) : 0) * M1) : 0, d = q - v; v = q; let z = d < 0 ? -2 * d - 1 : 2 * d; while (z > 127) { o.push(z & 127 | 128); z >>= 7; } o.push(z); }
+  const w = { k: KOPF[k.kopf].link, b: k.b, n: Z, t: kurz(t0 + (f - 1) / 2 * d0), d: kurz(d0 * f), a: kurz(lo), h: kurz(hi), m: M1, w: b64(await strom(new Uint8Array(o), new CompressionStream("deflate-raw"))) }; for (const q in w) p.set(q + j, w[q]); n += Z; rest -= Z;
+ }
+ return { text: p.toString(), n, alle };
+}
+async function entpacke(text) {
+ const p = new URLSearchParams(text); if (p.get("mb") !== "1") return null; const kopf = l => { const k = Object.keys(KOPF).find(i => KOPF[i].link === l); if (!k) throw Error("Kopf"); return +k; }, z = (n, a = -1e12, b = 1e12) => { const x = Number(p.get(n)); if (p.get(n) === null || !(x >= a && x <= b)) throw Error(n); return x; };
+ let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; const m = leer(p.get("art") === "punkte" ? "punkte" : "verlauf"); m.id = "g" + (h >>> 0).toString(36) + text.length; m.zeit = z("z", 0) * 1000; if (p.get("von")) m.von = p.get("von").slice(0, 60);
+ if (m.art === "punkte") { m.kopf = kopf(p.get("kopf")); m.b = 0; m.spalte = teileSpalte((p.get("spalte") || "x").slice(0, 40)); const x = p.get("x").split(";").map(Number), y = p.get("y").split(";").map(Number); if (x.length !== y.length || x.length > 500 || ![...x, ...y].every(isFinite)) throw Error("Punkte"); m.punkte = x.map((q, i) => ({ x: q, y: y[i] })); return m; }
+ for (let j = 0; j < 4 && p.get("k" + j); j++) {
+  const n = z("n" + j, 1, 40000), t0 = z("t" + j), d = z("d" + j, 1e-6), a = z("a" + j), b = z("h" + j), M1 = z("m" + j, 1, 4095), k = kanal(m, z("b" + j, 0, 3), kopf(p.get("k" + j))); k.dt = d;
+  const o = await strom(Uint8Array.from(atob(p.get("w" + j).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), new DecompressionStream("deflate-raw")); let v = 0, q = 0, s = 0, i = 0;
+  for (const c of o) { q += (c & 127) * 2 ** s; s += 7; if (c < 128) { v += q % 2 ? -(q + 1) / 2 : q / 2; q = s = 0; if (v) dazu(k, t0 + i * d, a + (v - 1) / M1 * (b - a)); i++; } } if (i !== n) throw Error("unvollständig");
+ }
+ if (!m.kan.length) throw Error("leer"); return m;
+}
+/* QR-Code, Byte-Modus, Stufe L, Größe 1 bis 40 (ISO 18004) */
+const QE = [7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30], QB = [1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25];
+function qrCode(text, zwang) {
+ const D = new TextEncoder().encode(text), roh = v => { let r = (16 * v + 128) * v + 64; if (v > 1) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v > 6) r -= 36; } return r >> 3; }; let V = 1; while (V < 41 && (roh(V) - QE[V - 1] * QB[V - 1]) * 8 < 4 + (V < 10 ? 8 : 16) + D.length * 8) V++; if (V > 40) return null;
+ const nd = roh(V) - QE[V - 1] * QB[V - 1], bits = [], put = (x, l) => { for (let i = l - 1; i >= 0; i--) bits.push(x >> i & 1); }; put(4, 4); put(D.length, V < 10 ? 8 : 16); D.forEach(b => put(b, 8)); put(0, Math.min(4, nd * 8 - bits.length)); while (bits.length % 8) bits.push(0); const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(""), 2)); for (let p = 236; cw.length < nd; p ^= 253) cw.push(p);
+ const mal = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >> 7) * 285; z ^= (y >> i & 1) * x; } return z; }, e = QE[V - 1], g = new Array(e).fill(0); g[e - 1] = 1; for (let i = 0, w = 1; i < e; i++, w = mal(w, 2)) for (let j = 0; j < e; j++) { g[j] = mal(g[j], w); if (j + 1 < e) g[j] ^= g[j + 1]; }
+ const nb = QB[V - 1], ges = roh(V), kurz = nb - ges % nb, l = Math.floor(ges / nb), bl = []; for (let i = 0, k = 0; i < nb; i++) { const d = cw.slice(k, k += l - e + (i < kurz ? 0 : 1)), r = new Array(e).fill(0); d.forEach(b => { const f = b ^ r.shift(); r.push(0); g.forEach((c, j) => r[j] ^= mal(c, f)); }); bl.push([d, r]); }
+ const aus = []; for (let i = 0; i <= l - e; i++) bl.forEach(b => { if (i < b[0].length) aus.push(b[0][i]); }); for (let i = 0; i < e; i++) bl.forEach(b => aus.push(b[1][i]));
+ const n = 4 * V + 17, Q = Array.from({ length: n }, () => new Uint8Array(n)), F = Array.from({ length: n }, () => new Uint8Array(n)), s = (x, y, d) => { Q[y][x] = d ? 1 : 0; F[y][x] = 1; };
+ for (let i = 0; i < n; i++) { s(6, i, i % 2 === 0); s(i, 6, i % 2 === 0); } for (const [a, b] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let y = -4; y < 5; y++) for (let x = -4; x < 5; x++) { const d = Math.max(Math.abs(x), Math.abs(y)), X = a + x, Y = b + y; if (X >= 0 && X < n && Y >= 0 && Y < n) s(X, Y, d !== 2 && d !== 4); }
+ if (V > 1) { const k = Math.floor(V / 7) + 2, st = V === 32 ? 26 : Math.ceil((V * 4 + 4) / (k * 2 - 2)) * 2, P = [6]; for (let i = 0, p = n - 7; i < k - 1; i++, p -= st) P.splice(1, 0, p); P.forEach((a, i) => P.forEach((b, j) => { if (!((!i && !j) || (!i && j === k - 1) || (i === k - 1 && !j))) for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) s(a + x, b + y, Math.max(Math.abs(x), Math.abs(y)) !== 1); })); }
+ const form = m => { let r = 8 | m; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >> 9) * 1335; const b = ((8 | m) << 10 | r) ^ 21522, w = i => b >> i & 1; for (let i = 0; i < 6; i++) s(8, i, w(i)); s(8, 7, w(6)); s(8, 8, w(7)); s(7, 8, w(8)); for (let i = 9; i < 15; i++) s(14 - i, 8, w(i)); for (let i = 0; i < 8; i++) s(n - 1 - i, 8, w(i)); for (let i = 8; i < 15; i++) s(8, n - 15 + i, w(i)); s(8, n - 8, 1); }; form(0);
+ if (V > 6) { let r = V; for (let i = 0; i < 12; i++) r = r << 1 ^ (r >> 11) * 7973; const b = V << 12 | r; for (let i = 0; i < 18; i++) { const a = n - 11 + i % 3, c = Math.floor(i / 3); s(a, c, b >> i & 1); s(c, a, b >> i & 1); } }
+ let k = 0; for (let r = n - 1; r >= 1; r -= 2) { if (r === 6) r = 5; for (let v = 0; v < n; v++) for (let j = 0; j < 2; j++) { const x = r - j, y = (r + 1 & 2) === 0 ? n - 1 - v : v; if (!F[y][x] && k < aus.length * 8) { Q[y][x] = aus[k >> 3] >> 7 - (k & 7) & 1; k++; } } }
+ const MA = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2], um = m => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && !MA[m](x, y)) Q[y][x] ^= 1; };
+ const last = () => { let p = 0, sw = 0; for (const h of [0, 1]) for (let y = 0; y < n; y++) { let f = -1, z = 0, w = 0; for (let x = 0; x < n; x++) { const c = h ? Q[x][y] : Q[y][x]; if (c === f) { if (++z === 5) p += 3; else if (z > 5) p++; } else { f = c; z = 1; } w = (w << 1 | c) & 2047; if (x > 9 && (w === 93 || w === 1488)) p += 40; if (!h) { sw += c; if (x && y && c === Q[y][x - 1] && c === Q[y - 1][x] && c === Q[y - 1][x - 1]) p += 3; } } } return p + Math.floor(Math.abs(sw * 20 - n * n * 10) / (n * n)) * 10; };
+ let best = zwang ?? 0, w = Infinity; if (zwang === undefined) for (let m = 0; m < 8; m++) { um(m); form(m); const p = last(); if (p < w) { w = p; best = m; } um(m); } um(best); form(best); return { n, V, Q };
+}
+function qrSvg(q) { let d = ""; for (let y = 0; y < q.n; y++) for (let x = 0; x < q.n; x++) if (q.Q[y][x]) { let l = 1; while (x + l < q.n && q.Q[y][x + l]) l++; d += `M${x + 4} ${y + 4}h${l}v1h-${l}z`; x += l; } return `<svg viewBox="0 0 ${q.n + 8} ${q.n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}"/></svg>`; }
+const zielSeite = () => ZIEL + (A.ziel || "messbox_auswerten.html");
+/* Zwei Wege: QR-Code für alle im Raum (auf Wunsch mit mehr Punkten) und „alle Werte“ an ein Gerät. Auf der Box (http) gibt es kein Teilen-Menü, darum öffnet der Knopf die Auswerteseite, die mit #senden=1 nur noch einen großen Knopf zeigt. */
+const SENDEN = APFEL ? "AirDrop" : "Senden"; let menge = 400;
+async function qrPasst(hoechstens) { for (let h = hoechstens; h > 20; h = Math.floor(h * .85)) { const k = await packe(M, h), q = qrCode(zielSeite() + "#" + k.text); if (q) return { k, q }; } throw Error("zu groß"); }
+async function zeigeQr() {
+ const { k, q } = await qrPasst(menge); $("qrort").innerHTML = qrSvg(q);
+ $("teilkopf").textContent = "Mit der Kamera scannen: " + (k.n < k.alle ? `${k.n} Punkte, gemittelt aus ${k.alle}` : k.n + (k.n === 1 ? " Messwert" : " Messwerte")); return k;
+}
+async function teile(nurAlle) {
+ if (!hatWerte(M)) return; if (M.laeuft) return toast("Erst die Messung stoppen.");
+ try {
+  menge = 400; const k = await zeigeQr(), mehr = k.n < k.alle; $("teilzeig").classList.toggle("nur-alle", !!nurAlle);
+  $("teilmenge").hidden = !mehr; $("teilmenge").replaceChildren(...[[400, "Für alle"], [2000, "Mehr Punkte"]].map(([w, n]) => { const b = el("button", { type: "button", role: "radio", title: w === 400 ? "Auch vom Beamer gut lesbar" : "Feiner QR-Code, nah herangehen" }); b.textContent = n; b.setAttribute("aria-checked", w === menge); b.onclick = async () => { menge = w; $("teilmenge").querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", x === b)); await zeigeQr(); }; return b; }));
+  $("teilalle").hidden = FERN && !navigator.share; $("alletext").textContent = nurAlle ? "Messung an ein anderes Gerät senden" : mehr ? "Alle Werte an ein Gerät:" : ""; schild($("teillink"), "senden", SENDEN, SENDEN); $("teilzeig").hidden = false;
+ } catch (e) { console.error(e); toast("Diese Messung lässt sich nicht teilen."); }
+}
+$("teilen").onclick = () => teile();
+$("teilzu").onclick = () => { $("teilzeig").hidden = true; };
+const ganz = async () => zielSeite() + "#" + (await packe(M, 21000)).text;
+$("teillink").onclick = async () => {
+ if (!navigator.share) { const f = open("", "_blank"), u = await ganz() + "&senden=1"; if (f) f.location.href = u; else location.href = u; $("teilzeig").hidden = true; return; }
+ try { await navigator.share({ title: "Messung", url: await ganz() }); $("teilzeig").hidden = true; } catch (e) { if (e.name !== "AbortError") toast("Teilen geht hier nicht."); }
+};
+/* aus der Simulation geschickt: Messung an sie zurückgeben, Tab schließt sich */
+$("zurueck").onclick = async () => { if (!hatWerte(M) || !window.opener) return; opener.postMessage({ art: "messbox", daten: (await packe(M, 20000)).text }, HEIM); await sichere(); setTimeout(() => { close(); toast("Übergeben. Zurück zur Simulation."); }, 150); };
+
+/* ---------- frühere Messungen ---------- */
+async function altListe() {
+ await sichere(); const l = ((await dbTu("readonly", s => s.getAll())) || []).sort((a, b) => b.zeit - a.zeit), heute = new Date().toDateString();
+ $("altliste").replaceChildren(...(l.length ? l.slice(0, 40).map(m => {
+  const d = new Date(m.zeit), t = (d.toDateString() === heute ? "Heute" : d.toLocaleDateString("de-DE")) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), n = m.art === "punkte" ? m.punkte.length + " Messpunkte" : dauerText2(m);
+  const knopf = (s, x, f, an) => { const b = schild(el("button", { type: "button", className: "leise" }), s, "", x); if (an !== undefined) b.setAttribute("aria-pressed", an); b.onclick = f; return b; }, hier = M && M.id === m.id, drin = blass.some(b => b.id === m.id);
+  return el("div", { className: "alt" }, el("span", { textContent: `${t} · ${titel(m).replace("_", " und ")} · ${n}${m.von ? " · " + m.von : ""}${hier ? " (geöffnet)" : ""}` }), knopf("auf", "Öffnen", () => { if (M && M.laeuft) return toast("Erst die Messung stoppen."); M = m; if (m.laeuft && !(m.boot === box.boot && box.d && box.d.lauf === m.lauf && box.d.laeuft)) m.laeuft = false; blass = blass.filter(b => b.id !== m.id); marken = null; wahlP = null; setArt(m.art, true); zeigeVerbindung(); altListe(); scrollTo({ top: 0, behavior: "smooth" }); }), knopf("blass", "Blass ins Diagramm legen", () => { if (drin) blass = blass.filter(b => b.id !== m.id); else if (!hier) blass.push(m); neuZeichnen = true; altListe(); }, drin), knopf("weg", "Löschen", async e => { const b = e.currentTarget; if (hier) return toast("Diese Messung ist gerade geöffnet."); if (b.dataset.sicher) { await dbTu("readwrite", s => s.delete(m.id)); blass = blass.filter(b => b.id !== m.id); neuZeichnen = true; altListe(); } else { b.dataset.sicher = 1; schild(b, "weg", "wirklich?", "Wirklich löschen"); } }));
+ }) : [el("span", { textContent: "Noch keine gespeicherten Messungen auf diesem Gerät." })]));
+}
+const dauerText2 = m => { const t = Math.max(0, ...m.kan.map(k => k.n ? k.t[k.n - 1] : 0)); return t < 120 ? de(t, 0) + " s" : de(t / 60, 1) + " min"; };
+if (FERN) { $("punkt").hidden = true; $("boxname").textContent = ""; document.querySelector(".kapitel").textContent = "Messung auswerten"; }
+$("altbox").addEventListener("toggle", () => { if ($("altbox").open) altListe(); });
+function boxInfo() { const d = box.d; if (d && $("boxbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Adresse: ${location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
+
+/* ---------- Start ---------- */
+wahl("arten", a => setArt(a)); wahl("ansichten", a => setAnsicht(a));
+function einrichten() {
+ liesLink(); $("auf").hidden = !A.auftrag; if (A.auftrag) { $("auft").textContent = "Auftrag" + (A.von ? ": " + A.von : ""); $("aufx").replaceChildren(...A.auftrag.map(t => el("li", { textContent: t }))); }
+ setArt(A.art || E.art || "verlauf", true); setAnsicht(A.ansicht || E.ansicht || (innerWidth > 900 ? "beides" : "dia"), true); if (box.d) koepfe();
+}
+async function ladeGeteilt() {
+ await dbAuf; try { const m = await entpacke(location.hash.slice(1)); if (m) { const alt = await dbTu("readonly", s => s.get(m.id)); M = alt || m; geaendert(); marken = null; wahlP = null; setArt(M.art, true); if (new URLSearchParams(location.hash.slice(1)).get("senden") === "1") { history.replaceState(null, "", location.pathname + location.hash.replace(/&senden=1/, "")); if (navigator.share) teile(true); } } } catch (e) { console.error(e); toast("Der Link ist unvollständig. Bitte noch einmal scannen."); }
+ zeigeVerbindung(); bedienung(); neuZeichnen = tabNeu = true;
+}
+addEventListener("hashchange", () => { if (FERN) return ladeGeteilt(); if (M && M.laeuft) return toast("Erst die Messung stoppen, dann den neuen Auftrag öffnen."); if (M) { zuSichern = true; sichere(); M = null; } $("xwert").value = ""; einrichten(); });
+addEventListener("resize", () => { neuZeichnen = true; });
+let letzteTab = 0;
+(function runde() { if (neuZeichnen) { neuZeichnen = false; try { if (ansicht === "dia" || ansicht === "beides") male(); werteZeigen(); vorbereiten(); } catch (e) { console.error(e); } if (M && !M.laeuft) $("werkzeuge").hidden = !hatWerte(M); }
+ if (tabNeu && (ansicht === "tab" || ansicht === "beides") && performance.now() - letzteTab > 500) { tabNeu = false; letzteTab = performance.now(); tabelle(); }
+ requestAnimationFrame(runde); })();
+setInterval(boxInfo, 1000); einrichten(); if (FERN) ladeGeteilt(); else { zeigeVerbindung(); frage(); } if (document.fonts) document.fonts.ready.then(() => { neuZeichnen = true; });
+</script></body></html>
