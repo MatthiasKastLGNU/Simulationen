@@ -802,7 +802,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 .karten { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0; }
 .live { position: relative; overflow: hidden; flex: 1 1 17rem; border: 1px solid #D5D9E4; border-left: 6px solid var(--f); border-radius: 10px; padding: .45rem .8rem .55rem .7rem; display: flex; align-items: center; gap: .8rem; background: linear-gradient(90deg, var(--h), #fff 60%); box-shadow: 0 2px 6px rgba(20,30,70,.09); }
 .live > * { position: relative; } .live .spur { position: absolute; top: 0; height: 100%; }
-.live .zeichen svg { display: block; height: 3.9rem; width: auto; } .live .zahl { flex: 1; }
+.live .zeichen { flex: none; width: 5.2rem; display: flex; justify-content: center; } .ansicht-gross .live .zeichen { width: auto; } .live .zeichen svg { display: block; height: 3.9rem; width: auto; } .live .zahl { flex: 1; }
 .live small { display: block; color: #555; font-size: .95rem; }
 .live b { font-size: 2.7rem; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--f); }
 .live button, .leise { border: 1px solid #C3C8D4; border-radius: 9px; padding: .5rem .9rem; font: inherit; font-size: 1rem; color: #2B2F36; background: #fff; min-height: 2.7rem; cursor: pointer; box-shadow: 0 1px 2px rgba(20,30,70,.08); }
@@ -841,9 +841,9 @@ input.textfeld, .einst select { font: inherit; padding: .35rem .5rem; border: 1p
 .wk { border: 1px solid #D5D9E4; border-radius: 8px; padding: .3rem .8rem; background: #F8F9FE; } .wk small { display: block; color: #555; } .wk b { font-size: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .alt { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #ddd; } .alt span { flex: 1 1 14rem; }
 #toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: #222; color: #fff; padding: .7rem 1.2rem; border-radius: 8px; font-size: 1.05rem; z-index: 20; max-width: 90vw; }
-.teilen { position: relative; } #bildort { position: absolute; left: 0; top: 0; width: 100%; z-index: 5; visibility: hidden; pointer-events: none; } .ansicht-beides #bildort { width: 62%; } #bildort img { display: block; width: 100%; background: #fff; border-radius: 10px; -webkit-user-select: auto; user-select: auto; } #bildort.blitz { visibility: visible; } #bildort img { box-shadow: 0 6px 24px rgba(20,30,70,.35); }
+.teilen { position: relative; } #kopierrahmen { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 0; opacity: 0; pointer-events: none; } #bildort { position: absolute; left: 0; top: 0; width: 100%; z-index: 5; visibility: hidden; pointer-events: none; } .ansicht-beides #bildort { width: 62%; } #bildort img { display: block; width: 100%; background: #fff; border-radius: 10px; -webkit-user-select: auto; user-select: auto; } #bildort.blitz { visibility: visible; } #bildort img { box-shadow: 0 6px 24px rgba(20,30,70,.35); }
 #teilzeig { position: fixed; inset: 0; background: #fff; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; padding: .8rem; } #qrort { width: min(68vh, 94vw); aspect-ratio: 1; } #qrort svg { display: block; width: 100%; height: 100%; } #teilkopf { font-size: 1.3rem; text-align: center; margin-bottom: .5rem; } #teilqr, #teilalle { display: flex; flex-direction: column; align-items: center; gap: .5rem; } #teilalle p { margin: 0; text-align: center; font-size: 1.15rem; } #teilzu { position: absolute; right: .8rem; top: .8rem; } #teilzeig.nur-alle #teilqr { display: none; } #teilzeig.nur-alle #teillink { font-size: 1.5rem; padding: 1.1rem 2.2rem; } #teilzeig .reihe { flex-wrap: wrap; justify-content: center; }
-html[data-fern] #arten, html[data-fern] #karten, html[data-fern] #bedien, html[data-fern] #einstbox, html[data-fern] #boxbox, html[data-fern] #ansichten [data-wert="gross"] { display: none !important; }
+html[data-fern] #arten, html[data-fern] #karten, html[data-fern] #bedien, html[data-fern] #einstbox, html[data-fern] #boxbox, html.direkt #neuzeile, html[data-fern] #ansichten [data-wert="gross"] { display: none !important; }
 #bildzeig { position: fixed; inset: 0; background: rgba(15,20,40,.72); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1rem; } #bildzeig img { display: block; max-width: 100%; max-height: 68vh; background: #fff; border-radius: 4px; } #bildzeig p { color: #fff; margin: 0; font-size: 1.15rem; }
 @media (max-width: 760px) { .ansicht-beides .teilen { grid-template-columns: minmax(0, 1fr); } .blatt { padding: .7rem .6rem; } #dia { height: 290px; } .live b { font-size: 2.2rem; } .leiste .rechts { margin-left: 0; } }
 .sy { width: auto; height: 1.45em; vertical-align: -.35em; flex: none; }
@@ -860,6 +860,7 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 </head><body><div class="blatt ansicht-dia" id="blatt">
 <div class="kopf"><span class="nummer"><span class="punkt" id="punkt"></span><span id="boxname">Messbox</span></span><span class="kapitel">Messbox</span><span class="nummer" id="verb"></span></div>
 <div id="hinweis" hidden></div>
+<button type="button" class="haupt" id="verbinden" data-sy="box" data-text="Messbox verbinden" hidden></button>
 <div class="tcb gruen auftrag-kasten" id="auf" hidden><div class="tcb-title" id="auft"></div><div class="tcb-body auftrag-text"><ol id="aufx"></ol></div></div>
 <div class="leiste">
  <div class="knopfleiste" id="arten"><button type="button" data-wert="verlauf" data-sy="verlauf" data-text="Verlauf"></button><button type="button" data-wert="punkte" data-sy="punkte" data-text="Punkt für Punkt"></button></div>
@@ -871,7 +872,7 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
  <button type="button" class="haupt" id="zurueck" data-sy="haken" data-text="Messung übernehmen" hidden></button><span id="notiz"><label><span id="xname"></span> = <input class="xfeld" id="xwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label> <span id="xeinheit"></span>&ensp;<button type="button" class="haupt" id="notieren" data-sy="stift" data-text="Notieren"></button></span>
  <button type="button" class="leise" id="neu" data-sy="neu" title="Neue Messreihe"></button>
 </div>
-<div class="teilen"><div id="diateil"><canvas id="dia"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div></div>
+<div class="teilen"><div id="diateil"><canvas id="dia"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div><iframe id="kopierrahmen" title="Bild zum Kopieren" tabindex="-1" aria-hidden="true"></iframe></div>
 <div class="leiste" id="werkzeuge">
  <div class="knopfleiste" id="wz"><button type="button" data-wert="lesen" data-sy="lesen" title="Messpunkt ablesen"></button><button type="button" data-wert="marken" data-sy="marken" title="Zwei Marken"></button><button type="button" data-wert="gerade" data-sy="gerade" title="Ausgleichsgerade"></button></div>
  <button type="button" class="leise" id="anpassen"></button>
@@ -881,7 +882,7 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 <details class="mehr" id="einstbox"><summary data-sy="zahnrad" data-text="Einstellungen"></summary><div class="mehr-inhalt einst" id="einst"></div></details>
 <details class="mehr" id="altbox"><summary data-sy="uhr" data-text="Frühere Messungen"></summary><div class="mehr-inhalt" id="altliste"></div></details>
 <details class="mehr" id="csvbox"><summary data-sy="tab" data-text="Messwerte für Excel"></summary><div class="mehr-inhalt"><button type="button" class="leise" id="csv" data-sy="laden" data-text="Tabelle speichern"></button></div></details>
-<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt" id="boxinfo"></div></details>
+<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></details>
 <div class="fuss-autor">Kast</div></div>
 <div id="toast" hidden></div>
 <div id="teilzeig" hidden><button type="button" class="neben" id="teilzu" data-sy="kreuz" title="Schließen"></button>
@@ -944,7 +945,7 @@ const RATEN = [1, 5, 20, 50, 100, 200], TAKTE = [1, 5, 10, 30, 60], DAUERN = [0,
 const dauerText = s => !s ? "bis Stopp" : s < 60 ? s + " s" : s / 60 + " min";
 
 /* ---------- Auftrag und Einstellung aus dem Link (QR-Code vom Blatt oder Simulation) ---------- */
-const FERN = document.documentElement.hasAttribute("data-fern"); let A = {};
+let FERN = document.documentElement.hasAttribute("data-fern"); let A = {};
 function liesLink() {
  const p = new URLSearchParams(location.hash.slice(1)); A = {};
  const art = p.get("art"); if (art === "verlauf" || art === "punkte") A.art = art;
@@ -992,7 +993,7 @@ const geaendert = () => { zuSichern = true; };
 const box = { da: false, war: false, boot: 0, kopf: [0, 0], wert: [NAN(), NAN()], fehl: 0, erst: true, d: null };
 function NAN() { return NaN; }
 const verlaufY = [[], []];
-async function hol(u, o = {}, ms = 3000) { const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { return await fetch(u, { cache: "no-store", signal: a.signal, ...o }); } finally { clearTimeout(t); } }
+async function hol(u, o = {}, ms = 3000) { if (usb) return usbHol(u, o, ms); const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { return await fetch(u, { cache: "no-store", signal: a.signal, ...o }); } finally { clearTimeout(t); } }
 const befehl = async (u, d = {}) => { const r = await hol(u, { method: "POST", headers: { "X-Messbox": "1", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(d) }); if (!r.ok) throw Error(r.status); return r.text(); };
 function lies(buf) {
  const v = new DataView(buf); if (buf.byteLength < 68 || v.getUint32(0, true) !== 0x3158424D) throw Error("Antwort");
@@ -1002,9 +1003,46 @@ function lies(buf) {
  for (let i = 0; i < d.anzahl; i++) { d.t.push(u(68 + i * 8)); d.v.push(f(72 + i * 8)); }
  return d;
 }
+/* Direkter USB-Zugriff (WebUSB) aus der https-Seite: für Android und Windows mit Chrome oder Edge. Braucht weder Netzwerk noch Treiber, das Internet bleibt.
+   Anfrage: "Nummer Befehl Zahlen\n". Antwort: "MBX1", Nummer, Länge, Inhalt. Gegenstück in Messbox.ino: direktBefehl() */
+let usb = null, usbNr = 0, usbReihe = Promise.resolve();
+const USB_BOX = { vendorId: 0x303a, productId: 0x4000 };
+async function usbAuf(g) {
+ if (!g.opened) await g.open(); if (!g.configuration) await g.selectConfiguration(1);
+ for (const i of g.configuration.interfaces) { const a = i.alternates.find(x => x.interfaceClass === 255); if (!a) continue; if (!i.claimed) await g.claimInterface(i.interfaceNumber); const e = r => a.endpoints.find(x => x.direction === r && x.type === "bulk").endpointNumber; return { g, ein: e("in"), aus: e("out"), rest: new Uint8Array(0) }; }
+ throw Error("Zugang fehlt");
+}
+async function usbFrage(text, ms) {
+ const v = usb, nr = ++usbNr; if (!v) throw Error("getrennt"); let zeit = 0;
+ const lauf = (async () => {
+  await v.g.transferOut(v.aus, new TextEncoder().encode(nr + " " + text + "\n"));
+  const mehr = async n => { const teile = [v.rest]; let da = v.rest.length; while (da < n) { const x = await v.g.transferIn(v.ein, Math.min(16384, Math.ceil((n - da) / 64) * 64)); if (x.status !== "ok") throw Error(x.status); const b = new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength); teile.push(b); da += b.length; } const a = new Uint8Array(da); let i = 0; teile.forEach(b => { a.set(b, i); i += b.length; }); v.rest = a.slice(n); return a.slice(0, n); };
+  for (;;) { const k = new DataView((await mehr(12)).buffer); if (k.getUint32(0, true) !== 0x3158424D) throw Error("Antwort"); const n = k.getUint32(8, true); if (n > 70000) throw Error("Länge"); const d = await mehr(n); if (k.getUint32(4, true) === nr) return d.buffer; }
+ })();
+ try { return await Promise.race([lauf, new Promise((_, f) => { zeit = setTimeout(() => f(Error("Zeit")), ms); })]); }
+ catch (e) { lauf.catch(() => { }); if (usb === v) { usb = null; usbWeg = true; } try { await v.g.close(); } catch (x) { } throw e; }
+ finally { clearTimeout(zeit); }
+}
+let usbWeg = false;
+function usbHol(u, o, ms) {
+ const w = new URL(u, "http://x"), q = o.body || w.searchParams, z = n => String(Number(q.get(n)) || 0);
+ const text = { "/d": () => `d ${z("lauf")} ${z("ab")}`, "/start": () => `s ${z("dauer")} ${z("takt")} ${z("rate")}`, "/stopp": () => "h", "/null": () => `n ${z("b")}` }[w.pathname]();
+ const a = usbReihe.catch(() => { }).then(() => usbFrage(text, ms)); usbReihe = a.catch(() => { });
+ return a.then(b => { const s = () => new TextDecoder().decode(b); return { ok: w.pathname !== "/start" || s() !== "0", status: 200, arrayBuffer: async () => b, text: async () => s() }; });
+}
+/* angemeldete Box öffnen und die Auswerteseite zur Messseite machen */
+async function usbStart(g) {
+ usb = await usbAuf(g); usbWeg = false; const erst = FERN; FERN = false; box.fehl = 0; if (!erst) return frage();
+ document.documentElement.removeAttribute("data-fern"); $("punkt").hidden = false; document.querySelector(".kapitel").textContent = "Messbox"; $("verbinden").hidden = true; document.documentElement.classList.add("direkt");
+ if (M && !M.laeuft) await sichere(); if (new URLSearchParams(location.hash.slice(1)).get("mb")) history.replaceState(null, "", location.pathname);
+ einrichten(); zeigeVerbindung(); bedienung(); frage();
+}
+async function usbWieder() { if (!navigator.usb || (usb && !usbWeg)) return; try { const g = (await navigator.usb.getDevices()).find(x => x.vendorId === USB_BOX.vendorId && x.productId === USB_BOX.productId); if (g) await usbStart(g); } catch (e) { } }
+if (navigator.usb && document.documentElement.hasAttribute("data-fern")) navigator.usb.addEventListener("connect", () => { if (!FERN) setTimeout(usbWieder, 300); });
 let holt = false, takt = 0;
 async function frage() {
- if (holt) return; holt = true; clearTimeout(takt); let gleich = false;
+ if (holt) return; if (usbWeg) { box.da = false; zeigeVerbindung(); clearTimeout(takt); takt = setTimeout(async () => { await usbWieder(); if (usbWeg) frage(); }, 1500); return; }
+ holt = true; clearTimeout(takt); let gleich = false;
  try {
   const l = M && M.lauf || 0, d = lies(await (await hol(`/d?lauf=${l}&ab=${M && M.lauf ? M.empf : 0}`)).arrayBuffer());
   box.fehl = 0; if (!box.da) { box.da = true; zeigeVerbindung(); }
@@ -1051,10 +1089,10 @@ function wahl(id, f) { $(id).addEventListener("click", e => { const b = e.target
 function zeigeWahl(id, w) { $(id).querySelectorAll("button").forEach(b => { b.classList.toggle("aktiv", b.dataset.wert === w); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", b.dataset.wert === w); }); }
 function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "verbunden" : "getrennt"; zeigeHinweis(); }
 function zeigeHinweis() {
- if (FERN) { $("hinweis").hidden = !!M; $("hinweis").textContent = "Noch keine Messung. QR-Code auf der Messbox-Seite scannen oder eine frühere Messung öffnen."; return; }
+ if (FERN) { $("hinweis").hidden = !!M; $("hinweis").textContent = "Messbox anstecken und verbinden, oder den QR-Code einer Messung scannen."; $("verbinden").hidden = !!M || !(navigator.usb || APFEL); return; }
  let t = "";
  const messend = box.kopf.filter(k => KOPF[k]);
- if (!box.da) t = "Keine Verbindung zur Box. iPad entsperrt? Kabel fest?" + (M && M.laeuft ? " Die Box misst weiter, solange sie Strom hat. Fehlende Werte kommen nach." : "");
+ if (!box.da) t = "Keine Verbindung zur Box. " + (usb || usbWeg ? "Kabel fest?" : APFEL ? "iPad entsperrt? Kabel fest?" : "Gerät entsperrt? Kabel fest?") + (M && M.laeuft ? " Die Box misst weiter, solange sie Strom hat. Fehlende Werte kommen nach." : "");
  else if (box.d && box.d.zeichen & 2) t = "Zu viel Strom an einer Buchse. Kopf abziehen, die Box versucht es von selbst wieder.";
  else if (A.kopf && !box.kopf.includes(A.kopf)) t = "Für diesen Versuch fehlt: " + NAMEN[A.kopf] + ".";
  else if (!messend.length) t = box.kopf.some(Boolean) ? NAMEN[box.kopf.find(Boolean)] + " erkannt. Messen kann die Box damit noch nicht." : "Kopf anstecken.";
@@ -1222,7 +1260,7 @@ function zeichne(g, W, H, F, bild) {
    l.push({ a, k });
   });
  }
- if (!bild && !hatWerte(M) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen und Messwert notieren" : M && M.laeuft ? "" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
+ if (!bild && !FERN && !hatWerte(M) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen und Messwert notieren" : M && M.laeuft ? "" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
  return l;
 }
 function male() {
@@ -1313,18 +1351,20 @@ function bildUrl() {
 }
 let heftbild = null, heftUhr = 0;
 /* Safari (http, ohne Zwischenablage-Schnittstelle) kopiert nur ein sichtbares, fertig geladenes Bild: Es liegt fertig bereit, blitzt beim Antippen kurz über dem Diagramm auf und wird dabei kopiert. Kein Dialog. */
-function bereite() { if (!hatWerte(M)) return; const u = bildUrl(); if (heftbild && heftbild.src === u) return; heftbild = el("img", { alt: "Messung als Bild", src: u }); $("bildort").replaceChildren(heftbild); }
+function bereite() { if (!hatWerte(M)) return; const u = bildUrl(); if (heftbild && heftbild.src === u) return; heftbild = el("img", { alt: "Messung als Bild", src: u }); $("bildort").replaceChildren(heftbild); if (!SAFARI && !window.isSecureContext) { URL.revokeObjectURL(kopierUrl); kopierUrl = URL.createObjectURL(pngAus(u, "bild.png")); $("kopierrahmen").src = kopierUrl; } }
 function vorbereiten() { clearTimeout(heftUhr); if (M && !M.laeuft) heftUhr = setTimeout(() => { if (zieht < 0) bereite(); }, 500); }
 const APFEL = /iP(ad|hone|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const SAFARI = APFEL || (/Safari/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent));
-const pngDatei = () => { bereite(); const z = atob(heftbild.src.split(",")[1]), b = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) b[i] = z.charCodeAt(i); return new File([b], titel(M) + "_" + stempel(M) + ".png", { type: "image/png" }); };
+let kopierUrl = "";
+function pngAus(u, name) { const z = atob(u.split(",")[1]), b = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) b[i] = z.charCodeAt(i); return new File([b], name, { type: "image/png" }); }
+const pngDatei = () => { bereite(); return pngAus(heftbild.src, titel(M) + "_" + stempel(M) + ".png"); };
 function kopiert() {
  $("bildort").classList.add("blitz");
  const b = $("kopieren"), z = b.getBoundingClientRect(), q = heftbild.getBoundingClientRect(), f = heftbild.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - q.left - q.width / 2}px, ${z.top + z.height / 2 - q.top - q.height / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)" });
  f.onfinish = f.oncancel = () => { $("bildort").classList.remove("blitz"); schild(b, "haken", "", "Bild kopiert"); b.style.color = "#2E7D32"; setTimeout(() => { schild(b, "kopie", "", "Bild kopieren"); b.style.color = ""; }, 1400); };
  toast("Bild kopiert");
 }
-/* https: echte Zwischenablage. Box (http): Safari kopiert das sichtbare Bild per execCommand; Edge und Chrome legen so nur HTML ab, darum dort das große Bild */
+/* https: echte Zwischenablage. Box (http): Safari kopiert das sichtbare Bild per execCommand; Edge und Chrome legen so nur HTML ab, darum dort über ein Bilddokument im Rahmen, dessen „Kopieren“ das echte Bild liefert */
 $("kopieren").onclick = async () => {
  if (!hatWerte(M)) return; clearTimeout(heftUhr); const datei = pngDatei();
  if (window.isSecureContext && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": datei.slice(0, datei.size, "image/png") })]); return kopiert(); } catch (e) { } }
@@ -1332,6 +1372,11 @@ $("kopieren").onclick = async () => {
   $("bildort").classList.add("blitz"); let ok = false; const s = getSelection(), a = document.createRange();
   try { a.selectNode(heftbild); s.removeAllRanges(); s.addRange(a); ok = heftbild.offsetWidth > 0 && document.execCommand("copy"); } catch (e) { } s.removeAllRanges();
   if (ok) return kopiert(); $("bildort").classList.remove("blitz"); return grossesBild("Bild lange drücken, dann „Kopieren“ wählen");
+ }
+ for (let i = 0; i < 20; i++) {
+  const f = $("kopierrahmen"), d = f.contentDocument; let ok = false;
+  if (d && d.contentType === "image/png" && d.readyState === "complete" && d.images[0] && d.images[0].complete && f.contentWindow.location.href === kopierUrl) { f.contentWindow.focus(); try { ok = d.execCommand("copy"); } catch (e) { } window.focus(); if (ok) return kopiert(); break; }
+  await new Promise(w => setTimeout(w, 50));
  }
  grossesBild(matchMedia("(pointer: coarse)").matches ? "Bild lange drücken, dann „Bild kopieren“ wählen" : "Rechtsklick auf das Bild, dann „Bild kopieren“ wählen");
 };
@@ -1440,8 +1485,19 @@ async function altListe() {
 }
 const dauerText2 = m => { const t = Math.max(0, ...m.kan.map(k => k.n ? k.t[k.n - 1] : 0)); return t < 120 ? de(t, 0) + " s" : de(t / 60, 1) + " min"; };
 if (FERN) { $("punkt").hidden = true; $("boxname").textContent = ""; document.querySelector(".kapitel").textContent = "Messung auswerten"; }
+$("verbinden").onclick = async () => {
+ if (APFEL) { location.href = "http://192.168.7.1/" + location.hash; return; }   // iPad: Messseite aus der Box
+ try { await usbStart(await navigator.usb.requestDevice({ filters: [USB_BOX] })); } catch (e) { if (e.name !== "NotFoundError") { console.warn(e); toast("Verbinden ging nicht. Kabel ab, wieder anstecken, noch einmal."); } }
+};
 $("altbox").addEventListener("toggle", () => { if ($("altbox").open) altListe(); });
-function boxInfo() { const d = box.d; if (d && $("boxbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Adresse: ${location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
+function boxInfo() { const d = box.d; if (d && $("boxbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Verbindung: ${usb ? "direkt über USB" : location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
+
+/* neues Programm: Box prüft Freigabe (beide Taster 5 s) und Unterschrift, siehe Messbox/aufspielen.h */
+$("neuknopf").onclick = () => { $("neutext").textContent = "An der Box erst beide Taster 5 s halten."; $("neudatei").value = ""; $("neudatei").click(); };
+$("neudatei").onchange = async () => {
+ const f = $("neudatei").files[0]; if (!f) return; $("neutext").textContent = "Wird aufgespielt. Kabel stecken lassen.";
+ try { const r = await hol("/neu", { method: "POST", headers: { "X-Messbox": "1", "Content-Type": "application/octet-stream" }, body: await f.arrayBuffer() }, 60000); $("neutext").textContent = r.ok ? "Fertig, die Box startet neu. Danach die Seite neu laden." : "Abgelehnt: " + await r.text(); } catch (e) { $("neutext").textContent = "Abgebrochen. Das alte Programm bleibt."; }
+};
 
 /* ---------- Start ---------- */
 wahl("arten", a => setArt(a)); wahl("ansichten", a => setAnsicht(a));
@@ -1459,5 +1515,5 @@ let letzteTab = 0;
 (function runde() { if (neuZeichnen) { neuZeichnen = false; try { if (ansicht === "dia" || ansicht === "beides") male(); werteZeigen(); vorbereiten(); } catch (e) { console.error(e); } if (M && !M.laeuft) $("werkzeuge").hidden = !hatWerte(M); }
  if (tabNeu && (ansicht === "tab" || ansicht === "beides") && performance.now() - letzteTab > 500) { tabNeu = false; letzteTab = performance.now(); tabelle(); }
  requestAnimationFrame(runde); })();
-setInterval(boxInfo, 1000); einrichten(); if (FERN) ladeGeteilt(); else { zeigeVerbindung(); frage(); } if (document.fonts) document.fonts.ready.then(() => { neuZeichnen = true; });
+setInterval(boxInfo, 1000); einrichten(); if (FERN) ladeGeteilt().then(() => { if (!M && !APFEL) usbWieder(); }); else { zeigeVerbindung(); frage(); } if (document.fonts) document.fonts.ready.then(() => { neuZeichnen = true; });
 </script></body></html>
