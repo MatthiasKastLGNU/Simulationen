@@ -103,17 +103,7 @@ canvas.sim { display: block; width: 100%; height: auto; touch-action: manipulati
 .steuerung { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.6rem; font-size: 0.95rem; }
 .zeile { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .zeile > label { min-width: 7.2em; }
-.punkt { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 50%; }
 
-select {
-	font: inherit;
-	font-size: 0.95rem;
-	padding: 0.2rem 0.35rem;
-	border: 1.5px solid var(--blue-frame);
-	border-radius: 1mm;
-	background: #fff;
-	color: var(--text);
-}
 input[type="range"] { flex: 1; min-width: 110px; accent-color: var(--blue-frame); }
 .wert { font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
 
@@ -130,600 +120,27 @@ input[type="range"] { flex: 1; min-width: 110px; accent-color: var(--blue-frame)
 }
 .knopfleiste button.aktiv, .knopfleiste button.laeuft { background: var(--blue-frame); color: #fff; }
 .knopfleiste button:hover:not(.aktiv):not(.laeuft) { background: var(--blue-title); }
-.schalter { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
-
 .fussnote { font-size: 0.85rem; color: #555; margin: 0.55rem 0 0; }
 
 @media (max-width: 560px) {
 	.blatt { padding: 1rem 0.8rem 1.4rem; }
 	.zeile > label { min-width: 0; }
-	.schalter { margin-left: 0; }
 }
 
-/* ==========================================================================
-   Ergaenzungen fuer die eA-Simulationen Kapitel A (Kast)
-   uebernommen aus C.12.2 Doppelspalt, erweitert um Material-Export
-   ========================================================================== */
 .fuss-autor { text-align: right; color: #808080; font-size: 0.9rem; margin-top: 1.4rem; }
 .kopf .nummer { color: var(--kopf-grau); font-weight: normal; white-space: nowrap; }
 .kopf .platzhalter { visibility: hidden; }
 .steuerung .zeile > label { flex: 0 0 10.5em; min-width: 0; white-space: nowrap; }
 @media (max-width: 560px) { .steuerung .zeile > label { flex: 1 1 auto; white-space: normal; } }
 input[type="range"]:disabled { opacity: 0.35; }
-input[type="checkbox"] { accent-color: var(--blue-frame); }
 
-.modusleiste { display: flex; gap: 0.35rem; margin: 0 0 0.5rem 0; flex-wrap: wrap; }
-.modusleiste button {
-	font: inherit; font-size: 0.95rem; padding: 0.3rem 1.1rem;
-	border: 1.5px solid var(--blue-frame); border-radius: 1mm;
-	background: #fff; color: var(--blue-frame); cursor: pointer;
-}
-.modusleiste button.aktiv { background: var(--blue-frame); color: #fff; }
-.modusleiste button:hover:not(.aktiv) { background: var(--blue-title); }
-
-.auswertung { margin-top: 0.7rem; padding-top: 0.55rem; border-top: 1px solid #DDD; font-size: 0.95rem; line-height: 1.7; }
-.auswertung .wert { font-variant-numeric: tabular-nums; min-width: 0; text-align: left; }
-.auswertung .trenner { color: #BBB; margin: 0 0.5rem; }
-.auswertung .naeherung { color: #555; font-size: 0.9rem; }
-.folgerung { font-weight: bold; }
-
-.formelzeile { display: flex; align-items: center; justify-content: center; gap: 0.35em; flex-wrap: wrap; font-size: 1.05rem; line-height: 1.3; margin: 0.75rem 0 0.35rem; }
 .bruch { display: inline-flex; flex-direction: column; align-items: center; }
 .bruch > .z { border-bottom: 1px solid currentColor; padding: 0 0.45em 0.14em; }
 .bruch > .n { padding: 0.14em 0.45em 0; }
 
-/* Tabellen ohne senkrechte Striche (booktabs-Optik) */
-table.messtabelle { border-collapse: collapse; width: 100%; font-size: 0.88rem; border-top: 1.5px solid #333; border-bottom: 1.5px solid #333; }
-table.messtabelle th, table.messtabelle td { border: none; border-bottom: 1px solid #DDD; padding: 0.22rem 0.55rem; text-align: right; white-space: nowrap; }
-table.messtabelle thead th { color: #333; border-bottom: 1px solid #333; }
-table.messtabelle tbody th { color: #333; text-align: left; }
-table.messtabelle tr:last-child td, table.messtabelle tr:last-child th { border-bottom: none; }
-table.messtabelle td:first-child, table.messtabelle th:first-child { text-align: center; }
-.tabelle-wrap { overflow-x: auto; margin-top: 0.5rem; }
-.verborgen { display: none !important; }
-
-.hinweis { font-size: 0.9rem; color: #444; margin: 0.4rem 0 0; }
-.kennzahl { font-variant-numeric: tabular-nums; font-weight: bold; }
-.zweispaltig { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.zweispaltig { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0.8rem; }
 @media (max-width: 640px) { .zweispaltig { grid-template-columns: 1fr; } }
 
-/* Material-Export: druckfertige Ansicht ohne Bedienelemente */
-.material-overlay { position: fixed; inset: 0; background: rgba(40,40,40,0.55); z-index: 50; overflow: auto; padding: 1rem 0.6rem; }
-.material-blatt { max-width: 820px; margin: 0 auto; background: #fff; padding: 1.4rem 1.6rem; box-shadow: 0 2px 12px rgba(0,0,0,0.35); }
-.material-blatt h2 { font-size: 1.1rem; margin: 0 0 0.6rem; color: var(--green-frame); }
-.material-blatt figure { margin: 0.6rem 0; }
-.material-blatt figure img { width: 100%; border: 1px solid #ccc; }
-.material-blatt figcaption { font-size: 0.85rem; color: #333; margin-top: 0.2rem; }
-.material-blatt .material-text { font-size: 0.95rem; }
-.material-knoepfe { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
-@media print {
-	body.material-druck > *:not(.material-overlay) { display: none !important; }
-	body.material-druck { background: #fff; padding: 0; }
-	body.material-druck .material-overlay { position: static; background: none; padding: 0; }
-	body.material-druck .material-blatt { box-shadow: none; max-width: none; }
-	body.material-druck .material-knoepfe { display: none; }
-}
-
-	</style>
-	<script>
-/* ==========================================================================
-   Sim-Kit: wiederverwendbare Bausteine fuer Physik-Simulationen (Kast)
-   Vanilla JS, keine Abhaengigkeiten. Alle Funktionen unter window.SimKit.
-   ========================================================================== */
-"use strict";
-
-window.SimKit = (function () {
-
-	const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
-
-	/* Zahl im deutschen Format (Komma), z. B. de(3.14159, 2) -> "3,14" */
-	function de(zahl, stellen = 1) {
-		return zahl.toFixed(stellen).replace(".", ",");
-	}
-
-	/* Canvas scharf auf Geraeteaufloesung skalieren.
-	   verhaeltnis: Hoehe/Breite (Funktion von Breite erlaubt, z. B. fuer Mobil-Layout).
-	   Gibt {W, H} in CSS-Pixeln zurueck. */
-	function skaliereCanvas(canvas, ctx, verhaeltnis = 0.58) {
-		const dpr = window.devicePixelRatio || 1;
-		const W = canvas.clientWidth || canvas.parentElement.clientWidth || 740;
-		const v = typeof verhaeltnis === "function" ? verhaeltnis(W) : verhaeltnis;
-		const H = Math.round(W * v);
-		canvas.style.height = H + "px";
-		canvas.width = Math.round(W * dpr);
-		canvas.height = Math.round(H * dpr);
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		return { W, H };
-	}
-
-	/* Schieberegler mit Wertanzeige verbinden.
-	   bindeSlider("masse-a", "wert-masse-a", "g", v => zustand.m = v/1000, () => neuZeichnen()) */
-	function bindeSlider(sliderId, anzeigeId, einheit, setzer, danach) {
-		const el = document.getElementById(sliderId);
-		const anzeige = document.getElementById(anzeigeId);
-		const update = () => {
-			setzer(parseFloat(el.value));
-			if (anzeige) anzeige.textContent = el.value + "\u00A0" + einheit;
-			if (danach) danach();
-		};
-		el.addEventListener("input", update);
-		return update;
-	}
-
-	/* Knopfgruppe (genau einer aktiv) verbinden; Wert steht in data-wert.
-	   bindeKnopfgruppe("tempo-knoepfe", w => zustand.tempo = +w) */
-	function bindeKnopfgruppe(containerId, setzer, danach) {
-		const c = document.getElementById(containerId);
-		c.addEventListener("click", ev => {
-			const b = ev.target.closest("button");
-			if (!b) return;
-			setzer(b.dataset.wert);
-			c.querySelectorAll("button").forEach(x => x.classList.toggle("aktiv", x === b));
-			if (danach) danach();
-		});
-	}
-
-	/* Achsenkreuz mit Gitter und Beschriftung zeichnen.
-	   o = {dx, dy, dw, dh, xMax, yMax, xSchritt, ySchritt, xLabel, xEinheit, yLabel, yEinheit}
-	   Gibt Umrechner {xPix, yPix} von Daten- in Pixelkoordinaten zurueck. */
-	function zeichneAchsen(ctx, o) {
-		ctx.strokeStyle = "#111";
-		ctx.lineWidth = 1.2;
-		ctx.beginPath();
-		ctx.moveTo(o.dx, o.dy);
-		ctx.lineTo(o.dx, o.dy + o.dh);
-		ctx.lineTo(o.dx + o.dw, o.dy + o.dh);
-		ctx.stroke();
-
-		ctx.font = "12px " + SCHRIFT;
-		ctx.fillStyle = "#111";
-		ctx.strokeStyle = "#DDD";
-		ctx.lineWidth = 1;
-		for (let yw = 0; yw <= o.yMax + 1e-9; yw += o.ySchritt) {
-			const py = o.dy + o.dh - (yw / o.yMax) * o.dh;
-			if (yw > 0) {
-				ctx.beginPath();
-				ctx.moveTo(o.dx, py);
-				ctx.lineTo(o.dx + o.dw, py);
-				ctx.stroke();
-			}
-			ctx.textAlign = "right";
-			ctx.fillText(String(Math.round(yw)), o.dx - 5, py + 4);
-		}
-		for (let xw = 0; xw <= o.xMax + 1e-9; xw += o.xSchritt) {
-			const px = o.dx + (xw / o.xMax) * o.dw;
-			if (xw > 0) {
-				ctx.beginPath();
-				ctx.moveTo(px, o.dy);
-				ctx.lineTo(px, o.dy + o.dh);
-				ctx.stroke();
-			}
-			ctx.textAlign = "center";
-			ctx.fillText(String(Math.round(xw)), px, o.dy + o.dh + 16);
-		}
-		ctx.textAlign = "left";
-		ctx.font = "italic 13px " + SCHRIFT;
-		ctx.fillText(o.yLabel || "", o.dx - 30, o.dy + 6);
-		ctx.font = "12px " + SCHRIFT;
-		ctx.fillText(o.yEinheit ? "in " + o.yEinheit : "", o.dx - 38, o.dy + 21);
-		ctx.font = "italic 13px " + SCHRIFT;
-		ctx.fillText(o.xLabel || "", o.dx + o.dw - 8, o.dy + o.dh + 32);
-		ctx.font = "12px " + SCHRIFT;
-		ctx.fillText(o.xEinheit ? " in " + o.xEinheit : "", o.dx + o.dw - 4, o.dy + o.dh + 32);
-
-		return {
-			xPix: xw => o.dx + (xw / o.xMax) * o.dw,
-			yPix: yw => o.dy + o.dh - (yw / o.yMax) * o.dh
-		};
-	}
-
-	/* Funktionsgraph f(t) fuer t in [0, tEnde] zeichnen */
-	function zeichneKurve(ctx, umrechner, f, tEnde, farbe, punkte = 240) {
-		ctx.strokeStyle = farbe;
-		ctx.lineWidth = 2.2;
-		ctx.beginPath();
-		for (let i = 0; i <= punkte; i++) {
-			const t = (i / punkte) * tEnde;
-			const px = umrechner.xPix(t);
-			const py = umrechner.yPix(f(t));
-			if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-		}
-		ctx.stroke();
-	}
-
-	/* Animationsschleife mit Echtzeit-dt und Zeitraffer.
-	   starteSchleife(dt => { zustand.t += dt; zeichne(); return zustand.t < ende; }, () => zustand.tempo)
-	   Rueckgabe von false beendet die Schleife. Liefert eine stopp()-Funktion. */
-	function starteSchleife(schritt, tempo) {
-		let letzter = null;
-		let aktiv = true;
-		function frame(zeit) {
-			if (!aktiv) return;
-			if (letzter === null) letzter = zeit;
-			const dt = (zeit - letzter) / 1000 * (tempo ? tempo() : 1);
-			letzter = zeit;
-			if (schritt(dt) === false) { aktiv = false; return; }
-			requestAnimationFrame(frame);
-		}
-		requestAnimationFrame(frame);
-		return () => { aktiv = false; };
-	}
-
-	/* Neu zeichnen, sobald die eingebettete Schrift geladen ist */
-	function nachFontLaden(zeichne) {
-		if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => zeichne());
-	}
-
-	return { SCHRIFT, de, skaliereCanvas, bindeSlider, bindeKnopfgruppe, zeichneAchsen, zeichneKurve, starteSchleife, nachFontLaden };
-})();
-
-/* ==========================================================================
-   Sim-Plus: Ergaenzungen zum Sim-Kit fuer die eA-Simulationen (Kast)
-   Achsen mit beliebigen Skalen, Regression, Rauschen, Messtabelle,
-   Aufgabenpruefung, Ziehen im Canvas, Material-Export.
-   Alle Funktionen unter window.SimPlus.
-   ========================================================================== */
-"use strict";
-
-window.SimPlus = (function () {
-
-	const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
-	const FARBEN = { blau: "#0000BF", rot: "#BF0000", gruen: "#295C06", grau: "#808080", orange: "#C86400", lila: "#7A1FA2" };
-
-	/* Zahl mit Komma; stellen = Nachkommastellen */
-	function de(z, stellen = 2) {
-		if (!isFinite(z)) return "n. d.";
-		return z.toFixed(stellen).replace(".", ",");
-	}
-
-	/* Zahl mit signifikanten Stellen, bei Bedarf in Zehnerpotenz */
-	const HOCH = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
-	function hoch(n) { return String(n).split("").map(c => HOCH[c] || c).join(""); }
-	function sig(z, stellen = 3) {
-		if (z === 0) return "0";
-		if (!isFinite(z)) return "n. d.";
-		const exp = Math.floor(Math.log10(Math.abs(z)));
-		if (exp >= -2 && exp <= 4) {
-			const nk = Math.max(0, stellen - 1 - exp);
-			return z.toFixed(nk).replace(".", ",");
-		}
-		const man = z / Math.pow(10, exp);
-		return man.toFixed(stellen - 1).replace(".", ",") + "·10" + hoch(exp);
-	}
-
-	/* Normalverteilte Zufallszahl (Box-Muller) */
-	function gauss() {
-		let u = 0, v = 0;
-		while (u === 0) u = Math.random();
-		while (v === 0) v = Math.random();
-		return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-	}
-	function zufall(a, b) { return a + Math.random() * (b - a); }
-	function runde(z, schritt) { return Math.round(z / schritt) * schritt; }
-
-	/* Lineare Regression y = m x + b mit Bestimmtheitsmass */
-	function linReg(xs, ys) {
-		const n = xs.length;
-		if (n < 2) return null;
-		let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
-		for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; syy += ys[i] * ys[i]; }
-		const nenner = n * sxx - sx * sx;
-		if (Math.abs(nenner) < 1e-300) return null;
-		const m = (n * sxy - sx * sy) / nenner;
-		const b = (sy - m * sx) / n;
-		const my = sy / n;
-		let ssRes = 0, ssTot = 0;
-		for (let i = 0; i < n; i++) { const f = m * xs[i] + b; ssRes += (ys[i] - f) ** 2; ssTot += (ys[i] - my) ** 2; }
-		return { m, b, R2: ssTot > 0 ? 1 - ssRes / ssTot : 1 };
-	}
-	/* Ursprungsgerade y = m x */
-	function ursprungReg(xs, ys) {
-		const n = xs.length;
-		if (n < 1) return null;
-		let sxx = 0, sxy = 0, my = 0;
-		for (let i = 0; i < n; i++) { sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; my += ys[i]; }
-		if (sxx === 0) return null;
-		const m = sxy / sxx;
-		my /= n;
-		let ssRes = 0, ssTot = 0;
-		for (let i = 0; i < n; i++) { ssRes += (ys[i] - m * xs[i]) ** 2; ssTot += (ys[i] - my) ** 2; }
-		return { m, b: 0, R2: ssTot > 0 ? 1 - ssRes / ssTot : 1 };
-	}
-
-	/* Schoene Skalenschritte */
-	function schrittFuer(spanne, ziel = 6) {
-		const roh = spanne / ziel;
-		const p = Math.pow(10, Math.floor(Math.log10(roh)));
-		const f = roh / p;
-		const s = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
-		return s * p;
-	}
-	function stellenFuer(schritt) { return Math.max(0, -Math.floor(Math.log10(schritt) + 1e-9)); }
-
-	/* Achsenkreuz mit Gitter.
-	   o = {dx, dy, dw, dh, xMin, xMax, yMin, yMax, xSchritt, ySchritt, xLabel, xEinheit, yLabel, yEinheit, xStellen, yStellen, gitter}
-	   Rueckgabe: {xPix, yPix, xWert, yWert, o} */
-	/* Achsenbeschriftung: Formelzeichen kursiv, Index nach "_" aufrecht und tiefgestellt (z. B. "E_kin"); liefert die Breite */
-	function beschrifte(ctx, s, x, y, rechtsbuendig) {
-		const [grund, index] = String(s).split("_");
-		ctx.save();
-		ctx.textAlign = "left";
-		ctx.font = "italic 13px " + SCHRIFT; const wG = ctx.measureText(grund).width;
-		ctx.font = "10px " + SCHRIFT; const wI = index ? ctx.measureText(index).width + 1 : 0;
-		const x0 = rechtsbuendig ? x - wG - wI : x;
-		ctx.font = "italic 13px " + SCHRIFT; ctx.fillText(grund, x0, y);
-		if (index) { ctx.font = "10px " + SCHRIFT; ctx.fillText(index, x0 + wG + 1, y + 4); }
-		ctx.restore();
-		return wG + wI;
-	}
-	function achsen(ctx, o) {
-		const xMin = o.xMin ?? 0, yMin = o.yMin ?? 0;
-		const xs = o.xSchritt || schrittFuer(o.xMax - xMin);
-		const ys = o.ySchritt || schrittFuer(o.yMax - yMin);
-		const xSt = o.xStellen ?? stellenFuer(xs), ySt = o.yStellen ?? stellenFuer(ys);
-		const xPix = x => o.dx + (x - xMin) / (o.xMax - xMin) * o.dw;
-		const yPix = y => o.dy + o.dh - (y - yMin) / (o.yMax - yMin) * o.dh;
-		const xWert = px => xMin + (px - o.dx) / o.dw * (o.xMax - xMin);
-		const yWert = py => yMin + (o.dy + o.dh - py) / o.dh * (o.yMax - yMin);
-
-		ctx.save();
-		ctx.font = "12px " + SCHRIFT;
-		ctx.lineWidth = 1;
-		if (o.gitter !== false) {
-			ctx.strokeStyle = "#DDD";
-			for (let k = Math.ceil(yMin / ys - 1e-9); k * ys <= o.yMax + 1e-9 * ys; k++) {
-				const py = yPix(k * ys);
-				ctx.beginPath(); ctx.moveTo(o.dx, py); ctx.lineTo(o.dx + o.dw, py); ctx.stroke();
-			}
-			for (let k = Math.ceil(xMin / xs - 1e-9); k * xs <= o.xMax + 1e-9 * xs; k++) {
-				const px = xPix(k * xs);
-				ctx.beginPath(); ctx.moveTo(px, o.dy); ctx.lineTo(px, o.dy + o.dh); ctx.stroke();
-			}
-		}
-		/* Achsen: bei Null, sonst am Rand */
-		const x0 = (xMin <= 0 && o.xMax >= 0) ? xPix(0) : o.dx;
-		const y0 = (yMin <= 0 && o.yMax >= 0) ? yPix(0) : o.dy + o.dh;
-		ctx.strokeStyle = "#111"; ctx.lineWidth = 1.2;
-		ctx.beginPath(); ctx.moveTo(o.dx, y0); ctx.lineTo(o.dx + o.dw, y0); ctx.stroke();
-		ctx.beginPath(); ctx.moveTo(x0, o.dy); ctx.lineTo(x0, o.dy + o.dh); ctx.stroke();
-		ctx.fillStyle = "#111";
-		ctx.textAlign = "right";
-		for (let k = Math.ceil(yMin / ys - 1e-9); k * ys <= o.yMax + 1e-9 * ys; k++) {
-			const w = k * ys;
-			ctx.fillText(de(w, ySt), o.dx - 5, yPix(w) + 4);
-		}
-		ctx.textAlign = "center";
-		for (let k = Math.ceil(xMin / xs - 1e-9); k * xs <= o.xMax + 1e-9 * xs; k++) {
-			const w = k * xs;
-			ctx.fillText(de(w, xSt), xPix(w), o.dy + o.dh + 15);
-		}
-		ctx.textAlign = "left";
-		ctx.font = "italic 13px " + SCHRIFT;
-		if (o.yLabel) {
-			const w = beschrifte(ctx, o.yLabel, o.dx + 6, o.dy + 2, false);
-			if (o.yEinheit) { ctx.font = "12px " + SCHRIFT; ctx.fillText(" in " + o.yEinheit, o.dx + 6 + w, o.dy + 2); }
-		}
-		ctx.font = "italic 13px " + SCHRIFT;
-		ctx.textAlign = "right";
-		if (o.xLabel) {
-			let t = o.xEinheit ? " in " + o.xEinheit : "";
-			ctx.font = "12px " + SCHRIFT; const wE = ctx.measureText(t).width; ctx.fillText(t, o.dx + o.dw, o.dy + o.dh + 30);
-			beschrifte(ctx, o.xLabel, o.dx + o.dw - wE, o.dy + o.dh + 30, true);
-		}
-		ctx.restore();
-		return { xPix, yPix, xWert, yWert, o: Object.assign({}, o, { xMin, yMin }) };
-	}
-
-	/* Graph f(x) in [a, b]; nicht endliche Werte unterbrechen die Linie */
-	function kurve(ctx, u, f, a, b, farbe, opt = {}) {
-		const n = opt.punkte || 300;
-		ctx.save();
-		ctx.strokeStyle = farbe; ctx.lineWidth = opt.breite || 2.2;
-		if (opt.gestrichelt) ctx.setLineDash([6, 4]);
-		ctx.beginPath();
-		let offen = false;
-		const yLo = u.o.yMin - (u.o.yMax - u.o.yMin) * 2, yHi = u.o.yMax + (u.o.yMax - u.o.yMin) * 2;
-		for (let i = 0; i <= n; i++) {
-			const x = a + (b - a) * i / n;
-			const y = f(x);
-			if (!isFinite(y) || y < yLo || y > yHi) { offen = false; continue; }
-			const px = u.xPix(x), py = u.yPix(y);
-			if (!offen) { ctx.moveTo(px, py); offen = true; } else ctx.lineTo(px, py);
-		}
-		ctx.stroke();
-		ctx.restore();
-	}
-
-	/* Messpunkte mit optionalen Fehlerbalken: liste = [{x, y, ux, uy}] */
-	function punkte(ctx, u, liste, farbe, opt = {}) {
-		ctx.save();
-		ctx.strokeStyle = farbe; ctx.fillStyle = farbe; ctx.lineWidth = 1.3;
-		for (const p of liste) {
-			const px = u.xPix(p.x), py = u.yPix(p.y);
-			if (p.ux) { ctx.beginPath(); ctx.moveTo(u.xPix(p.x - p.ux), py); ctx.lineTo(u.xPix(p.x + p.ux), py); ctx.stroke(); }
-			if (p.uy) { ctx.beginPath(); ctx.moveTo(px, u.yPix(p.y - p.uy)); ctx.lineTo(px, u.yPix(p.y + p.uy)); ctx.stroke(); }
-			if (opt.kreuz) {
-				ctx.beginPath(); ctx.moveTo(px - 4, py - 4); ctx.lineTo(px + 4, py + 4); ctx.moveTo(px - 4, py + 4); ctx.lineTo(px + 4, py - 4); ctx.stroke();
-			} else {
-				ctx.beginPath(); ctx.arc(px, py, opt.r || 3.2, 0, 2 * Math.PI); ctx.fill();
-			}
-		}
-		ctx.restore();
-	}
-
-	/* Pfeil von (x1,y1) nach (x2,y2) in Pixeln */
-	function pfeil(ctx, x1, y1, x2, y2, farbe, breite = 2, kopf = 9) {
-		const l = Math.hypot(x2 - x1, y2 - y1);
-		if (l < 0.5) return;
-		const ux = (x2 - x1) / l, uy = (y2 - y1) / l;
-		const k = Math.min(kopf, l * 0.6);
-		ctx.save();
-		ctx.strokeStyle = farbe; ctx.fillStyle = farbe; ctx.lineWidth = breite;
-		ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * k * 0.8, y2 - uy * k * 0.8); ctx.stroke();
-		ctx.beginPath();
-		ctx.moveTo(x2, y2);
-		ctx.lineTo(x2 - ux * k - uy * k * 0.45, y2 - uy * k + ux * k * 0.45);
-		ctx.lineTo(x2 - ux * k + uy * k * 0.45, y2 - uy * k - ux * k * 0.45);
-		ctx.closePath(); ctx.fill();
-		ctx.restore();
-	}
-
-	/* Text im Canvas; opt = {groesse, kursiv, fett, ausrichtung, farbe, basis} */
-	function text(ctx, s, x, y, opt = {}) {
-		ctx.save();
-		ctx.font = (opt.kursiv ? "italic " : "") + (opt.fett ? "bold " : "") + (opt.groesse || 13) + "px " + SCHRIFT;
-		ctx.fillStyle = opt.farbe || "#111";
-		ctx.textAlign = opt.ausrichtung || "left";
-		ctx.textBaseline = opt.basis || "alphabetic";
-		ctx.fillText(s, x, y);
-		ctx.restore();
-	}
-
-	/* Formelzeichen mit Index im Canvas: zeichen kursiv, index klein */
-	function symbol(ctx, zeichen, index, x, y, opt = {}) {
-		ctx.save();
-		const g = opt.groesse || 13;
-		ctx.fillStyle = opt.farbe || "#111";
-		ctx.textAlign = "left";
-		ctx.font = "italic " + g + "px " + SCHRIFT;
-		const w = ctx.measureText(zeichen).width;
-		let x0 = x;
-		if (opt.ausrichtung === "center") x0 = x - w / 2;
-		ctx.fillText(zeichen, x0, y);
-		if (index) { ctx.font = Math.round(g * 0.72) + "px " + SCHRIFT; ctx.fillText(index, x0 + w + 1, y + g * 0.25); }
-		ctx.restore();
-	}
-
-	/* Messtabelle: tbody fuellen */
-	function Messtabelle(tbodyId) {
-		this.koerper = document.getElementById(tbodyId);
-		this.zeilen = [];
-	}
-	Messtabelle.prototype.hinzu = function (werte, roh) {
-		this.zeilen.push(roh || werte);
-		const tr = document.createElement("tr");
-		const nr = document.createElement("td"); nr.textContent = this.zeilen.length; tr.appendChild(nr);
-		for (const w of werte) { const td = document.createElement("td"); td.innerHTML = w; tr.appendChild(td); }
-		this.koerper.appendChild(tr);
-	};
-	Messtabelle.prototype.leeren = function () { this.zeilen = []; this.koerper.innerHTML = ""; };
-
-	/* Moduswechsel Erkunden | Aufgabe */
-	function bindeModus(containerId, setzer) {
-		const c = document.getElementById(containerId);
-		c.addEventListener("click", ev => {
-			const b = ev.target.closest("button");
-			if (!b) return;
-			c.querySelectorAll("button").forEach(x => x.classList.toggle("aktiv", x === b));
-			setzer(b.dataset.modus);
-		});
-	}
-
-	/* Antwort pruefen: relative Abweichung; Rueckgabe "gut" | "knapp" | "falsch" */
-	function pruefe(eingabe, soll, tol = 0.03, knapp = 0.12) {
-		if (!isFinite(eingabe)) return "leer";
-		const a = Math.abs(eingabe - soll) / Math.abs(soll);
-		return a <= tol ? "gut" : a <= knapp ? "knapp" : "falsch";
-	}
-	function zeigeRueckmeldung(el, art, text) {
-		el.className = "rueckmeldung " + (art === "gut" ? "gut" : art === "knapp" ? "knapp" : "falsch");
-		el.innerHTML = text;
-	}
-	/* Deutsche Eingabe lesen (Komma erlaubt) */
-	function leseZahl(el) { return parseFloat(String(el.value).replace(",", ".")); }
-
-	/* Ziehen im Canvas: treffer(x,y) -> Kennung oder null; bewege(kennung, x, y) */
-	function ziehbar(canvas, treffer, bewege, fertig) {
-		let aktiv = null;
-		const pos = ev => { const r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
-		canvas.addEventListener("pointerdown", ev => {
-			const p = pos(ev); const t = treffer(p.x, p.y);
-			if (t !== null && t !== undefined) { aktiv = t; canvas.setPointerCapture(ev.pointerId); bewege(aktiv, p.x, p.y); ev.preventDefault(); }
-		});
-		canvas.addEventListener("pointermove", ev => {
-			const p = pos(ev);
-			if (aktiv !== null) { bewege(aktiv, p.x, p.y); return; }
-			canvas.style.cursor = (treffer(p.x, p.y) !== null && treffer(p.x, p.y) !== undefined) ? "grab" : "default";
-		});
-		const ende = () => { if (aktiv !== null && fertig) fertig(aktiv); aktiv = null; };
-		canvas.addEventListener("pointerup", ende);
-		canvas.addEventListener("pointercancel", ende);
-	}
-
-	/* Material-Export.
-	   m = {titel, text (HTML), bilder: [{canvas, unterschrift}], tabelle: {kopf: [], zeilen: [[]], unterschrift}} */
-	function zeigeMaterial(m) {
-		const alt = document.querySelector(".material-overlay");
-		if (alt) alt.remove();
-		const ov = document.createElement("div");
-		ov.className = "material-overlay";
-		const blatt = document.createElement("div");
-		blatt.className = "material-blatt";
-		const kn = document.createElement("div");
-		kn.className = "material-knoepfe knopfleiste";
-		kn.innerHTML = '<button data-a="druck">Drucken</button><button data-a="zu">Schließen</button>';
-		blatt.appendChild(kn);
-		const h = document.createElement("h2"); h.textContent = m.titel; blatt.appendChild(h);
-		if (m.text) { const p = document.createElement("div"); p.className = "material-text"; p.innerHTML = m.text; blatt.appendChild(p); }
-		let nr = 1;
-		for (const b of (m.bilder || [])) {
-			const fig = document.createElement("figure");
-			const img = document.createElement("img");
-			img.src = b.canvas.toDataURL("image/png");
-			img.alt = b.unterschrift || "Abbildung";
-			fig.appendChild(img);
-			const cap = document.createElement("figcaption");
-			cap.innerHTML = "<b>Abb. " + (nr++) + ":</b> " + (b.unterschrift || "");
-			fig.appendChild(cap);
-			const lnk = document.createElement("a");
-			lnk.href = img.src; lnk.download = "Material_Abb" + (nr - 1) + ".png"; lnk.textContent = " (als PNG speichern)";
-			lnk.style.fontSize = "0.8rem";
-			cap.appendChild(lnk);
-			blatt.appendChild(fig);
-		}
-		if (m.tabelle) {
-			const wrap = document.createElement("div"); wrap.className = "tabelle-wrap";
-			let html = '<table class="messtabelle"><thead><tr>' + m.tabelle.kopf.map(k => "<th>" + k + "</th>").join("") + "</tr></thead><tbody>";
-			for (const z of m.tabelle.zeilen) html += "<tr>" + z.map(w => "<td>" + w + "</td>").join("") + "</tr>";
-			html += "</tbody></table>";
-			wrap.innerHTML = html;
-			blatt.appendChild(wrap);
-			if (m.tabelle.unterschrift) { const p = document.createElement("p"); p.className = "hinweis"; p.innerHTML = m.tabelle.unterschrift; blatt.appendChild(p); }
-		}
-		ov.appendChild(blatt);
-		ov.addEventListener("click", ev => {
-			const a = ev.target.dataset && ev.target.dataset.a;
-			if (ev.target === ov || a === "zu") { ov.remove(); document.body.classList.remove("material-druck"); }
-			if (a === "druck") { document.body.classList.add("material-druck"); window.print(); setTimeout(() => document.body.classList.remove("material-druck"), 500); }
-		});
-		document.body.appendChild(ov);
-		return ov;
-	}
-
-	/* Hilfscanvas in fester Groesse (fuer Material-Abbildungen) */
-	function neuerCanvas(W, H, faktor = 2) {
-		const c = document.createElement("canvas");
-		c.width = W * faktor; c.height = H * faktor;
-		const ctx = c.getContext("2d");
-		ctx.setTransform(faktor, 0, 0, faktor, 0, 0);
-		ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-		return { canvas: c, ctx, W, H };
-	}
-
-	/* Reglerwert mit Anzeige formatiert binden */
-	function regler(id, anzeigeId, format, setzer, danach) {
-		const el = document.getElementById(id);
-		const an = document.getElementById(anzeigeId);
-		const upd = () => { const v = parseFloat(el.value); setzer(v); if (an) an.innerHTML = format(v); if (danach) danach(); };
-		el.addEventListener("input", upd);
-		return upd;
-	}
-
-	return { SCHRIFT, FARBEN, de, sig, hoch, gauss, zufall, runde, linReg, ursprungReg, schrittFuer, stellenFuer, achsen, kurve, punkte, pfeil, text, symbol, Messtabelle, bindeModus, pruefe, zeigeRueckmeldung, leseZahl, ziehbar, zeigeMaterial, neuerCanvas, regler };
-})();
-
-	</script>
-	<style>
 /* ==========================================================================
    Sim-UI 2026-10-03: Bedienung nach den neuen Vorgaben (Kast)
    - Piktogramme statt Woerter, Bedeutung in title/aria-label
@@ -752,12 +169,6 @@ window.SimPlus = (function () {
 }
 .knopfleiste button.haupt:hover:not(:disabled), button.haupt:hover:not(:disabled) { background: #00008F; }
 .knopfleiste button.haupt.aktiv { background: #00006A; color: #fff; }
-/* Bewegungen: dunkel wie ein Geraetegehaeuse */
-.knopfleiste button.beweg, button.beweg {
-	background: #2E3238; border-color: #2E3238; color: #fff; box-shadow: none;
-}
-.knopfleiste button.beweg:hover:not(:disabled) { background: #474C54; }
-.knopfleiste button.beweg.aktiv { background: #2E3238; color: #FFD34D; border-color: #FFD34D; }
 /* Nebensaechliches: hellgrau und kleiner */
 .knopfleiste button.neben, button.neben {
 	background: transparent; border: 1px solid transparent; color: #8A8A8A; font-size: 0.8rem;
@@ -768,391 +179,17 @@ window.SimPlus = (function () {
 button.ik { padding: 0.2rem 0.5rem; min-width: 2.3rem; }
 button.ik svg { width: 1.25rem; height: 1.25rem; display: block; flex: none; }
 button.ik.neben svg { width: 1.05rem; height: 1.05rem; }
-button.ik.gross svg { width: 1.75rem; height: 1.75rem; }
-button.ik.gross { padding: 0.12rem 0.4rem; }
-.bgruppe .zeile { gap: 0.4rem; flex-wrap: nowrap; }
-.bgruppe .wert { min-width: 2.2em; text-align: left; }
-button .chev { font-weight: bold; letter-spacing: -0.12em; font-size: 1.15rem; line-height: 1; }
-/* Bediengruppen mit kleinem grauem Titel */
-.bedienleiste { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; align-items: flex-end; margin-top: 0.55rem; }
-.bgruppe { display: inline-flex; flex-direction: column; gap: 0.18rem; }
-.bgruppe > .btitel { font-size: 0.72rem; color: #808080; letter-spacing: 0.02em; }
-.bgruppe > .knopfleiste { flex-wrap: wrap; }
-.bgruppe.rechts { margin-left: auto; }
-.bedienleiste .zeile { flex: 1 1 100%; }
 /* Knopfleiste direkt am Bild (Pause, Herunterladen) */
 .bildleiste { display: flex; justify-content: flex-end; gap: 0.35rem; margin: 0.25rem 0 0; flex-wrap: wrap; }
-/* kleines Farbmuster (Material) in Knoepfen */
-.muster { display: inline-block; width: 0.95em; height: 0.95em; border: 1px solid #888; border-radius: 2px; }
-/* Schalter-Chips: Haekchen als Knopf (Checkbox bleibt fuer die Logik erhalten) */
-label.chip {
-	display: inline-flex; align-items: center; gap: 0.35em; position: relative;
-	border: 1.5px solid #B4B4B4; background: #F4F4F4; border-radius: 1mm; color: #222;
-	padding: 0.2rem 0.6rem; cursor: pointer; min-height: 2.05rem; font-size: 0.92rem; min-width: 0 !important;
-}
-label.chip:hover { background: #E9E9E9; }
-label.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-label.chip:has(input:checked) { background: #EEF0FF; border-color: var(--blue-frame); color: var(--blue-frame); box-shadow: 0 0 0 1px var(--blue-frame) inset; }
-label.chip:has(input:focus-visible) { outline: 2px solid #8080FF; outline-offset: 1px; }
-label.chip:has(input:disabled) { opacity: 0.4; cursor: default; }
-span[data-chipicon] svg { width: 1.3em; height: 1.3em; display: block; }
-span[data-pfeil] svg { width: 1.7em; height: 0.75em; display: block; }
-/* Modusleiste in Blau (Erkunden | Aufgabe ...) */
-.knopfleiste.modus-blau button { background: #fff; color: var(--blue-frame); border: 1.5px solid var(--blue-frame); font-weight: normal; box-shadow: none; }
-.knopfleiste.modus-blau button:hover:not(.aktiv) { background: var(--blue-title); }
-.knopfleiste.modus-blau button.aktiv { background: var(--blue-frame); color: #fff; }
-/* Modus per Link: ausgeblendete Elemente */
-.per-link-aus { display: none !important; }
+/* Diese Seite */
+.betriebsart { display: flex; align-items: center; gap: 0.3rem 0.8rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.betriebsart .btitel { font-size: 0.95rem; }
+.bildfuss { display: flex; justify-content: space-between; align-items: center; gap: 0.35rem; }
+#btn-start { min-width: 8.2rem; }
+.kartenformel { display: flex; align-items: center; gap: 0.3em; margin: 0.25rem 0 0.1rem; font-size: 0.95rem; color: #222; white-space: nowrap; }
+#werte, #nebenwerte { margin-top: 0.5rem; }
+#urteil { min-height: 3.7rem; }
 	</style>
-	<script>
-/* ==========================================================================
-   Sim-UI: Piktogramme, Modus per Link, Bild herunterladen (Kast, 2026-10-03)
-   ========================================================================== */
-"use strict";
-window.SimUI = (function () {
-	const P = {
-		play: '<path fill="currentColor" d="M8 5v14l11-7z"/>',
-		pause: '<path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>',
-		stopp: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5" fill="currentColor"/>',
-		reset: '<path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',
-		muell: '<path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
-		download: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
-		kopieren: '<path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
-		teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
-		speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>',
-		rechts: '<path d="M2.5 9h11V4l8.5 8-8.5 8v-5h-11z" fill="currentColor"/>',
-		links: '<path d="M21.5 9h-11V4L2 12l8.5 8v-5h11z" fill="currentColor"/>',
-		hoch: '<path d="M9 21.5v-11H4L12 2l8 8.5h-5v11z" fill="currentColor"/>',
-		runter: '<path d="M9 2.5v11H4l8 8.5 8-8.5h-5v-11z" fill="currentColor"/>',
-		plus: '<path d="M12 4.5v15M4.5 12h15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-		minus: '<path d="M4.5 12h15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-		wuerfel: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.3" cy="8.3" r="1.7" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="15.7" cy="8.3" r="1.7" fill="currentColor"/><circle cx="8.3" cy="15.7" r="1.7" fill="currentColor"/>',
-		auge: '<path d="M1.8 12C4.3 7.3 7.9 5.2 12 5.2s7.7 2.1 10.2 6.8C19.7 16.7 16.1 18.8 12 18.8S4.3 16.7 1.8 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>',
-		haken: '<path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-		notieren: '<rect x="3" y="4" width="13" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9h7M6 13h7M6 17h4" stroke="currentColor" stroke-width="1.8"/><path d="M19 12v8M15 16h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
-		schritt: '<path d="M4 4.5v15l11-7.5z" fill="currentColor"/><rect x="16" y="4.5" width="3.6" height="15" rx="1" fill="currentColor"/>',
-		zurueck: '<path fill="currentColor" d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>',
-		lupeplus: '<circle cx="10" cy="10" r="6.3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.7 14.7l5.6 5.6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M10 7v6M7 10h6" stroke="currentColor" stroke-width="2"/>',
-		lupeminus: '<circle cx="10" cy="10" r="6.3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.7 14.7l5.6 5.6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M7 10h6" stroke="currentColor" stroke-width="2"/>',
-		drehen: '<path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3.5v6.3h-6.3z" fill="currentColor"/>',
-		tausch: '<path d="M3 8.5h13V5l5 5-5 5v-3.5H3z" fill="currentColor" transform="translate(0,-2)"/><path d="M21 15.5H8V12l-5 5 5 5v-3.5h13z" fill="currentColor" transform="translate(0,-1)"/>',
-		ziel: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
-		stern: '<path d="M12 2.8l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z" fill="currentColor"/>',
-		blitz: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.8h-6.2z" fill="currentColor"/>',
-		platten_an: '<rect x="1.5" y="3" width="4" height="18" rx="0.6" fill="#E04848"/><rect x="18.5" y="3" width="4" height="18" rx="0.6" fill="#4848E0"/><path d="M7 8h8M7 16h8" stroke="#333" stroke-width="1.7"/><path d="M14.5 5.6l3 2.4-3 2.4zM14.5 13.6l3 2.4-3 2.4z" fill="#333"/>',
-		platten_aus: '<rect x="1.5" y="3" width="4" height="18" rx="0.6" fill="#B8B8B8"/><rect x="18.5" y="3" width="4" height="18" rx="0.6" fill="#B8B8B8"/>',
-		puck_plus: '<circle cx="12" cy="12" r="9.5" fill="#222"/><path d="M7 12h10M12 7v10" stroke="#FF6B6B" stroke-width="2.6" stroke-linecap="round"/>',
-		puck_minus: '<circle cx="12" cy="12" r="9.5" fill="#222"/><path d="M7 12h10" stroke="#8A8AFF" stroke-width="2.6" stroke-linecap="round"/>',
-		ladung_plus: '<circle cx="12" cy="12" r="9.3" fill="#FFE5E5" stroke="#E00000" stroke-width="2"/><path d="M7.5 12h9M12 7.5v9" stroke="#E00000" stroke-width="2.2"/>',
-		ladung_minus: '<circle cx="12" cy="12" r="9.3" fill="#E5E5FF" stroke="#0000E0" stroke-width="2"/><path d="M7.5 12h9" stroke="#0000E0" stroke-width="2.2"/>',
-		feldpfeile: '<path d="M3 6h12M3 12h12M3 18h12" stroke="#555" stroke-width="1.8"/><path d="M14 3.5l5 2.5-5 2.5zM14 9.5l5 2.5-5 2.5zM14 15.5l5 2.5-5 2.5z" fill="#555"/>',
-		bahn: '<path d="M3 19C7 19 8 6 13 6s6 8 8 8" fill="none" stroke="#E04848" stroke-width="2.4" stroke-linecap="round"/><circle cx="21" cy="14" r="2.3" fill="#222"/>',
-		an_einzeln: '<path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M4.6 19.4l2.8-2.8M16.6 7.4l2.8-2.8" stroke="#888" stroke-width="1.5"/><circle cx="12" cy="12" r="4.6" fill="#FFE5E5" stroke="#E00000" stroke-width="1.6"/><path d="M9.6 12h4.8M12 9.6v4.8" stroke="#E00000" stroke-width="1.6"/>',
-		an_ungleich: '<path d="M7 9.5Q12 4.5 17 9.5M7 14.5Q12 19.5 17 14.5M8.5 12h7" fill="none" stroke="#888" stroke-width="1.4"/><circle cx="5" cy="12" r="3.8" fill="#FFE5E5" stroke="#E00000" stroke-width="1.5"/><path d="M3 12h4M5 10v4" stroke="#E00000" stroke-width="1.4"/><circle cx="19" cy="12" r="3.8" fill="#E5E5FF" stroke="#0000E0" stroke-width="1.5"/><path d="M17 12h4" stroke="#0000E0" stroke-width="1.4"/>',
-		an_gleich: '<path d="M7 9Q9 4 8 1.5M17 9Q15 4 16 1.5M7 15Q9 20 8 22.5M17 15Q15 20 16 22.5" fill="none" stroke="#888" stroke-width="1.4"/><circle cx="5" cy="12" r="3.8" fill="#FFE5E5" stroke="#E00000" stroke-width="1.5"/><path d="M3 12h4M5 10v4" stroke="#E00000" stroke-width="1.4"/><circle cx="19" cy="12" r="3.8" fill="#FFE5E5" stroke="#E00000" stroke-width="1.5"/><path d="M17 12h4M19 10v4" stroke="#E00000" stroke-width="1.4"/>',
-		an_platten: '<path d="M7 6h10M7 10h10M7 14h10M7 18h10" stroke="#888" stroke-width="1.4"/><rect x="2.5" y="3" width="4" height="18" rx="0.5" fill="#E04848"/><rect x="17.5" y="3" width="4" height="18" rx="0.5" fill="#4848E0"/>',
-		an_ring: '<path d="M7 5h10M7 19h10" stroke="#888" stroke-width="1.4"/><rect x="2.5" y="3" width="4" height="18" rx="0.5" fill="#E04848"/><rect x="17.5" y="3" width="4" height="18" rx="0.5" fill="#4848E0"/><circle cx="12" cy="12" r="4.3" fill="#fff" stroke="#555" stroke-width="2.2"/>',
-		an_spitze: '<path d="M7 7l6.5 4M7 12h6.5M7 17l6.5-4" stroke="#888" stroke-width="1.4"/><rect x="2.5" y="3" width="4" height="18" rx="0.5" fill="#E04848"/><path d="M13 12l9-4v8z" fill="#4848E0"/>',
-		blitz_aus: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.8h-6.2z" fill="#C8C8C8"/>',
-		blitz_an: '<path d="M13.5 2L5 13.5h6L9.5 22 19 9.8h-6.2z" fill="#F2B400" stroke="#8A6400" stroke-width="0.8"/>',
-		dipol: '<ellipse cx="12" cy="12" rx="9.5" ry="4.2" fill="#E7DEC8" stroke="#8A7A55" stroke-width="1.2"/><path d="M5 12h3" stroke="#0000E0" stroke-width="1.8"/><path d="M16 12h3M17.5 10.5v3" stroke="#E00000" stroke-width="1.8"/>',
-		zerlegung: '<path d="M3 20L17 6" stroke="#C00000" stroke-width="2.2"/><path d="M14.5 4.5l4.5-0.5-0.5 4.5z" fill="#C00000"/><path d="M3 20h12M3 20V8" stroke="#555" stroke-width="1.6" stroke-dasharray="2.5 2"/>',
-		feldlinien: '<path d="M2 7c6-4 14-4 20 0M2 12h20M2 17c6 4 14 4 20 0" fill="none" stroke="#555" stroke-width="1.7"/><path d="M14 10l3 2-3 2z" fill="#555"/>',
-		erde: '<path d="M12 3v9M4.5 12h15M7.5 15.5h9M10.3 19h3.4" stroke="#333" stroke-width="2.2" stroke-linecap="round"/>',
-		parallelogramm: '<path d="M3 19L8 6h13l-5 13z" fill="none" stroke="#888" stroke-width="1.8" stroke-dasharray="3 2"/>',
-		gewicht: '<path d="M12 3v15" stroke="#111" stroke-width="2.6"/><path d="M7 15l5 6.5 5-6.5z" fill="#111"/>',
-		winkel: '<path d="M3 20h18M3 20L16 6" stroke="#555" stroke-width="2"/><path d="M10 20a7 7 0 0 0-2-4.9" fill="none" stroke="#C00000" stroke-width="2"/>',
-		pf_rechtwinklig: '<path d="M4 20h13" stroke="#008040" stroke-width="2.4"/><path d="M15 16.5l6 3.5-6 3.5z" fill="#008040" transform="translate(0,-3.5)"/><path d="M4 20V7" stroke="#0000BF" stroke-width="2.4"/><path d="M0.5 9l3.5-6 3.5 6z" fill="#0000BF"/><path d="M4 16h4v4" fill="none" stroke="#777" stroke-width="1.2"/>',
-		pf_gleich: '<path d="M2 9h15" stroke="#008040" stroke-width="2.4"/><path d="M15 5.5l6 3.5-6 3.5z" fill="#008040"/><path d="M2 16h11" stroke="#0000BF" stroke-width="2.4"/><path d="M11 12.5l6 3.5-6 3.5z" fill="#0000BF"/>',
-		pf_gegen: '<path d="M2 9h15" stroke="#008040" stroke-width="2.4"/><path d="M15 5.5l6 3.5-6 3.5z" fill="#008040"/><path d="M22 16H11" stroke="#0000BF" stroke-width="2.4"/><path d="M13 12.5L7 16l6 3.5z" fill="#0000BF"/>',
-		anhaengen: '<path d="M2 18h9" stroke="#008040" stroke-width="2.2"/><path d="M9.5 15l4.5 3-4.5 3z" fill="#008040"/><path d="M14 18l5-11" stroke="#0000BF" stroke-width="2.2"/><path d="M16.3 7.8l3.6-3.6 0.3 5z" fill="#0000BF"/>',
-		komponenten: '<path d="M4 20L18 6" stroke="#C00000" stroke-width="2.2"/><path d="M4 20h14M18 20V6" stroke="#777" stroke-width="1.6" stroke-dasharray="3 2"/>',
-		linie_fertig: '<path d="M3 19C6 12 10 8 15 7" fill="none" stroke="#C00000" stroke-width="2.4"/><path d="M15 7c2.5-.4 4 0 6 1" fill="none" stroke="#C00000" stroke-width="2.4" stroke-dasharray="2.2 2"/><circle cx="3" cy="19" r="2.2" fill="#fff" stroke="#333" stroke-width="1.4"/><path d="M17.5 4.5l4 3.3-4.8 1.7z" fill="#C00000"/>',
-		elektroskop: '<rect x="3" y="7" width="18" height="15" rx="2" fill="#EEE" stroke="#666" stroke-width="1.4"/><circle cx="12" cy="11.5" r="5.5" fill="#fff" stroke="#999" stroke-width="1"/><path d="M12 1.5v14" stroke="#B07A2A" stroke-width="2"/><rect x="8" y="0.8" width="8" height="2" rx="0.8" fill="#B07A2A"/><path d="M12 9l4 5" stroke="#B07A2A" stroke-width="1.6"/>',
-		schnipsel: '<ellipse cx="12" cy="7" rx="7" ry="5.5" fill="#E04848"/><path d="M12 12.5l-1 2.5" stroke="#999" stroke-width="1"/><rect x="3" y="19" width="4" height="2.5" fill="#E8E0C8" stroke="#999" stroke-width="0.6" transform="rotate(-12 5 20)"/><rect x="10" y="18.5" width="4" height="2.5" fill="#E8E0C8" stroke="#999" stroke-width="0.6" transform="rotate(10 12 20)"/><rect x="17" y="19.5" width="4" height="2.5" fill="#E8E0C8" stroke="#999" stroke-width="0.6"/>',
-		stab_minus: '<rect x="1.5" y="9.5" width="21" height="5" rx="2.5" fill="#F4F4F4" stroke="#888" stroke-width="1" transform="rotate(-25 12 12)"/><circle cx="18" cy="6" r="4.6" fill="#E5E5FF" stroke="#0000E0" stroke-width="1.4"/><path d="M15.6 6h4.8" stroke="#0000E0" stroke-width="1.8"/>',
-		stab_plus: '<rect x="1.5" y="9.5" width="21" height="5" rx="2.5" fill="#D8EEF4" stroke="#6A9AA8" stroke-width="1" transform="rotate(-25 12 12)"/><circle cx="18" cy="6" r="4.6" fill="#FFE5E5" stroke="#E00000" stroke-width="1.4"/><path d="M15.6 6h4.8M18 3.6v4.8" stroke="#E00000" stroke-width="1.8"/>',
-		kugel_teilen: '<path d="M0.5 12h3" stroke="#8B5A2B" stroke-width="2"/><circle cx="8.5" cy="12" r="5.2" fill="#E6E6E6" stroke="#666" stroke-width="1.3"/><circle cx="18.6" cy="12" r="5.2" fill="#FFE5E5" stroke="#E00000" stroke-width="1.3"/><path d="M16.4 12h4.4M18.6 9.8v4.4" stroke="#E00000" stroke-width="1.6"/><path d="M6.6 12h3.8M8.5 10.1v3.8" stroke="#E00000" stroke-width="1.3" opacity="0.55"/>',
-		kugel_platte: '<rect x="2" y="2" width="20" height="4" rx="0.6" fill="#E04848"/><path d="M8 4h3M9.5 2.5v3" stroke="#fff" stroke-width="1.2"/><circle cx="12" cy="12.4" r="5.6" fill="#E6E6E6" stroke="#666" stroke-width="1.3"/><path d="M12 18v4" stroke="#C9B98A" stroke-width="2.4"/>',
-		finger: '<path d="M10 22v-4.5c-2-1.5-3.5-3.5-3.5-6V9.5c0-.9 1.6-.9 1.6 0v2.5V3c0-1.3 2.4-1.3 2.4 0v7V8.2c0-1.2 2.3-1.2 2.3 0V10V9c0-1.2 2.2-1.2 2.2 0v1.2c0-1 2-1 2 0v4.3c0 2-1 3.4-2.3 4.5V22z" fill="#F2C9A0" stroke="#9A6A40" stroke-width="1"/>',
-		alle_ladungen: '<circle cx="7" cy="8" r="4" fill="#FFE5E5" stroke="#E00000" stroke-width="1.2"/><path d="M5 8h4M7 6v4" stroke="#E00000" stroke-width="1.4"/><circle cx="17" cy="8" r="2.8" fill="#E5E5FF" stroke="#0000E0" stroke-width="1.2"/><path d="M15.6 8h2.8" stroke="#0000E0" stroke-width="1.4"/><circle cx="7" cy="17.5" r="2.8" fill="#E5E5FF" stroke="#0000E0" stroke-width="1.2"/><path d="M5.6 17.5h2.8" stroke="#0000E0" stroke-width="1.4"/><circle cx="17" cy="17.5" r="4" fill="#FFE5E5" stroke="#E00000" stroke-width="1.2"/><path d="M15 17.5h4M17 15.5v4" stroke="#E00000" stroke-width="1.4"/>',
-		platte_eine: '<rect x="2.5" y="3" width="4" height="18" rx="0.5" fill="#E04848"/><path d="M15 4v8" stroke="#777" stroke-width="1"/><circle cx="15" cy="14.5" r="3" fill="#C8C8C8" stroke="#666" stroke-width="1"/>',
-		pendel_kond: '<rect x="1.5" y="3" width="3.6" height="18" rx="0.5" fill="#E04848"/><rect x="18.9" y="3" width="3.6" height="18" rx="0.5" fill="#4848E0"/><path d="M12 3v8" stroke="#777" stroke-width="1"/><circle cx="12" cy="13.5" r="3" fill="#C8C8C8" stroke="#666" stroke-width="1"/>',
-		schalter_zu: '<circle cx="4" cy="15" r="2" fill="currentColor"/><circle cx="20" cy="15" r="2" fill="currentColor"/><path d="M4 15h16" stroke="currentColor" stroke-width="2.4"/>',
-		schalter_offen: '<circle cx="4" cy="15" r="2" fill="currentColor"/><circle cx="20" cy="15" r="2" fill="currentColor"/><path d="M4 15L18 6" stroke="currentColor" stroke-width="2.4"/>',
-		zeitlupe: '<circle cx="12" cy="13" r="8.5" fill="none" stroke="#555" stroke-width="2"/><path d="M12 13V8M12 13l3.5 2" stroke="#555" stroke-width="2" stroke-linecap="round"/><path d="M9.5 2.5h5" stroke="#555" stroke-width="2"/>',
-		merken: '<path d="M6 2.5h12v19l-6-4.5-6 4.5z" fill="currentColor"/>',
-		fenster: '<rect x="4" y="4" width="16" height="16" fill="none" stroke="#C00000" stroke-width="2"/><circle cx="9" cy="9" r="1.6" fill="#333"/><circle cx="15" cy="14" r="1.6" fill="#333"/><circle cx="10" cy="16" r="1.6" fill="#333"/>',
-		richtungsfeld: '<g fill="#555" stroke="#555" stroke-width="1.5"><path d="M3 6h5M14 4l5 3M3 13l5-2M14 13h5M4 20l4-3M14 20l5 1"/><path d="M8 4.5l2 1.5-2 1.5zM19 5.6l1.6 2.4-2.8.2zM8 9.6l2 .9-1.8 1.4zM19 11.5l2 1.5-2 1.5zM8 15.6l1.1 2.3-2.4-.1zM19 19.5l2 1.7-2.5.6z"/></g>',
-		feldlinie_neu: '<path d="M2 18C6 18 8 6 14 6" fill="none" stroke="#555" stroke-width="2.2"/><path d="M12.5 3l4 3-4.3 2.6z" fill="#555"/><path d="M18 12v8M14 16h8" stroke="#295C06" stroke-width="2.4" stroke-linecap="round"/>',
-		radierer: '<path d="M3 15l9-9 7 7-6 6H8z" fill="#F4B8C0" stroke="#A04050" stroke-width="1.4" stroke-linejoin="round"/><path d="M7.5 10.5l7 7" stroke="#A04050" stroke-width="1.4"/><path d="M13 20h8" stroke="#777" stroke-width="1.6"/>',
-		punkte_abc: '<circle cx="5" cy="17" r="2.3" fill="#333"/><circle cx="12" cy="7" r="2.3" fill="#333"/><circle cx="19" cy="15" r="2.3" fill="#333"/>',
-		iso: '<ellipse cx="12" cy="12" rx="9" ry="6" fill="none" stroke="#7A1FA2" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="2.2" fill="#C00000"/>',
-		st_qu: '<rect x="3" y="4" width="18" height="16" rx="2" fill="#2E3238"/><rect x="5.5" y="7" width="13" height="6" rx="1" fill="#7CFC7C"/><path d="M7 17h3M14 17h3" stroke="#bbb" stroke-width="1.6"/>',
-		st_abstand: '<rect x="2" y="3" width="3.5" height="18" rx="0.5" fill="#E04848"/><rect x="18.5" y="3" width="3.5" height="18" rx="0.5" fill="#4848E0"/><path d="M7.5 12h9" stroke="#333" stroke-width="1.6"/><path d="M9.5 9.5L6.5 12l3 2.5zM14.5 9.5l3 2.5-3 2.5z" fill="#333"/>',
-		st_flaeche: '<path d="M3 8l6-5h12l-6 5z" fill="#E04848" opacity="0.85"/><path d="M3 19l6-5h12l-6 5z" fill="#4848E0" opacity="0.85"/><path d="M3 8v2M15 8v2" stroke="#999" stroke-width="1"/>',
-		st_material: '<rect x="2" y="3" width="3.5" height="18" rx="0.5" fill="#E04848"/><rect x="18.5" y="3" width="3.5" height="18" rx="0.5" fill="#4848E0"/><rect x="7.5" y="5" width="9" height="14" rx="1" fill="#BFE3EC" stroke="#6A9AA8" stroke-width="1"/>',
-		an_fuell: '<rect x="2" y="2" width="20" height="3.5" rx="0.5" fill="#E04848"/><rect x="2" y="18.5" width="20" height="3.5" rx="0.5" fill="#4848E0"/><rect x="4" y="9" width="10" height="9.5" fill="#A8C8FF" stroke="#5A7AB0" stroke-width="1"/><path d="M18 17V9" stroke="#333" stroke-width="1.6"/><path d="M15.5 11l2.5-3.5 2.5 3.5z" fill="#333"/>',
-		an_schicht: '<rect x="2" y="2" width="20" height="3.5" rx="0.5" fill="#E04848"/><rect x="2" y="18.5" width="20" height="3.5" rx="0.5" fill="#4848E0"/><rect x="2" y="9.5" width="20" height="5" fill="#A8C8FF" stroke="#5A7AB0" stroke-width="1"/>',
-		kugel_kond: '<rect x="2" y="3" width="3.5" height="18" rx="0.5" fill="#E04848"/><rect x="18.5" y="3" width="3.5" height="18" rx="0.5" fill="#4848E0"/><path d="M8 15h8" stroke="#888" stroke-width="1.2" stroke-dasharray="2 1.6"/><circle cx="12" cy="11" r="3.3" fill="#C8C8C8" stroke="#555" stroke-width="1"/><path d="M12 3v4.7" stroke="#777" stroke-width="0.9"/>',
-		motor_last: '<circle cx="8" cy="12" r="6" fill="#fff" stroke="#333" stroke-width="1.6"/><path d="M5.3 14.5V9.5L8 12.5l2.7-3v5" fill="none" stroke="#333" stroke-width="1.3"/><path d="M14 9l5-5" stroke="#777" stroke-width="1"/><path d="M19 4v10" stroke="#777" stroke-width="1"/><rect x="16.5" y="14" width="5" height="6" fill="#8A8A8A"/>',
-		vorspulen: '<path d="M3 5v14l9-7zM12 5v14l9-7z" fill="currentColor"/>',
-		w_halb: '<path d="M3 4c3 9 7 13 18 15" fill="none" stroke="#0000BF" stroke-width="2"/><path d="M3 11h4.6M7.6 11v10" stroke="#C00000" stroke-width="1.5" stroke-dasharray="2 1.5"/><path d="M2 21h20M2 3v18" stroke="#555" stroke-width="1.3"/>',
-		w_flaeche: '<path d="M3 4c3 9 7 13 18 15v2H3z" fill="#9FB4FF" opacity="0.7"/><path d="M3 4c3 9 7 13 18 15" fill="none" stroke="#0000BF" stroke-width="2"/><path d="M2 21h20M2 3v18" stroke="#555" stroke-width="1.3"/>',
-		w_fit: '<circle cx="5" cy="7" r="1.5" fill="#333"/><circle cx="9" cy="13" r="1.5" fill="#333"/><circle cx="14" cy="16" r="1.5" fill="#333"/><circle cx="19" cy="18.3" r="1.5" fill="#333"/><path d="M3 4c3 9 7 13 18 15" fill="none" stroke="#C86400" stroke-width="2"/><path d="M2 21h20M2 3v18" stroke="#555" stroke-width="1.3"/>',
-		euler: '<path d="M3 4c3 9 7 13 18 15" fill="none" stroke="#999" stroke-width="1.4"/><path d="M3 4l5 9h0l5 4.5 6 2.5" fill="none" stroke="#C86400" stroke-width="2.2"/><circle cx="3" cy="4" r="1.5" fill="#C86400"/><circle cx="8" cy="13" r="1.5" fill="#C86400"/><circle cx="13" cy="17.5" r="1.5" fill="#C86400"/>',
-		tangente: '<path d="M3 4c3 9 7 13 18 15" fill="none" stroke="#0000BF" stroke-width="2"/><path d="M2 2l9 17" stroke="#C00000" stroke-width="1.8"/><path d="M2 21h20" stroke="#555" stroke-width="1.3"/>',
-		energie: '<rect x="3" y="8" width="5" height="13" fill="#0000BF"/><rect x="10" y="13" width="5" height="8" fill="#C86400"/><rect x="17" y="4" width="5" height="17" fill="#295C06"/>',
-		schuetteln: '<rect x="8" y="4" width="8" height="16" rx="1.6" fill="#2E3238"/><rect x="9.3" y="6" width="5.4" height="10" fill="#9FC4FF"/><path d="M4.5 7c-1.5 3-1.5 7 0 10M2 5c-2 4-2 10 0 14M19.5 7c1.5 3 1.5 7 0 10M22 5c2 4 2 10 0 14" fill="none" stroke="#C86400" stroke-width="1.5"/>',
-		handy: '<rect x="6" y="2" width="12" height="20" rx="2.2" fill="#2E3238"/><rect x="7.6" y="4.5" width="8.8" height="14" fill="#9FC4FF"/><circle cx="12" cy="20.2" r="0.9" fill="#ccc"/>',
-		handschuh: '<path d="M7 22v-6c-2-1-3.5-3-3.5-5.5 0-1.2 1.6-1.4 2.2-.3L7 13V5c0-1.6 2.4-1.6 2.4 0v5V3.6c0-1.6 2.4-1.6 2.4 0V10V4.5c0-1.6 2.4-1.6 2.4 0V11V6.5c0-1.5 2.3-1.5 2.3 0V15c0 3-1.3 5-3 7z" fill="#B03030" stroke="#6A1A1A" stroke-width="0.9"/><path d="M7 19h9M7 21h9" stroke="#E8A0A0" stroke-width="0.8"/>',
-		stift: '<path d="M5 19L17 7l2 2L7 21H5z" fill="#2B6CB0"/><path d="M17 7l1.5-1.5a1.4 1.4 0 0 1 2 2L19 9z" fill="#333"/><path d="M5 19v2h2" fill="#777"/><circle cx="5.2" cy="20.8" r="1.5" fill="#E8E8E8" stroke="#888" stroke-width="0.8"/>',
-		stift_alu: '<path d="M5 19L17 7l2 2L7 21H5z" fill="#2B6CB0"/><path d="M17 7l1.5-1.5a1.4 1.4 0 0 1 2 2L19 9z" fill="#333"/><path d="M3 17.5l3.5-3.5 3.5 3.5L6.5 21z" fill="#D8DDE2" stroke="#7A8590" stroke-width="0.9"/>',
-		aequi: '<circle cx="12" cy="12" r="3" fill="#E04848"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#7A1FA2" stroke-width="1.5"/><circle cx="12" cy="12" r="10" fill="none" stroke="#7A1FA2" stroke-width="1.5"/>',
-		aequi_neu: '<path d="M3 16c3-6 9-8 13-7" fill="none" stroke="#7A1FA2" stroke-width="2"/><path d="M18 12v8M14 16h8" stroke="#295C06" stroke-width="2.4" stroke-linecap="round"/>',
-		pot3d: '<path d="M2 18l8 4 12-6-8-4z" fill="#E8E8E8" stroke="#888" stroke-width="0.8"/><path d="M5 17c3-1 4-12 6-12s2 9 4 10 4 0 5 .5" fill="none" stroke="#C00000" stroke-width="1.8"/>',
-		farbig: '<rect x="2" y="4" width="20" height="16" rx="2" fill="url(#g)"/><defs><linearGradient id="g"><stop offset="0" stop-color="#3050E0"/><stop offset="0.5" stop-color="#F0F0F0"/><stop offset="1" stop-color="#E03030"/></linearGradient></defs>',
-		wanne_platten: '<rect x="1.5" y="3" width="21" height="18" rx="1.5" fill="#DDEEFA" stroke="#7A9AB0" stroke-width="1"/><rect x="3.5" y="5" width="2.6" height="14" fill="#E04848"/><rect x="17.9" y="5" width="2.6" height="14" fill="#555"/>',
-		wanne_ring: '<rect x="1.5" y="3" width="21" height="18" rx="1.5" fill="#DDEEFA" stroke="#7A9AB0" stroke-width="1"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="#555" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="#E04848"/>',
-		wanne_dipol: '<rect x="1.5" y="3" width="21" height="18" rx="1.5" fill="#DDEEFA" stroke="#7A9AB0" stroke-width="1"/><circle cx="7" cy="12" r="2.6" fill="#E04848"/><circle cx="17" cy="12" r="2.6" fill="#555"/>',
-		sonde: '<path d="M4 20l9-9" stroke="#111" stroke-width="2.2"/><circle cx="14" cy="10" r="3" fill="#111"/><path d="M15.5 8.5L21 3" stroke="#C00000" stroke-width="1.4"/>',
-		t_elektron: '<circle cx="12" cy="12" r="5" fill="#E5E5FF" stroke="#0000E0" stroke-width="1.5"/><path d="M9.5 12h5" stroke="#0000E0" stroke-width="1.8"/>',
-		t_proton: '<circle cx="12" cy="12" r="8" fill="#FFE5E5" stroke="#E00000" stroke-width="1.5"/><path d="M8 12h8M12 8v8" stroke="#E00000" stroke-width="2"/>',
-		t_alpha: '<circle cx="8.5" cy="8.5" r="5" fill="#FFE5E5" stroke="#E00000" stroke-width="1.2"/><circle cx="15.5" cy="15.5" r="5" fill="#FFE5E5" stroke="#E00000" stroke-width="1.2"/><circle cx="15.5" cy="8.5" r="5" fill="#E8E8E8" stroke="#777" stroke-width="1.2"/><circle cx="8.5" cy="15.5" r="5" fill="#E8E8E8" stroke="#777" stroke-width="1.2"/><path d="M6.3 8.5h4.4M8.5 6.3v4.4M13.3 15.5h4.4M15.5 13.3v4.4" stroke="#E00000" stroke-width="1.4"/>',
-		stoppuhr: '<circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13.5V9M12 13.5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9.5 2.5h5M12 2.5v3" stroke="currentColor" stroke-width="2"/>',
-		sp_lang: '<rect x="2" y="5" width="20" height="14" rx="2" fill="#F4E2BC" stroke="#8B6508" stroke-width="0.8"/><path d="M4 5v14M6.5 5v14M9 5v14M11.5 5v14M14 5v14M16.5 5v14M19 5v14" stroke="#B87333" stroke-width="1.3"/>',
-		sp_helmholtz: '<ellipse cx="7" cy="12" rx="3" ry="9" fill="none" stroke="#B87333" stroke-width="2.6"/><ellipse cx="17" cy="12" rx="3" ry="9" fill="none" stroke="#B87333" stroke-width="2.6"/><path d="M1 12h22" stroke="#999" stroke-width="1" stroke-dasharray="2 1.5"/>',
-		sp_kurz: '<ellipse cx="12" cy="12" rx="3.5" ry="6" fill="none" stroke="#B87333" stroke-width="3"/><path d="M1 12h22" stroke="#999" stroke-width="1" stroke-dasharray="2 1.5"/>',
-		sp_draht: '<circle cx="12" cy="12" r="9" fill="none" stroke="#999" stroke-width="1"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#999" stroke-width="1"/><circle cx="12" cy="12" r="2.6" fill="#B87333"/><path d="M10.6 10.6l2.8 2.8M13.4 10.6l-2.8 2.8" stroke="#fff" stroke-width="1"/>',
-		mrt: '<rect x="2" y="4" width="20" height="16" rx="8" fill="#E8E8E8" stroke="#666" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#fff" stroke="#666" stroke-width="1.2"/><rect x="3" y="11" width="18" height="2.4" rx="1" fill="#9FC4FF"/>',
-		quench: '<path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 2-8.5z" fill="#9FC4FF" stroke="#4A7AB0" stroke-width="1.2"/>',
-		lineal: '<rect x="2" y="8" width="20" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3" stroke="currentColor" stroke-width="1.8"/>'
-	};
-	function svg(name) {
-		return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (P[name] || "") + "</svg>";
-	}
-	/* Knopf mit Piktogramm versehen; titel kommt in title und aria-label */
-	function setzeIcon(btn, name, titel) {
-		if (!btn) return;
-		/* nur bei Wechsel neu zeichnen: wird das Symbol in jedem Bild ersetzt, gehen Klicks im laufenden Betrieb verloren */
-		if (btn.dataset.ikAktuell !== name) { btn.innerHTML = svg(name); btn.dataset.ikAktuell = name; }
-		btn.classList.add("ik");
-		if (titel) { btn.title = titel; btn.setAttribute("aria-label", titel); }
-	}
-	/* Alle <button data-icon="..."> beim Laden fuellen (Text dahinter bleibt, falls data-text gesetzt) */
-	function fuelleIcons(wurzel) {
-		(wurzel || document).querySelectorAll("button[data-icon]").forEach(b => {
-			if (b.querySelector("svg")) return;
-			const t = b.getAttribute("title") || b.getAttribute("aria-label") || "";
-			const zusatz = b.dataset.text ? '<span>' + b.dataset.text + "</span>" : "";
-			b.innerHTML = svg(b.dataset.icon) + zusatz;
-			b.classList.add("ik");
-			if (t) { b.title = t; b.setAttribute("aria-label", t); }
-		});
-		(wurzel || document).querySelectorAll("span[data-chipicon]").forEach(sp => { sp.innerHTML = svg(sp.dataset.chipicon); });
-		(wurzel || document).querySelectorAll("span[data-pfeil]").forEach(sp => {
-			const f = sp.dataset.pfeil, gestr = sp.dataset.gestrichelt ? ' stroke-dasharray="4 3"' : "";
-			sp.innerHTML = '<svg viewBox="0 0 34 14" aria-hidden="true"><path d="M1 7h24" stroke="' + f + '" stroke-width="2.6"' + gestr + '/><path d="M23 1.5l10 5.5-10 5.5z" fill="' + f + '"/></svg>';
-		});
-	}
-	/* Modus per Link: ?modus=a,b zeigt nur diese Modi; bei genau einem Modus verschwindet die Leiste.
-	   leisteId: Container mit <button data-modus="...">. Liefert die erlaubten Modi. */
-	function modusPerLink(leisteId, attr) {
-		attr = attr || "modus";
-		const leiste = document.getElementById(leisteId);
-		if (!leiste) return null;
-		let roh = "";
-		try { roh = new URLSearchParams(location.search).get("modus") || ""; } catch (e) { roh = ""; }
-		const wunsch = roh.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-		const knoepfe = Array.from(leiste.querySelectorAll("button[data-" + attr + "]"));
-		const erlaubt = knoepfe.filter(b => !wunsch.length || wunsch.includes(String(b.dataset[attr]).toLowerCase()));
-		if (!erlaubt.length) return null;
-		knoepfe.forEach(b => b.classList.toggle("per-link-aus", !erlaubt.includes(b)));
-		if (erlaubt.length === 1 && wunsch.length) leiste.classList.add("per-link-aus");
-		const aktiv = knoepfe.find(b => b.classList.contains("aktiv"));
-		if (wunsch.length && (!aktiv || !erlaubt.includes(aktiv))) erlaubt[0].click();
-		return erlaubt.map(b => b.dataset[attr]);
-	}
-	function istTablet() {
-		return (navigator.maxTouchPoints || 0) > 1 && window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-	}
-	/* Kurze Meldung unten am Bildschirm (z. B. "Bild kopiert") */
-	function meldung(text) {
-		let m = document.querySelector(".kit-meldung");
-		if (!m) { m = document.createElement("div"); m.className = "kit-meldung"; m.setAttribute("role", "status"); document.body.appendChild(m); }
-		m.textContent = text; m.classList.add("zeigen");
-		clearTimeout(meldung.uhr); meldung.uhr = setTimeout(() => m.classList.remove("zeigen"), 2400);
-	}
-	/* Stil fuer Meldung und Bildleiste einmal einhaengen */
-	(function () {
-		const st = document.createElement("style");
-		st.textContent = ".kit-meldung { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #222; color: #fff; padding: 0.45rem 0.9rem; border-radius: 1mm; font-size: 0.9rem; z-index: 60; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: 90vw; text-align: center; }"
-			+ ".kit-meldung.zeigen { opacity: 0.94; }"
-			+ ".bildleiste .bl-start:not(:first-child) { margin-left: 0.55rem; }";
-		document.head.appendChild(st);
-	})();
-	/* Dateiname ohne Sonderzeichen */
-	function dateiName(dateiname) {
-		return String(dateiname).replace(/[^A-Za-z0-9ÄÖÜäöüß_.,-]+/g, "_").replace(/_+/g, "_") + ".png";
-	}
-	/* Canvas mit weissem Grund als PNG-Blob (kein Text unter dem Bild, Kast 2026-10-03: die Bedingungen stehen nur im Dateinamen) */
-	function bildBlob(canvas) { /* einheitlicher Kast-Streifen wie KI.canvasKopie: Streifen 26 px, Schrift 15 px, #888, 10 px vom rechten Rand, Grundlinie 8 px über der Unterkante */
-		const d = Math.max(1, canvas.width / Math.max(1, canvas.clientWidth || canvas.width)), streifen = Math.round(26 * d);
-		const c = document.createElement("canvas");
-		c.width = canvas.width; c.height = canvas.height + streifen;
-		const g = c.getContext("2d");
-		g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-		g.drawImage(canvas, 0, 0);
-		g.fillStyle = "#888"; g.font = Math.round(15 * d) + "px " + getComputedStyle(document.body).fontFamily;
-		g.textAlign = "right"; g.textBaseline = "alphabetic"; g.fillText("Kast", c.width - Math.round(10 * d), c.height - Math.round(8 * d));
-		return new Promise(ok => c.toBlob(ok, "image/png"));
-	}
-	function kannKopieren() { return !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem); }
-	function kannTeilen() {
-		try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob()], "x.png", { type: "image/png" })] })); }
-		catch (e) { return false; }
-	}
-	/* In die Zwischenablage (danach in OneNote mit Strg+V einfuegen) */
-	async function kopiereBild(canvas) {
-		try {
-			await navigator.clipboard.write([new ClipboardItem({ "image/png": bildBlob(canvas) })]);
-			meldung("Bild kopiert: in OneNote mit Strg+V einfügen");
-		} catch (e) { meldung("Kopieren geht hier nicht, bitte speichern"); }
-	}
-	async function teileBild(canvas, dateiname) {
-		try {
-			const blob = await bildBlob(canvas);
-			await navigator.share({ files: [new File([blob], dateiName(dateiname), { type: "image/png" })] });
-		} catch (e) { if (e && e.name !== "AbortError") meldung("Teilen geht hier nicht, bitte speichern"); }
-	}
-	/* Canvas als PNG speichern (normaler Download) */
-	function speichereBild(canvas, dateiname) {
-		bildBlob(canvas).then(blob => {
-			if (!blob) return;
-			const a = document.createElement("a");
-			a.href = URL.createObjectURL(blob);
-			a.download = dateiName(dateiname);
-			document.body.appendChild(a); a.click(); a.remove();
-			setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-		});
-	}
-	/* Speichern-Knopf zur Bildleiste ausbauen: davor Kopieren und (wo moeglich) Teilen.
-	   holeCanvas() liefert das Bild, holeName() den sprechenden Dateinamen. */
-	function bildleisteAusbauen(btn, holeCanvas, holeName, was) {
-		setzeIcon(btn, "speichern", was + " speichern");
-		btn.classList.add("neben");
-		const neu = [];
-		if (kannKopieren()) {
-			const k = document.createElement("button");
-			k.type = "button"; k.className = "neben";
-			setzeIcon(k, "kopieren", was + " kopieren (in OneNote mit Strg+V einfügen)");
-			k.addEventListener("click", () => kopiereBild(holeCanvas()));
-			neu.push(k);
-		}
-		if (kannTeilen()) {
-			const t = document.createElement("button");
-			t.type = "button"; t.className = "neben";
-			setzeIcon(t, "teilen", was + " teilen (z. B. an OneNote senden)");
-			t.addEventListener("click", () => teileBild(holeCanvas(), holeName()));
-			neu.push(t);
-		}
-		neu.forEach(k => btn.parentNode.insertBefore(k, btn));
-		(neu[0] || btn).classList.add("bl-start");
-		btn.addEventListener("click", () => speichereBild(holeCanvas(), holeName()));
-	}
-	/* Knopf "Bild speichern" an ein Canvas binden (mit Kopieren und Teilen davor) */
-	function bildKnopf(btnId, canvasOderFn, dateiname) {
-		const btn = typeof btnId === "string" ? document.getElementById(btnId) : btnId;
-		if (!btn) return;
-		const alt = (btn.getAttribute("title") || "") + (btn.getAttribute("aria-label") || "");
-		const was = /Diagramm/.test(alt) ? "Diagramm" : /Tabelle/.test(alt) ? "Tabelle" : "Bild";
-		bildleisteAusbauen(btn,
-			() => typeof canvasOderFn === "function" ? canvasOderFn() : canvasOderFn,
-			() => typeof dateiname === "function" ? dateiname() : dateiname, was);
-	}
-	/* Zelleninhalt als Text, Indizes/Hochzahlen als Unicode */
-	const TIEF = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉", "+": "₊", "-": "₋", "a": "ₐ", "e": "ₑ", "o": "ₒ", "x": "ₓ", "h": "ₕ", "k": "ₖ", "l": "ₗ", "m": "ₘ", "n": "ₙ", "p": "ₚ", "s": "ₛ", "t": "ₜ", "r": "ᵣ", "i": "ᵢ", "u": "ᵤ", "v": "ᵥ" };
-	const HOCH = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", "−": "⁻", "+": "⁺" };
-	function zellText(el) {
-		const k = el.cloneNode(true);
-		k.querySelectorAll("button, input, select").forEach(x => x.remove());
-		k.querySelectorAll("sub").forEach(s => {
-			const t = s.textContent;
-			s.replaceWith(t.split("").every(c => TIEF[c]) ? t.split("").map(c => TIEF[c]).join("") : "_" + t);
-		});
-		k.querySelectorAll("sup").forEach(s => {
-			const t = s.textContent;
-			s.replaceWith(t.split("").every(c => HOCH[c]) ? t.split("").map(c => HOCH[c]).join("") : "^" + t);
-		});
-		return k.textContent.replace(/\s+/g, " ").trim();
-	}
-	/* Messtabelle als PNG speichern (Kopf fett, Linien wie booktabs, darunter Beschriftung) */
-	function tabellenCanvas(tabelle, titel, zeilen) {
-		if (typeof tabelle === "string") tabelle = document.getElementById(tabelle);
-		if (typeof zeilen === "function") zeilen = zeilen();
-		const reihen = Array.from(tabelle.querySelectorAll("tr")).filter(tr => tr.offsetParent !== null || !tabelle.offsetParent)
-			.map(tr => ({ kopf: !!tr.closest("thead"), zellen: Array.from(tr.children).filter(z => z.offsetParent !== null || !tabelle.offsetParent).map(zellText) }))
-			.filter(r => r.zellen.length);
-		const f = 2, schrift = "'Libertinus Sans', 'Segoe UI', sans-serif";
-		const m = document.createElement("canvas").getContext("2d");
-		const spalten = Math.max(...reihen.map(r => r.zellen.length));
-		const breiten = new Array(spalten).fill(30);
-		reihen.forEach(r => r.zellen.forEach((z, i) => {
-			m.font = (r.kopf ? "bold " : "") + "15px " + schrift;
-			breiten[i] = Math.max(breiten[i], m.measureText(z).width + 24);
-		}));
-		const rand = 16, zh = 26, kopfH = titel ? 30 : 0;
-		const W = breiten.reduce((a, b) => a + b, 0) + 2 * rand;
-		const extra = (zeilen || []).length * 19;
-		const H = kopfH + reihen.length * zh + 2 * rand + (extra ? extra + 10 : 0);
-		const c = document.createElement("canvas");
-		c.width = W * f; c.height = H * f;
-		const g = c.getContext("2d");
-		g.scale(f, f);
-		g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-		g.fillStyle = "#111"; g.textBaseline = "middle";
-		if (titel) { g.font = "bold 16px " + schrift; g.fillText(titel, rand, rand + 10); }
-		let y = rand + kopfH;
-		const linie = (yy, d) => { g.strokeStyle = "#111"; g.lineWidth = d; g.beginPath(); g.moveTo(rand, yy); g.lineTo(W - rand, yy); g.stroke(); };
-		linie(y, 1.4);
-		reihen.forEach((r, ri) => {
-			let x = rand;
-			g.font = (r.kopf ? "bold " : "") + "15px " + schrift;
-			g.textAlign = "center";
-			r.zellen.forEach((z, i) => { g.fillText(z, x + breiten[i] / 2, y + zh / 2); x += breiten[i]; });
-			y += zh;
-			if (r.kopf && (!reihen[ri + 1] || !reihen[ri + 1].kopf)) linie(y, 0.8);
-		});
-		linie(y, 1.4);
-		g.textAlign = "left"; g.font = "13px " + schrift; g.fillStyle = "#333";
-		(zeilen || []).forEach((z, i) => g.fillText(z, rand, y + 18 + i * 19));
-		return c;
-	}
-	function speichereTabelle(tabelle, dateiname, titel, zeilen) {
-		speichereBild(tabellenCanvas(tabelle, titel, zeilen), typeof dateiname === "function" ? dateiname() : dateiname);
-	}
-	/* Knopf "Tabelle speichern" binden (mit Kopieren und Teilen davor) */
-	function tabelleKnopf(btnId, tabelle, dateiname, titel, zeilenFn) {
-		const btn = typeof btnId === "string" ? document.getElementById(btnId) : btnId;
-		if (!btn) return;
-		bildleisteAusbauen(btn, () => tabellenCanvas(tabelle, titel, zeilenFn), () => typeof dateiname === "function" ? dateiname() : dateiname, "Tabelle");
-	}
-	/* Vorzeichen einer Ladung als gezeichnete Striche genau in der Kreismitte (nie als Textzeichen) */
-	function ladungsZeichen(g, x, y, r, q, farbe, breite) {
-		const k = Math.max(3.5, 0.48 * r);
-		g.save();
-		g.strokeStyle = farbe || "#fff"; g.lineWidth = breite || Math.max(2, r / 5); g.lineCap = "butt";
-		g.beginPath();
-		if (q !== 0) { g.moveTo(x - k, y); g.lineTo(x + k, y); }
-		if (q > 0) { g.moveTo(x, y - k); g.lineTo(x, y + k); }
-		g.stroke();
-		g.restore();
-	}
-	document.addEventListener("DOMContentLoaded", () => fuelleIcons());
-	return { ladungsZeichen, svg, setzeIcon, fuelleIcons, modusPerLink, speichereBild, bildKnopf, speichereTabelle, tabelleKnopf, istTablet, meldung, kopiereBild, bildleisteAusbauen, tabellenCanvas };
-})();
-	</script>
-
 <style id="kast-design">
 /* ==========================================================================
    Kast-Design 2026-11 (Klasse 12): ein Bediensystem für alle Simulationen
@@ -1483,7 +520,7 @@ html.kd canvas.sim { border-radius: 4px; }
 /* ---------- Handy: größere Tippflächen ---------- */
 @media (max-width: 560px) {
 	html.kd .modusleiste { width: 100%; }
-	html.kd .zeile:has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
+	html.kd .zeile:not(.verborgen):not([hidden]):has(> input[type="range"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; align-items: center; }
 	html.kd .zeile:has(> input[type="range"]) > label { grid-column: 1 / -1; flex: none !important; }
 	html.kd .zeile > input[type="range"] { min-width: 0; width: 100%; }
 	html.kd .modusleiste button { flex: 1 1 auto; justify-content: center; padding: 0.3rem 0.6rem; }
@@ -1932,31 +969,42 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<span class="nummer platzhalter">12</span>
 	</div>
 
+	<div class="tcb gruen auftrag-kasten">
+		<div class="tcb-title">Ihr Auftrag: Das Zyklotron an seiner Grenze</div>
+		<div class="tcb-body auftrag-text"><ol>
+			<li>Starten Sie ein Proton in der Betriebsart „relativistisch, feste Frequenz“. Beobachten Sie die Bahn, die Energie und die beiden Frequenzen.</li>
+			<li>Wiederholen Sie den Versuch mit dem „Synchrozyklotron“.</li>
+			<li>Vergleichen Sie: Warum gerät das Proton nur bei fester Frequenz außer Takt?</li>
+		</ol></div>
+	</div>
+
 	<div class="tcb blau" id="box-sim">
 		<div class="tcb-title">Simulation: Protonen im Zyklotron</div>
 		<div class="tcb-body">
+			<div class="betriebsart"><span class="btitel">Betriebsart</span><div class="knopfleiste" id="art-knoepfe"><button data-wert="klassisch">klassisch</button><button data-wert="relativ" class="aktiv">relativistisch, feste Frequenz</button><button data-wert="synchro">Synchrozyklotron</button></div></div>
 			<div class="zweispaltig">
 				<div>
-					<canvas id="zyk-canvas" class="sim"></canvas>
-					<div class="bildleiste knopfleiste">
-						<button id="btn-start" class="haupt" data-icon="play" title="Start"></button>
-						<button id="btn-reset" class="neben" data-icon="reset" title="Zurücksetzen"></button>
-						<button id="btn-zyk-bild" class="neben" data-icon="download" title="Bahn speichern"></button>
+					<canvas id="zyk-canvas" class="sim" role="img" aria-label="Schrägbild des Zyklotrons mit der Bahn des Protons"></canvas>
+					<div class="bildfuss">
+						<button id="btn-start" class="haupt"></button>
+						<div class="bildleiste knopfleiste"><button id="btn-reset" class="neben" data-icon="reset" title="Zurücksetzen"></button>
+						<button id="btn-zyk-bild" class="neben" title="Bild speichern"></button></div>
 					</div>
 				</div>
 				<div>
-					<canvas id="energie-canvas" class="sim"></canvas>
-					<div class="bildleiste knopfleiste"><button id="btn-e-bild" class="neben" data-icon="download" title="Diagramm speichern"></button></div>
+					<canvas id="energie-canvas" class="sim" role="img" aria-label="Diagramm: kinetische Energie über der Zahl der Umläufe"></canvas>
+					<div class="bildleiste knopfleiste"><button id="btn-e-bild" class="neben" title="Diagramm speichern"></button></div>
+					<div id="werte"></div>
 				</div>
 			</div>
+			<div id="nebenwerte"></div>
+			<div id="urteil" role="status"></div>
 			<div class="steuerung">
-				<div class="zeile"><label>Betriebsart</label><span class="knopfleiste" id="art-knoepfe"><button data-wert="klassisch" class="aktiv" title="klassisch gerechnet">klassisch</button><button data-wert="relativ" title="relativistisch, feste Frequenz">relativistisch</button><button data-wert="synchro" title="Synchrozyklotron (Frequenz wird nachgeführt)">Synchrozyklotron</button></span></div>
-				<div class="zeile"><label>Flussdichte <i class="gr">B</i></label><input type="range" id="regler-b" min="0.5" max="2" step="0.05" value="1.5"><span class="wert" id="wert-b"></span></div>
+				<div class="zeile"><label>Flussdichte <i class="gr gB">B</i></label><input type="range" id="regler-b" min="0.5" max="2" step="0.05" value="1.5"><span class="wert" id="wert-b"></span></div>
 				<div class="zeile"><label>Spaltspannung <i class="gr">U</i></label><input type="range" id="regler-u" min="5" max="100" step="5" value="50"><span class="wert" id="wert-u"></span></div>
 				<div class="zeile"><label>Duantenradius <i class="gr">R</i></label><input type="range" id="regler-r" min="0.2" max="2.5" step="0.05" value="1"><span class="wert" id="wert-r"></span></div>
 			</div>
-			<div class="auswertung" id="auswertung"></div>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Im Spalt wirkt ein elektrisches Wechselfeld, im Innern der Duanten ist das Feld elektrisch feldfrei, aber vom Magnetfeld durchsetzt. Spirale schematisch: Der Spalt ist stark vergr&ouml;&szlig;ert.</p></div></details>
+			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Das Magnetfeld durchsetzt die Duanten, ein elektrisches Feld (orange) gibt es nur im Spalt. Das Bild ist nicht maßstäblich: Der Spalt ist stark vergrößert, und bei vielen Umläufen ist nur ein Teil der Bahnen gezeichnet.</p></div></details>
 		</div>
 	</div>
 
@@ -1965,174 +1013,394 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 
 <script>
 "use strict";
-const K = window.SimKit, P = window.SimPlus;
-const MP = 938.272, Q = 1.602e-19, M_KG = 1.6726e-27, C_L = 2.998e8;
+/* Piktogramme, Bild kopieren, teilen, speichern (Kast) */
+window.SimUI = (function () {
+	const P = {
+		play: '<path fill="currentColor" d="M8 5v14l11-7z"/>',
+		pause: '<path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>',
+		reset: '<path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>',
+		kopieren: '<path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
+		teilen: '<path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z"/>',
+		speichern: '<path fill="currentColor" d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>'
+	};
+	function svg(name) {
+		return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (P[name] || "") + "</svg>";
+	}
+	/* Knopf mit Piktogramm versehen (mit Wort bei der Hauptaktion); titel kommt in title und aria-label */
+	function setzeIcon(btn, name, titel, wort) {
+		const neu = name + "|" + (wort || "");
+		/* nur bei Wechsel neu zeichnen: wird das Symbol in jedem Bild ersetzt, gehen Klicks im laufenden Betrieb verloren */
+		if (btn.dataset.ikAktuell !== neu) { btn.innerHTML = svg(name) + (wort ? "<span>" + wort + "</span>" : ""); btn.dataset.ikAktuell = neu; }
+		btn.classList.add("ik");
+		btn.title = titel; btn.setAttribute("aria-label", titel);
+	}
+	/* Kurze Meldung unten am Bildschirm (z. B. "Bild kopiert") */
+	function meldung(text) {
+		let m = document.querySelector(".kit-meldung");
+		if (!m) { m = document.createElement("div"); m.className = "kit-meldung"; m.setAttribute("role", "status"); document.body.appendChild(m); }
+		m.textContent = text; m.classList.add("zeigen");
+		clearTimeout(meldung.uhr); meldung.uhr = setTimeout(() => m.classList.remove("zeigen"), 2400);
+	}
+	/* Stil fuer Meldung und Bildleiste einmal einhaengen */
+	(function () {
+		const st = document.createElement("style");
+		st.textContent = ".kit-meldung { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #222; color: #fff; padding: 0.45rem 0.9rem; border-radius: 1mm; font-size: 0.9rem; z-index: 60; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: 90vw; text-align: center; }"
+			+ ".kit-meldung.zeigen { opacity: 0.94; }"
+			+ ".bildleiste .bl-start:not(:first-child) { margin-left: 0.55rem; }";
+		document.head.appendChild(st);
+	})();
+	/* Dateiname ohne Sonderzeichen */
+	function dateiName(dateiname) {
+		return String(dateiname).replace(/[^A-Za-z0-9ÄÖÜäöüß_.,-]+/g, "_").replace(/_+/g, "_") + ".png";
+	}
+	/* Canvas mit weissem Grund als PNG-Blob (kein Text unter dem Bild, Kast 2026-10-03: die Bedingungen stehen nur im Dateinamen) */
+	function bildBlob(canvas) { /* einheitlicher Kast-Streifen wie KI.canvasKopie: Streifen 26 px, Schrift 15 px, #888, 10 px vom rechten Rand, Grundlinie 8 px über der Unterkante */
+		const d = Math.max(1, canvas.width / Math.max(1, canvas.clientWidth || canvas.width)), streifen = Math.round(26 * d);
+		const c = document.createElement("canvas");
+		c.width = canvas.width; c.height = canvas.height + streifen;
+		const g = c.getContext("2d");
+		g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+		g.drawImage(canvas, 0, 0);
+		g.fillStyle = "#888"; g.font = Math.round(15 * d) + "px " + getComputedStyle(document.body).fontFamily;
+		g.textAlign = "right"; g.textBaseline = "alphabetic"; g.fillText("Kast", c.width - Math.round(10 * d), c.height - Math.round(8 * d));
+		return new Promise(ok => c.toBlob(ok, "image/png"));
+	}
+	function kannKopieren() { return !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem); }
+	function kannTeilen() {
+		try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob()], "x.png", { type: "image/png" })] })); }
+		catch (e) { return false; }
+	}
+	/* In die Zwischenablage (danach in OneNote mit Strg+V einfuegen) */
+	async function kopiereBild(canvas) {
+		try {
+			await navigator.clipboard.write([new ClipboardItem({ "image/png": bildBlob(canvas) })]);
+			meldung("Bild kopiert: in OneNote mit Strg+V einfügen");
+		} catch (e) { meldung("Kopieren geht hier nicht, bitte speichern"); }
+	}
+	async function teileBild(canvas, dateiname) {
+		try {
+			const blob = await bildBlob(canvas);
+			await navigator.share({ files: [new File([blob], dateiName(dateiname), { type: "image/png" })] });
+		} catch (e) { if (e && e.name !== "AbortError") meldung("Teilen geht hier nicht, bitte speichern"); }
+	}
+	/* Canvas als PNG speichern (normaler Download) */
+	function speichereBild(canvas, dateiname) {
+		bildBlob(canvas).then(blob => {
+			if (!blob) return;
+			const a = document.createElement("a");
+			a.href = URL.createObjectURL(blob);
+			a.download = dateiName(dateiname);
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+		});
+	}
+	/* Speichern-Knopf zur Bildleiste ausbauen: davor Kopieren und (wo moeglich) Teilen.
+	   holeCanvas() liefert das Bild, holeName() den sprechenden Dateinamen. */
+	function bildleisteAusbauen(btn, holeCanvas, holeName, was) {
+		setzeIcon(btn, "speichern", was + " speichern");
+		btn.classList.add("neben");
+		const neu = [];
+		if (kannKopieren()) {
+			const k = document.createElement("button");
+			k.type = "button"; k.className = "neben";
+			setzeIcon(k, "kopieren", was + " kopieren (in OneNote mit Strg+V einfügen)");
+			k.addEventListener("click", () => kopiereBild(holeCanvas()));
+			neu.push(k);
+		}
+		if (kannTeilen()) {
+			const t = document.createElement("button");
+			t.type = "button"; t.className = "neben";
+			setzeIcon(t, "teilen", was + " teilen (z. B. an OneNote senden)");
+			t.addEventListener("click", () => teileBild(holeCanvas(), holeName()));
+			neu.push(t);
+		}
+		neu.forEach(k => btn.parentNode.insertBefore(k, btn));
+		(neu[0] || btn).classList.add("bl-start");
+		btn.addEventListener("click", () => speichereBild(holeCanvas(), holeName()));
+	}
+	/* Knopf "Bild speichern" an ein Canvas binden (mit Kopieren und Teilen davor) */
+	function bildKnopf(btnId, canvasOderFn, dateiname) {
+		const btn = typeof btnId === "string" ? document.getElementById(btnId) : btnId;
+		if (!btn) return;
+		const alt = (btn.getAttribute("title") || "") + (btn.getAttribute("aria-label") || "");
+		const was = /Diagramm/.test(alt) ? "Diagramm" : /Tabelle/.test(alt) ? "Tabelle" : "Bild";
+		bildleisteAusbauen(btn,
+			() => typeof canvasOderFn === "function" ? canvasOderFn() : canvasOderFn,
+			() => typeof dateiname === "function" ? dateiname() : dateiname, was);
+	}
+	document.querySelectorAll("button[data-icon]").forEach(b => setzeIcon(b, b.dataset.icon, b.title));
+	return { setzeIcon, bildKnopf };
+})();
+</script>
+<script>
+"use strict";
+/* Zyklotron (Kast, überarbeitet 2027-01-01): Schrägbild wie auf dem Blatt A.6.2, drei Betriebsarten */
+const MP = 938.272, Q = 1.602e-19, M_KG = 1.6726e-27, C_L = 2.998e8;   /* Ruheenergie in MeV, Ladung in C, Masse in kg, c in m/s */
+const SCHRIFT = "'Libertinus Sans', 'Segoe UI', system-ui, sans-serif";
+const FARBE = { plus: "#E03030", B: "#00838F", E: "#D46A00", bremsen: "#333" };
+const ARTEN = {
+	klassisch: { name: "klassisch", farbe: "#808080" },
+	relativ: { name: "relativistisch, feste Frequenz", farbe: "#BF0000" },
+	synchro: { name: "Synchrozyklotron", farbe: "#0000BF" }
+};
+const zustand = { art: "relativ", B: 1.5, U: 50, R: 1 };   /* B in T, U in kV, R in m */
+const laeufe = {};   /* je Betriebsart der letzte Lauf mit den eingestellten Werten, zum Vergleichen */
+let lauf = null, uhr = null;
 
-const zustand = { art: "klassisch", B: 1.5, U: 50, R: 1, laeuft: false };
-let lauf = null;
+const de = (z, n) => z.toFixed(n).replace(".", ",");
+function sig(z, n) { return z === 0 ? "0" : de(z, Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(z))))); }
+const el = id => document.getElementById(id);
 
-function neuerLauf() {
-	return { E: 0, t: 0, phase: 0, halb: 0, radien: [], energien: [], phasen: [], ende: "" };
-}
-function f0() { return Q * zustand.B / (2 * Math.PI * M_KG); }
+/* ---------------- Physik ---------------- */
+function neuerLauf(art) { return { art, U: zustand.U, E: 0, Emax: 0, nMax: 0, phase: 0, halb: 0, radien: [], energien: [], orte: [], ort: 0, ende: "" }; }
+const f0 = () => Q * zustand.B / (2 * Math.PI * M_KG);
+const eKlassisch = () => Math.pow(Q * zustand.B * zustand.R, 2) / (2 * M_KG) / 1.602e-13;   /* MeV */
+/* Spannung beim nächsten Spaltdurchgang in kV; negativ: das Proton wird gebremst */
+const spaltspannung = l => zustand.U * Math.cos(l ? l.phase : 0);
+/* ein Spaltdurchgang und der folgende halbe Umlauf */
 function schritt(l) {
 	if (l.ende) return false;
-	const rel = zustand.art !== "klassisch";
+	const rel = l.art !== "klassisch";
+	l.U = spaltspannung(l);
+	l.E = Math.max(0, l.E + l.U / 1000);
 	const g = rel ? 1 + l.E / MP : 1;
-	/* Spaltdurchgang: Spannung zur aktuellen Phase */
-	const U = zustand.U / 1000 * Math.cos(l.phase);      /* MeV pro Durchgang, bei Phase 0 maximal */
-	l.E = Math.max(0, l.E + (l.halb === 0 ? zustand.U / 1000 : U));
-	const g2 = rel ? 1 + l.E / MP : 1;
 	const pc = rel ? Math.sqrt(l.E * l.E + 2 * l.E * MP) : MP * Math.sqrt(2 * l.E / MP);
 	const r = pc * 1.602e-13 / C_L / (Q * zustand.B);
-	/* halber Umlauf */
-	const Th = Math.PI * g2 * M_KG / (Q * zustand.B);
-	const fRF = zustand.art === "synchro" ? f0() / g2 : f0();
-	l.t += Th; l.phase += 2 * Math.PI * fRF * Th - Math.PI;   /* Feld polt nach halbem Umlauf um */
+	const Th = Math.PI * g * M_KG / (Q * zustand.B);
+	const fU = l.art === "synchro" ? f0() / g : f0();
+	l.phase += 2 * Math.PI * fU * Th - Math.PI;   /* das Feld polt nach einem halben Umlauf um */
 	l.phase = Math.atan2(Math.sin(l.phase), Math.cos(l.phase));
+	/* Lage der Bahn im Spalt (nach hinten positiv): rechts läuft das Proton nach vorn, links nach hinten */
+	if (!l.halb) l.ort = 0.76 * r;
+	l.orte.push(l.ort); l.ort += (l.halb % 2 ? 2 : -2) * r;
 	l.halb++;
-	l.radien.push(r); l.energien.push(l.E); l.phasen.push(l.phase);
-	if (r >= zustand.R) { l.ende = "extrahiert"; return false; }
-	if (l.halb > 20000) { l.ende = "abgebrochen"; return false; }
-	if (l.halb > 50 && Math.abs(l.phase) > Math.PI / 2 && zustand.art === "relativ") {
-		/* Teilchen wird gebremst; laeuft weiter, bis es wieder in Phase kommt oder verloren geht */
-		if (l.E < 1e-4) { l.ende = "verloren"; return false; }
-	}
-	return true;
+	l.radien.push(r); l.energien.push(l.E);
+	if (l.E > l.Emax) { l.Emax = l.E; l.nMax = l.halb; }
+	if (r >= zustand.R) l.ende = "ausgelenkt";
+	else if (l.halb > 50 && Math.abs(l.phase) > Math.PI / 2 && l.E < 1e-4) l.ende = "verloren";
+	else if (l.halb > 600000) l.ende = "abgebrochen";
+	return !l.ende;
 }
 
-const cZ = document.getElementById("zyk-canvas"), gZ = cZ.getContext("2d");
-const cE = document.getElementById("energie-canvas"), gE = cE.getContext("2d");
-let WZ = 370, HZ = 370, WE = 370, HE = 370;
+/* ---------------- Bild: Schrägbild wie auf dem Blatt ---------------- */
+const cZ = el("zyk-canvas"), gZ = cZ.getContext("2d"), cE = el("energie-canvas"), gE = cE.getContext("2d");
+let WZ = 0, HZ = 0, WE = 0, HE = 0;
 
+function pfeil(g, x1, y1, x2, y2, farbe, breite, kopf, saum) {
+	const l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l;
+	const form = () => {
+		g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - ux * kopf * 0.8, y2 - uy * kopf * 0.8); g.stroke();
+		g.beginPath(); g.moveTo(x2, y2);
+		g.lineTo(x2 - ux * kopf - uy * kopf * 0.42, y2 - uy * kopf + ux * kopf * 0.42);
+		g.lineTo(x2 - ux * kopf * 0.78, y2 - uy * kopf * 0.78);
+		g.lineTo(x2 - ux * kopf + uy * kopf * 0.42, y2 - uy * kopf - ux * kopf * 0.42); g.closePath();
+	};
+	g.save(); g.lineJoin = "round"; g.lineCap = "butt";
+	if (saum) { g.strokeStyle = "#fff"; g.lineWidth = breite + 3; form(); g.lineWidth = 3; g.stroke(); }
+	g.strokeStyle = g.fillStyle = farbe; g.lineWidth = breite; form(); g.fill();
+	g.restore();
+}
+function schrift(g, s, x, y, px, stil, farbe, lage) {
+	g.font = (stil ? stil + " " : "") + px + "px " + SCHRIFT; g.fillStyle = farbe || "#111"; g.textAlign = lage || "left"; g.fillText(s, x, y);
+	return g.measureText(s).width;
+}
+function verlauf(g, x1, y1, x2, y2, farben) {
+	const v = g.createLinearGradient(x1, y1, x2, y2); farben.forEach((f, i) => v.addColorStop(i / (farben.length - 1), f)); return v;
+}
 function zeichneZyk() {
-	gZ.clearRect(0, 0, WZ, HZ);
-	/* Der Duantenradius ist maßstäblich (2,5 m füllen das Bild), B zeigt sich in den Feldsymbolen, U im Spalt */
-	const cx = WZ / 2 - 12, cy = HZ / 2, Rp = (Math.min(WZ, HZ) / 2 - 30) * zustand.R / 2.5, spalt = 10;
-	/* Magnetpol als Hintergrund: Feld aus der Zeichenebene heraus */
-	const rPol = Math.min(WZ, HZ) / 2 - 22;
-	const pg = gZ.createRadialGradient(cx, cy, rPol * 0.2, cx, cy, rPol);
-	pg.addColorStop(0, "rgba(0,0,191,0.05)"); pg.addColorStop(1, "rgba(0,0,191,0.12)");
-	gZ.fillStyle = pg; gZ.beginPath(); gZ.arc(cx, cy, rPol, 0, 2 * Math.PI); gZ.fill();
-	const fa = "rgba(70,70,140," + (0.2 + 0.5 * zustand.B / 2) + ")";
-	gZ.strokeStyle = fa; gZ.fillStyle = fa; gZ.lineWidth = 1;
-	for (let x = cx - rPol; x <= cx + rPol; x += 28) for (let y = cy - rPol; y <= cy + rPol; y += 28) {
-		if (Math.hypot(x - cx, y - cy) > rPol - 8 || Math.hypot(x - cx, y - cy) < Rp + 6) continue;
-		gZ.beginPath(); gZ.arc(x, y, 4, 0, 2 * Math.PI); gZ.stroke(); gZ.beginPath(); gZ.arc(x, y, 1.2, 0, 2 * Math.PI); gZ.fill();
+	const g = gZ, TAU = 2 * Math.PI, KOPF = 24;
+	g.clearRect(0, 0, WZ, HZ); g.lineJoin = g.lineCap = "round"; g.textBaseline = "alphabetic";
+	/* Einheit 1 wie 1 cm im Blattbild; das Gerät wächst mit dem Duantenradius */
+	const s = Math.min((WZ - 4) / 5.95, (HZ - KOPF) / 6.45) * (0.75 + 0.25 * zustand.R / 2.5);
+	const cx = WZ / 2 - 0.1 * s, cy = KOPF + (HZ - KOPF) / 2 + 0.02 * s;
+	const X = x => cx + x * s, Y = y => cy - y * s, K = 0.38;
+	const spalt = 0.15, rD = 2.3, rP = 2.55, tP = 0.5, yN = -0.62, yS = 2.25;
+	/* Polschuh als Scheibe: Deckfläche bei yo, Dicke tP */
+	const pol = (yo, mantel, deckel, rand) => {
+		g.strokeStyle = rand; g.lineWidth = 1;
+		g.fillStyle = mantel; g.beginPath(); g.moveTo(X(-rP), Y(yo)); g.lineTo(X(-rP), Y(yo - tP)); g.ellipse(cx, Y(yo - tP), rP * s, rP * K * s, 0, Math.PI, 0, true); g.lineTo(X(rP), Y(yo));
+		g.ellipse(cx, Y(yo), rP * s, rP * K * s, 0, 0, Math.PI, false); g.closePath(); g.fill();
+		g.beginPath(); g.moveTo(X(-rP), Y(yo)); g.lineTo(X(-rP), Y(yo - tP)); g.ellipse(cx, Y(yo - tP), rP * s, rP * K * s, 0, Math.PI, 0, true); g.lineTo(X(rP), Y(yo)); g.stroke();
+		g.fillStyle = deckel; g.beginPath(); g.ellipse(cx, Y(yo), rP * s, rP * K * s, 0, 0, TAU); g.fill(); g.stroke();
+	};
+	/* Nordpol unten */
+	pol(yN, verlauf(g, X(-rP), 0, X(rP), 0, ["#D07F7F", "#F6C6C6", "#DF9C9C"]), "#F9D6D6", "#7B1A1A");
+	schrift(g, "N", X(-1.6), Y(-1.72), Math.max(13, 0.34 * s), "bold", "#701818", "center");
+	/* Feldlinien hinten: Anzahl proportional zu B */
+	const nB = Math.round(6 * zustand.B);
+	g.strokeStyle = "rgba(0,131,143,0.75)"; g.lineWidth = 1;
+	for (let i = 0; i < nB; i++) {
+		const x = 2.3 * (-1 + 2 * (i + 0.5) / nB), t = rP * K * Math.sqrt(1 - (x / rP) * (x / rP)) * 0.85;
+		g.beginPath(); g.moveTo(X(x), Y(yN + t)); g.lineTo(X(x), Y(yS - tP + t)); g.stroke();
 	}
-	/* Duanten: Kupferhalbschalen mit Glanz */
-	for (const oben of [true, false]) {
-		const yc = oben ? cy - spalt / 2 : cy + spalt / 2;
-		const dg = gZ.createLinearGradient(cx - Rp, yc - (oben ? Rp : 0), cx + Rp, yc + (oben ? 0 : Rp));
-		dg.addColorStop(0, "#F6D2A8"); dg.addColorStop(0.45, "#E7B07A"); dg.addColorStop(1, "#B9773E");
-		gZ.fillStyle = dg; gZ.strokeStyle = "#7A4A1E"; gZ.lineWidth = 1.6;
-		gZ.beginPath(); if (oben) gZ.arc(cx, yc, Rp, Math.PI, 0); else gZ.arc(cx, yc, Rp, 0, Math.PI); gZ.closePath(); gZ.fill(); gZ.stroke();
+	/* Duanten aus Kupfer */
+	for (const v of [-1, 1]) {
+		const mx = X(v * spalt), a0 = Math.PI / 2, aA = v < 0 ? Math.PI : 0, ry = rD * K * s, h = 0.3 * s;
+		g.strokeStyle = "#4A2E14"; g.lineWidth = 1;
+		g.fillStyle = verlauf(g, X(v < 0 ? -rD : 0), 0, X(v < 0 ? 0 : rD), 0, ["#B06E31", "#814F22"]);
+		g.beginPath(); g.ellipse(mx, Y(0), rD * s, ry, 0, aA, a0, v < 0); g.lineTo(mx, Y(0) + ry + h); g.ellipse(mx, Y(0) + h, rD * s, ry, 0, a0, aA, v > 0); g.closePath(); g.fill(); g.stroke();
+		g.fillStyle = verlauf(g, 0, Y(0) - ry, 0, Y(0) + ry, ["#EAD5C2", "#D5AD87"]);
+		g.beginPath(); g.ellipse(mx, Y(0), rD * s, ry, 0, -a0, a0, v < 0); g.closePath(); g.fill(); g.stroke();
 	}
-	/* Feldsymbole auf den Duanten (Dichte ~ B) */
-	const nf = Math.max(3, Math.round(10 * Rp / (Math.min(WZ, HZ) / 2)));
-	gZ.strokeStyle = "rgba(90,50,20,0.45)"; gZ.fillStyle = "rgba(90,50,20,0.45)";
-	for (let k = 0; k < nf; k++) {
-		const x = cx - Rp * 0.75 + k * Rp * 1.5 / Math.max(1, nf - 1);
-		for (const y of [cy - Rp * 0.45, cy + Rp * 0.5]) { gZ.beginPath(); gZ.arc(x, y, 3.5, 0, 2 * Math.PI); gZ.stroke(); gZ.beginPath(); gZ.arc(x, y, 1, 0, 2 * Math.PI); gZ.fill(); }
-	}
-	/* Wechselspannungsquelle (Kreis mit Sinus) rechts, Leitungen zu beiden Duanten */
-	{
-		const qx = Math.min(WZ - 18, cx + Rp + 40), qr = 12;
-		gZ.strokeStyle = "#333"; gZ.lineWidth = 1.4;
-		gZ.beginPath(); gZ.moveTo(cx + Rp * 0.7, cy - spalt / 2 - Rp * 0.71); gZ.lineTo(qx, cy - spalt / 2 - Rp * 0.71); gZ.lineTo(qx, cy - qr); gZ.stroke();
-		gZ.beginPath(); gZ.moveTo(cx + Rp * 0.7, cy + spalt / 2 + Rp * 0.71); gZ.lineTo(qx, cy + spalt / 2 + Rp * 0.71); gZ.lineTo(qx, cy + qr); gZ.stroke();
-		gZ.fillStyle = "#fff"; gZ.beginPath(); gZ.arc(qx, cy, qr, 0, 2 * Math.PI); gZ.fill(); gZ.stroke();
-		gZ.beginPath(); for (let i = 0; i <= 20; i++) { const x = qx - 7 + 14 * i / 20, y = cy - 4 * Math.sin(2 * Math.PI * i / 20); i ? gZ.lineTo(x, y) : gZ.moveTo(x, y); } gZ.stroke();
-	}
-	/* Wechselfeld im Spalt: Pfeildicke ~ Spaltspannung */
-	for (const xs of [-0.6, 0, 0.6]) P.pfeil(gZ, cx + xs * Rp, cy + spalt / 2, cx + xs * Rp, cy - spalt / 2, P.FARBEN.blau, 0.8 + 2.4 * zustand.U / 100, 5);
-	/* Ionenquelle in der Mitte */
-	const iq = gZ.createRadialGradient(cx, cy, 0, cx, cy, 7); iq.addColorStop(0, "rgba(255,80,80,0.95)"); iq.addColorStop(1, "rgba(255,80,80,0)");
-	gZ.fillStyle = iq; gZ.beginPath(); gZ.arc(cx, cy, 7, 0, 2 * Math.PI); gZ.fill();
-	if (!lauf) return;
-	const s = Rp / zustand.R;
-	const n = lauf.radien.length;
-	gZ.lineWidth = 1.6;
-	/* bei vielen Umläufen nur jeden st-ten Halbkreis (paarweise oben/unten), damit die ganze Spirale sichtbar bleibt */
-	const st = Math.max(1, Math.ceil(n / 36 / 2)) * 2;
-	for (let k = 0; k < n; k++) {
-		if (k % st > 1 && k < n - 2) continue;
-		const r = lauf.radien[k] * s, oben = k % 2 === 0, t = n > 1 ? k / (n - 1) : 1;
-		/* Farbe nach Energie: früh blau, spät rot */
-		gZ.strokeStyle = "rgb(" + Math.round(40 + 175 * t) + "," + Math.round(60 * (1 - t)) + "," + Math.round(200 * (1 - t) + 20) + ")";
-		gZ.beginPath();
-		if (oben) gZ.arc(cx, cy - spalt / 2, r, Math.PI, 0);
-		else gZ.arc(cx, cy + spalt / 2, r, 0, Math.PI);
-		gZ.stroke();
-	}
-	/* Teilchen am Ende der Spur */
+	/* Bahn: Lage y im Spalt und Radius r in m; ein Umlauf = Halbkreis rechts nach vorn, Halbkreis links nach hinten */
+	const mass = 2.12 / zustand.R, n = lauf ? lauf.halb : 0;
+	const halbkreis = k => {
+		const r = lauf.radien[k] * mass, y0 = lauf.orte[k] * mass, rechts = k % 2 === 0;
+		if (rechts) { g.lineTo(X(spalt), Y(y0 * K)); g.ellipse(X(spalt), Y((y0 - r) * K), r * s, r * K * s, 0, -Math.PI / 2, Math.PI / 2); }
+		else { g.lineTo(X(-spalt), Y(y0 * K)); g.ellipse(X(-spalt), Y((y0 + r) * K), r * s, r * K * s, 0, Math.PI / 2, 1.5 * Math.PI); }
+	};
+	const umlauf = (k, bis) => { g.beginPath(); halbkreis(k); if (k + 1 < bis) { halbkreis(k + 1); g.lineTo(X(spalt), Y((k + 2 < n ? lauf.orte[k + 2] : lauf.ort) * mass * K)); } g.stroke(); };
+	const bremst = lauf && !lauf.ende && lauf.U < 0;
 	if (n) {
-		const r = lauf.radien[n - 1] * s, oben = (n - 1) % 2 === 0, x = oben ? cx + r : cx - r, y = oben ? cy - spalt / 2 : cy + spalt / 2;
-		const kg = gZ.createRadialGradient(x - 2, y - 2, 1, x, y, 5); kg.addColorStop(0, "#fff"); kg.addColorStop(1, "#B01818");
-		gZ.fillStyle = kg; gZ.beginPath(); gZ.arc(x, y, 5, 0, 2 * Math.PI); gZ.fill();
+		/* gezeichnet wird ein Umlauf erst, wenn er sich im Bild vom letzten gezeichneten abhebt */
+		const ende = lauf.nMax, letzter = n - 1 - (n - 1) % 2;
+		let rAlt = -1;
+		g.strokeStyle = FARBE.plus; g.lineWidth = 1.2;
+		for (let k = 0; k < ende; k += 2) {
+			const r = lauf.radien[k] * mass * s;
+			if (rAlt < 0 || r - rAlt > 7.5) { umlauf(k, ende); rAlt = r; }
+		}
+		g.lineWidth = 2.2; g.strokeStyle = bremst ? FARBE.bremsen : FARBE.plus;
+		if (lauf.ende !== "ausgelenkt" && lauf.ende !== "verloren") umlauf(letzter, n);
+		if (lauf.ende === "ausgelenkt") {   /* letzter Halbkreis rechts bis zur Ablenkplatte, dann hinaus */
+			const y1 = 2.12;
+			g.beginPath(); g.ellipse(X(spalt), Y(0), y1 * s, y1 * K * s, 0, -Math.PI / 2, Math.PI / 6); g.stroke();
+			const ax = spalt + y1 * Math.cos(Math.PI / 6), ay = -y1 * K * Math.sin(Math.PI / 6);
+			pfeil(g, X(ax), Y(ay), X(ax - 1.05), Y(ay - 0.72), FARBE.plus, 2.4, 11, true);
+		}
 	}
-	{ const t = "Umläufe: " + Math.floor(n / 2); gZ.font = "bold 13px " + K.SCHRIFT; const w = gZ.measureText(t).width;
-	  gZ.fillStyle = "rgba(255,255,255,0.9)"; gZ.fillRect(4, 4, w + 12, 20); P.text(gZ, t, 10, 18, { groesse: 13, fett: true }); }
+	/* Ablenkplatte am Rand des rechten Duanten */
+	g.strokeStyle = "#333"; g.lineWidth = Math.max(2.5, 0.07 * s); g.beginPath(); g.ellipse(X(spalt), Y(0), 2.22 * s, 2.22 * K * s, 0, 0.1, 0.5); g.stroke();
+	/* elektrisches Feld im Spalt beim nächsten Durchgang: Richtung wechselt mit der Spannung, Dicke nach ihrem Betrag */
+	if (!lauf || !lauf.ende) {
+		const U = spaltspannung(lauf), v = (n % 2 ? -1 : 1) * (U < 0 ? -1 : 1), b = 0.9 + 2.3 * Math.abs(U) / 100;
+		for (const y of [0.52, -0.52]) pfeil(g, X(-v * 0.25), Y(y), X(v * 0.25), Y(y), FARBE.E, b, 7 + b, true);
+	}
+	/* Ionenquelle und Proton */
+	const kugel = (x, y, r) => { const v = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r); v.addColorStop(0, "#FFD9D9"); v.addColorStop(0.45, FARBE.plus); v.addColorStop(1, "#8E1818"); g.fillStyle = v; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+	kugel(X(0), Y(0), Math.max(3, 0.075 * s));
+	if (n && !lauf.ende) kugel(X(n % 2 ? spalt : -spalt), Y(lauf.ort * mass * K), Math.max(4.5, 0.1 * s));
+	/* Feldpfeile außen, dann der durchscheinende Südpol */
+	for (const v of [-1, 1]) pfeil(g, X(v * 2.47), Y(-0.52), X(v * 2.47), Y(1.45), FARBE.B, 0.8 + 0.8 * zustand.B, 9);
+	pol(yS, "rgba(120,170,120,0.45)", "rgba(185,215,185,0.62)", "#1E4D1E");
+	g.fillStyle = "#CFE2CF"; g.beginPath(); g.ellipse(cx, Y(yS), 0.24 * s, 0.2 * s, 0, 0, TAU); g.fill();
+	schrift(g, "S", cx, Y(yS) + 5, Math.max(13, 0.34 * s), "bold", "#123A12", "center");
+	const gB = Math.max(14, 0.3 * s), xB = X(2.62), yB = Y(0.5), wB = schrift(g, "B", xB, yB, gB, "italic", FARBE.B);
+	pfeil(g, xB + 1, yB - gB * 0.86, xB + wB + 3, yB - gB * 0.86, FARBE.B, 1.1, 4.5);
+	/* Wechselspannung: Ausschlag nach U */
+	const yQ = -2.62, rQ = 0.32;
+	g.strokeStyle = "#111"; g.lineWidth = 1.3;
+	for (const v of [-1, 1]) {
+		const yA = -(0.15 + rD * K * Math.sqrt(1 - Math.pow((0.55 - spalt) / rD, 2)));
+		g.beginPath(); g.moveTo(X(v * 0.55), Y(yA)); g.lineTo(X(v * 0.55), Y(yQ)); g.lineTo(X(v * rQ), Y(yQ)); g.stroke();
+		g.fillStyle = "#111"; g.beginPath(); g.arc(X(v * 0.55), Y(yA), 2.4, 0, TAU); g.fill();
+	}
+	g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, Y(yQ), rQ * s, 0, TAU); g.fill(); g.stroke();
+	g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(X(-0.19 + 0.38 * i / 24), Y(yQ + (0.05 + 0.14 * zustand.U / 100) * Math.sin(TAU * i / 24))); g.stroke();
+	/* Kopfzeile für das Heftbild */
+	schrift(g, ARTEN[zustand.art].name, 2, 15, WZ < 340 ? 12 : 14, "bold", ARTEN[zustand.art].farbe);
+	schrift(g, "Umläufe: " + Math.floor(n / 2), WZ - 2, 15, WZ < 340 ? 12 : 14, "bold", "#111", "right");
 }
+
+/* ---------------- Diagramm: feste Achsen, alle bisherigen Läufe ---------------- */
+function teilung(spanne, ziel) { const p = Math.pow(10, Math.floor(Math.log10(spanne / ziel))), f = spanne / ziel / p; return p * (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10); }
 function zeichneEnergie() {
-	gE.clearRect(0, 0, WE, HE);
-	const Emax = Math.pow(Q * zustand.B * zustand.R, 2) / (2 * M_KG) / 1.602e-13 * 1.1;
-	const yMax = P.schrittFuer(Emax, 5) * Math.ceil(Emax / P.schrittFuer(Emax, 5));
-	const n = lauf ? lauf.energien.length : 0;
-	const xMax = Math.max(10, Math.ceil((n / 2) / 50) * 50);
-	const u = P.achsen(gE, { dx: 52, dy: 24, dw: WE - 70, dh: HE - 64, xMin: 0, xMax, yMin: 0, yMax, xLabel: "Umläufe", xEinheit: "", yLabel: "E_kin", yEinheit: "MeV" });
-	if (!lauf) return;
-	gE.strokeStyle = P.FARBEN.rot; gE.lineWidth = 1.8; gE.beginPath();
-	lauf.energien.forEach((E, k) => { const x = u.xPix(k / 2), y = u.yPix(E); if (k === 0) gE.moveTo(x, y); else gE.lineTo(x, y); });
-	gE.stroke();
+	const g = gE, L = 42, O = 32, B = WE - L - 20, H = HE - O - 38;
+	const eM = eKlassisch(), nM = eM / (2 * zustand.U / 1000);
+	const yS = teilung(eM * 1.06, 6), yM = yS * Math.ceil(eM * 1.3 / yS), xS = Math.max(1, teilung(nM * 1.06, 5)), xM = xS * Math.ceil(nM * 1.06 / xS);
+	const X = n => L + n / xM * B, Y = e => O + H - e / yM * H;
+	g.clearRect(0, 0, WE, HE); g.lineJoin = g.lineCap = "round"; g.textBaseline = "alphabetic"; g.lineWidth = 1;
+	const nk = Math.max(0, -Math.floor(Math.log10(yS) + 1e-9));
+	g.strokeStyle = "#DDD";
+	for (let i = 0; i * yS <= yM * 1.0001; i++) { g.beginPath(); g.moveTo(L, Y(i * yS)); g.lineTo(L + B, Y(i * yS)); g.stroke(); schrift(g, de(i * yS, nk), L - 5, Y(i * yS) + 4, 12, "", "#111", "right"); }
+	for (let i = 0; i * xS <= xM * 1.0001; i++) { g.beginPath(); g.moveTo(X(i * xS), O); g.lineTo(X(i * xS), O + H); g.stroke(); schrift(g, String(Math.round(i * xS)).replace(/\B(?=(\d{3})+$)/g, xM >= 10000 ? "\u202F" : ""), X(i * xS), O + H + 16, 12, "", "#111", "center"); }
+	g.strokeStyle = "#111"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(L, O - 4); g.lineTo(L, O + H); g.lineTo(L + B, O + H); g.stroke();
+	let x = 6; x += schrift(g, "E", x, 13, 14, "italic") + 1; x += schrift(g, "kin", x, 17, 10, ""); schrift(g, " in MeV", x, 13, 13, "");
+	schrift(g, "Umläufe", L + B, O + H + 33, 13, "", "#111", "right");
+	/* Kurven; Beschriftung links oberhalb des Endpunkts, für „verloren“ unter der Geraden */
+	let yText = Infinity;
+	for (const art of ["synchro", "relativ", "klassisch"]) {
+		const l = laeufe[art]; if (!l || !l.halb) continue;
+		const a = ARTEN[art], e = l.energien, st = Math.max(1, Math.floor(l.halb / 1500));
+		g.strokeStyle = g.fillStyle = a.farbe; g.lineWidth = art === "klassisch" ? 1.6 : 2.2; g.setLineDash(art === "klassisch" ? [6, 5] : []);
+		g.beginPath(); g.moveTo(X(0), Y(0)); for (let k = 0; k < l.halb; k += st) g.lineTo(X((k + 1) / 2), Y(e[k])); g.lineTo(X(l.halb / 2), Y(l.E)); g.stroke(); g.setLineDash([]);
+		g.beginPath(); g.arc(X(l.halb / 2), Y(l.E), 3.4, 0, TAU2); g.fill();
+		if (!l.ende) continue;
+		if (l.ende === "verloren") schrift(g, a.name, Math.max(X(l.halb / 2) + 8, L + 26), O + H - 5, 12, "bold", a.farbe);
+		else { const y = Math.max(O + 11, Math.min(Y(l.E) + 4, yText - 15)); yText = y; schrift(g, a.name, X(l.halb / 2) - 16, y, 12, "bold", a.farbe, "right"); }
+	}
+}
+const TAU2 = 2 * Math.PI;
+
+/* ---------------- Werte ---------------- */
+const gr = (z, k) => "<i class='gr" + (k ? " " + k : "") + "'>" + z + "</i>";
+const bruch = (z, n) => "<span class='bruch'><span class='z'>" + z + "</span><span class='n'>" + n + "</span></span>";
+const formel = (f, z, n) => "<span class='kartenformel'><span>" + f + "</span>" + bruch(z, n) + "</span>";
+function werte() {
+	const rel = zustand.art !== "klassisch", g = rel && lauf ? 1 + lauf.E / MP : 1, B = gr("B", "gB"), q = gr("q"), m = gr("m"), f = gr("f") + " =";
+	const fest = formel(f, q + " · " + B, "2 · π · " + m), mitG = formel(f, q + " · " + B, "2 · π · γ · " + m);
+	const mhz = z => sig(z / 1e6, 4) + "&nbsp;MHz";
+	KastWerte.karten(el("werte"), [
+		{ titel: "kinetische Energie " + gr("E") + "<sub>kin</sub>", wert: (lauf ? sig(lauf.E < 1e-4 ? 0 : lauf.E, 3) : "0") + "&nbsp;MeV", betont: true },
+		{ titel: "Frequenz der Wechselspannung" + (zustand.art === "synchro" ? mitG : fest), wert: mhz(zustand.art === "synchro" ? f0() / g : f0()) },
+		{ titel: "Umlauffrequenz des Protons" + (rel ? mitG : fest), wert: mhz(f0() / g) }
+	]);
+	KastWerte.karten(el("nebenwerte"), [
+		{ titel: "Spannung beim Spaltdurchgang", wert: de(lauf ? lauf.U : zustand.U, 0).replace("-", "−").replace(/^−0$/, "0") + "&nbsp;kV", klein: true },
+		rel && { titel: "Lorentzfaktor γ", wert: de(g, 3), klein: true },
+		{ titel: "klassisch berechnete Endenergie" + formel(gr("E") + " =", q + "² · " + B + "² · " + gr("R") + "²", "2 · " + m), wert: sig(eKlassisch(), 3) + "&nbsp;MeV", klein: true }
+	]);
+	let u = "";
+	if (lauf) {
+		const n = Math.floor(lauf.halb / 2), hoch = "Höchste Energie: " + sig(lauf.Emax, 3) + "&nbsp;MeV nach " + Math.floor(lauf.nMax / 2) + "&nbsp;Umläufen, Umlauffrequenz dort nur " + mhz(f0() / (1 + lauf.Emax / MP)) + ".";
+		if (lauf.ende === "ausgelenkt") u = "<p class='urteil gut'>Das Proton verlässt das Zyklotron nach " + n + "&nbsp;Umläufen mit " + sig(lauf.E, 3) + "&nbsp;MeV.</p>";
+		else if (lauf.ende) u = "<p class='urteil schlecht'>Das Proton ist außer Takt geraten und wurde bis zum Stillstand abgebremst. " + hoch + "</p>";
+		else if (lauf.U < 0) u = "<p class='urteil schlecht'>Außer Takt: Das Proton wird im Spalt abgebremst. " + hoch + "</p>";
+	}
+	if (el("urteil").innerHTML !== u) el("urteil").innerHTML = u;
 }
 function aktualisiere() {
-	document.getElementById("wert-b").innerHTML = P.de(zustand.B, 2) + "&nbsp;T";
-	document.getElementById("wert-u").innerHTML = zustand.U + "&nbsp;kV";
-	document.getElementById("wert-r").innerHTML = P.de(zustand.R, 2) + "&nbsp;m";
-	zeichneZyk(); zeichneEnergie();
-	const Ekl = Math.pow(Q * zustand.B * zustand.R, 2) / (2 * M_KG) / 1.602e-13;
-	const k = [{ titel: "Zyklotronfrequenz <i class='gr'>f</i> = <i class='gr'>qB</i>/(2&pi;<i class='gr'>m</i>)", wert: P.sig(f0() / 1e6, 3) + "&nbsp;MHz", betont: true },
-		{ titel: "Endenergie klassisch <i class='gr'>q</i><sup>2</sup><i class='gr'>B</i><sup>2</sup><i class='gr'>R</i><sup>2</sup>/(2<i class='gr'>m</i>)", wert: P.sig(Ekl, 3) + "&nbsp;MeV" }];
-	let nach = "";
-	if (lauf && lauf.energien.length) {
-		const E = lauf.E, g = 1 + E / MP;
-		k.push({ titel: "jetzt <i class='gr'>E</i><sub>kin</sub>", wert: P.sig(E, 3) + "&nbsp;MeV" },
-			{ titel: "Umlauffrequenz", wert: P.sig(f0() / (zustand.art === "klassisch" ? 1 : g) / 1e6, 4) + "&nbsp;MHz", klein: true },
-			{ titel: "&gamma;", wert: P.de(g, 4), klein: true }, { titel: "Phase", wert: P.de(lauf.phase * 180 / Math.PI, 0) + "&deg;", klein: true });
-		if (lauf.ende === "extrahiert") nach += "<p class='urteil gut'>Teilchen extrahiert nach " + Math.floor(lauf.halb / 2) + " Uml&auml;ufen.</p>";
-		if (zustand.art === "relativ" && Math.abs(lauf.phase) > Math.PI / 2) nach += "<p class='urteil schlecht'>Das Teilchen ist au&szlig;er Tritt: Es erreicht den Spalt zu sp&auml;t und wird abgebremst, weil seine Umlauffrequenz mit &gamma; abnimmt.</p>";
-	}
-	KastWerte.karten(document.getElementById("auswertung"), k, null, null, nach);
+	el("wert-b").innerHTML = de(zustand.B, 2) + "&nbsp;T"; el("wert-u").innerHTML = zustand.U + "&nbsp;kV"; el("wert-r").innerHTML = de(zustand.R, 2) + "&nbsp;m";
+	zeichneZyk(); zeichneEnergie(); werte();
 }
-const btn = document.getElementById("btn-start");
-let uhr = null;
-btn.addEventListener("click", () => {
-	if (uhr) { clearInterval(uhr); uhr = null; SimUI.setzeIcon(btn, "play", "Start"); return; }
-	if (!lauf || lauf.ende) lauf = neuerLauf();
-	SimUI.setzeIcon(btn, "pause", "Pause");
-	uhr = setInterval(() => {
-		for (let k = 0; k < 20; k++) if (!schritt(lauf)) break;
-		aktualisiere();
-		if (lauf.ende) { clearInterval(uhr); uhr = null; SimUI.setzeIcon(btn, "play", "Start"); }
-	}, 40);
-});
-document.getElementById("btn-reset").addEventListener("click", () => { if (uhr) { clearInterval(uhr); uhr = null; } SimUI.setzeIcon(btn, "play", "Start"); lauf = null; aktualisiere(); });
-K.bindeKnopfgruppe("art-knoepfe", w => { zustand.art = w; lauf = null; }, aktualisiere);
-P.regler("regler-b", "wert-b", v => v, v => { zustand.B = v; lauf = null; }, aktualisiere);
-P.regler("regler-u", "wert-u", v => v, v => { zustand.U = v; lauf = null; }, aktualisiere);
-P.regler("regler-r", "wert-r", v => v, v => { zustand.R = v; lauf = null; }, aktualisiere);
 
-function layout() {
-	({ W: WZ, H: HZ } = K.skaliereCanvas(cZ, gZ, 1));
-	({ W: WE, H: HE } = K.skaliereCanvas(cE, gE, 1));
-	aktualisiere();
+/* ---------------- Ablauf ---------------- */
+function startKnopf() { const wort = uhr ? "Pause" : lauf && !lauf.ende ? "Weiter" : "Starten"; SimUI.setzeIcon(el("btn-start"), uhr ? "pause" : "play", wort, wort); }
+function halt() { clearInterval(uhr); uhr = null; }
+function starte() {
+	if (!lauf || lauf.ende) lauf = laeufe[zustand.art] = neuerLauf(zustand.art);
+	/* Dauer vorausberechnen: jeder Lauf ist nach etwa fünf Sekunden zu Ende, gezeigt wird in ganzen Umläufen */
+	const probe = neuerLauf(zustand.art); while (schritt(probe)) { /* rechnen */ }
+	const umlaeufe = Math.max(1, Math.ceil(probe.halb / 2 / 130)), takt = Math.max(40, Math.min(250, 5200 * umlaeufe / (probe.halb / 2)));
+	uhr = setInterval(() => {
+		for (let k = 0; k < 2 * umlaeufe; k++) if (!schritt(lauf)) break;
+		if (lauf.ende) { halt(); startKnopf(); }
+		aktualisiere();
+	}, takt);
 }
+el("btn-start").addEventListener("click", () => { if (uhr) halt(); else starte(); startKnopf(); aktualisiere(); });
+function leeren() { halt(); for (const a in laeufe) delete laeufe[a]; lauf = null; startKnopf(); aktualisiere(); }
+el("btn-reset").addEventListener("click", leeren);
+el("art-knoepfe").addEventListener("click", ev => {
+	const b = ev.target.closest("button"); if (!b || b.dataset.wert === zustand.art) return;
+	halt(); zustand.art = b.dataset.wert; lauf = laeufe[zustand.art] || null;
+	el("art-knoepfe").querySelectorAll("button").forEach(x => x.classList.toggle("aktiv", x === b));
+	startKnopf(); aktualisiere();
+});
+for (const [id, k] of [["regler-b", "B"], ["regler-u", "U"], ["regler-r", "R"]]) el(id).addEventListener("input", ev => { zustand[k] = parseFloat(ev.target.value); leeren(); });
+
+function masse(c, g, v) {
+	const d = window.devicePixelRatio || 1, W = c.clientWidth, H = Math.round(W * v);
+	c.style.height = H + "px"; c.width = Math.round(W * d); c.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+	return [W, H];
+}
+function layout() { [WZ, HZ] = masse(cZ, gZ, 1.13); [WE, HE] = masse(cE, gE, 0.8); aktualisiere(); }
 window.addEventListener("resize", layout);
-SimUI.bildKnopf("btn-zyk-bild", cZ, () => "Zyklotron_" + zustand.art + "_B" + P.de(zustand.B, 2) + "T");
-SimUI.bildKnopf("btn-e-bild", cE, () => "Zyklotron_Energie_" + zustand.art);
-layout();
-K.nachFontLaden(aktualisiere);
+const bedingungen = () => "B" + de(zustand.B, 2) + "T_U" + zustand.U + "kV_R" + de(zustand.R, 2) + "m";
+SimUI.bildKnopf("btn-zyk-bild", cZ, () => "Zyklotron_" + ARTEN[zustand.art].name + "_" + bedingungen());
+SimUI.bildKnopf("btn-e-bild", cE, () => "Zyklotron_Energie_" + bedingungen());
+startKnopf(); layout();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(aktualisiere);
 </script>
 <script>
 /* Reglerwert antippen und eintippen (Kast 2026-11-04)
