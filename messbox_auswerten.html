@@ -846,7 +846,7 @@ input.textfeld, .einst select { font: inherit; padding: .35rem .5rem; border: 1p
 .chip button { border: 0; background: none; font: inherit; color: #2B2F36; cursor: pointer; min-height: 2.4rem; padding: .2rem .5rem; display: inline-flex; align-items: center; gap: .5rem; } .chip .nam { padding: .2rem .8rem .2rem .7rem; text-align: left; } .chip .nam::before { content: ""; width: .95rem; height: .95rem; border-radius: 50%; background: var(--f); flex: none; }
 .chip .nur { color: #555; min-width: 2.3rem; justify-content: center; } .chip.weg .nam { color: #8A90A0; text-decoration: line-through; } .chip.weg .nam::before { background: #fff; box-shadow: inset 0 0 0 2px var(--f); }
 .chip input, #teilname { font: inherit; font-size: 1.05rem; border: 1px solid #C3C8D4; border-radius: 8px; padding: .3rem .6rem; margin: 0 .5rem; width: 12rem; max-width: 60vw; }
-.vergl { border-collapse: collapse; } .vergl th, .vergl td { padding: .3rem .8rem; border-bottom: 1px solid #DDE1EA; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .vergl th { font-weight: 600; color: #555; font-size: .95rem; } .vergl td:first-child, .vergl th:first-child { text-align: left; } .vergl td:first-child::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; background: var(--f); margin-right: .5rem; } .vergl tr.an td { font-weight: 600; } .verglwrap { overflow-x: auto; max-width: 100%; } @media (max-width: 760px) { .vergl { font-size: .92rem; } .vergl th, .vergl td { padding: .3rem .3rem; } .vergl td:first-child::before { margin-right: .3rem; } }
+.vergl { border-collapse: collapse; } .vergl th, .vergl td { padding: .3rem .8rem; border-bottom: 1px solid #DDE1EA; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .vergl th { font-weight: 600; color: #555; font-size: .95rem; } .vergl td:first-child, .vergl th:first-child { text-align: left; } .vergl td:first-child::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; background: var(--f); margin-right: .5rem; } .vergl tr.an td { font-weight: 600; } .verglwrap { overflow-x: auto; max-width: 100%; } @media (max-width: 760px) { .vergl { font-size: .92rem; } .vergl th, .vergl td { padding: .3rem .25rem; } .vergl th { white-space: normal; hyphens: manual; vertical-align: bottom; } .vergl td:first-child::before { margin-right: .3rem; } }
 html.nix .teilen, html.nix #ansichten, html.nix #csvbox { display: none !important; } html.nix #sammeln { background: #0000BF; border-color: #0000BF; color: #fff; font-size: 1.1rem; font-weight: 600; padding: .6rem 1.2rem; }
 .werttab thead th { position: static !important; } .werttab thead { position: sticky; top: 0; z-index: 2; }
 #sammler { position: fixed; right: 1rem; bottom: 1rem; width: min(21rem, calc(100vw - 2rem)); background: #fff; border: 1px solid #C3C8D4; border-radius: 14px; box-shadow: 0 8px 30px rgba(20,30,70,.3); padding: .6rem; z-index: 40; text-align: center; } #sammler .sucher { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #222; } #sammler video { width: 100%; height: 100%; object-fit: cover; display: block; } #sammler .sucher::after { content: ""; position: absolute; inset: 8%; border: 3px solid rgba(255,255,255,.75); border-radius: 12px; } #sammler.treffer .sucher::after { border-color: #2ECC5A; border-width: 8px; } #sammler p { margin: .5rem .2rem; min-height: 2.6em; }
@@ -855,6 +855,13 @@ html.nix .teilen, html.nix #ansichten, html.nix #csvbox { display: none !importa
 html[data-fern] #arten, html[data-fern] #karten, html[data-fern] #bedien, html[data-fern] #einstbox, html[data-fern] #boxbox, html.direkt #neuzeile, html[data-fern] #ansichten [data-wert="gross"] { display: none !important; }
 #bildzeig { position: fixed; inset: 0; background: rgba(15,20,40,.72); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1rem; } #bildzeig img { display: block; max-width: 100%; max-height: 68vh; background: #fff; border-radius: 4px; } #bildzeig p { color: #fff; margin: 0; font-size: 1.15rem; }
 @media (max-width: 760px) { .ansicht-beides .teilen { grid-template-columns: minmax(0, 1fr); } .blatt { padding: .7rem .6rem; } #dia { height: 290px; } .live b { font-size: 2.2rem; } .leiste .rechts { margin-left: 0; } }
+/* Start und Messreihen in einer Zeile: So springt das Diagramm beim Start nicht */
+.zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin: .6rem 0; min-height: 3rem; } .zeile > .leiste { margin: 0; } .zeile > #reihen { margin-left: auto; }
+html.nix .zeile > #reihen { margin-left: 0; } html[data-fern] .zeile > #reihen { margin-left: 0; }
+.unten { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin-top: .9rem; padding-top: .3rem; border-top: 1px solid #DDE1EC; } .unten details.mehr { margin: 0; } .unten details[open] { order: 1; flex: 1 0 100%; } .unten summary { min-height: 2.75rem; display: flex; align-items: center; }
+#teilen { border: 1px solid #0000BF !important; color: #0000BF !important; border-radius: 9px; font-size: 1rem !important; font-weight: 600; padding: .3rem .9rem !important; background: #fff !important; }
+.ansicht-gross .live .spur { top: auto !important; bottom: 0; height: 26% !important; }
+.zeile > #reihen.mehrere { margin-left: 0; } @media (max-width: 760px) { .zeile > #reihen { margin-left: 0; gap: .4rem; } #reihen .leise:not(.nur) { font-size: .9rem; padding: .4rem .5rem; } #bedien { gap: .5rem; } #start { min-width: 6.6rem; padding-left: .6rem; padding-right: .6rem; } #kurz { gap: .2rem .55rem; padding: .4rem .55rem; font-size: .95rem; } .unten { gap: 0 1rem; } }
 .sy { width: auto; height: 1.45em; vertical-align: -.35em; flex: none; }
 button.nur { min-width: 2.9rem; min-height: 2.6rem; padding: .3rem .6rem; display: inline-flex; align-items: center; justify-content: center; } button.nur .sy { height: 1.6rem; vertical-align: 0; }
 #werkzeuge .bildleiste { margin: 0 0 0 auto !important; } #werkzeuge .bildleiste button { min-width: 2.9rem; min-height: 2.6rem; } #werkzeuge .bildleiste .sy { width: auto !important; height: 1.5rem !important; }
@@ -876,22 +883,22 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
  <div class="knopfleiste rechts" id="ansichten"><button type="button" data-wert="dia" data-sy="dia" title="Diagramm"></button><button type="button" data-wert="tab" data-sy="tab" title="Tabelle"></button><button type="button" data-wert="beides" data-sy="beides" title="Diagramm und Tabelle"></button><button type="button" data-wert="gross" data-sy="gross" title="Große Zahl"></button></div>
 </div>
 <div class="karten" id="karten"></div>
-<div class="leiste" id="bedien">
+<div class="zeile"><div class="leiste" id="bedien">
  <button type="button" class="haupt" id="start">▶ Start</button><span id="lauf" hidden><span class="blink"></span><b id="laufzeit"></b><span id="balken"><i></i></span></span><button type="button" class="leise" id="kurz"></button>
  <button type="button" class="haupt" id="zurueck" data-sy="haken" data-text="Messung übernehmen" hidden></button><span id="notiz"><label><span id="xname"></span> = <input class="xfeld" id="xwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label> <span id="xeinheit"></span>&ensp;<button type="button" class="haupt" id="notieren" data-sy="stift" data-text="Notieren"></button></span>
 </div>
-<div class="leiste" id="reihen" hidden><div id="chips"></div><button type="button" class="leise" id="weitere" data-sy="neu" data-text="Weitere Messreihe"></button><button type="button" class="leise" id="sammeln" data-sy="kamera" title="Messreihen anderer Gruppen sammeln"></button><button type="button" class="leise" id="neu" data-sy="blatt" title="Neu beginnen"></button></div>
-<div class="teilen"><div id="diateil"><canvas id="dia"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div><iframe id="kopierrahmen" title="Bild zum Kopieren" tabindex="-1" aria-hidden="true"></iframe></div>
+<div class="leiste" id="reihen" hidden><div id="chips"></div><button type="button" class="leise" id="weitere" data-sy="neu" data-text="Weitere Messreihe"></button><button type="button" class="leise" id="sammeln" data-sy="kamera" title="Messreihen anderer Gruppen sammeln"></button><button type="button" class="leise" id="neu" data-sy="blatt" title="Neu beginnen"></button></div></div>
+<div class="teilen"><div id="diateil"><canvas id="dia" role="img" aria-label="Messdiagramm"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div><iframe id="kopierrahmen" title="Bild zum Kopieren" tabindex="-1" aria-hidden="true"></iframe></div>
 <div class="leiste" id="werkzeuge">
  <div class="knopfleiste" id="wz"><button type="button" data-wert="lesen" data-sy="lesen" title="Messpunkt ablesen"></button><button type="button" data-wert="marken" data-sy="marken" title="Zwei Marken"></button><button type="button" data-wert="gerade" data-sy="gerade" title="Ausgleichsgerade"></button></div>
  <button type="button" class="leise" id="anpassen"></button><button type="button" class="leise" id="schieben" data-sy="schieb" title="Kurve verschieben"></button>
  <span class="rechts bildleiste"><button type="button" class="leise" id="teilen" data-sy="qr" data-text="Teilen"></button> <button type="button" class="neben" id="kopieren" data-sy="kopie" title="Bild kopieren"></button> <button type="button" class="neben" id="bilddatei" data-sy="laden" title="Bild speichern"></button></span>
 </div>
 <div id="werte"></div>
-<details class="mehr" id="einstbox"><summary data-sy="zahnrad" data-text="Einstellungen"></summary><div class="mehr-inhalt einst" id="einst"></div></details>
+<div class="unten"><details class="mehr" id="einstbox"><summary data-sy="zahnrad" data-text="Einstellungen"></summary><div class="mehr-inhalt einst" id="einst"></div></details>
 <details class="mehr" id="altbox"><summary data-sy="uhr" data-text="Frühere Messungen"></summary><div class="mehr-inhalt" id="altliste"></div></details>
 <details class="mehr" id="csvbox"><summary data-sy="tab" data-text="Messwerte für Excel"></summary><div class="mehr-inhalt"><button type="button" class="leise" id="csv" data-sy="laden" data-text="Tabelle speichern"></button></div></details>
-<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></details>
+<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></details></div>
 <div class="fuss-autor">Kast</div></div>
 <div id="toast" hidden></div>
 <div id="teilzeig" hidden><button type="button" class="neben" id="teilzu" data-sy="kreuz" title="Schließen"></button>
@@ -11078,7 +11085,7 @@ function liesLink() {
  if (["dia", "tab", "beides", "gross"].includes(p.get("ansicht"))) A.ansicht = p.get("ansicht");
 }
 /* ---------- gemerkte Einstellungen ---------- */
-const merk = JSON.parse(localStorage.messbox || "{}");
+let merk = {}; try { merk = JSON.parse(localStorage.messbox || "{}") || {}; } catch (e) { }
 const E = Object.assign({ art: null, ansicht: null, rate: 20, takt: 1, dauer: 0, spalte: "I in A", wz: "lesen", ursprung: false }, merk);
 const sichereE = () => { try { localStorage.messbox = JSON.stringify(E); } catch (e) { } };
 const teileSpalte = s => { const m = s.match(/^(.*?)\s+in\s+(\S.*)$/); return m ? { name: m[1].trim(), einheit: m[2].trim() } : { name: s.trim() || "x", einheit: "" }; };
@@ -11101,11 +11108,18 @@ const imSchnitt = (m, t) => !m.schnitt || (t >= m.schnitt[0] && t <= m.schnitt[1
 
 /* ---------- Speicher auf dem iPad ---------- */
 let db = null;
-const dbAuf = new Promise(r => { try { const q = indexedDB.open("messbox", 1); q.onupgradeneeded = () => q.result.createObjectStore("messung", { keyPath: "id" }); q.onsuccess = () => { db = q.result; r(); }; q.onerror = () => r(); } catch (e) { r(); } });
-const dbTu = (art, f) => new Promise(r => { if (!db) return r(null); try { const t = db.transaction("messung", art), q = f(t.objectStore("messung")); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => { r(null); }; } catch (e) { r(null); } });
+/* "messung" = ganze Messung, "kurz" = nur Angaben für Liste und Suche. So lädt nie alles auf einmal in den Arbeitsspeicher */
+const kurzVon = m => ({ id: m.id, zeit: m.zeit, art: m.art, name: m.name, von: m.von, boot: m.boot, lauf: m.lauf, quelle: m.quelle, koepfe: m.art === "punkte" ? [m.kopf] : m.kan.map(k => k.kopf), ende: Math.max(0, ...m.kan.map(k => k.n ? k.t[k.n - 1] : 0)), zahl: zahlVon(m) });
+const zahlVon = m => m.punkte.length + m.kan.reduce((s, k) => s + k.n, 0);
+const dbAuf = new Promise(r => { try { const q = indexedDB.open("messbox", 2);
+ q.onupgradeneeded = e => { if (e.oldVersion < 1) q.result.createObjectStore("messung", { keyPath: "id" }); const s = q.result.createObjectStore("kurz", { keyPath: "id" }); if (e.oldVersion === 1) q.transaction.objectStore("messung").openCursor().onsuccess = x => { const c = x.target.result; if (c) { try { s.put(kurzVon(c.value)); } catch (f) { } c.continue(); } }; };
+ q.onsuccess = () => { db = q.result; db.onversionchange = () => { db.close(); db = null; }; r(); }; q.onerror = q.onblocked = () => r(); } catch (e) { r(); } });
+const dbTu = (art, f) => new Promise(r => { if (!db) return r(null); try { const t = db.transaction(["messung", "kurz"], art), q = f(t.objectStore("messung"), t.objectStore("kurz")); t.oncomplete = () => r(q.result); t.onerror = t.onabort = () => { r(null); }; } catch (e) { r(null); } });
+const dbListe = async () => await dbTu("readonly", (s, k) => k.getAll()) || [], dbHol = async id => id && await dbTu("readonly", s => s.get(id)) || null;
 let zuSichern = false, sichertGerade = false, speicherWarn = false;
 async function schreibe(m) {
- const ok = await dbTu("readwrite", s => s.put({ ...m, schub: 0, kan: m.kan.map(k => ({ ...k, t: k.t.slice(0, k.n), v: k.v.slice(0, k.n) })) }));
+ const ok = await dbTu("readwrite", (s, k) => { k.put(kurzVon(m)); return s.put({ ...m, schub: 0, kan: m.kan.map(k => ({ ...k, t: k.t.slice(0, k.n), v: k.v.slice(0, k.n) })) }); });
+ if (ok === null && m === M) zuSichern = true;
  if (ok === null && !speicherWarn) { speicherWarn = true; toast("Das Gerät speichert gerade nicht. Seite nicht schließen."); }
 }
 async function sichere() { if (!zuSichern || sichertGerade || !hatWerte(M)) return; zuSichern = false; sichertGerade = true; await schreibe(M); sichertGerade = false; merkeOffen(); }
@@ -11113,7 +11127,8 @@ async function sichere() { if (!zuSichern || sichertGerade || !hatWerte(M)) retu
 function merkeM() { if (zuSichern && hatWerte(M)) { zuSichern = false; schreibe(M); } }
 function merkeOffen() { const s = JSON.stringify({ id: M && M.id, dabei: dabei.map(m => m.id), link: location.hash, am: Date.now() }); try { localStorage.messboxOffen = s; sessionStorage.messboxOffen = s; } catch (e) { } }
 function offenes(nurTab) { try { const o = JSON.parse(sessionStorage.messboxOffen || !nurTab && localStorage.messboxOffen || "{}"); return o.link === location.hash && Date.now() - o.am < 864e5 ? o : {}; } catch (e) { return {}; } }
-setInterval(sichere, 2000);
+/* lange Messungen seltener sichern (bis etwa alle 30 s): Was dazwischen fehlt, liefert die Box nach */
+let gesichertAm = 0; setInterval(() => { const j = performance.now(); if (M && M.laeuft && j - gesichertAm < M.empf / 20) return; gesichertAm = j; sichere(); }, 2000);
 const geaendert = () => { zuSichern = true; };
 
 /* ---------- Verbindung ---------- */
@@ -11197,10 +11212,9 @@ async function verarbeite(d) {
 }
 /* nach dem Laden: laufende oder noch nicht gesicherte Messung der Box holen, sonst die zuletzt offene */
 async function uebernimm(d) {
- await dbAuf; const alle = await dbTu("readonly", s => s.getAll()) || [];
- const offen = offenes(), rest = (offen.dabei || []).map(i => alle.find(m => m.id === i)).filter(Boolean);
- const g = d.lauf && alle.find(m => m.boot === d.boot && m.lauf === d.lauf), vonBox = () => { M = leer("verlauf"); Object.assign(M, { boot: d.boot, lauf: d.lauf, rate: d.rate, takt: d.takt, dauer: d.dauer / 1000, laeuft: true, zeit: Date.now() - d.ms }); };
- const o = alle.find(x => x.id === offen.id);
+ await dbAuf; const offen = offenes(), rest = []; for (const i of offen.dabei || []) { const m = await dbHol(i); if (m) rest.push(m); }
+ const gk = d.lauf && (await dbListe()).find(m => m.boot === d.boot && m.lauf === d.lauf), g = gk && await dbHol(gk.id), vonBox = () => { M = leer("verlauf"); Object.assign(M, { boot: d.boot, lauf: d.lauf, rate: d.rate, takt: d.takt, dauer: d.dauer / 1000, laeuft: true, zeit: Date.now() - d.ms }); };
+ const o = await dbHol(offen.id);
  if (d.laeuft) { if (g) { M = g; M.laeuft = true; } else vonBox(); }
  else if (o) { M = o; M.laeuft = false; }
  else if (rest.length) M = null;
@@ -11224,8 +11238,11 @@ function zeigeHinweis() {
  else if (box.d && box.d.zeichen & 2) t = "Zu viel Strom an einer Buchse. Kopf abziehen, die Box versucht es von selbst wieder.";
  else if (A.kopf && !box.kopf.includes(A.kopf)) t = "Für diesen Versuch fehlt: " + NAMEN[A.kopf] + ".";
  else if (!messend.length) t = box.kopf.some(Boolean) ? NAMEN[box.kopf.find(Boolean)] + " erkannt. Messen kann die Box damit noch nicht." : "Kopf anstecken.";
+ else if (zuStark()) t = "Das Feld ist zu stark für den Hall-Stab (höchstens etwa 60 mT). Die Werte stimmen so nicht, bitte mehr Abstand.";
  $("hinweis").textContent = t; $("hinweis").hidden = !t;
 }
+/* SS495A: linear bis mindestens ±60 mT, darüber geht er in die Sättigung. Der Nullpunkt zählt mit */
+const zuStark = () => !!box.d && box.kopf.some((k, i) => k === 5 && Math.abs(box.d.wert[i] + box.d.null[i]) > 60);
 let punktB = 0;   // Buchse für „Punkt für Punkt“
 /* Zeichen in den Karten: Säule steigt mit der Temperatur, Pfeil zeigt Richtung und Stärke des Felds längs des Stabs */
 const THERMO = '<svg viewBox="0 0 30 64"><path d="M9 40V10a6 6 0 0 1 12 0v30a11 11 0 1 1-12 0z" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="15" cy="49" r="7.500" fill="#BF0000"/><rect class="saeule" x="12.500" y="10" width="5" height="40" fill="#BF0000"/><path d="M22 14h4M22 21h3M22 28h4M22 35h3" stroke="#555" stroke-width="1.500"/></svg>';
@@ -11290,6 +11307,9 @@ $("kurz").onclick = () => { $("einstbox").open = true; $("einstbox").scrollIntoV
 
 /* ---------- Messen ---------- */
 let startet = false;
+/* Bildschirm bleibt während der Messung an; geht nur auf der Internetseite (Android, Windows), nicht über http */
+let wach = null; async function wachBleiben() { if (wach || !navigator.wakeLock || !(M && M.laeuft)) return; try { const w = wach = await navigator.wakeLock.request("screen"); w.onrelease = () => { if (wach === w) wach = null; }; } catch (e) { wach = null; } }
+setInterval(() => { if (M && M.laeuft) { if (!document.hidden) wachBleiben(); } else if (wach) { wach.release(); wach = null; } }, 2000);
 $("start").onclick = async () => {
  if (startet) return; startet = true;
  try {
@@ -11297,8 +11317,8 @@ $("start").onclick = async () => {
   else {
    if (gruppe() && M && voll()) { startet = false; return; } merkeM();
    const lauf = Number(await befehl("/start", { rate: rate(), takt: taktS(), dauer: Math.round(dauer() * 1000) }));
-   if (gruppe() && M) dabei.push(M); if (gruppe() && dabei[0].art !== "verlauf") dabei = [];
-   M = leer("verlauf"); Object.assign(M, { boot: box.boot, lauf, rate: rate(), takt: taktS(), dauer: dauer(), laeuft: true, von: A.von }); ordne(); schiebt = false; marken = null; wahlP = null; bedienung(); neuZeichnen = tabNeu = true; frage();
+   const vorher = !gruppe() && hatWerte(M); if (gruppe() && M) dabei.push(M); if (gruppe() && dabei[0].art !== "verlauf") dabei = [];
+   M = leer("verlauf"); Object.assign(M, { boot: box.boot, lauf, rate: rate(), takt: taktS(), dauer: dauer(), laeuft: true, von: A.von }); ordne(); schiebt = false; marken = null; wahlP = null; bedienung(); neuZeichnen = tabNeu = true; frage(); wachBleiben(); if (vorher) toast("Die vorige Messung steht unter „Frühere Messungen“.");
   }
  } catch (e) { toast("Die Box antwortet nicht. Bitte noch einmal antippen."); }
  startet = false;
@@ -11336,7 +11356,7 @@ function lege(m) { if (M || dabei.length) dabei.push(m); else M = m; ordne(); }
 function benenne(m, name) { m.name = name.trim().slice(0, 40); m === M ? geaendert() : schreibe(m); neuZeichnen = tabNeu = true; }
 function reihenLeiste() {
  const l = !!(M && M.laeuft), R = reihen(), gr = gruppe(), kann = hatWerte(M) && !l;
- document.documentElement.classList.toggle("nix", FERN && !R.length); $("reihen").hidden = !R.length && !FERN; $("weitere").hidden = !kann || FERN; $("neu").hidden = l || !(gr || FERN && M || M && M.art === "punkte"); $("sammeln").hidden = l; if ($("sammeln").dataset.fern !== String(FERN)) { $("sammeln").dataset.fern = FERN; $("sammeln").classList.remove("nur"); schild($("sammeln"), "kamera", FERN ? "Sammeln" : "", "Messreihen anderer Gruppen sammeln"); }
+ document.documentElement.classList.toggle("nix", FERN && !R.length); $("reihen").hidden = !R.length && !FERN; $("reihen").classList.toggle("mehrere", gr); $("weitere").hidden = !kann || FERN; $("neu").hidden = l || !(gr || FERN && M || M && M.art === "punkte"); $("sammeln").hidden = l; if ($("sammeln").dataset.fern !== String(FERN)) { $("sammeln").dataset.fern = FERN; $("sammeln").classList.remove("nur"); schild($("sammeln"), "kamera", FERN ? "Sammeln" : "", "Messreihen anderer Gruppen sammeln"); }
  if (benennt && !R.includes(benennt)) benennt = null; if (benennt && $("chips").querySelector("input")) return;
  const kn = (s, x, f) => { const b = schild(el("button", { type: "button" }), s, "", x); b.onclick = f; return b; };
  $("chips").replaceChildren(...R.filter(m => gr || m === benennt || m.name || hatWerte(m) && !l).map(m => {
@@ -11414,7 +11434,7 @@ function zeichne(g, W, H, F, bild) {
   l.push({ a, reihen: R });
  } else {
   const T = tafeln(), spuren = T.flatMap(f => f.teile).filter(q => q.k.n), tEnde = Math.max(0, ...spuren.map(q => q.k.t[q.k.n - 1]), M && M.laeuft ? M.ms / 1000 || 0 : 0), tVor = Math.min(0, ...spuren.map(q => q.k.t[0])), d = M ? M.dauer || 0 : FERN ? 0 : dauer();
-  const bisT = ZEITEN.find(z => z >= tEnde * 1.01) || tEnde; let xb = [0, d ? (tEnde > d * 1.02 ? Math.max(d, bisT) : d) : tEnde ? bisT : box.kopf.includes(5) ? 10 : 60];
+  const bisT = ZEITEN.find(z => z >= tEnde * (M && M.laeuft ? 1.01 : .999)) || tEnde; let xb = [0, d ? (tEnde > d * 1.02 ? Math.max(d, bisT) : d) : tEnde ? bisT : box.kopf.includes(5) ? 10 : 60];
   if (tVor < -1e-6) { const s = schritt(xb[1] - tVor, 8); xb[0] = -Math.ceil(-tVor / s) * s; }
   if (R.length && R.every(m => m.schnitt)) xb = [Math.min(...R.map(m => m.schnitt[0])), Math.max(...R.map(m => m.schnitt[1]))];
   if (zug && achseFest) xb = achseFest; else achseFest = xb;
@@ -11493,7 +11513,7 @@ function werteZeigen() {
  $("anpassen").hidden = art !== "verlauf"; schild($("anpassen"), "anpassen", "", "Skala an Messwerte anpassen"); $("anpassen").setAttribute("aria-pressed", eng); zeigeWahl("wz", schiebt ? "" : E.wz); $("schieben").setAttribute("aria-pressed", schiebt);
  const gr = gruppe(), S = zeigt();
  /* mehrere Reihen: eine Zeile je Reihe */
- const vergleich = (kopf, zeilen) => { const b = el("tbody"); zeilen.forEach(([m, ...x]) => { const z = el("tr", { className: m === M ? "an" : "" }, el("td", { textContent: nameVon(m) }), ...x.map(t => el("td", { textContent: t }))); z.style.setProperty("--f", PAL[m.farbe]); z.onclick = () => wechsle(m); b.append(z); }); w.push(el("div", { className: "verglwrap" }, el("table", { className: "vergl" }, el("thead", {}, el("tr", {}, ...["Messreihe", ...kopf].map(t => el("th", { textContent: t })))), b))); };
+ const vergleich = (kopf, zeilen) => { const b = el("tbody"); zeilen.forEach(([m, ...x]) => { const z = el("tr", { className: m === M ? "an" : "" }, el("td", { textContent: nameVon(m) }), ...x.map(t => el("td", { textContent: t }))); z.style.setProperty("--f", PAL[m.farbe]); z.onclick = () => wechsle(m); b.append(z); }); w.push(el("div", { className: "verglwrap" }, el("table", { className: "vergl" }, el("thead", {}, el("tr", {}, ...["Messreihe", ...kopf].map(t => { const h = el("th"), q = t.match(/^(.* )(.)$/); if (q) h.append(q[1], el("i", { className: "gr", textContent: q[2] })); else h.textContent = t; return h; }))), b))); };
  $("wz").querySelector('[data-wert="marken"]').hidden = art === "punkte";
  if (hatWerte(M)) {
   const i = s => el("i", { className: "gr", textContent: s });
@@ -11509,13 +11529,13 @@ function werteZeigen() {
    if (E.wz === "marken") {
     karte(["Δ", i("t")], de(b - a, b - a < 100 ? 2 : 0) + " s");
     if (gr) tafeln().forEach(f => { const kf = KOPF[f.kopf]; vergleich(["Δ " + kf.achse, "Steigung", "Mittelwert"], f.teile.map(({ m, k }) => { const p = bereichP(k, m); if (p.length < 2) return [m, "", "", ""]; const d = p[p.length - 1][1] - p[0][1]; return [m, de(d, kf.st) + " " + kf.einheit, ziff(d / (p[p.length - 1][0] - p[0][0])) + " " + kf.einheit + "/s", de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit]; })); });
-    else M.kan.forEach(k => { if (!k.n) return; const kf = KOPF[k.kopf], p = bereichP(k, M); if (p.length < 2) return; const d = p[p.length - 1][1] - p[0][1], dt = p[p.length - 1][0] - p[0][0], z = kf.kursiv ? i(kf.achse) : kf.achse; karte(["Δ ", z], de(d, kf.st) + " " + kf.einheit); karte(["Steigung ", z.cloneNode ? z.cloneNode(true) : z], ziff(d / dt) + " " + kf.einheit + "/s"); karte("Mittelwert", de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit); });
+    else M.kan.forEach(k => { if (!k.n) return; const kf = KOPF[k.kopf], p = bereichP(k, M); if (p.length < 2) return; const d = p[p.length - 1][1] - p[0][1], dt = p[p.length - 1][0] - p[0][0], z = kf.kursiv ? i(kf.achse) : kf.achse; karte(["Δ ", z], de(d, kf.st) + " " + kf.einheit); karte(["Steigung ", z.cloneNode ? z.cloneNode(true) : z], ziff(d / dt) + " " + kf.einheit + "/s"); karte(["Mittelwert ", z.cloneNode ? z.cloneNode(true) : z], de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit); });
     knopf("schere", "Auf diesen Bereich zuschneiden", () => { S.forEach(m => { m.schnitt = [a, b]; if (m !== M) schreibe(m); }); marken = [a + (b - a) * .25, a + (b - a) * .75]; geaendert(); neuZeichnen = tabNeu = true; });
-   } else if (gr) tafeln().forEach(f => { const kf = KOPF[f.kopf]; vergleich(["Steigung " + kf.achse, ...(E.ursprung ? [] : ["Achsenabschnitt"]), "R²"], f.teile.map(({ m, k }) => { const r = regression(bereichP(k, m), E.ursprung); return [m, ...(r ? [ziff(r.a) + " " + kf.einheit + "/s", ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; })); });
+   } else if (gr) tafeln().forEach(f => { const kf = KOPF[f.kopf]; vergleich(["Steigung " + kf.achse, ...(E.ursprung ? [] : ["Achsen\u00adabschnitt"]), "R²"], f.teile.map(({ m, k }) => { const r = regression(bereichP(k, m), E.ursprung); return [m, ...(r ? [ziff(r.a) + " " + kf.einheit + "/s", ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; })); });
    else M.kan.forEach(k => { const kf = KOPF[k.kopf], r = regression(bereichP(k, M), E.ursprung); if (r) { karte(["Steigung ", kf.kursiv ? i(kf.achse) : kf.achse], ziff(r.a) + " " + kf.einheit + "/s"); if (!E.ursprung) karte("Achsenabschnitt", de(r.b, kf.st + 1) + " " + kf.einheit); karte("R²", de(r.r2, 4)); } });
   } else if (art === "punkte") {
    const s = spalte(), kf = KOPF[M.kopf], r = regression(gr && E.gemeinsam ? S.flatMap(zaehlt) : zaehlt(M), E.ursprung);
-   if (gr && !E.gemeinsam) vergleich(["Steigung", ...(E.ursprung ? [] : ["Achsenabschnitt"]), "R²"], S.map(m => { const r = regression(zaehlt(m), E.ursprung); return [m, ...(r ? [ziff(r.a) + " " + kf.einheit + (s.einheit ? "/" + s.einheit : ""), ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; }));
+   if (gr && !E.gemeinsam) vergleich(["Steigung", ...(E.ursprung ? [] : ["Achsen\u00adabschnitt"]), "R²"], S.map(m => { const r = regression(zaehlt(m), E.ursprung); return [m, ...(r ? [ziff(r.a) + " " + kf.einheit + (s.einheit ? "/" + s.einheit : ""), ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; }));
    else if (r) { karte("Steigung", ziff(r.a) + " " + kf.einheit + (s.einheit ? "/" + s.einheit : "")); if (!E.ursprung) karte("Achsenabschnitt", de(r.b, kf.st + 1) + " " + kf.einheit); karte("R²", de(r.r2, 4)); } else w.push(el("span", { textContent: "Für eine Gerade braucht es zwei verschiedene Messpunkte." }));
   }
   if (E.wz === "gerade" && !schiebt && gr && art === "punkte") knopf("punkte", "Alle Punkte gemeinsam auswerten", () => { E.gemeinsam = !E.gemeinsam; sichereE(); neuZeichnen = true; }, !!E.gemeinsam);
@@ -11656,7 +11676,7 @@ async function teile(nurAlle) {
   menge = 400; const k = await zeigeQr(), mehr = k.n < k.alle; $("teilzeig").classList.toggle("nur-alle", !!nurAlle); $("teilname").hidden = gruppe(); $("teilname").value = M.name || "";
   $("teilmenge").hidden = !mehr; $("teilmenge").replaceChildren(...[[400, "Für alle"], [2000, "Mehr Punkte"]].map(([w, n]) => { const b = el("button", { type: "button", role: "radio", title: w === 400 ? "Auch vom Beamer gut lesbar" : "Feiner QR-Code, nah herangehen" }); b.textContent = n; b.setAttribute("aria-checked", w === menge); b.classList.toggle("aktiv", w === menge); b.onclick = async () => { menge = w; $("teilmenge").querySelectorAll("button").forEach(x => { x.setAttribute("aria-checked", x === b); x.classList.toggle("aktiv", x === b); }); await zeigeQr(); }; return b; }));
   $("teilalle").hidden = FERN && !navigator.share; $("alletext").textContent = nurAlle ? (k.reihen > 1 ? "Messungen" : "Messung") + " an ein anderes Gerät senden" : mehr ? "Alle Werte an ein Gerät:" : ""; schild($("teillink"), "senden", SENDEN, SENDEN); $("teilzeig").hidden = false;
- } catch (e) { console.error(e); toast("Diese Messung lässt sich nicht teilen."); }
+ } catch (e) { console.error(e); toast(window.CompressionStream ? "Diese Messung lässt sich nicht teilen." : "Dieser Browser ist zu alt zum Teilen. Bitte das Gerät aktualisieren."); }
 }
 let nameUhr = 0; $("teilname").oninput = () => { benenne(M, $("teilname").value); clearTimeout(nameUhr); nameUhr = setTimeout(() => { zeigeQr(); reihenLeiste(); }, 350); }; $("teilname").onkeydown = e => { if (e.key === "Enter") $("teilname").blur(); };
 $("teilen").onclick = () => teile();
@@ -11694,13 +11714,15 @@ async function sammle() {
 }
 function sammleEnde() { if (kam && kam.strom) kam.strom.getTracks().forEach(t => t.stop()); kam = null; $("film").srcObject = null; $("sammler").hidden = true; }
 $("samzu").onclick = sammleEnde; addEventListener("pagehide", sammleEnde);
+/* dieselbe Messung liegt schon mit mehr Punkten vor: behalten, nur der Name kommt mit */
+function feiner(alt, neu) { if (alt.art !== "verlauf" || neu.art !== "verlauf" || zahlVon(alt) <= zahlVon(neu)) return false; if (neu.name) alt.name = neu.name; return true; }
 async function nimmAuf(text) {
  const i = text.indexOf("#"); if (i < 0 || !/^mb=[12]/.test(text.slice(i + 1))) return samText("Das ist kein QR-Code einer Messung.");
  let l; try { l = await entpackeAlle(text.slice(i + 1)); } catch (e) { return samText("Dieser QR-Code ist beschädigt. Bitte neu erzeugen."); }
  const neu = []; let hinweis = "";
  for (const m of l) {
   const e = reihen().find(x => x.id === m.id);
-  if (e) { if (e.quelle === m.quelle) { hinweis = `„${nameVon(e)}“ ist schon dabei.`; continue; } m.platz = e.platz; m.farbe = e.farbe; if (e === M) { zuSichern = false; M = m; wahlP = null; } else dabei = dabei.map(x => x === e ? m : x); schreibe(m); hinweis = `„${nameVon(m)}“ ist aktualisiert.`; continue; }
+  if (e) { if (e.quelle === m.quelle || feiner(e, m)) { if (e === M) geaendert(); else schreibe(e); hinweis = `„${nameVon(e)}“ ist schon dabei.`; continue; } m.platz = e.platz; m.farbe = e.farbe; if (e === M) { zuSichern = false; M = m; wahlP = null; } else dabei = dabei.map(x => x === e ? m : x); schreibe(m); hinweis = `„${nameVon(m)}“ ist aktualisiert.`; continue; }
   if (!passt(m)) { hinweis = "Passt nicht dazu: andere Messgröße."; continue; } if (reihen().length >= PAL.length) { hinweis = "Das Diagramm ist voll."; break; }
   if (!reihen().length) { setArt(m.art, true); marken = null; } lege(m); schreibe(m); neu.push(nameVon(m));
  }
@@ -11710,15 +11732,18 @@ async function nimmAuf(text) {
 }
 
 /* ---------- frühere Messungen ---------- */
+let altZahl = 40;
 async function altListe() {
- merkeM(); const l = ((await dbTu("readonly", s => s.getAll())) || []).sort((a, b) => b.zeit - a.zeit), heute = new Date().toDateString();
- $("altliste").replaceChildren(...(l.length ? l.slice(0, 40).map(m => {
-  const d = new Date(m.zeit), t = (d.toDateString() === heute ? "Heute" : d.toLocaleDateString("de-DE")) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), n = m.art === "punkte" ? m.punkte.length + " Messpunkte" : dauerText2(m);
+ merkeM(); const l = (await dbListe()).sort((a, b) => b.zeit - a.zeit), heute = new Date().toDateString();
+ $("altliste").replaceChildren(...(l.length ? l.slice(0, altZahl).map(m => {
+  const d = new Date(m.zeit), t = (d.toDateString() === heute ? "Heute" : d.toLocaleDateString("de-DE")) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), n = m.art === "punkte" ? m.zahl + (m.zahl === 1 ? " Messpunkt" : " Messpunkte") : dauerText2(m.ende);
   const knopf = (s, x, f, an) => { const b = schild(el("button", { type: "button", className: "leise" }), s, "", x); if (an !== undefined) b.setAttribute("aria-pressed", an); b.onclick = f; return b; }, hier = M && M.id === m.id, drin = dabei.some(b => b.id === m.id);
-  return el("div", { className: "alt" }, el("span", { textContent: `${t}${m.name ? " · „" + m.name + "“" : ""} · ${titel(m).replace("_", " und ")} · ${n}${m.von ? " · " + m.von : ""}${hier ? " (geöffnet)" : ""}` }), knopf("auf", "Öffnen", () => { if (M && M.laeuft) return toast("Erst die Messung stoppen."); merkeM(); dabei = []; delete m.farbe; delete m.platz; m.weg = false; M = m; ordne(); if (m.laeuft && !(m.boot === box.boot && box.d && box.d.lauf === m.lauf && box.d.laeuft)) m.laeuft = false; marken = null; schiebt = false; wahlP = null; setArt(m.art, true); zeigeVerbindung(); merkeOffen(); altListe(); scrollTo({ top: 0, behavior: "smooth" }); }), knopf("blass", "Ins Diagramm dazulegen", () => { if (hier) return toast("Diese Messung ist gerade geöffnet."); if (drin) dabei = dabei.filter(b => b.id !== m.id); else { if (!passt(m)) return toast("Passt nicht dazu: andere Messgröße."); if (voll()) return; m.laeuft = m.weg = false; if (!reihen().length) setArt(m.art, true); lege(m); } frisch(); altListe(); }, drin), knopf("weg", "Löschen", async e => { const b = e.currentTarget; if (hier) return toast("Diese Messung ist gerade geöffnet."); if (b.dataset.sicher) { await dbTu("readwrite", s => s.delete(m.id)); dabei = dabei.filter(b => b.id !== m.id); frisch(); altListe(); } else { b.dataset.sicher = 1; schild(b, "weg", "wirklich?", "Wirklich löschen"); } }));
+  return el("div", { className: "alt" }, el("span", { textContent: `${t}${m.name ? " · „" + m.name + "“" : ""} · ${m.koepfe.map(k => KOPF[k].name).join(" und ") || "Messung"} · ${n}${m.von ? " · " + m.von : ""}${hier ? " (geöffnet)" : ""}` }), knopf("auf", "Öffnen", async () => { if (M && M.laeuft) return toast("Erst die Messung stoppen."); merkeM(); const kz = m; m = hier ? M : await dbHol(kz.id); if (!m) return toast("Diese Messung ist nicht mehr da."); dabei = []; delete m.farbe; delete m.platz; m.weg = false; M = m; ordne(); if (m.laeuft && !(m.boot === box.boot && box.d && box.d.lauf === m.lauf && box.d.laeuft)) m.laeuft = false; marken = null; schiebt = false; wahlP = null; setArt(m.art, true); zeigeVerbindung(); merkeOffen(); altListe(); scrollTo({ top: 0, behavior: "smooth" }); }), knopf("blass", "Ins Diagramm dazulegen", async () => { if (hier) return toast("Diese Messung ist gerade geöffnet."); if (drin) dabei = dabei.filter(b => b.id !== m.id); else { m = await dbHol(m.id); if (!m) return toast("Diese Messung ist nicht mehr da."); if (!passt(m)) return toast("Passt nicht dazu: andere Messgröße."); if (voll()) return; m.laeuft = m.weg = false; if (!reihen().length) setArt(m.art, true); lege(m); } frisch(); altListe(); }, drin), knopf("weg", "Löschen", async e => { const b = e.currentTarget; if (hier) return toast("Diese Messung ist gerade geöffnet."); if (b.dataset.sicher) { await dbTu("readwrite", (s, k) => { k.delete(m.id); return s.delete(m.id); }); dabei = dabei.filter(b => b.id !== m.id); frisch(); altListe(); } else { b.dataset.sicher = 1; schild(b, "weg", "wirklich?", "Wirklich löschen"); } }));
  }) : [el("span", { textContent: "Noch keine gespeicherten Messungen auf diesem Gerät." })]));
+ if (l.length > altZahl) { const b = el("button", { type: "button", className: "leise", textContent: "Ältere zeigen" }); b.style.marginTop = ".5rem"; b.onclick = () => { altZahl += 40; altListe(); }; $("altliste").append(b); }
+ if (l.length) $("altliste").append(el("p", { className: "klein", textContent: "Kein Archiv: Der Browser löscht alte Messungen, wenn die Seite länger nicht offen war." }));
 }
-const dauerText2 = m => { const t = Math.max(0, ...m.kan.map(k => k.n ? k.t[k.n - 1] : 0)); return t < 120 ? de(t, 0) + " s" : de(t / 60, 1) + " min"; };
+const dauerText2 = t => { return t < 120 ? de(t, 0) + " s" : de(t / 60, 1) + " min"; };
 if (FERN) { $("punkt").hidden = true; $("boxname").textContent = ""; document.querySelector(".kapitel").textContent = "Messung auswerten"; }
 $("verbinden").onclick = async () => {
  if (APFEL) { location.href = "http://192.168.7.1/" + location.hash; return; }   // iPad: Messseite aus der Box
@@ -11743,9 +11768,9 @@ function einrichten() {
 async function ladeGeteilt() {
  await dbAuf; const h = location.hash.slice(1), f = new URLSearchParams(h), will = n => f.get(n) === "1" || h.endsWith("&" + n + "=1"), senden = will("senden"), sammeln = will("sammeln");
  try {
-  const o = offenes(true), alle = await dbTu("readonly", s => s.getAll()) || [], hol2 = i => alle.find(m => m.id === i), alt = [o.id, ...(o.dabei || [])].map(hol2).filter(Boolean);
-  if (alt.length) { M = hol2(o.id) || null; dabei = alt.filter(m => m !== M); }   // Seite neu geladen: alles wie vorher
-  else { const l = await entpackeAlle(h); if (l) { const g = l.map(m => { const a = hol2(m.id); return a && a.quelle === m.quelle ? a : m; }); g.forEach(m => { delete m.farbe; delete m.platz; m.weg = false; schreibe(m); }); M = g[0]; dabei = []; ordne(); g.slice(1).forEach(m => { dabei.push(m); ordne(); }); } }
+  const o = offenes(true), alt = []; for (const i of [o.id, ...(o.dabei || [])]) { const m = await dbHol(i); if (m) alt.push(m); }
+  if (alt.length) { M = alt.find(m => m.id === o.id) || null; dabei = alt.filter(m => m !== M); }   // Seite neu geladen: alles wie vorher
+  else { const l = await entpackeAlle(h); if (l) { const g = []; for (const m of l) { const a = await dbHol(m.id); g.push(a && (a.quelle === m.quelle || feiner(a, m)) ? a : m); } g.forEach(m => { delete m.farbe; delete m.platz; m.weg = false; schreibe(m); }); M = g[0]; dabei = []; ordne(); g.slice(1).forEach(m => { dabei.push(m); ordne(); }); } }
   if (reihen().length) { marken = null; wahlP = null; ordne(); setArt(reihen()[0].art, true); }
   if (senden || sammeln) history.replaceState(null, "", location.pathname + location.hash.replace(/[#&](senden|sammeln)=1/g, "")); if (reihen().length) merkeOffen();
   if (senden && navigator.share) teile(true); if (sammeln) sammle();
@@ -11755,7 +11780,8 @@ async function ladeGeteilt() {
 addEventListener("hashchange", () => { if (FERN) { merkeM(); M = null; dabei = []; return ladeGeteilt(); } if (M && M.laeuft) return toast("Erst die Messung stoppen, dann den neuen Auftrag öffnen."); merkeM(); M = null; dabei = []; $("xwert").value = ""; einrichten(); });
 addEventListener("resize", () => { neuZeichnen = true; });
 let letzteTab = 0;
-(function runde() { if (neuZeichnen) { neuZeichnen = false; try { if (ansicht === "dia" || ansicht === "beides") male(); werteZeigen(); vorbereiten(); } catch (e) { console.error(e); } if (M && !M.laeuft) $("werkzeuge").hidden = !hatWerte(M); }
+let gemalt = 0;
+(function runde() { if (neuZeichnen && !(M && M.laeuft && performance.now() - gemalt < Math.min(1000, M.empf / 500))) { gemalt = performance.now(); neuZeichnen = false; try { if (ansicht === "dia" || ansicht === "beides") male(); werteZeigen(); vorbereiten(); } catch (e) { console.error(e); } if (M && !M.laeuft) $("werkzeuge").hidden = !hatWerte(M); }
  if (tabNeu && (ansicht === "tab" || ansicht === "beides") && performance.now() - letzteTab > 500) { tabNeu = false; letzteTab = performance.now(); tabelle(); }
  requestAnimationFrame(runde); })();
 setInterval(boxInfo, 1000); einrichten(); if (FERN) ladeGeteilt().then(() => { if (!reihen().length && !APFEL) usbWieder(); }); else { zeigeVerbindung(); frage(); } if (document.fonts) document.fonts.ready.then(() => { neuZeichnen = true; });
