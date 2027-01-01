@@ -946,6 +946,11 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 @media (min-width: 761px) { .ansicht-beides .teilen.zwei { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
 @media (min-width: 761px) and (max-width: 980px) { #karten:not(.ansicht-gross *) .live b { font-size: 2.3rem; } .live:not(:only-child) { gap: .5rem; padding-right: .6rem; } .live:not(:only-child) .zeichen { width: 4.4rem; } .live:not(:only-child) button { padding: .5rem; } .live:not(:only-child) .spur { display: none; } .ansicht-gross .live .spur { display: block; } }
 @media (max-width: 760px) { .live .spur { display: none; } .live .zeichen svg { height: 3.2rem; } .live[data-kopf="5"] .zeichen svg { height: 2.8rem; } .live { gap: .5rem; padding-right: .5rem; } .live button { padding: .5rem; } .live small { white-space: nowrap; } .ansicht-gross .live:not(:only-child) b { font-size: 17vw; } }
+#alarm { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; padding: 1rem; text-align: center; background: #E00000; color: #fff; animation: alarm 1s steps(1) infinite; } @keyframes alarm { 50% { background: #fff; color: #E00000; } }
+#alarm b { font-size: min(11vw, 20vh); line-height: 1; font-weight: 800; } #alarm p { margin: 0; font-size: min(6vw, 8vh); font-weight: 700; line-height: 1.15; } #alarm svg { width: min(86vw, 40rem); max-height: 32vh; } #alarmtext { white-space: pre-line; }
+#alarmzu { font: inherit; font-size: 1.3rem; font-weight: 700; color: #E00000; background: #fff; border: 3px solid #E00000; border-radius: 12px; padding: .7rem 2rem; min-height: 3.2rem; cursor: pointer; }
+#notiz.gemessen label, #notiz.gemessen #xeinheit { display: none; }
+.live[data-kopf="7"] .spur { display: none; } .ansicht-gross .live[data-kopf="7"] .spur { display: block; }
 #aufk { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; width: calc(100% - 2rem); min-height: 1.9rem; cursor: pointer; vertical-align: middle; }
 #aufk svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 #aufk[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -980,6 +985,9 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 <div id="boxbox"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></div></details></div>
 <div class="fuss-autor">Kast</div></div>
 <div id="toast" hidden></div>
+<div id="alarm" role="alert" hidden><b id="alarmtitel"></b><p id="alarmnetz">Netzteil aus!</p>
+<svg id="alarmbild" viewBox="0 0 520 180" role="img" aria-label="Richtig: I in Reihe mit der Lampe, U parallel zur Lampe. Falsch: I direkt an der Quelle."><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M117 155H20V85H50M90 85H145M185 85H230V155H133M117 139v32M133 147v16"/><circle cx="70" cy="85" r="20"/><circle cx="165" cy="85" r="20"/><path d="M151 71l28 28M179 71l-28 28M120 85V30H145M185 30H210V85"/><circle cx="165" cy="30" r="20"/><path d="M387 155H300V85H375M415 85H490V155H403M387 139v32M403 147v16"/><circle cx="395" cy="85" r="20"/><path d="M28 34l14 15 28-34M310 14l34 34M344 14l-34 34" stroke-width="10"/></g><g fill="currentColor" font-size="27" font-weight="700" text-anchor="middle"><text x="70" y="95">I</text><text x="165" y="40">U</text><text x="395" y="95">I</text></g></svg>
+<p id="alarmtext"></p><button type="button" id="alarmzu">Verstanden</button></div>
 <div id="teilzeig" hidden><button type="button" class="neben" id="teilzu" data-sy="kreuz" title="Schließen"></button>
 <div id="teilqr"><input id="teilname" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Name, z. B. ℓ = 20 cm" aria-label="Name der Messreihe"><div id="teilkopf"></div><div id="qrort"></div><div class="k-wahl" id="teilmenge" role="radiogroup" aria-label="Anzahl der Punkte"></div></div>
 <div id="teilalle"><p id="alletext"></p><button type="button" class="haupt" id="teillink" data-sy="senden"></button></div></div>
@@ -11143,9 +11151,13 @@ document.querySelectorAll("[data-sy]").forEach(b => schild(b, b.dataset.sy, b.da
 /* Köpfe, die messen können. bereich = Startbereich der Achse, st = Nachkommastellen */
 const KOPF = {
  1: { name: "Temperatur", achse: "Temperatur", kursiv: false, einheit: "°C", farbe: "#BF0000", st: 1, bereich: [0, 50], art: "verlauf", link: "temperatur" },
- 5: { name: "Magnetfeld", achse: "B", kursiv: true, einheit: "mT", farbe: "#00838F", st: 2, bereich: [-2, 2], art: "punkte", link: "hall" }
+ 5: { name: "Magnetfeld", achse: "B", kursiv: true, einheit: "mT", farbe: "#00838F", st: 2, bereich: [-2, 2], art: "punkte", link: "hall" },
+ 7: { name: "Spannung", achse: "U", kursiv: true, einheit: "V", farbe: "#1565C0", st: 2, bereich: [0, 5], art: "punkte", link: "ui" },
+ 9: { name: "Stromstärke", achse: "I", kursiv: true, einheit: "A", farbe: "#D84315", st: 3, bereich: [0, .5], art: "punkte", link: "ui-i" }
 };
-const NAMEN = ["", "Temperaturkopf", "Lichtkopf", "Abstandskopf", "Kraftkopf", "Hall-Stab", "Spannungskopf", "U-I-Kopf", "Lichtschranke"];
+/* Kanäle: 0, 1 = Buchse 2, 3. Der U-I-Kopf hat dort U und dazu I in Kanal 2, 3 */
+const KANAELE = [0, 2, 1, 3], buchse = i => "Buchse " + ((i & 1) + 2), mitStrom = k => [k[0], k[1], k[0] === 7 ? 9 : 0, k[1] === 7 ? 9 : 0];
+const NAMEN = ["", "Temperaturkopf", "Lichtkopf", "Abstandskopf", "Kraftkopf", "Hall-Stab", "Spannungskopf", "U-I-Kopf", "Lichtschranke", "U-I-Kopf"];
 const RATEN = [1, 5, 20, 50, 100, 200], TAKTE = [1, 5, 10, 30, 60], DAUERN = [0, 5, 10, 30, 60, 300, 600, 900, 1800, 2700];
 const dauerText = s => !s ? "bis Stopp" : s < 60 ? s + " s" : s / 60 + " min";
 
@@ -11182,7 +11194,7 @@ const passt = m => { const o = reihen()[0]; return !o || (o.art === m.art && (m.
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const leer = art => ({ id: neueId(), zeit: Date.now(), art, kan: [], punkte: [], empf: 0, y: {} });
 function dazu(k, t, v) { if (k.n >= k.t.length) { const T = new Float64Array(k.n * 2 + 256), V = new Float32Array(k.n * 2 + 256); T.set(k.t); V.set(k.v); k.t = T; k.v = V; } k.t[k.n] = t; k.v[k.n++] = v; }
-const kanal = (m, b, kopf) => { let k = m.kan.find(x => x.b === b); if (!k) { k = { b, kopf, t: new Float64Array(256), v: new Float32Array(256), n: 0, aus: [] }; m.kan.push(k); m.kan.sort((x, y) => x.b - y.b); } return k; };
+const kanal = (m, b, kopf) => { let k = m.kan.find(x => x.b === b); if (!k) { k = { b, kopf, t: new Float64Array(256), v: new Float32Array(256), n: 0, aus: [] }; m.kan.push(k); m.kan.sort((x, y) => KANAELE.indexOf(x.b) - KANAELE.indexOf(y.b)); } return k; };
 const hatWerte = m => !!m && (m.punkte.length > 0 || m.kan.some(k => k.n > 0));
 const imSchnitt = (m, t) => !m.schnitt || (t >= m.schnitt[0] && t <= m.schnitt[1]);
 
@@ -11212,17 +11224,18 @@ let gesichertAm = 0; setInterval(() => { const j = performance.now(); if (M && M
 const geaendert = () => { zuSichern = true; };
 
 /* ---------- Verbindung ---------- */
-const box = { da: false, war: false, boot: 0, kopf: [0, 0], wert: [NAN(), NAN()], fehl: 0, erst: true, d: null };
+const box = { da: false, war: false, boot: 0, kopf: [0, 0, 0, 0], wert: [NAN(), NAN(), NAN(), NAN()], fehl: 0, erst: true, d: null };
 function NAN() { return NaN; }
-const verlaufY = [[], []];
+const verlaufY = [[], [], [], []];
 async function hol(u, o = {}, ms = 3000) { if (usb) return usbHol(u, o, ms); const a = new AbortController(), t = setTimeout(() => a.abort(), ms); try { return await fetch(u, { cache: "no-store", signal: a.signal, ...o }); } finally { clearTimeout(t); } }
 const befehl = async (u, d = {}) => { const r = await hol(u, { method: "POST", headers: { "X-Messbox": "1", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(d) }); if (!r.ok) throw Error(r.status); return r.text(); };
 function lies(buf) {
  const v = new DataView(buf); if (buf.byteLength < 68 || v.getUint32(0, true) !== 0x3158424D) throw Error("Antwort");
  const u = i => v.getUint32(i, true), f = i => v.getFloat32(i, true);
- const d = { boot: u(4), lauf: u(8), gesamt: u(12), ab: u(16), anzahl: u(20), ms: u(24), dauer: u(28), rate: f(32), takt: u(36), kopf: [v.getUint8(40), v.getUint8(41)], laeuft: !!v.getUint8(42), zeichen: v.getUint8(43), wert: [f(44), f(48)], null: [f(52), f(56)], u5: u(60), laufKopf: [v.getUint8(64), v.getUint8(65)], nr: v.getUint8(66), t: [], v: [] };
- if (buf.byteLength !== 68 + d.anzahl * 8) throw Error("Länge");
- for (let i = 0; i < d.anzahl; i++) { d.t.push(u(68 + i * 8)); d.v.push(f(72 + i * 8)); }
+ const d = { boot: u(4), lauf: u(8), gesamt: u(12), ab: u(16), anzahl: u(20), ms: u(24), dauer: u(28), rate: f(32), takt: u(36), kopf: mitStrom([v.getUint8(40), v.getUint8(41)]), laeuft: !!v.getUint8(42), zeichen: v.getUint8(43), wert: [f(44), f(48)], null: [f(52), f(56)], u5: u(60), laufKopf: mitStrom([v.getUint8(64), v.getUint8(65)]), nr: v.getUint8(66), t: [], v: [] };
+ const K = buf.byteLength - d.anzahl * 8; if (K !== 68 && K !== 84) throw Error("Länge");   // 68: Box vor dem 02.01.2027, ohne U-I-Kopf
+ if (K === 84) { d.wert.push(f(68), f(72)); d.null.push(f(76), f(80)); } else { d.wert.push(NaN, NaN); d.null.push(0, 0); }
+ for (let i = 0; i < d.anzahl; i++) { d.t.push(u(K + i * 8)); d.v.push(f(K + 4 + i * 8)); }
  return d;
 }
 /* Direkter USB-Zugriff (WebUSB) aus der https-Seite: für Android und Windows mit Chrome oder Edge. Braucht weder Netzwerk noch Treiber, das Internet bleibt.
@@ -11282,13 +11295,13 @@ async function verarbeite(d) {
  const j = performance.now(); d.wert.forEach((w, i) => { const y = verlaufY[i]; if (isFinite(w)) y.push([j, w]); while (y.length && j - y[0][0] > 1100) y.shift(); });
  if (M && M.art === "verlauf" && M.lauf && M.lauf === d.lauf && M.boot === d.boot) {
   if (d.ab === M.empf && d.anzahl) {
-   for (let i = 0; i < d.anzahl; i++) { const b = d.t[i] > 0x7FFFFFFF ? 1 : 0; dazu(kanal(M, b, d.laufKopf[b]), (d.t[i] & 0x7FFFFFFF) / 1e4, d.v[i]); }
+   for (let i = 0; i < d.anzahl; i++) { const b = d.t[i] >>> 31 | (d.t[i] >>> 30 & 1) << 1; dazu(kanal(M, b, d.laufKopf[b]), (d.t[i] & 0x3FFFFFFF) / 1e4, d.v[i]); }
    M.empf += d.anzahl; M.ms = d.ms; geaendert(); neuZeichnen = tabNeu = true;
   }
   M.ms = d.ms;
   if (M.laeuft && !d.laeuft && M.empf >= d.gesamt) { M.laeuft = false; geaendert(); if (d.zeichen & 1) toast("Der Speicher der Box ist voll."); bedienung(); tabNeu = true; }
  }
- lebendig(); zeigeHinweis();
+ lebendig(); zeigeHinweis(); zeigeAlarm(d.zeichen & 4 ? 1 : d.zeichen & 8 ? 2 : 0);
 }
 /* nach dem Laden: laufende oder noch nicht gesicherte Messung der Box holen, sonst die zuletzt offene */
 async function uebernimm(d) {
@@ -11322,30 +11335,40 @@ function zeigeHinweis() {
  else if (zuStark()) t = "Das Feld ist zu stark für den Hall-Stab (höchstens etwa 60 mT). Die Werte stimmen so nicht, bitte mehr Abstand.";
  $("hinweis").textContent = t; $("hinweis").hidden = !t;
 }
+/* U-I-Kopf über 3 A oder 30 V: ganzer Bildschirm rot, wechselt einmal je Sekunde (nicht schneller: Blitzen kann Anfälle auslösen). Die Box hält die Meldung 6 s */
+let alarm = 0, alarmZu = false;
+function zeigeAlarm(a) {
+ if (a !== alarm) { alarm = a; alarmZu = false; if (a) { $("alarmtitel").textContent = a === 1 ? "ZU VIEL STROM!" : "ZU VIEL SPANNUNG!"; $("alarmtext").textContent = a === 1 ? "Strom: in Reihe schalten!\nSpannung: parallel, an U." : "Höchstens 30 V."; $("alarmbild").toggleAttribute("hidden", a !== 1); } }
+ $("alarm").hidden = !a || alarmZu;
+}
+$("alarmzu").onclick = () => { alarmZu = true; $("alarm").hidden = true; };
 /* SS495A: linear bis mindestens ±60 mT, darüber geht er in die Sättigung. Der Nullpunkt zählt mit */
 const zuStark = () => !!box.d && box.kopf.some((k, i) => k === 5 && Math.abs(box.d.wert[i] + box.d.null[i]) > 60);
-let punktB = -1;   // Buchse für „Punkt für Punkt“
+let punktB = -1, punktK = 0;   // Buchse für „Punkt für Punkt“
 /* Zeichen in den Karten: Säule steigt mit der Temperatur, Pfeil zeigt Richtung und Stärke des Felds längs des Stabs */
 const THERMO = '<svg viewBox="0 0 30 64"><path d="M9 40V10a6 6 0 0 1 12 0v30a11 11 0 1 1-12 0z" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="15" cy="49" r="7.500" fill="#BF0000"/><rect class="saeule" x="12.500" y="10" width="5" height="40" fill="#BF0000"/><path d="M22 14h4M22 21h3M22 28h4M22 35h3" stroke="#555" stroke-width="1.500"/></svg>';
+const ZEIGER = f => `<svg viewBox="0 0 84 64"><path d="M8 54a34 34 0 0 1 68 0z" fill="#fff" stroke="#555" stroke-width="2"/><path d="M42 20v6M19 30l4 4M65 30l-4 4" stroke="#9AA" stroke-width="2"/><path class="nadel" d="M42 54V26" stroke="${f}" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="54" r="5" fill="${f}"/></svg>`;
 const STAB = '<svg viewBox="0 0 84 64"><rect x="2" y="25" width="38" height="14" rx="3" fill="#E9ECF2" stroke="#555" stroke-width="2"/><rect x="33" y="28" width="5" height="8" fill="#222"/><path d="M8 32h16" stroke="#9AA" stroke-width="2"/><g class="pfeil" fill="none" stroke="#00838F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path/></g></svg>';
-const spur = [[], []];
+const spur = [[], [], [], []];
 function zeichneKarte(c, i, w) {
  const j = performance.now(), s = spur[i], da = box.da && isFinite(w); if (da && (!s.length || j - s[s.length - 1][0] > 180)) s.push([j, w]); while (s.length && j - s[0][0] > 30000) s.shift();
  if (box.kopf[i] === 1) { const y = 46 - 36 * Math.max(0, Math.min(1, ((da ? w : 0) + 10) / 120)), e = c.querySelector(".saeule"); e.setAttribute("y", y); e.setAttribute("height", 50 - y); }
+ else if (box.kopf[i] !== 5) c.querySelector(".nadel").setAttribute("transform", `rotate(${da ? Math.sign(w) * 75 * Math.sqrt(Math.min(1, Math.abs(w) / (box.kopf[i] === 7 ? 30 : 3))) : 0} 42 54)`);
  else { const l = da ? Math.min(34, 13 * Math.log10(1 + Math.abs(w) * 20)) : 0, e = c.querySelector(".pfeil path"), a = 46, b = a + l; e.setAttribute("d", l < 5 ? "" : w > 0 ? `M${a} 32H${b}M${b - 6} 25l7 7-7 7` : `M${a} 32H${b}M${a + 6} 25l-7 7 7 7`); }
  const v = c.querySelector(".spur"), W = v.clientWidth, H = v.clientHeight, r = devicePixelRatio || 1; if (!W) return; if (v.width !== Math.round(W * r)) { v.width = Math.round(W * r); v.height = Math.round(H * r); } const g = v.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); if (s.length < 3) return;
- let lo = Infinity, hi = -Infinity; s.forEach(q => { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); const u = Math.max(hi - lo, box.kopf[i] === 1 ? 2 : .3), m = (hi + lo) / 2, X = t => W - (j - t) / 30000 * W, Y = y => H * .55 - (y - m) / u * H * .6;
+ let lo = Infinity, hi = -Infinity; s.forEach(q => { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); const u = Math.max(hi - lo, { 1: 2, 9: .02 }[box.kopf[i]] || .3), m = (hi + lo) / 2, X = t => W - (j - t) / 30000 * W, Y = y => H * .55 - (y - m) / u * H * .6;
  g.strokeStyle = KOPF[box.kopf[i]].farbe + "38"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); s.forEach((q, n) => n ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke();
 }
 function koepfe() {
- const da = [0, 1].filter(i => KOPF[box.kopf[i]]);
- if (!da.includes(punktB) || (A.kopf && box.kopf[punktB] !== A.kopf)) { const i = da.find(i => box.kopf[i] === A.kopf); punktB = i !== undefined ? i : da.find(i => box.kopf[i] === 5) ?? da[0] ?? 0; }
+ const da = KANAELE.filter(i => KOPF[box.kopf[i]]);
+ if (!da.includes(punktB) || box.kopf[punktB] !== punktK || (A.kopf && box.kopf[punktB] !== A.kopf)) { const i = da.find(i => box.kopf[i] === A.kopf); punktB = i !== undefined ? i : da.find(i => box.kopf[i] === 5) ?? da.find(i => box.kopf[i] === 9) ?? da[0] ?? 0; } punktK = box.kopf[punktB];
  $("karten").replaceChildren(...da.map(i => {
-  const k = KOPF[box.kopf[i]], w = el("b"), s = el("small", { textContent: (da.length > 1 && box.kopf[0] === box.kopf[1] ? `Buchse ${i + 2} · ` : "") + k.name, title: `Buchse ${i + 2}` });
-  const p = el("span", { className: "zeichen" }); p.innerHTML = box.kopf[i] === 1 ? THERMO : STAB;
+  const k = KOPF[box.kopf[i]], w = el("b"), s = el("small", { textContent: (da.length > 1 && box.kopf[0] === box.kopf[1] ? buchse(i) + " · " : "") + k.name, title: buchse(i) });
+  const p = el("span", { className: "zeichen" }); p.innerHTML = box.kopf[i] === 1 ? THERMO : box.kopf[i] === 5 ? STAB : ZEIGER(k.farbe);
   const c = el("div", { className: "live" }, el("canvas", { className: "spur" }), p, el("span", { className: "zahl" }, s, w)); c.dataset.b = i; c.dataset.kopf = box.kopf[i]; c.style.setProperty("--f", k.farbe); c.style.setProperty("--h", k.farbe + "12");
-  c.onclick = e => { if (e.target.closest("button") || art !== "punkte" || i === punktB) return; if (reihen().length) return toast("Für eine andere Messgröße erst „Neu“ antippen."); punktB = i; bedienung(); einstellungen(); neuZeichnen = tabNeu = true; };
+  c.onclick = e => { if (e.target.closest("button") || art !== "punkte" || i === punktB || i === xMess()) return; if (reihen().length) return toast("Für eine andere Messgröße erst „Neu“ antippen."); punktB = i; bedienung(); einstellungen(); neuZeichnen = tabNeu = true; };
   if (box.kopf[i] === 5) { const n = schild(el("button", { type: "button" }), "null", "Nullen", "Auf null setzen"); n.onclick = () => { verlaufY[i].length = 0; befehl("/null", { b: i }).then(() => toast("Auf null gesetzt."), () => toast("Nicht angekommen, bitte noch einmal.")); }; c.append(n); }
+  if (box.kopf[i] === 7) { const n = schild(el("button", { type: "button" }), "null", "Nullen", "U und I auf null setzen"); n.onclick = () => { const r = q => Math.abs(box.wert[q] + box.d.null[q]); if (r(i) > .5 || r(i + 2) > .1) return toast("Zum Nullen erst alle Kabel von U und I abziehen."); verlaufY[i].length = verlaufY[i + 2].length = 0; befehl("/null", { b: i }).then(() => toast("U und I auf null gesetzt."), () => toast("Nicht angekommen, bitte noch einmal.")); }; c.append(n); }
   return c;
  }));
  if (!M && !E.art && !A.art && da.length) setArt(KOPF[box.kopf[punktB]].art, true);
@@ -11357,30 +11380,34 @@ function lebendig() {
 }
 function setArt(a, still) { if (M && M.laeuft && a !== "verlauf") { toast("Erst die Messung stoppen."); return; } art = a; if (!still) { E.art = a; sichereE(); if (reihen().some(m => m.art !== a)) { merkeM(); M = null; dabei = []; marken = wahlP = null; } } zeigeWahl("arten", a); bedienung(); einstellungen(); neuZeichnen = tabNeu = true; }
 function setAnsicht(a, still) { ansicht = a; if (!still) { E.ansicht = a; sichereE(); } $("blatt").className = "blatt ansicht-" + a + (reihen().length ? "" : " ohne"); zeigeWahl("ansichten", a); neuZeichnen = tabNeu = true; }
-const erste = () => M || dabei[0], spalte = () => { const m = erste(); return m && m.art === "punkte" && m.spalte || teileSpalte(A.spalte || E.spalte); }, kopfP = () => { const m = erste(); return m && m.kopf || box.kopf[punktB]; };
+/* U-I-Kopf bei „Punkt für Punkt“: Die andere Größe desselben Kopfs kommt von selbst auf die x-Achse. Ergebnis: ihr Kanal oder -1 (dann eintippen) */
+const partner = () => { const k = box.kopf[punktB]; return k === 7 ? punktB + 2 : k === 9 ? punktB - 2 : -1; };
+const xMess = () => { const p = partner(), m = erste(); return p < 0 || FERN ? -1 : m && m.art === "punkte" ? m.xmess && m.kopf === box.kopf[punktB] ? p : -1 : !A.spalte && !A.werte && E.xmess !== false ? p : -1; };
+const erste = () => M || dabei[0], spalte = () => { const m = erste(), p = xMess(); return m && m.art === "punkte" && m.spalte || (p >= 0 ? { name: KOPF[box.kopf[p]].achse, einheit: KOPF[box.kopf[p]].einheit } : teileSpalte(A.spalte || E.spalte)); }, kopfP = () => { const m = erste(); return m && m.kopf || box.kopf[punktB]; };
 const nameHtml = s => s.length === 1 && /[a-zA-Zℓφϑλ]/.test(s) ? el("i", { className: "gr", textContent: s }) : document.createTextNode(s);
 const rate = () => A.rate || E.rate, taktS = () => A.takt || E.takt, dauer = () => A.dauer || E.dauer;
 function bedienung() {
  const v = art === "verlauf", l = !!(M && M.laeuft), mess = box.da && box.kopf.some(k => KOPF[k]);
  $("start").hidden = !v; $("notiz").hidden = v; reihenLeiste();
  schild($("start"), l ? "stopp" : "start", l ? "Stopp" : "Start"); $("start").classList.toggle("stopp", l); $("kurz").hidden = l; $("start").disabled = !l && !mess; $("notieren").disabled = !mess;
- const h = box.kopf.includes(5), w = v ? [h ? de(rate(), rate() % 1 ? 2 : 0) + (rate() === 1 ? " Wert/s" : " Werte/s") : taktS() === 1 ? "jede Sekunde" : "alle " + taktS() + " s", ...(h && box.kopf.includes(1) && taktS() !== 1 ? ["Temperatur alle " + taktS() + " s"] : []), dauerText(dauer())].join(", ") : "";
+ const h = box.kopf.includes(5) || box.kopf.includes(7), w = v ? [h ? de(rate(), rate() % 1 ? 2 : 0) + (rate() === 1 ? " Wert/s" : " Werte/s") : taktS() === 1 ? "jede Sekunde" : "alle " + taktS() + " s", ...(h && box.kopf.includes(1) && taktS() !== 1 ? ["Temperatur alle " + taktS() + " s"] : []), dauerText(dauer())].join(", ") : "";
  schild($("kurz"), "zahnrad", w, "Einstellungen" + (w ? ": " + w : "")); $("kurz").classList.toggle("nur", !w); if (l) einstZu(); $("kurz").setAttribute("aria-expanded", !$("einstbox").hidden);
- const kt = [...document.querySelectorAll(".live")]; kt.forEach(c => { const i = +c.dataset.b, fremd = !v && kt.length > 1 && i !== punktB, q = c.querySelector("small"), n = (kt.length > 1 && box.kopf[0] === box.kopf[1] ? `Buchse ${i + 2} · ` : "") + (KOPF[box.kopf[i]] || { name: "" }).name + (fremd && !reihen().length ? " · antippen" : ""); c.classList.toggle("fremd", fremd); if (q.textContent !== n) q.textContent = n; });
- const s = spalte(); $("xname").replaceChildren(nameHtml(s.name)); $("xeinheit").textContent = s.einheit;
+ const kt = [...document.querySelectorAll(".live")]; kt.forEach(c => { const i = +c.dataset.b, fremd = !v && kt.length > 1 && i !== punktB && i !== xMess(), q = c.querySelector("small"), n = (kt.length > 1 && box.kopf[0] === box.kopf[1] ? buchse(i) + " · " : "") + (KOPF[box.kopf[i]] || { name: "" }).name + (fremd && !reihen().length ? " · antippen" : ""); c.classList.toggle("fremd", fremd); if (q.textContent !== n) q.textContent = n; });
+ const s = spalte(); $("xname").replaceChildren(nameHtml(s.name)); $("xeinheit").textContent = s.einheit; $("notiz").classList.toggle("gemessen", xMess() >= 0);
  $("zurueck").hidden = !A.rueck || l || !hatWerte(M); $("arten").hidden = !!(A.auftrag && A.art); $("werkzeuge").hidden = !hatWerte(M); $("csv").hidden = !hatWerte(M); const ohne = !reihen().length; if ($("blatt").classList.contains("ohne") !== ohne) { $("blatt").classList.toggle("ohne", ohne); neuZeichnen = true; } $("schieben").hidden = !(v && gruppe() && !l);
  if (!v && !$("xwert").value && document.activeElement !== $("xwert")) naechstesX();
 }
 function einstellungen() {
  const z = [], sel = (t, werte, w, text, f) => { const s = el("select"); if (!werte.includes(w)) werte = [...werte, w].sort((a, b) => a - b); werte.forEach(x => s.append(el("option", { value: x, textContent: text(x), selected: x === w }))); s.onchange = () => { f(Number(s.value)); sichereE(); bedienung(); }; z.push(el("label", {}, t + " ", s)); };
  if (art === "verlauf") {
-  if (box.kopf.includes(5)) sel("Magnetfeld:", RATEN, rate(), x => x + " pro Sekunde", x => { E.rate = x; delete A.rate; });
+  const ui = box.kopf.includes(7); if (ui || box.kopf.includes(5)) sel(ui && box.kopf.includes(5) ? "Magnetfeld, U und I:" : ui ? "U und I:" : "Magnetfeld:", ui ? RATEN.filter(x => x <= 100) : RATEN, rate(), x => x + " pro Sekunde", x => { E.rate = x; delete A.rate; });
   if (box.kopf.includes(1)) sel("Temperatur:", TAKTE, taktS(), x => x === 1 ? "jede Sekunde" : "alle " + x + " s", x => { E.takt = x; delete A.takt; });
   sel("Dauer:", DAUERN, dauer(), dauerText, x => { E.dauer = x; delete A.dauer; });
  } else {
+  if (partner() >= 0) { const u = Math.min(punktB, partner()); sel("Diagramm:", [0, 1, 2, 3], (punktB === u ? 1 : 0) + (xMess() < 0 ? 2 : 0), x => ["I über U", "U über I", "I, andere Größe eintippen", "U, andere Größe eintippen"][x], x => { if (reihen().length) { toast("Für ein anderes Diagramm erst „Neu“ antippen."); return setTimeout(einstellungen); } punktB = x & 1 ? u : u + 2; E.xmess = x < 2; if (x < 2) { delete A.spalte; delete A.werte; } setTimeout(einstellungen); neuZeichnen = tabNeu = true; }); }
   const f = el("input", { className: "textfeld", value: (s => s.name + (s.einheit ? " in " + s.einheit : ""))(spalte()), maxLength: 40, size: 14 });
   f.onchange = () => { const s = teileSpalte(f.value); E.spalte = f.value.trim() || "x"; delete A.spalte; reihen().forEach(m => { if (m.art === "punkte") { m.spalte = s; m === M ? geaendert() : schreibe(m); } }); sichereE(); bedienung(); neuZeichnen = tabNeu = true; };
-  z.push(el("label", {}, "Eingetippte Größe: ", f));
+  if (xMess() < 0) z.push(el("label", {}, "Eingetippte Größe: ", f));
  }
  $("einst").replaceChildren(...z);
 }
@@ -11409,16 +11436,16 @@ const gleichSchritt = p => p.length > 2 && p.every((q, i) => i < 2 || Math.abs(q
 function naechstesX() {
  const p = M && M.art === "punkte" ? M.punkte : [], w = A.werte; let x = NaN;
  const vor = dabei.length && dabei[dabei.length - 1].art === "punkte" ? dabei[dabei.length - 1].punkte : null;   // gleiche Werte wie bei der Reihe davor vorschlagen
- if (w) x = w[p.length] ?? NaN; else if (vor && gleichSchritt(vor) && vor[p.length]) x = vor[p.length].x; else if (gleichSchritt(p)) { const d = p[p.length - 1].x - p[p.length - 2].x; if (d) x = p[p.length - 1].x + d; }
+ if (xMess() >= 0) x = NaN; else if (w) x = w[p.length] ?? NaN; else if (vor && gleichSchritt(vor) && vor[p.length]) x = vor[p.length].x; else if (gleichSchritt(p)) { const d = p[p.length - 1].x - p[p.length - 2].x; if (d) x = p[p.length - 1].x + d; }
  $("xwert").value = isFinite(x) ? String(+x.toPrecision(10)).replace(".", ",").replace("-", "−") : "";
 }
 function notiere() {
- const x = lesZahl($("xwert").value), k = KOPF[box.kopf[punktB]], y = verlaufY[punktB];
- if (!isFinite(x)) { toast("Erst " + spalte().name + " eintippen."); $("xwert").focus(); return; }
+ const p = xMess(), mittel = a => a.reduce((s, q) => s + q[1], 0) / a.length, x = p < 0 ? lesZahl($("xwert").value) : verlaufY[p].length ? +mittel(verlaufY[p]).toFixed(KOPF[box.kopf[p]].st + 1) : NaN, k = KOPF[box.kopf[punktB]], y = verlaufY[punktB];
+ if (!isFinite(x)) { if (p >= 0) return toast("Gerade kommt kein Messwert."); toast("Erst " + spalte().name + " eintippen."); $("xwert").focus(); return; }
  if (!box.da || !k || !y.length) { toast("Gerade kommt kein Messwert."); return; }
  if (gruppe() && dabei[0].kopf !== box.kopf[punktB]) { toast("Diese Reihen gehören zu einem anderen Kopf. Erst neu beginnen."); return; }
- if (!M || M.art !== "punkte") { const s = spalte(); M = leer("punkte"); M.spalte = s; M.kopf = box.kopf[punktB]; M.b = punktB; M.von = A.von; ordne(); }
- M.punkte.push({ x, y: y.reduce((s, q) => s + q[1], 0) / y.length }); wahlP = null;
+ if (!M || M.art !== "punkte") { const s = spalte(); M = leer("punkte"); M.spalte = s; M.kopf = box.kopf[punktB]; M.b = punktB; M.xmess = p >= 0; M.von = A.von; ordne(); }
+ M.punkte.push({ x, y: mittel(y) }); wahlP = null;
  geaendert(); naechstesX(); $("xwert").blur(); bedienung(); neuZeichnen = tabNeu = true;
 }
 $("notieren").onclick = notiere;
@@ -11496,7 +11523,7 @@ const bereichP = (k, m) => { const p = [], [a, b] = marken || [-Infinity, Infini
 /* Felder des Verlaufsdiagramms: je Messgröße eines, darin die passende Spur jeder sichtbaren Reihe */
 function tafeln() {
  const l = new Map(); zeigt().forEach(m => m.kan.forEach(k => { const s = k.kopf + "/" + m.kan.filter(q => q.kopf === k.kopf).indexOf(k); if (!l.has(s)) l.set(s, { kopf: k.kopf, teile: [] }); l.get(s).teile.push({ m, k }); }));
- if (!l.size) [0, 1].filter(i => KOPF[box.kopf[i]]).forEach(i => l.set(i, { kopf: box.kopf[i], teile: [] })); if (!l.size) l.set(0, { kopf: 1, teile: [] }); return [...l.values()];
+ if (!l.size) KANAELE.filter(i => KOPF[box.kopf[i]]).forEach(i => l.set(i, { kopf: box.kopf[i], teile: [] })); if (!l.size) l.set(0, { kopf: 1, teile: [] }); return [...l.values()];
 }
 /* Namen im kopierten Bild */
 function legende(g, R, W, F) { g.font = F + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.textAlign = "left"; g.textBaseline = "alphabetic"; let x = F, y = F * 1.6; R.forEach(m => { const n = nameVon(m), w = g.measureText(n).width + F * 2.6; if (x + w > W && x > F) { x = F; y += F * 1.6; } g.fillStyle = PAL[m.farbe]; g.beginPath(); g.arc(x + F * .4, y - F * .35, F * .4, 0, 7); g.fill(); g.fillStyle = "#222"; g.fillText(n, x + F * 1.1, y); x += w; }); return y + F * .9; }
@@ -11516,7 +11543,7 @@ function zeichne(g, W, H, F, bild) {
   l.push({ a, reihen: R });
  } else {
   const T = tafeln(), spuren = T.flatMap(f => f.teile).filter(q => q.k.n), tEnde = Math.max(0, ...spuren.map(q => q.k.t[q.k.n - 1]), M && M.laeuft ? M.ms / 1000 || 0 : 0), tVor = Math.min(0, ...spuren.map(q => q.k.t[0])), d = M ? M.dauer || 0 : FERN ? 0 : dauer();
-  const bisT = ZEITEN.find(z => z >= tEnde * (M && M.laeuft ? 1.01 : .999)) || tEnde; let xb = [0, d ? (tEnde > d * 1.02 ? Math.max(d, bisT) : d) : tEnde ? bisT : box.kopf.includes(5) ? 10 : 60];
+  const bisT = ZEITEN.find(z => z >= tEnde * (M && M.laeuft ? 1.01 : .999)) || tEnde; let xb = [0, d ? (tEnde > d * 1.02 ? Math.max(d, bisT) : d) : tEnde ? bisT : box.kopf.includes(5) || box.kopf.includes(7) ? 10 : 60];
   if (tVor < -1e-6) { const s = schritt(xb[1] - tVor, 8); xb[0] = -Math.ceil(-tVor / s) * s; }
   if (R.length && R.every(m => m.schnitt)) xb = [Math.min(...R.map(m => m.schnitt[0])), Math.max(...R.map(m => m.schnitt[1]))];
   if (zug && achseFest) xb = achseFest; else achseFest = xb;
@@ -11534,11 +11561,11 @@ function zeichne(g, W, H, F, bild) {
    l.push({ a, teile });
   });
  }
- if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length && box.da && box.kopf.some(k => KOPF[k])) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen, dann Notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
+ if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length && box.da && box.kopf.some(k => KOPF[k])) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? xMess() >= 0 ? "Notieren antippen" : spalte().name + " eintippen, dann Notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
  return l;
 }
 function male() {
- const c = $("dia"); if (!c.clientWidth) return; const zwei = art === "verlauf" && tafeln().length > 1; c.style.height = zwei ? (innerWidth < 760 ? "400px" : "440px") : "";
+ const c = $("dia"); if (!c.clientWidth) return; const nT = art === "verlauf" ? tafeln().length : 1, zwei = nT > 1; c.style.height = nT > 2 ? 190 * nT + "px" : zwei ? (innerWidth < 760 ? "400px" : "440px") : "";
  document.querySelector(".teilen").classList.toggle("zwei", zwei);
  const W = c.clientWidth, H = c.clientHeight, r = devicePixelRatio || 1; c.width = W * r; c.height = H * r; const g = c.getContext("2d"); g.scale(r, r); lage = zeichne(g, W, H, 14, false);
 }
@@ -11833,7 +11860,7 @@ $("verbinden").onclick = async () => {
  try { await usbStart(await navigator.usb.requestDevice({ filters: [USB_BOX] })); } catch (e) { if (e.name !== "NotFoundError") { console.warn(e); toast("Verbinden ging nicht. Kabel ab, wieder anstecken, noch einmal."); } }
 };
 $("altbox").addEventListener("toggle", () => { if ($("altbox").open) altListe(); });
-function boxInfo() { const d = box.d; if (d && $("mehrbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Verbindung: ${usb ? "direkt über USB" : location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
+function boxInfo() { const d = box.d; if (d && $("mehrbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => [5, 7, 9].includes(box.kopf[i]) && x ? buchse(i) + " " + de(x, 4) + " " + KOPF[box.kopf[i]].einheit : "").filter(Boolean).join(", ") || "keiner"} · Verbindung: ${usb ? "direkt über USB" : location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
 
 /* neues Programm: Box prüft Freigabe (beide Taster 5 s) und Unterschrift, siehe Messbox/aufspielen.h */
 $("neuknopf").onclick = () => { $("neutext").textContent = "An der Box erst beide Taster 5 s halten."; $("neudatei").value = ""; $("neudatei").click(); };
