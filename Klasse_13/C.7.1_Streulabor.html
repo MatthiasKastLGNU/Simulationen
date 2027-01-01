@@ -1009,8 +1009,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		async flug(src, r, knopf) {
 			if (!knopf || !knopf.isConnected) return;
 			if (!src || !r || matchMedia("(prefers-reduced-motion: reduce)").matches) return KOPIE.haken(knopf);
-			const b = new Image(); b.src = src; b.alt = "";
-			try { await b.decode(); } catch (e) { return KOPIE.haken(knopf); }
+			const b = new Image(); b.alt = "";   /* load statt decode(): Safari lehnt decode() gelegentlich ab */
+			if (!await new Promise(w => { b.onload = () => w(b.naturalWidth > 0); b.onerror = () => w(false); setTimeout(() => w(false), 2000); b.src = src; })) return KOPIE.haken(knopf);
 			const f = Math.min(r.width / b.naturalWidth, Math.max(r.height, 120) / b.naturalHeight), w = b.naturalWidth * f, h = b.naturalHeight * f;
 			const x = r.left + (r.width - w) / 2, y = Math.max(8, Math.min(innerHeight - h - 8, r.top + (r.height - h) / 2)), z = knopf.getBoundingClientRect();
 			b.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,70,.35)`;
@@ -1022,24 +1022,23 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		quelle(knopf) {
 			const z = knopf.getBoundingClientRect();
 			for (let e = knopf.parentElement, i = 0; e && i < 9; e = e.parentElement, i++) {
-				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => q.getBoundingClientRect()).filter(q => q.width > 120 && q.height > 60);
-				if (l.length) return l.sort((a, b) => Math.abs(a.bottom - z.top) - Math.abs(b.bottom - z.top))[0];
+				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => ({ e: q, r: q.getBoundingClientRect() })).filter(q => q.r.width > 120 && q.r.height > 60);
+				if (l.length) return l.sort((a, b) => Math.abs(a.r.bottom - z.top) - Math.abs(b.r.bottom - z.top))[0];
 			}
 			return null;
 		}
 	};
 	try {
-		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write;
+		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write, CI = window.ClipboardItem, inhalt = new WeakMap();
 		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
+		/* Bild schon beim Anlegen merken: Safari gibt es über getType() nach dem Kopieren nicht mehr her (am iPad kam nur der Haken) */
+		if (CI) window.ClipboardItem = class ClipboardItem extends CI { constructor(d, o) { super(d, o); inhalt.set(this, d); } };
 		if (alt) zw.write = function (teile) {
-			const k = letzter, p = alt.call(zw, teile);
-			if (k && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
-				let u = "";
-				try {
-					const t = teile[0]; if (!t.types.includes("image/png")) return;
-					u = URL.createObjectURL(await t.getType("image/png"));
-				} catch (e) { }
-				await KOPIE.flug(u, KOPIE.quelle(k), k); if (u) setTimeout(() => URL.revokeObjectURL(u), 3000);
+			const k = letzter, d = teile && teile[0] && inhalt.get(teile[0]), p = alt.call(zw, teile);
+			if (k && d && d["image/png"] && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
+				const q = KOPIE.quelle(k); let u = "";
+				try { u = URL.createObjectURL(await d["image/png"]); } catch (e) { try { u = q.e.toDataURL("image/png"); } catch (f) { } }
+				await KOPIE.flug(u, q && q.r, k); if (u.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(u), 3000);
 			}).catch(() => { });
 			return p;
 		};
@@ -4576,9 +4575,12 @@ const AUFLOESUNG = (() => {
 	function skizze(c, x, y, g, st, offen) {
 		const m = [x + g / 2, y + g / 2], s = g / ST[st].feld; rund(c, x, y, g, g, 4, "#FBFBFD", "#C9CDD6"); c.save(); c.beginPath(); c.rect(x + 1, y + 1, g - 2, g - 2); c.clip();
 		if (st === 0) { const p = QUELLEN[0](); for (const a of p) for (const b of p) if (a !== b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.15e-9 && a[0] <= b[0]) strich(c, m[0] + a[0] * s, m[1] + a[1] * s, m[0] + b[0] * s, m[1] + b[1] * s, "#9AA1A9", 2); p.forEach(a => kugel(c, m[0] + a[0] * s, m[1] + a[1] * s, 0.035e-9 * s, ["#D9DCE0", "#6B737C", "#33393F"])); }
-		else if (st === 1) kugel(c, ...m, 7e-15 * s, ["#FBE9D9", "#D9985B", "#8A5320"]);
+		else if (st === 1) { /* Nukleonenhaufen mit Radius 7 fm, rot und grau wie auf dem Arbeitsblatt; Reihenfolge von außen nach innen */
+			const r = 2.0e-15 * s, ring = (n, a, w0, f) => { for (let i = 0; i < n; i++) { const w = (w0 + 360 * i / n) * Math.PI / 180; kugel(c, m[0] + a * s * Math.cos(w), m[1] - a * s * Math.sin(w), r, KUGEL[f[i]]); } };
+			ring(9, 5.0e-15, 20, "pnpnnpnpn"); ring(5, 2.7e-15, 40, "npnpn"); kugel(c, ...m, r, KUGEL.p);
+		}
 		else if (st === 2) kugel(c, ...m, 0.85e-15 * s, KUGEL.p);
-		else if (st === 3) { const q = c.createRadialGradient(...m, 0, ...m, 0.95e-15 * s); q.addColorStop(0, "rgba(224,48,48,0.35)"); q.addColorStop(0.75, "rgba(224,48,48,0.22)"); q.addColorStop(1, "rgba(224,48,48,0)"); kreis(c, ...m, 0.95e-15 * s, q); if (!offen) ftext(c, "?", ...m, g * 0.3, "#8E1515", "center"); else QU.forEach((a, i) => { kreis(c, m[0] + a[0] * s, m[1] + a[1] * s, 2.6, ["#C62828", "#2E7D32", "#1565C0"][i]); }); }
+		else if (st === 3) { const q = c.createRadialGradient(...m, 0, ...m, 0.95e-15 * s); q.addColorStop(0, "rgba(224,48,48,0.35)"); q.addColorStop(0.75, "rgba(224,48,48,0.22)"); q.addColorStop(1, "rgba(224,48,48,0)"); kreis(c, ...m, 0.95e-15 * s, q); if (!offen) ftext(c, "?", ...m, g * 0.3, "#8E1515", "center"); else QU.forEach((a, i) => { kugel(c, m[0] + a[0] * s, m[1] + a[1] * s, 4, i ? ["#FFF1CC", "#E0A526", "#8A6210"] : ["#D3DDE2", "#546E7A", "#2B3B43"]); }); }
 		else { ftext(c, "?", ...m, g * 0.3, "#8E1515", "center"); }
 		c.restore();
 	}
@@ -4645,7 +4647,7 @@ const AUFLOESUNG = (() => {
 		function kopfzeile() { kopf.innerHTML = "<span>" + (S.st < 4 ? "Stufe " + (S.st + 1) + ": <b>" + ST[S.st].name + "</b>" : "<b>Wie groß ist ein Quark?</b>") + "</span>" + KI.kreise(S.erst, 4, S.st < 4 ? S.st : -1); }
 		function auftrag() {
 			const s = ST[S.st], d = S.st < 4 ? dVon() : 0, dT = S.st < 4 ? nb(String(d).replace(".", ",") + "&nbsp;" + s.u) : "";
-			auf.innerHTML = S.st < 4 ? "Sie wollen " + s.was + " untersuchen und dafür Einzelheiten von " + dT + " erkennen. Die Wellenlänge der Elektronen darf dann höchstens so groß sein. <b>Welche kinetische Energie brauchen die Elektronen mindestens?</b>" : "Sie sehen nun ein einzelnes Quark vergrößert. Schicken Sie Elektronen mit mindestens drei verschiedenen Energien zwischen 10 GeV und 10 000 GeV darauf. <b>Vergleichen Sie die Größe des Flecks mit der Wellenlänge.</b>";
+			auf.innerHTML = S.st < 4 ? "Sie wollen " + s.was + " untersuchen und dafür Einzelheiten von " + dT + " erkennen. Die Wellenlänge der Elektronen darf dann höchstens so groß sein. <b>Welche kinetische Energie müssen die Elektronen mindestens haben?</b>" : "Sie sehen nun ein einzelnes Quark vergrößert. Schicken Sie Elektronen mit mindestens drei verschiedenen Energien zwischen 10 GeV und 10 000 GeV darauf. <b>Vergleichen Sie die Größe des Flecks mit der Wellenlänge.</b>";
 		}
 		function eingabeKarte() {
 			eingabe.innerHTML = '<div class="etitel">' + (S.st < 4 ? "Ihr Ergebnis" : "Energie einstellen") + "</div>"; zurueck.innerHTML = ""; einheit = S.st === 4 ? "GeV" : null; const z = el("div", "eingabereihe"), f = el("span", "feld", EK + " = "), i = el("input", "eingabe"), k = KI.hauptKnopf("play", "Strahl ein"); i.type = "text"; i.inputMode = "decimal"; i.setAttribute("aria-label", "kinetische Energie"); f.appendChild(i); z.appendChild(f);
