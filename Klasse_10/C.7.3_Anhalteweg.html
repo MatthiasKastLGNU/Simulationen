@@ -674,7 +674,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			t.textContent = matchMedia("(pointer: coarse)").matches ? "Bild lange drücken, dann „Bild kopieren“ wählen" : "Rechtsklick auf das Bild, dann „Bild kopieren“ wählen"; t.style.cssText = "color:#fff;font-size:1.1rem;font-weight:600;text-align:center";
 			b.src = u; b.alt = "Bild zum Kopieren"; b.style.cssText = "max-width:100%;max-height:68vh;background:#fff;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto";
 			z.type = "button"; z.textContent = "Schließen"; z.style.cssText = "font-size:1rem;padding:.6rem 1.2rem";
-			f.textContent = fehler && fehler.name ? fehler.name + ": " + String(fehler.message).slice(0, 120) : ""; f.style.cssText = "color:#C9CFE6;font-size:.75rem;text-align:center;overflow-wrap:anywhere";
+			/* Firefox auf Android legt nur Text ab, nie Bilder (widget/android/nsClipboard.cpp) */ f.textContent = /Android.*Firefox/.test(navigator.userAgent) ? "Firefox kann auf Android keine Bilder direkt kopieren. In Chrome geht es mit einem Tipp." : ""; if (fehler) console.warn("Kopieren abgelehnt", fehler); f.style.cssText = "color:#fff;font-size:.95rem;text-align:center";
 			z.onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
 			d.append(t, b, z, f); document.body.appendChild(d);
 		},
