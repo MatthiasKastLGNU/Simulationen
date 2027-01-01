@@ -1280,11 +1280,11 @@ const FRAGEN = [
 		tipp: "Suche zwei Stoffe, die beide nachleuchten, aber verschiedene Platten liefern.",
 		auch: { "35": "Stimmt, das ist auch ein fairer Vergleich: Zinksulfid leuchtet nach und schwärzt so wenig wie gar kein Stoff. Suche noch das Paar, in dem beide Stoffe nachleuchten." },
 		einzel: { "12": "Hier ist nur der Ort verschieden. Das sagt etwas über das Sonnenlicht, nicht über das Nachleuchten.", "24": "Beide Platten sind geschwärzt. Du brauchst einen Stoff, der nachleuchtet und die Platte trotzdem nicht schwärzt." } },
-	{ text: "Nachleuchten ist nicht nötig.", paar: "24",
+	{ text: "Der Stoff muss nicht nachleuchten können.", paar: "24",
 		gut: "Beide Pakete lagen in der Schublade, beide Stoffe enthalten Uran. Nur das Salz kann nachleuchten, geschwärzt sind trotzdem beide Platten.",
 		tipp: "Suche einen Stoff, der nie nachleuchtet und die Platte trotzdem schwärzt. Vergleiche ihn mit einem Stoff am selben Ort.",
-		auch: {},
-		einzel: { "12": "Hier ist nur der Ort verschieden. Das sagt etwas über das Sonnenlicht, nicht über das Nachleuchten.", "13": "Beide Stoffe leuchten nach. Du brauchst einen Stoff, der nicht nachleuchtet.", "35": "Beide Platten sind nicht geschwärzt. Du brauchst eine Platte, die ohne Nachleuchten geschwärzt wird." } }];
+		auch: { "12": "Gut gedacht: Ohne Sonnenlicht leuchtet auch das Uransalz nicht nach. Nachleuchten kann es aber. Suche noch das Paar mit einem Stoff, der es nie kann." },
+		einzel: { "13": "Beide Stoffe leuchten nach. Du brauchst einen Stoff, der nie nachleuchtet.", "35": "Beide Platten sind nicht geschwärzt. Du brauchst einen Stoff, der nie nachleuchtet und die Platte trotzdem schwärzt." } }];
 const LISTE = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " und " + l[l.length - 1];
 function unterschiede(a, b) {
 	const [A, B] = [VERSUCHE[a], VERSUCHE[b]], l = [];
