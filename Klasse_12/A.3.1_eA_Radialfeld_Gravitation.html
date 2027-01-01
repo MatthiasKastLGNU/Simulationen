@@ -451,8 +451,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		async flug(src, r, knopf) {
 			if (!knopf || !knopf.isConnected) return;
 			if (!src || !r || matchMedia("(prefers-reduced-motion: reduce)").matches) return KOPIE.haken(knopf);
-			const b = new Image(); b.src = src; b.alt = "";
-			try { await b.decode(); } catch (e) { return KOPIE.haken(knopf); }
+			const b = new Image(); b.alt = "";   /* load statt decode(): Safari lehnt decode() gelegentlich ab */
+			if (!await new Promise(w => { b.onload = () => w(b.naturalWidth > 0); b.onerror = () => w(false); setTimeout(() => w(false), 2000); b.src = src; })) return KOPIE.haken(knopf);
 			const f = Math.min(r.width / b.naturalWidth, Math.max(r.height, 120) / b.naturalHeight), w = b.naturalWidth * f, h = b.naturalHeight * f;
 			const x = r.left + (r.width - w) / 2, y = Math.max(8, Math.min(innerHeight - h - 8, r.top + (r.height - h) / 2)), z = knopf.getBoundingClientRect();
 			b.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,70,.35)`;
@@ -464,24 +464,23 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		quelle(knopf) {
 			const z = knopf.getBoundingClientRect();
 			for (let e = knopf.parentElement, i = 0; e && i < 9; e = e.parentElement, i++) {
-				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => q.getBoundingClientRect()).filter(q => q.width > 120 && q.height > 60);
-				if (l.length) return l.sort((a, b) => Math.abs(a.bottom - z.top) - Math.abs(b.bottom - z.top))[0];
+				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => ({ e: q, r: q.getBoundingClientRect() })).filter(q => q.r.width > 120 && q.r.height > 60);
+				if (l.length) return l.sort((a, b) => Math.abs(a.r.bottom - z.top) - Math.abs(b.r.bottom - z.top))[0];
 			}
 			return null;
 		}
 	};
 	try {
-		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write;
+		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write, CI = window.ClipboardItem, inhalt = new WeakMap();
 		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
+		/* Bild schon beim Anlegen merken: Safari gibt es über getType() nach dem Kopieren vermutlich nicht her (am iPad kam nur der Haken) */
+		if (CI) window.ClipboardItem = class ClipboardItem extends CI { constructor(d, o) { super(d, o); inhalt.set(this, d); } };
 		if (alt) zw.write = function (teile) {
-			const k = letzter, p = alt.call(zw, teile);
-			if (k && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
-				let u = "";
-				try {
-					const t = teile[0]; if (!t.types.includes("image/png")) return;
-					u = URL.createObjectURL(await t.getType("image/png"));
-				} catch (e) { }
-				await KOPIE.flug(u, KOPIE.quelle(k), k); if (u) setTimeout(() => URL.revokeObjectURL(u), 3000);
+			const k = letzter, d = teile && teile[0] && inhalt.get(teile[0]), p = alt.call(zw, teile);
+			if (k && d && d["image/png"] && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
+				const q = KOPIE.quelle(k); let u = "";
+				try { u = URL.createObjectURL(await d["image/png"]); } catch (e) { try { u = q.e.toDataURL("image/png"); } catch (f) { } }
+				await KOPIE.flug(u, q && q.r, k); if (u.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(u), 3000);
 			}).catch(() => { });
 			return p;
 		};
