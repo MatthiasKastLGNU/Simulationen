@@ -701,43 +701,38 @@ details.loesungsweg .wegzeile .bruch { margin: 0.1rem 0.15em; }
 /* Modus Messung 2027-01-01 */
 .mr-liste { display: flex; flex-direction: column; gap: 0.35rem; align-items: stretch; }
 .mr-liste > .neben { align-self: flex-start; }
-.mr-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.25rem 0.5rem 0.25rem 0.3rem; border: 1px solid #DDE0EA; border-left: 5px solid var(--f); border-radius: 6px; }
-.mr-reihe.aktiv { background: #F6F7FF; border-color: #0000BF; border-left-color: var(--f); }
-.mr-reihe .mr-name { min-width: 12.5rem; justify-content: flex-start; border: none !important; background: none !important; box-shadow: none !important; }
-.mr-reihe > button.symbol { margin-left: auto; }
+.mr-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.3rem; min-height: 3.1rem; padding: 0.3rem 0.5rem 0.3rem 0.8rem; border: 1px solid #DDE0EA; border-left: 5px solid var(--f); border-radius: 6px; }
+.mr-name { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 7.5rem; }
+.mr-rechts { margin-left: auto; display: inline-flex; align-items: center; gap: 0.6rem; }
 .mr-punkt { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--f); flex: none; }
-.mr-zahl { color: #777; font-size: 0.85em; margin-left: 0.3rem; }
+.mr-zahl { color: #777; font-size: 0.85em; }
+.mr-e { min-width: 0.9em; }
 .mr-paar { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
 input.mr-feld { font: inherit; width: 4.6em; padding: 0.25rem 0.4rem; border: 1.5px solid #9AA2C0; border-radius: 4px; text-align: right; background: #fff; }
 input.mr-feld:focus { border-color: #0000BF; outline: 2px solid rgba(0,0,191,0.2); }
-.mr-neu, .mr-ein, .mr-hand, .mr-bauzeile, .mr-werte { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.8rem; }
-.mr-neu { margin: 0.45rem 0 0.8rem; gap: 0.4rem; }
-.mr-neu .gtitel, .mr-hand .gtitel, .mr-bau .gtitel { font-size: 0.85rem; color: #666; }
-.mr-ein { padding-bottom: 0.9rem; border-bottom: 1px solid #E4E6EE; }
-.mr-bau { margin: 0.8rem 0 0.7rem; }
+input.mr-feld.fehlt { border-color: #BF0000; background: #FFF4F4; }
+.mr-hand, .mr-bauzeile, .mr-werte { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; }
+.mr-mehr > summary { cursor: pointer; color: #555; font-size: 0.9rem; padding: 0.45rem 0; }
+.mr-bau .gtitel { font-size: 0.85rem; color: #666; }
+.mr-bau { margin: 0.5rem 0 0.7rem; padding-top: 0.7rem; border-top: 1px solid #E4E6EE; }
 .mr-bauzeile { margin-top: 0.35rem; }
 .mr-gr { display: inline-flex; flex-direction: column; }
 .mr-gr .wahl { min-width: 3.4rem; min-height: 2.2rem; font-size: 1.1rem; }
-.mr-gr .wahl.oben { border-radius: 6px 6px 0 0; border-bottom: none; }
-.mr-gr .wahl.unten { border-radius: 0 0 6px 6px; border-top: 2px solid #333; }
 .mr-formel { font-size: 1.35rem; min-width: 5rem; min-height: 3.4rem; margin-left: 0.8rem; display: inline-flex; align-items: center; }
 .mr-werte { margin: 0.6rem 0; min-height: 3.6rem; }
-.mr-werte .wertkarte { flex: 0 1 auto; }
-.mr-k { margin-top: 0.3rem; }
-.mr-k .rueck:empty { display: none; }
-.mr-hoch { line-height: 0; margin-left: -0.15rem; position: relative; top: -0.5rem; }
-.mr-hoch input.mr-feld { font-size: 0.85rem; padding: 0.1rem 0.25rem; }
+.mr-bau[hidden], .mr-werte[hidden] { display: none; }
+.mr-gleich { white-space: nowrap; }
 .mr-wrap { overflow-x: auto; }
 table.mr-tab td, table.mr-tab th { text-align: center !important; }
 table.mr-tab tbody tr { cursor: pointer; }
 table.mr-tab tr.aus td { color: #AAA; text-decoration: line-through; }
-i.gB { color: #00838F; font-style: italic; }
-@media (max-width: 560px) { .mr-reihe .mr-name { min-width: 100%; } .mr-reihe { position: relative; } .mr-reihe > button.symbol { position: absolute; right: 0.3rem; top: 0.3rem; } .mr-gr .wahl { min-width: 3.1rem; } .mr-formel { margin-left: 0.3rem; } }
-.mr-mehr > summary { cursor: pointer; color: #0000BF; font-size: 0.95rem; padding: 0.45rem 0; }
-.mr-mehr.frei > summary { display: none; }
 .mr-tab button.zeile-weg { min-width: 0; width: 1.7rem; height: 1.7rem; padding: 0; border: none; border-radius: 50%; background: none; color: #999; font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .mr-tab button.zeile-weg:hover { color: #BF0000; }
-.mr-k .rueck { font-weight: normal; }
+i.gB { color: #00838F; font-style: italic; }
+@media (max-width: 560px) { .mr-reihe { gap: 0.4rem 0.8rem; } .mr-rechts { margin-left: 0; flex: 1 1 100%; justify-content: flex-end; } .mr-name { flex: 1 1 100%; } .mr-gr .wahl { min-width: 3.1rem; } .mr-formel { margin-left: 0.3rem; } }
+html.kd .mr-werte .wertkarte { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; }
+html.kd .mr-werte .wertkarte .wk-wert { white-space: normal !important; line-height: 1.3; }
+.mr-werte .wertkarte .wk-wert .kbruch, .mr-gleich { white-space: nowrap; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -3963,7 +3958,8 @@ window.KI = (function () {
 <script>
 /* KastMessbox: Simulation und Messbox reden miteinander (Kast 2027-01-01). Konzept: Z_ESP_phyphox\Messseite\Konzept_Messseite.md
    KastMessbox.oeffne({ art: "punkte"|"verlauf", kopf: "hall"|"temperatur", spalte: "I in A", werte: [0.5, 1], von: "A.5.2",
-                        auftrag: ["Schritt 1", …], rate, dauer, takt })
+                        auftrag: ["Schritt 1", …], rate, dauer, takt,
+                        ansicht: "dia"|"tab"|"beides"|"gross" })   ("tab": Diagramm verdeckt, wenn die Klasse es selbst zeichnen soll)
        öffnet die Messseite fertig eingestellt (aus einem Klick heraus aufrufen). Liefert false, wenn der Browser das Fenster sperrt.
        Die Messseite zeigt dann „Messung übernehmen“, und ihr QR-Code führt in diese Simulation statt auf die allgemeine Auswerteseite.
    KastMessbox.empfange(f)   f(messungen) bei Rückgabe aus dem Messfenster und bei einem geöffneten Link (#mb=…, QR-Code, AirDrop).
@@ -3980,7 +3976,7 @@ window.KI = (function () {
 	const ziel = () => { const m = decodeURIComponent(location.pathname).match(/\/Simulationen\/(.+\.html)$/); return m ? m[1] : ""; };
 	function oeffne(o) {
 		const p = new URLSearchParams({ art: o.art || "punkte", rueck: "1" });
-		["kopf", "spalte", "von", "rate", "dauer", "takt"].forEach(k => { if (o[k] !== undefined) p.set(k, String(o[k])); });
+		["kopf", "spalte", "von", "rate", "dauer", "takt", "ansicht"].forEach(k => { if (o[k] !== undefined) p.set(k, String(o[k])); });
 		if (o.werte) p.set("werte", o.werte.map(w => String(w).replace(".", ",")).join(";"));
 		if (o.auftrag) p.set("auftrag", o.auftrag.join("|"));
 		if (ziel()) p.set("ziel", ziel());
@@ -4704,67 +4700,66 @@ function BAU_DUELL(behaelter) {
 	starte(false);
 }
 /* ==========================================================================
-   Modus "messung": echte Messwerte auswerten (Kast 2027-01-01).
-   Werte kommen von der Messbox (direkt oder per QR-Code, Baustein messbox.js) oder werden eingetippt.
-   Die Schüler bauen selbst die Größe der Rechtsachse als Bruch aus I, N und ℓ. Erst wenn B proportional dazu ist,
-   liegen alle Messreihen auf EINER Ursprungsgeraden. Aus der Steigung bestimmen sie k (Blatt A.5.2, Aufgabe „Ergebnis“).
-   Gespeichert je Reihe: { id, v: "I"|"N"|"l", I (A), N, l (m), p: [{ x, y (mT), aus }] }
+   Modus "messung": gemeinsame Auswertung des Lehrerversuchs am Beamer (Kast 2027-01-01).
+   Ablauf: Der Lehrer misst mit der Klasse nacheinander die drei Reihen (I, N, ℓ), die Schüler lesen die festen Größen ab,
+   der Lehrer trägt sie ein. Diagramm B(I) und die Rechnungen machen die Schüler auf dem Blatt.
+   Hier kommen am Ende ALLE Messpunkte in ein Diagramm: Erst wenn N·I/ℓ auf der Rechtsachse steht, liegen sie auf EINER
+   Ursprungsgeraden; deren Steigung ist k aus allen Messwerten (Vergleich mit dem Wert vom Blatt, Aufgabe „Ergebnis“).
+   Die Rechtsachse ist am Anfang leer, damit das Diagramm nicht verraten ist, bevor es gezeichnet wurde.
+   Werte kommen von der Messbox (Baustein messbox.js), per QR-Code oder von Hand.
+   Gespeichert je Reihe: { id, v: "I"|"N"|"l", I (A), N, l (m) je Zahl oder null, p: [{ x, y (mT), aus }] }
    ========================================================================== */
 const MR_FARBEN = ["#00838F", "#BF0000", "#E07B00", "#2E7D32", "#D81B8C", "#8D5524", "#3F8FE0", "#444B5A"];
 const MR_GR = {
-	I: { html: SI, c: ["I", "I"], e: "A", st: 1, start: { N: 60, l: 0.3 }, werte: [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], wort: "Stromstärke", min: 0.001, max: 50 },
-	N: { html: "<i>N</i>", c: ["N", "k"], e: "", st: 0, start: { I: 2, l: 0.3 }, werte: [60, 120], wort: "Windungszahl", min: 1, max: 100000 },
-	l: { html: "<i>ℓ</i>", c: ["ℓ", "k"], e: "m", st: 2, start: { I: 2, N: 120 }, werte: [0.3, 0.6], wort: "Länge", min: 0.005, max: 10 }
+	I: { html: SI, c: ["I", "I"], e: "A", wort: "Stromstärke", min: 0.001, max: 50, tun: "Stromstärke einstellen und ablesen, eintippen, „Notieren“." },
+	N: { html: "<i>N</i>", c: ["N", "k"], e: "", wort: "Windungszahl", min: 1, max: 100000, tun: "Windungszahl ändern, Stromstärke nachstellen, N eintippen, „Notieren“." },
+	l: { html: "<i>ℓ</i>", c: ["ℓ", "k"], e: "m", wort: "Länge", min: 0.005, max: 10, tun: "Länge ändern, Stromstärke nachstellen, ℓ eintippen, „Notieren“." }
 };
+const MESSZEICHEN = '<svg width="22" height="18" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M5 15l3-5 3 3 3-5M17 12h9M26 9v6"/></svg>';
 const MR_ALLE = ["I", "N", "l"];
-function mrZahl(z) { return String(+z.toPrecision(4)).replace(".", ","); }
+function mrZahl(z) { return z === null || !isFinite(z) ? "" : String(+z.toPrecision(4)).replace(".", ","); }
 function BAU_MESSUNG(b) {
-	const S = Object.assign({ reihen: [], akt: null, bruch: { I: 1, N: 0, l: 0 }, gerade: false, k: null, fehl: 0, gescannt: false }, KI.speicher.lies("messung1", {}));
-	const sichern = () => KI.speicher.schreib("messung1", S);
-	const neueId = () => "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-	const neueReihe = v => Object.assign({ id: neueId(), v, I: 0, N: 0, l: 0, p: [] }, MR_GR[v].start);
-	if (!S.reihen.length) { S.reihen = [neueReihe("I")]; S.akt = S.reihen[0].id; }
-	const akt = () => S.reihen.find(r => r.id === S.akt) || S.reihen[0];
+	const S = Object.assign({ reihen: [], bruch: { I: 0, N: 0, l: 0 }, gerade: false, gescannt: false }, KI.speicher.lies("messung2", {}));
+	const sichern = () => KI.speicher.schreib("messung2", S);
+	const neueReihe = v => ({ id: "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36), v, I: null, N: null, l: null, p: [] });
+	const drei = () => MR_ALLE.map(neueReihe);
+	if (!S.reihen.length) S.reihen = drei();
+	let wartet = null;   /* Reihe, für die gerade gemessen wird */
 	const farbe = r => MR_FARBEN[S.reihen.indexOf(r) % MR_FARBEN.length];
-	const wert = (r, p, g) => g === r.v ? p.x : r[g];
-	const xWert = (r, p) => MR_ALLE.reduce((w, g) => w * Math.pow(wert(r, p, g), S.bruch[g]), 1);
+	const wert = (r, p, g) => g === r.v ? p.x : r[g] === null ? NaN : r[g];
+	const xWert = (r, p) => MR_ALLE.reduce((w, g) => S.bruch[g] ? w * Math.pow(wert(r, p, g), S.bruch[g]) : w, 1);
 	const leerBruch = () => MR_ALLE.every(g => !S.bruch[g]);
-	const gueltige = () => S.reihen.flatMap(r => r.p.filter(p => !p.aus).map(p => ({ r, p })));
-	/* k aus der eigenen Messung: Ursprungsgerade B über N·I/ℓ, in T·m/A; unabhängig davon, welche Auftragung gerade gewählt ist */
-	function kMess() { const d = gueltige(); let a = 0, c = 0; d.forEach(({ r, p }) => { const x = wert(r, p, "N") * wert(r, p, "I") / wert(r, p, "l"); a += x * p.y; c += x * x; }); return c ? a / c / 1000 : NaN; }
+	const gueltige = () => S.reihen.flatMap(r => r.p.filter(p => !p.aus && isFinite(xWert(r, p))).map(p => ({ r, p })));
+	const fehlt = (r, g) => g !== r.v && r[g] === null && r.p.length > 0 && S.bruch[g] !== 0;
 
-	b.appendChild(KI.el("p", "auftrag", "Bauen Sie die Größe für die Rechtsachse so, dass <b>alle</b> Messpunkte auf einer Ursprungsgeraden liegen. Bestimmen Sie aus der Steigung die Konstante " + "<i>k</i>."));
+	b.appendChild(KI.el("p", "auftrag", "Welche Größe gehört auf die Rechtsachse, damit die Messpunkte <b>aller</b> Messreihen auf <b>einer</b> Ursprungsgeraden liegen?"));
 
-	/* ---------- 1 Messreihen ---------- */
+	/* ---------- 1 Messreihen: je Zeile feste Größen und „Messen“ ---------- */
 	const liste = KI.el("div", "mr-liste"); liste.dataset.nichtMerken = ""; b.appendChild(liste);
-	const mehr = KI.el("details", "mr-mehr"); mehr.appendChild(KI.el("summary", "", "Messwerte ergänzen")); b.appendChild(mehr);   /* offen zum Selbermessen, zu nach dem Scannen */
-	const neu = KI.el("div", "mr-neu"); mehr.appendChild(neu);
-	neu.appendChild(KI.el("span", "gtitel", "Weitere Messreihe, geändert wird"));
-	MR_ALLE.forEach(v => neu.appendChild(wahlKnopf("<span>+ " + MR_GR[v].html + "</span>", "Neue Messreihe: " + MR_GR[v].wort + " ändern", () => {
-		const leer = S.reihen.find(r => !r.p.length); if (leer) S.reihen.splice(S.reihen.indexOf(leer), 1);
-		if (S.reihen.length >= MR_FARBEN.length) { KI.meldung("Mehr als " + MR_FARBEN.length + " Messreihen passen nicht ins Diagramm."); return; }
-		const r = neueReihe(v); S.reihen.push(r); S.akt = r.id; alles();
-	})));
-	const ein = KI.el("div", "mr-ein"); mehr.appendChild(ein);
-	const box = KI.el("button", "haupt", '<svg width="22" height="18" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M5 15l3-5 3 3 3-5M17 12h9M26 9v6"/></svg><span>Messen</span>');
-	box.type = "button"; box.title = "Mit der Messbox messen"; box.setAttribute("aria-label", "Mit der Messbox messen"); ein.appendChild(box);
-	const hand = KI.el("div", "mr-hand"); ein.appendChild(hand);
 	const feld = (name, weite) => { const i = KI.el("input", "mr-feld"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.setAttribute("aria-label", name); if (weite) i.style.width = weite; return i; };
-	const hx = feld("Eingestellter Wert"), hy = feld("Flussdichte in mT"), hxT = KI.el("span", ""), hxE = KI.el("span", "");
-	const plus = KI.symbolKnopf("pruefen", "Messwert eintragen", eintragen);
 	const paar = (...t) => { const s = KI.el("span", "mr-paar"); t.forEach(x => s.appendChild(x)); return s; };
-	hand.appendChild(KI.el("span", "gtitel", "oder eintippen:"));
-	hand.appendChild(paar(hxT, hx, hxE)); hand.appendChild(paar(KI.el("span", "", '<i class="gB">B</i> ='), hy, KI.el("span", "", "mT"), plus));
-	box.addEventListener("click", () => {
-		const r = akt(), g = MR_GR[r.v], fest = MR_ALLE.filter(x => x !== r.v).map(x => (x === "l" ? "ℓ" : x) + " = " + mrZahl(r[x]) + (MR_GR[x].e ? " " + MR_GR[x].e : ""));
-		const ok = KastMessbox.oeffne({ art: "punkte", kopf: "hall", spalte: (r.v === "l" ? "ℓ" : r.v) + (g.e ? " in " + g.e : ""), werte: g.werte, von: "A.5.2, " + fest.join(", "),
-			auftrag: [fest.join(" und ") + " einstellen.", "Hall-Stab in die Spule schieben, möglichst bis zur Mitte.", "Strom aus, dann „Nullen“ antippen.", { I: "Stromstärke", N: "Windungszahl", l: "Länge" }[r.v] + " einstellen, eintippen, „Notieren“."] });
+	function messen(r) {
+		const g = MR_GR[r.v], fest = MR_ALLE.filter(x => x !== r.v && r[x] !== null).map(x => (x === "l" ? "ℓ" : x) + " = " + mrZahl(r[x]) + (MR_GR[x].e ? " " + MR_GR[x].e : ""));
+		wartet = r.id;
+		const ok = KastMessbox.oeffne({ art: "punkte", kopf: "hall", ansicht: "tab", spalte: (r.v === "l" ? "ℓ" : r.v) + (g.e ? " in " + g.e : ""), von: ["A.5.2", ...fest].join(", "),
+			auftrag: ["Hall-Stab bis zur Spulenmitte schieben. Strom aus, „Nullen“.", g.tun] });
 		if (!ok) KI.meldung("Der Browser hat das Messfenster gesperrt. Bitte Pop-ups für diese Seite erlauben.");
-	});
+	}
+	/* Von Hand: für alle, die ohne Messbox messen */
+	const mehr = KI.el("details", "mr-mehr"); mehr.appendChild(KI.el("summary", "", "Werte eintippen")); b.appendChild(mehr);
+	const hand = KI.el("div", "mr-hand"); mehr.appendChild(hand);
+	const wahlZeile = KI.el("div", "mr-paar"); wahlZeile.dataset.nichtMerken = ""; hand.appendChild(wahlZeile);
+	let hv = "I"; const hKn = {};
+	MR_ALLE.forEach(v => { hKn[v] = wahlKnopf("<span>" + MR_GR[v].html + "</span>", MR_GR[v].wort + " geändert", () => { hv = v; zeigeHand(); hx.focus({ preventScroll: true }); }); wahlZeile.appendChild(hKn[v]); });
+	const hx = feld("Eingestellter Wert"), hy = feld("Flussdichte in mT"), hxT = KI.el("span", ""), hxE = KI.el("span", "");
+	hand.appendChild(paar(hxT, hx, hxE)); hand.appendChild(paar(KI.el("span", "", '<i class="gB">B</i> ='), hy, KI.el("span", "", "mT"), KI.symbolKnopf("pruefen", "Messwert eintragen", eintragen)));
+	const zeigeHand = () => { hxT.innerHTML = MR_GR[hv].html + " ="; hxE.textContent = MR_GR[hv].e; MR_ALLE.forEach(v => { hKn[v].classList.toggle("aktiv", v === hv); hKn[v].setAttribute("aria-pressed", v === hv); }); };
+	zeigeHand();
 	function eintragen() {
-		const r = akt(), g = MR_GR[r.v], x = liesZahl(hx.value), y = liesZahl(hy.value);
+		const g = MR_GR[hv], x = liesZahl(hx.value), y = liesZahl(hy.value);
 		if (!(x >= g.min && x <= g.max)) { KI.meldung("Bitte einen passenden Wert für " + g.wort + " eintippen."); hx.focus(); return; }
 		if (!isFinite(y) || Math.abs(y) > 20000) { KI.meldung("Bitte B in mT eintippen."); hy.focus(); return; }
+		let r = S.reihen.find(q => q.v === hv); if (!r) { r = neueReihe(hv); S.reihen.push(r); }
 		r.p.push({ x, y: Math.abs(y) }); hx.value = hy.value = ""; hx.focus({ preventScroll: true }); alles();
 	}
 	hx.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); hy.focus(); } });
@@ -4777,7 +4772,7 @@ function BAU_MESSUNG(b) {
 	const bruchKn = {};
 	MR_ALLE.forEach(g => {
 		const s = KI.el("div", "mr-gr"); s.dataset.nichtMerken = ""; s.setAttribute("role", "group"); s.setAttribute("aria-label", MR_GR[g].wort);
-		bruchKn[g] = [[1, "oben", "im Zähler"], [-1, "unten", "im Nenner"]].map(([h, kl, t]) => { const k = wahlKnopf("<span>" + MR_GR[g].html + "</span>", MR_GR[g].wort + " " + t, () => { S.bruch[g] = S.bruch[g] === h ? 0 : h; alles(); }); k.classList.add(kl); k.dataset.h = h; s.appendChild(k); return k; });
+		bruchKn[g] = [[1, "oben", "im Zähler"], [-1, "unten", "im Nenner"]].map(([h, kl, t]) => { const k = wahlKnopf("<span>" + MR_GR[g].html + "</span>", MR_GR[g].wort + " " + t, () => { S.bruch[g] = S.bruch[g] === h ? 0 : h; alles(true); }); k.classList.add(kl); k.dataset.h = h; s.appendChild(k); return k; });
 		bz.appendChild(s);
 	});
 	const formel = KI.el("div", "mr-formel"); bz.appendChild(formel);
@@ -4792,35 +4787,6 @@ function BAU_MESSUNG(b) {
 	const gKnopf = KI.el("button", "mr-gerade", "Ursprungsgerade"); gKnopf.type = "button"; gKnopf.addEventListener("click", () => { S.gerade = !S.gerade; alles(); }); werteZeile.appendChild(gKnopf);
 	const karte = wertkarte("Steigung", true); werteZeile.appendChild(karte.karte);
 
-	/* ---------- 4 k eintragen ---------- */
-	const kk = KI.el("div", "rechenkarte mr-k"); b.appendChild(kk);
-	const kz = KI.el("div", "eingabezeile"); kk.appendChild(kz);
-	const kM = feld("Zahlenwert von k", "4.5em"), kE = feld("Zehnerexponent", "3.2em"); kE.inputMode = "text";
-	const kf = KI.el("span", "feldmiteinheit"); kf.appendChild(KI.el("span", "gesucht", "<i>k</i> =")); kf.appendChild(kM); kf.appendChild(KI.el("span", "", "· 10")); const hoch = KI.el("sup", "mr-hoch"); hoch.appendChild(kE); kf.appendChild(hoch); kf.appendChild(KI.el("span", "", KI.bruch("T · m", "A"))); kz.appendChild(kf);
-	kz.appendChild(Object.assign(KI.hauptKnopf("pruefen", "Prüfen"), { onclick: pruefeK }));
-	const rueck = KI.el("div", "rueck"); rueck.setAttribute("aria-live", "polite"); kk.appendChild(rueck);
-	[kM, kE].forEach((f, i) => f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (e.repeat) return; i ? pruefeK() : kE.focus(); } }));
-	const sagK = (art, html) => { rueck.className = "rueck " + art; rueck.innerHTML = html; };
-	function pruefeK() {
-		const m = liesZahl(kM.value), e = liesZahl(kE.value), k0 = kMess();
-		if (gueltige().length < 2) { sagK("schlecht", "Dafür brauchen Sie mindestens zwei Messwerte."); return; }
-		if (!(m > 0) || !Number.isInteger(e) || Math.abs(e) > 30) { sagK("schlecht", "Bitte eine Zahl und einen ganzzahligen Exponenten eintippen."); return; }
-		const k = m * Math.pow(10, e), q = k / k0;
-		if (Math.abs(q - 1) <= 0.05) { S.k = k; S.fehl = 0; sichern(); zeigeK(); KI.funken(rueck, 8); return; }
-		S.k = null; const genau = Math.abs(q / 1000 - 1) <= 0.05 || Math.abs(Math.log10(q) - Math.round(Math.log10(q))) < 0.022; if (!genau) S.fehl++; sichern();
-		let t = "Das passt noch nicht zu Ihren Messwerten. ";
-		if (Math.abs(q / 1000 - 1) <= 0.05) t += "Der Faktor 1000 stört: <i>B</i> steht in mT, <i>k</i> enthält T.";
-		else if (Math.abs(Math.log10(q) - Math.round(Math.log10(q))) < 0.022) t += "Die Ziffern stimmen, prüfen Sie die Zehnerpotenz.";
-		else if (S.fehl < 2) t += "Welche Größen stecken noch in der Steigung?";
-		else t += "Tipp: " + KI.bruch("<i>B</i> · <i>ℓ</i>", "<i>N</i> · " + SI) + " ist für jeden Messpunkt ungefähr gleich groß. Liegen alle Punkte auf einer Geraden durch den Ursprung, ist genau das die Steigung.";
-		if (S.fehl >= 3 && !genau) { const g = gueltige()[0]; t += "<br>Erster Messpunkt: <i>N</i> = " + mrZahl(wert(g.r, g.p, "N")) + ", " + SI + " = " + mrZahl(wert(g.r, g.p, "I")) + " A, <i>ℓ</i> = " + mrZahl(wert(g.r, g.p, "l")) + " m, <i>B</i> = " + de(g.p.y, 2) + " mT."; }
-		sagK("schlecht", t);
-	}
-	function zeigeK() {
-		const a = (S.k / MU0 - 1) * 100, viel = Math.abs(a) > 20;
-		sagK("gut", "Richtig, das folgt aus Ihren Messwerten. Zum Vergleich die magnetische Feldkonstante: " + MU + "<sub>0</sub> = 1,257 · 10<sup>−6</sup> " + KI.bruch("T · m", "A") + ". Abweichung: <b>" + (Math.abs(a) < 0.5 ? "unter 1" : (a > 0 ? "+" : "−") + Math.round(Math.abs(a))) + "&nbsp;%</b>." + (viel ? " Das ist viel: Stimmen " + "<i>N</i>, <i>ℓ</i> und der Nullabgleich?" : ""));
-	}
-
 	/* ---------- Tabelle ---------- */
 	const tabRahmen = KI.el("div", "tabrahmen"); b.appendChild(tabRahmen);
 	const tab = KI.el("table", "mess mr-tab"); tab.dataset.nichtMerken = "";
@@ -4828,22 +4794,35 @@ function BAU_MESSUNG(b) {
 	tabRahmen.appendChild(KI.el("p", "fussnote", "Zeile antippen: Der Messpunkt zählt nicht mit."));
 
 	/* ---------- Anzeige ---------- */
-	let weg = null;   /* zuletzt gelöschte Reihe, für „Rückgängig“ */
+	let weg = null;   /* zuletzt gelöschte Werte, für „Rückgängig“ */
+	function loesche(r) {
+		const i = S.reihen.indexOf(r); weg = { r, i, leer: null };
+		if (S.reihen.filter(q => q.v === r.v).length > 1) S.reihen.splice(i, 1); else { weg.leer = Object.assign(neueReihe(r.v), { I: r.I, N: r.N, l: r.l }); S.reihen[i] = weg.leer; }
+		alles();
+	}
 	function zeigeListe() {
 		liste.textContent = "";
 		S.reihen.forEach(r => {
-			const z = KI.el("div", "mr-reihe" + (r.id === S.akt ? " aktiv" : "")); z.style.setProperty("--f", farbe(r));
-			const w = wahlKnopf('<span class="mr-punkt"></span><span>' + MR_GR[r.v].html + (r.p.length ? " geändert" : " ändern") + "</span><span class=\"mr-zahl\">" + (r.p.length === 1 ? "1 Wert" : r.p.length + " Werte") + "</span>", "Messreihe auswählen", () => { S.akt = r.id; alles(); }); w.classList.add("mr-name"); w.setAttribute("aria-pressed", r.id === S.akt); z.appendChild(w);
+			if (S.gescannt && !r.p.length) return;
+			const z = KI.el("div", "mr-reihe"); z.style.setProperty("--f", farbe(r));
+			z.appendChild(KI.el("span", "mr-name", '<span class="mr-punkt"></span><span>' + MR_GR[r.v].html + " ändern</span>"));
 			MR_ALLE.filter(g => g !== r.v).forEach(g => {
-				const f = feld(MR_GR[g].wort, "4em"); f.value = mrZahl(r[g]);
-				f.addEventListener("change", () => { const x = liesZahl(f.value); if (!(x >= MR_GR[g].min && x <= MR_GR[g].max) || (g === "N" && !Number.isInteger(x))) { KI.meldung("Dieser Wert passt nicht."); f.value = mrZahl(r[g]); return; } r[g] = x; S.k = null; S.akt = r.id; alles(); });
-				f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); f.blur(); } });
-				z.appendChild(paar(KI.el("span", "", MR_GR[g].html + " ="), f, KI.el("span", "", MR_GR[g].e)));
+				const f = feld(MR_GR[g].wort, "4.2em"); f.value = mrZahl(r[g]); f.classList.toggle("fehlt", fehlt(r, g));
+				f.addEventListener("change", () => {
+					const leer = !f.value.trim(), x = liesZahl(f.value);
+					if (!leer && (!(x >= MR_GR[g].min && x <= MR_GR[g].max) || (g === "N" && !Number.isInteger(x)))) { KI.meldung("Dieser Wert passt nicht."); f.value = mrZahl(r[g]); return; }
+					r[g] = leer ? null : x; f.classList.toggle("fehlt", fehlt(r, g)); sichern(); zeigeTabelle(); zeigeWerte(); zeichne();
+				});
+				f.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const l = [...liste.querySelectorAll("input")], n = l[l.indexOf(f) + 1]; n ? n.focus() : f.blur(); });
+				z.appendChild(paar(KI.el("span", "", MR_GR[g].html + " ="), f, KI.el("span", "mr-e", MR_GR[g].e)));
 			});
-			if (S.reihen.length > 1 || r.p.length) z.appendChild(KI.symbolKnopf("kreuz", "Messreihe löschen", () => { weg = { r, i: S.reihen.indexOf(r) }; S.reihen.splice(weg.i, 1); if (!S.reihen.length) S.reihen = [neueReihe("I")]; if (!S.reihen.some(q => q.id === S.akt)) S.akt = S.reihen[S.reihen.length - 1].id; S.k = null; alles(); }));
-			liste.appendChild(z);
+			const re = KI.el("span", "mr-rechts");
+			if (r.p.length) re.appendChild(KI.el("span", "mr-zahl", r.p.length === 1 ? "1 Wert" : r.p.length + " Werte"));
+			if (!S.gescannt) { const k = KI.el("button", r.p.length ? "neben" : "haupt", MESSZEICHEN + "<span>Messen</span>"); k.type = "button"; k.title = k.ariaLabel = MR_GR[r.v].wort + " ändern und mit der Messbox messen"; k.addEventListener("click", () => messen(r)); re.appendChild(k); }
+			if (r.p.length) re.appendChild(KI.symbolKnopf("kreuz", "Messwerte dieser Reihe löschen", () => loesche(r)));
+			z.appendChild(re); liste.appendChild(z);
 		});
-		if (weg) { const k = KI.el("button", "neben", "Löschen rückgängig"); k.type = "button"; k.addEventListener("click", () => { S.reihen = S.reihen.filter(r => r.p.length); S.reihen.splice(Math.min(weg.i, S.reihen.length), 0, weg.r); S.akt = weg.r.id; weg = null; S.k = null; alles(); }); liste.appendChild(k); }
+		if (weg) { const k = KI.el("button", "neben", "Löschen rückgängig"); k.type = "button"; k.addEventListener("click", () => { const i = weg.leer ? S.reihen.indexOf(weg.leer) : -1; if (i >= 0 && !S.reihen[i].p.length) S.reihen[i] = weg.r; else S.reihen.splice(Math.min(weg.i, S.reihen.length), 0, weg.r); weg = null; alles(); }); liste.appendChild(k); }
 	}
 	function zeigeTabelle() {
 		const eigen = !leerBruch() && MR_ALLE.filter(g => S.bruch[g]).length + (MR_ALLE.some(g => S.bruch[g] < 0) ? 1 : 0) > 1;
@@ -4853,9 +4832,9 @@ function BAU_MESSUNG(b) {
 		tab.innerHTML = "<thead><tr><th></th><th>" + SI + " in A</th><th><i>N</i></th><th><i>ℓ</i> in m</th><th><i class=\"gB\">B</i> in mT</th>" + (eigen ? "<th>" + groesseHtml() + (eh ? " in " + eh : "") + "</th>" : "") + "<th></th></tr></thead>";
 		const k = KI.el("tbody"); tab.appendChild(k);
 		d.forEach(({ r, p, i }) => {
-			const tr = KI.el("tr", p.aus ? "aus" : "", '<td><span class="mr-punkt" style="--f:' + farbe(r) + '"></span></td>' + MR_ALLE.map(g => "<td>" + mrZahl(wert(r, p, g)) + "</td>").join("") + "<td>" + de(p.y, 2) + "</td>" + (eigen ? "<td>" + gueltig(xWert(r, p)) + "</td>" : ""));
-			tr.addEventListener("click", () => { p.aus = !p.aus; S.k = null; alles(); });
-			const td = KI.el("td", "weg"), x = KI.el("button", "zeile-weg", "×"); x.type = "button"; x.title = "Messwert löschen"; x.setAttribute("aria-label", "Messwert löschen"); x.addEventListener("click", e => { e.stopPropagation(); r.p.splice(i, 1); S.k = null; alles(); }); td.appendChild(x); tr.appendChild(td); k.appendChild(tr);
+			const tr = KI.el("tr", p.aus ? "aus" : "", '<td><span class="mr-punkt" style="--f:' + farbe(r) + '"></span></td>' + MR_ALLE.map(g => "<td>" + (mrZahl(wert(r, p, g)) || "?") + "</td>").join("") + "<td>" + de(p.y, 2) + "</td>" + (eigen ? "<td>" + (isFinite(xWert(r, p)) ? gueltig(xWert(r, p)) : "?") + "</td>" : ""));
+			tr.addEventListener("click", () => { p.aus = !p.aus; alles(); });
+			const td = KI.el("td", "weg"), x = KI.el("button", "zeile-weg", "×"); x.type = "button"; x.title = "Messwert löschen"; x.setAttribute("aria-label", "Messwert löschen"); x.addEventListener("click", e => { e.stopPropagation(); r.p.splice(i, 1); weg = null; alles(); }); td.appendChild(x); tr.appendChild(td); k.appendChild(tr);
 		});
 	}
 	const schoen = (max, n) => { const roh = max / n, p = Math.pow(10, Math.floor(Math.log10(roh))), m = roh / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
@@ -4869,65 +4848,85 @@ function BAU_MESSUNG(b) {
 		const t = [stueck(gz(1), gz(-1))]; if (ez(1).length || ez(-1).length) t.push({ o: [[" in ", ""]] }, stueck(ez(1), ez(-1)));
 		let x = xr; t.reverse().forEach(s => { const w = s.u ? Math.max(br(s.o), br(s.u)) + 6 : br(s.o), m = x - w / 2; if (s.u) { ftext(c, s.o, m, y - g * 0.66, g); ftext(c, s.u, m, y + g * 0.66, g); c.strokeStyle = "#222"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x - w + 1, y); c.lineTo(x - 1, y); c.stroke(); } else ftext(c, s.o, m, y, g); x -= w; });
 	}
-	function zeichne() {
+	function zeichne(alt, s) {
+		if (!(alt instanceof Map)) alt = null;
 		if (!cv.offsetParent) return;
 		const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? w * 0.86 : Math.min(430, w * 0.56)), g = B < 560 ? 13 : 15, L = B < 560 ? 44 : 56, R = 16, O = 38, U = 62;
 		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); c.lineJoin = c.lineCap = "round";
-		const d = S.reihen.flatMap(r => r.p.map(p => ({ r, p, x: xWert(r, p) }))), v = S.reihen[0].v, vor = S.bruch.I === 1 && !S.bruch.N && !S.bruch.l ? 5 : 1;
-		const xm = Math.max(...(d.length ? d.map(q => q.x) : [vor])) * 1.06, ym = Math.max(0.1, ...(d.length ? d.map(q => q.p.y) : [1.2])) * 1.08;
+		const d = S.reihen.flatMap(r => r.p.map(p => ({ r, p, x: xWert(r, p) })).filter(q => isFinite(q.x))), alle = S.reihen.some(r => r.p.length), vor = S.bruch.I === 1 && !S.bruch.N && !S.bruch.l ? 5 : 1;
+		const xm = Math.max(...(d.length ? d.map(q => q.x) : [vor])) * 1.06, ym = Math.max(0.1, ...(d.length && !leerBruch() ? d.map(q => q.p.y) : [1.1])) * 1.08;
 		const sx = schoen(xm, B < 560 ? 4 : 6), sy = schoen(ym, 5), xE = Math.ceil(xm / sx - 1e-9) * sx, yE = Math.ceil(ym / sy - 1e-9) * sy, X = q => L + q / xE * (B - L - R), Y = q => H - U - q / yE * (H - O - U);
 		c.font = g - 1 + "px " + KI.SCHRIFT; c.lineWidth = 1;
 		for (let i = 0; i * sx <= xE * 1.0001; i++) { c.strokeStyle = "#E3E3E3"; c.beginPath(); c.moveTo(X(i * sx), O); c.lineTo(X(i * sx), H - U); c.stroke(); if (!leerBruch()) KI.text(c, de(i * sx, stellen(sx)), X(i * sx), H - U + 14, g - 1, "#333"); }
 		for (let i = 0; i * sy <= yE * 1.0001; i++) { c.strokeStyle = "#E3E3E3"; c.beginPath(); c.moveTo(L, Y(i * sy)); c.lineTo(B - R, Y(i * sy)); c.stroke(); KI.text(c, de(i * sy, stellen(sy)), L - 7, Y(i * sy), g - 1, "#333", "right"); }
 		c.strokeStyle = "#111"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, O - 6); c.lineTo(L, H - U); c.lineTo(B - R + 4, H - U); c.stroke();
 		ftext(c, [["B", "k", F.B], [" in mT", ""]], L - 34, 17, g + 1, F.B, "left");
-		if (leerBruch()) { KI.text(c, "Größe für die Rechtsachse wählen", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0"); return; }
+		if (leerBruch()) { ort = new Map(); KI.text(c, alle ? "Größe für die Rechtsachse wählen" : "Noch keine Messwerte", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0"); return; }
 		achsText(c, B - R, H - 20, g);
-		if (S.gerade && gueltige().length) { const a = steigung(); c.save(); c.beginPath(); c.rect(L, O, B - L - R, H - O - U); c.clip(); c.strokeStyle = "#0000BF"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(xE), Y(a * xE)); c.stroke(); c.restore(); }
-		d.forEach(q => { const x = X(q.x), y = Y(q.p.y), k = 5; c.strokeStyle = q.p.aus ? "#BDBDBD" : farbe(q.r); c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - k, y - k); c.lineTo(x + k, y + k); c.moveTo(x - k, y + k); c.lineTo(x + k, y - k); c.stroke(); });
-		if (!d.length) KI.text(c, "Noch keine Messwerte", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0");
+		if (S.gerade && gueltige().length && !(alt && s < 1)) { const a = steigung(); c.save(); c.beginPath(); c.rect(L, O, B - L - R, H - O - U); c.clip(); c.strokeStyle = "#0000BF"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(xE), Y(a * xE)); c.stroke(); c.restore(); }
+		ort = new Map();
+		d.forEach(q => {
+			let fx = q.x / xE, fy = q.p.y / yE; const von = alt && alt.get(q.p); if (von) { fx = von[0] + (fx - von[0]) * s; fy = von[1] + (fy - von[1]) * s; } ort.set(q.p, [fx, fy]);
+			const x = L + fx * (B - L - R), y = H - U - fy * (H - O - U), k = 5.5; c.strokeStyle = q.p.aus ? "#BDBDBD" : farbe(q.r); c.lineWidth = 2.6; c.beginPath();
+			/* Form je Reihe (× + ○), damit gleiche Messwerte zweier Reihen beide sichtbar bleiben */
+			if (q.r.v === "I") { c.moveTo(x - k, y - k); c.lineTo(x + k, y + k); c.moveTo(x - k, y + k); c.lineTo(x + k, y - k); } else if (q.r.v === "N") { c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.moveTo(x, y - 8); c.lineTo(x, y + 8); } else c.arc(x, y, 9, 0, 7);
+			c.stroke();
+		});
+		const ohne = S.reihen.filter(r => MR_ALLE.some(g => fehlt(r, g)));
+		if (ohne.length) KI.text(c, "Bei " + (ohne.length === 1 ? "einer Messreihe" : ohne.length + " Messreihen") + " fehlen feste Werte", (L + B - R) / 2, O + 10, g, "#BF0000");
+		if (!d.length && !alle) KI.text(c, "Noch keine Messwerte", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0");
 	}
-	function alles() {
-		sichern(); mehr.classList.toggle("frei", !S.gescannt); if (!S.gescannt) mehr.open = true; zeigeListe(); zeigeTabelle();
-		const r = akt(), g = MR_GR[r.v]; hxT.innerHTML = g.html + " ="; hxE.textContent = g.e;
+	/* Punkte wandern beim Wechsel der Rechtsachse sichtbar an ihren neuen Platz */
+	let ort = new Map(), lauf = 0;
+	function wandern() {
+		const alt = ort; cancelAnimationFrame(lauf);
+		if (!alt.size || matchMedia("(prefers-reduced-motion: reduce)").matches) { zeichne(); return; }
+		const t0 = performance.now(), bild = () => { const q = Math.min(1, (performance.now() - t0) / 900), s = q * q * (3 - 2 * q); zeichne(alt, s); if (q < 1) lauf = requestAnimationFrame(bild); }; bild();
+	}
+	const leisteZu = zu => { let e = bau; while (e && e !== tabRahmen) { e.hidden = zu; e = e.nextElementSibling; } return zu; };   /* vor der ersten Messung nur die drei Zeilen zeigen */
+	function zeigeWerte() {
+		const a = steigung(), zeig = S.gerade && !leerBruch() && isFinite(a), ziel = S.bruch.I === 1 && S.bruch.N === 1 && S.bruch.l === -1;
+		gKnopf.setAttribute("aria-pressed", S.gerade); karte.karte.hidden = !zeig;
+		if (zeig) karte.setze(mrSteigung(a) + " " + einheitHtml(true) + (ziel ? '<span class="mr-gleich"> = ' + mrSteigung(a / 1000) + " " + KI.bruch("T·m", "A") + "</span>" : ""));
+	}
+	function alles(mitLauf) {
+		sichern(); zeigeListe(); zeigeTabelle(); mehr.hidden = S.gescannt; bau.hidden = rahmen.hidden = leisteZu(!S.reihen.some(r => r.p.length));
 		MR_ALLE.forEach(q => bruchKn[q].forEach(k => { const an = S.bruch[q] === +k.dataset.h; k.classList.toggle("aktiv", an); k.setAttribute("aria-pressed", an); }));
 		formel.innerHTML = leerBruch() ? "" : groesseHtml();
-		gKnopf.setAttribute("aria-pressed", S.gerade); const a = steigung(), zeig = S.gerade && !leerBruch() && isFinite(a);
-		karte.karte.hidden = !zeig; if (zeig) karte.setze(mrSteigung(a) + " " + einheitHtml(true));
-		if (S.k) zeigeK(); else { rueck.className = "rueck"; rueck.textContent = ""; }
-		zeichne();
+		zeigeWerte(); mitLauf === true ? wandern() : zeichne();
 	}
 	function mrSteigung(a) { const e = Math.floor(Math.log10(Math.abs(a))); return a && e < -2 ? de(a / Math.pow(10, e), 2) + " · 10<sup>" + String(e).replace("-", "−") + "</sup>" : gueltig(a); }
 	function heftbild() {
-		const t = [{ art: "titel", t: "Magnetfeld einer Spule: eigene Messung" }, { art: "bild", quelle: weissKopie(cv) }], a = steigung();
+		cancelAnimationFrame(lauf); zeichne();
+		const t = [{ art: "titel", t: "Magnetfeld einer Spule: alle Messreihen" }, { art: "bild", quelle: weissKopie(cv) }], n = { I: IH, N: "N", l: "ℓ" };
 		S.reihen.filter(r => r.p.length).forEach(r => {
-			const n = { I: IH, N: "N", l: "ℓ" }, fest = MR_ALLE.filter(q => q !== r.v).map(q => n[q] + " = " + mrZahl(r[q]) + (MR_GR[q].e ? " " + MR_GR[q].e : "")).join(", ");
-			t.push({ art: "text", groesse: 19, teile: [{ t: n[r.v] + " geändert, " + fest + ":  ", fett: true, farbe: farbe(r) }, { t: r.p.filter(p => !p.aus).map(p => mrZahl(p.x) + (MR_GR[r.v].e ? " " + MR_GR[r.v].e : "") + ": " + de(p.y, 2) + " mT").join(";  ") }] });
+			const fest = MR_ALLE.filter(q => q !== r.v && r[q] !== null).map(q => n[q] + " = " + mrZahl(r[q]) + (MR_GR[q].e ? " " + MR_GR[q].e : "")).join(", ");
+			t.push({ art: "text", groesse: 19, teile: [{ t: n[r.v] + " geändert" + (fest ? ", " + fest : "") + ":  ", fett: true, farbe: farbe(r) }, { t: r.p.filter(p => !p.aus).map(p => mrZahl(p.x) + (MR_GR[r.v].e ? " " + MR_GR[r.v].e : "") + ": " + de(p.y, 2) + " mT").join(";  ") }] });
 		});
-		if (S.k) { const e = Math.floor(Math.log10(S.k)); t.push({ art: "text", groesse: 21, teile: [{ t: "Ergebnis: k = " + de(S.k / Math.pow(10, e), 2) + "·10" + String(e).replace("-", "⁻").replace(/\d/g, q => "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]) + " T·m/A", fett: true, farbe: "#0000BF" }] }); }
+		const a = steigung();
+		if (S.gerade && S.bruch.I === 1 && S.bruch.N === 1 && S.bruch.l === -1 && a > 0) { const e = Math.floor(Math.log10(a / 1000)); t.push({ art: "text", groesse: 21, teile: [{ t: "Steigung: k = " + de(a / 1000 / Math.pow(10, e), 2) + "·10" + String(e).replace("-", "⁻").replace(/\d/g, q => "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]) + " T·m/A", fett: true, farbe: "#0000BF" }] }); }
 		return KI.blattBild(t);
 	}
 	/* ---------- Messung von der Messbox ---------- */
-	const ausLink = KastMessbox.imLink(); if (ausLink && !S.reihen.some(r => r.p.length)) S.gescannt = true;
+	const ausLink = KastMessbox.imLink(); if (ausLink && !S.reihen.some(r => r.p.length)) S.gescannt = true;   /* Handy nach dem Scannen: nur auswerten */
 	KastMessbox.empfange(l => {
 		if (!l) { KI.meldung("Die Messung ist unvollständig angekommen. Bitte noch einmal übertragen."); return; }
-		let n = 0, fremd = 0, gegen = false, frei = false;
+		let n = 0, fremd = 0, gegen = false, voll = false; weg = null;
 		l.forEach(m => {
 			const v = m.art === "punkte" && m.kopf === "hall" ? { I: "I", N: "N", "ℓ": "l", l: "l" }[m.spalte.name] : null, f = { A: 1, mA: 0.001, m: 1, cm: 0.01, "": 1 }[m.spalte.einheit];
-			if (!v || !f) { fremd++; return; }
-			const p = m.punkte.map(q => ({ x: q.x * f, y: q.y })).filter(q => q.x >= MR_GR[v].min && q.x <= MR_GR[v].max); if (!p.length) { fremd++; return; }
+			const p = v && f ? m.punkte.map(q => ({ x: q.x * f, y: q.y })).filter(q => q.x >= MR_GR[v].min && q.x <= MR_GR[v].max) : []; if (!p.length) { fremd++; return; }
 			if (p.reduce((s, q) => s + q.y, 0) < 0) { p.forEach(q => { q.y = -q.y; }); gegen = true; }   /* Strom oder Stab andersherum: Betrag von B */
-			const r = Object.assign({ id: m.id, v, I: 0, N: 0, l: 0, p }, MR_GR[v].start), t = m.von + ", " + m.name + ","; let da = 0;
-			MR_ALLE.filter(q => q !== v).forEach(q => { const z = t.match(new RegExp((q === "l" ? "[ℓl]" : q) + "\\s*=\\s*(\\d+(?:[.,]\\d+)?)\\s*(cm|mA|m|A)?(?=[\\s,])")), w = z ? parseFloat(z[1].replace(",", ".")) * ({ cm: 0.01, mA: 0.001 }[z[2]] || 1) : NaN; if (w >= MR_GR[q].min && w <= MR_GR[q].max) { r[q] = w; da++; } });
-			if (da < 2) frei = true;
-			S.reihen = S.reihen.filter(q => q.p.length || q.id === m.id); const i = S.reihen.findIndex(q => q.id === m.id);
-			if (i >= 0) S.reihen[i] = r; else if (S.reihen.length < MR_FARBEN.length) S.reihen.push(r); else { KI.meldung("Mehr als " + MR_FARBEN.length + " Messreihen passen nicht ins Diagramm."); return; }
-			S.akt = r.id; n++;
+			/* Platz: dieselbe Messung ersetzen, sonst die Zeile, aus der gemessen wurde, sonst die leere Zeile dieser Art, sonst neue Zeile */
+			const start = S.reihen.find(q => q.id === wartet && q.v === v); let r = S.reihen.find(q => q.mid === m.id && q.v === v) || (start && !start.p.length ? start : null) || S.reihen.find(q => q.v === v && !q.p.length);
+			if (!r) { if (S.reihen.length >= MR_FARBEN.length) { voll = true; return; } r = neueReihe(v); if (start) MR_ALLE.forEach(q => { r[q] = start[q]; }); S.reihen.push(r); }
+			r.p = p; r.mid = m.id; n++;
+			const t = m.von + ", " + m.name + ",";
+			MR_ALLE.filter(q => q !== v).forEach(q => { const z = t.match(new RegExp((q === "l" ? "[ℓl]" : q) + "\\s*=\\s*(\\d+(?:[.,]\\d+)?)\\s*(cm|mA|m|A)?(?=[\\s,])")), w = z ? parseFloat(z[1].replace(",", ".")) * ({ cm: 0.01, mA: 0.001 }[z[2]] || 1) : NaN; if (r[q] === null && w >= MR_GR[q].min && w <= MR_GR[q].max) r[q] = w; });
 		});
-		if (n) S.k = null; if (!S.reihen.length) S.reihen = [neueReihe("I")]; alles();
-		KI.meldung(!n ? "Diese Messung passt nicht hierher: Gebraucht wird B über I, N oder ℓ." : (n === 1 ? "Messreihe übernommen." : n + " Messreihen übernommen.") + (frei ? " Bitte die festen Werte prüfen." : gegen ? " Das Feld war negativ, hier steht der Betrag." : "") + (fremd ? " " + fremd + " passte nicht." : ""));
+		wartet = null; alles();
+		KI.meldung(voll ? "Mehr als " + MR_FARBEN.length + " Messreihen passen nicht ins Diagramm." : !n ? "Diese Messung passt nicht hierher: Gebraucht wird B über I, N oder ℓ." : (n === 1 ? "Messreihe übernommen." : n + " Messreihen übernommen.") + (gegen ? " Das Feld war negativ, hier steht der Betrag." : "") + (fremd ? " " + fremd + " passte nicht." : ""));
 	});
-	window.addEventListener("resize", zeichne);
+	window.addEventListener("resize", () => zeichne());
 	document.querySelector(".modusleiste").addEventListener("click", () => setTimeout(zeichne, 0));
 	setTimeout(alles, 0);
 }
@@ -4938,7 +4937,7 @@ KI.seite({
 	modi: [
 		{ id: "labor", name: "Labor", titel: "Simulation: Flussdichte in der Spulenmitte messen", bau: (b) => BAU_LABOR(b),
 			icon: '<g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="6" cy="12" rx="2" ry="7"/><ellipse cx="11" cy="12" rx="2" ry="7"/><ellipse cx="16" cy="12" rx="2" ry="7"/></g><path d="M11 12h12" stroke="currentColor" stroke-width="2.2"/>' },
-		{ id: "messung", name: "Messung", titel: "Eigene Messung auswerten", bau: (b) => BAU_MESSUNG(b),
+		{ id: "messung", name: "Messung", titel: "Messreihen gemeinsam auswerten", bau: (b) => BAU_MESSUNG(b),
 			icon: '<path d="M4 3v17h17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20L20 6" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="8.500" cy="16" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="17.500" cy="8.300" r="2"/></g>' },
 		{ id: "duell", name: "Duell", titel: "Training: Spulen-Duell", bau: (b) => BAU_DUELL(b),
 			icon: '<g fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="4" cy="12" rx="1.6" ry="6"/><ellipse cx="8" cy="12" rx="1.6" ry="6"/><ellipse cx="16" cy="12" rx="1.6" ry="6"/><ellipse cx="20" cy="12" rx="1.6" ry="6"/></g><path d="M11 9l2 3-2 3M13 9l-2 3 2 3" stroke="currentColor" stroke-width="1.4" fill="none"/>' }
