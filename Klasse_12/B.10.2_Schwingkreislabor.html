@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -1059,8 +1067,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		async flug(src, r, knopf) {
 			if (!knopf || !knopf.isConnected) return;
 			if (!src || !r || matchMedia("(prefers-reduced-motion: reduce)").matches) return KOPIE.haken(knopf);
-			const b = new Image(); b.src = src; b.alt = "";
-			try { await b.decode(); } catch (e) { return KOPIE.haken(knopf); }
+			const b = new Image(); b.alt = "";   /* load statt decode(): Safari lehnt decode() gelegentlich ab */
+			if (!await new Promise(w => { b.onload = () => w(b.naturalWidth > 0); b.onerror = () => w(false); setTimeout(() => w(false), 2000); b.src = src; })) return KOPIE.haken(knopf);
 			const f = Math.min(r.width / b.naturalWidth, Math.max(r.height, 120) / b.naturalHeight), w = b.naturalWidth * f, h = b.naturalHeight * f;
 			const x = r.left + (r.width - w) / 2, y = Math.max(8, Math.min(innerHeight - h - 8, r.top + (r.height - h) / 2)), z = knopf.getBoundingClientRect();
 			b.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,70,.35)`;
@@ -1072,24 +1080,23 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		quelle(knopf) {
 			const z = knopf.getBoundingClientRect();
 			for (let e = knopf.parentElement, i = 0; e && i < 9; e = e.parentElement, i++) {
-				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => q.getBoundingClientRect()).filter(q => q.width > 120 && q.height > 60);
-				if (l.length) return l.sort((a, b) => Math.abs(a.bottom - z.top) - Math.abs(b.bottom - z.top))[0];
+				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => ({ e: q, r: q.getBoundingClientRect() })).filter(q => q.r.width > 120 && q.r.height > 60);
+				if (l.length) return l.sort((a, b) => Math.abs(a.r.bottom - z.top) - Math.abs(b.r.bottom - z.top))[0];
 			}
 			return null;
 		}
 	};
 	try {
-		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write;
+		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write, CI = window.ClipboardItem, inhalt = new WeakMap();
 		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
+		/* Bild schon beim Anlegen merken: Safari gibt es über getType() nach dem Kopieren nicht mehr her (am iPad kam nur der Haken) */
+		if (CI) window.ClipboardItem = class ClipboardItem extends CI { constructor(d, o) { super(d, o); inhalt.set(this, d); } };
 		if (alt) zw.write = function (teile) {
-			const k = letzter, p = alt.call(zw, teile);
-			if (k && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
-				let u = "";
-				try {
-					const t = teile[0]; if (!t.types.includes("image/png")) return;
-					u = URL.createObjectURL(await t.getType("image/png"));
-				} catch (e) { }
-				await KOPIE.flug(u, KOPIE.quelle(k), k); if (u) setTimeout(() => URL.revokeObjectURL(u), 3000);
+			const k = letzter, d = teile && teile[0] && inhalt.get(teile[0]), p = alt.call(zw, teile);
+			if (k && d && d["image/png"] && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
+				const q = KOPIE.quelle(k); let u = "";
+				try { u = URL.createObjectURL(await d["image/png"]); } catch (e) { try { u = q.e.toDataURL("image/png"); } catch (f) { } }
+				await KOPIE.flug(u, q && q.r, k); if (u.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(u), 3000);
 			}).catch(() => { });
 			return p;
 		};
@@ -2630,12 +2637,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2645,14 +2654,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2672,6 +2681,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2693,11 +2739,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2706,7 +2756,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2718,35 +2769,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2756,9 +2817,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -4630,7 +4697,7 @@ BAU.messlabor = function (b) {
 	const aktuell = () => S.reihen.find(r => r.id === S.wahl) || null;
 
 	/* ---------- Gerüst ---------- */
-	const auftrag = el("div", "auftrag", "<ol><li>Öffnen Sie Ihre SparkVue-Datei und wählen Sie eine Messung.</li><li>Lesen Sie die Amplitude " + Z.A + " und die Schwingungsdauer " + Z.T + " ab. Ziehen Sie dazu die beiden Marken.</li><li>Rechnen Sie in der Tabelle " + Z.T2 + " aus und vergleichen Sie die Diagramme.</li></ol>");
+	const auftrag = el("div", "auftrag", "<ol><li>Öffnen Sie Ihre SparkVue-Datei und wählen Sie eine Messung.</li><li>Lesen Sie die Amplitude " + Z.A + " und die Schwingungsdauer " + Z.T + " ab. Ziehen Sie dazu die beiden Marken.</li><li>Übernehmen Sie " + Z.A + " und " + Z.T + " in Ihre Messtabelle. " + Z.T2 + " und die Diagramme brauchen Sie erst beim Einfluss von " + Z.C + ".</li></ol>");
 	b.appendChild(auftrag);
 
 	b.appendChild(el("p", "zwischen", "1&ensp;Messungen"));
@@ -4677,14 +4744,15 @@ BAU.messlabor = function (b) {
 	bildLeiste(wrap, heftTab, () => "B.10.2_Messtabelle");
 
 	b.appendChild(el("p", "zwischen", "4&ensp;Diagramme"));
-	const dl = el("div", "bedienleiste oben"); b.appendChild(dl);
+	const dd = el("details", "mehr", "<summary>Mit Ihrem Diagramm vergleichen</summary>"), di = el("div", "mehr-inhalt"); dd.appendChild(di); b.appendChild(dd); dd.addEventListener("toggle", () => diagramme());
+	const dl = el("div", "bedienleiste oben"); di.appendChild(dl);
 	const dk = [["T", Z.T + " über " + Z.C], ["T2", Z.T2 + " über " + Z.C]].map(([w, t]) => { const k = knopf("<span>" + t + "</span>", KI.reinText(t), () => { S.dia = w; merke(); diagramme(); }); k.dataset.wert = w; return k; });
 	const gk = knopf("Ausgleichsgerade durch den Ursprung", "Ausgleichsgerade durch den Ursprung ein- und ausschalten", () => { S.gerade[S.dia] = !S.gerade[S.dia]; merke(); diagramme(); }, "");
 	dl.append(gruppe("Auftragung", ...dk), gruppe("Anzeigen", gk));
-	const cd = el("canvas", "sim"); cd.id = "tc"; b.appendChild(cd);
+	const cd = el("canvas", "sim"); cd.id = "tc"; di.appendChild(cd);
 	bildLeiste(cd, () => heftKopie(800, 480, (g, B, H) => maleTC(g, B, H, S.dia), hinweisBsp()), () => "B.10.2_" + (S.dia === "T" ? "T" : "T2") + "_ueber_C");
-	const dw = el("div", "wertkarten"); b.appendChild(dw);
-	const dh = el("p", "fussnote"); b.appendChild(dh);
+	const dw = el("div", "wertkarten"); di.appendChild(dw);
+	const dh = el("p", "fussnote"); di.appendChild(dh);
 	modell(b, "<p>" + Z.t + " = 0 liegt dort, wo die Spannung zu fallen beginnt. Davor steht sie konstant auf " + Z.U0 + ".</p><p>Eine Schwingung ist hier nicht ganz gleich lang wie die nächste: Der Eisenkern wird unterschiedlich stark magnetisiert. Deshalb ist jede ehrliche Ablesung im gemessenen Bereich richtig, dazu 3 % Ablesefehler. Auch die Kondensatoren weichen oft um 10 bis 20 % vom Aufdruck ab.</p>", "Zur Auswertung");
 
 	/* ---------- Dateien ---------- */
@@ -4916,86 +4984,67 @@ const C_WERTE = [4, 10, 14, 96, 110], BAUTEILE = [4, 10, 96], TEILE = { 4: [4], 
 const steckbild = C => BAUTEILE.map(t => TEILE[C].includes(t) ? 1 : 0);
 
 /* ---------- Bild. Z = { U0, C, steck (0 ganze Spule … 1 Mittelbuchse), hebel (0 Stellung 1 … 1 Stellung 2), da: je Bauteil 0 fehlt … 1 gesteckt } ----------
-   Zwei Anordnungen gleicher Reihenfolge: breit 800 × 330, schmal 440 × 468. Kabel kreuzen sich nicht. */
-const ANORDNUNG = {
-	breit: { B: 800, H: 330, tisch: 268, netz: [10, 150, 146, 128], um: [188, 196, 112, 92], brett: [320, 72, 140], c: [390, 96, 172], fach: [46, 40], sensor: [472, 214, 78, 52], spule: [582, 48, 188, 228],
-		pk: [[83 + 22, 262], [83 - 22, 262]], oben: 20, unten: 300 },
-	schmal: { B: 440, H: 468, tisch: 362, netz: [6, 246, 104, 108], um: [88, 362, 104, 86], brett: [125, 60, 122], c: [186, 84, 142], fach: [39, 37], sensor: [206, 238, 66, 48], spule: [284, 66, 138, 284],
-		pk: [[58 + 18, 339], [58 - 18, 339]], oben: 24, unten: 456 }
-};
-function kabel(c, p, farbe, d = 3.6) {   /* glatte Kurve durch die Punkte, mit dunkler Kontur und Glanz */
-	const zieh = () => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], e = p[i + 1], f = p[Math.min(p.length - 1, i + 2)], k = 0.17; c.bezierCurveTo(b[0] + (e[0] - a[0]) * k, b[1] + (e[1] - a[1]) * k, e[0] - (f[0] - b[0]) * k, e[1] - (f[1] - b[1]) * k, e[0], e[1]); } c.stroke(); };
-	c.save(); c.lineCap = c.lineJoin = "round"; c.strokeStyle = { "#E03030": "#8E1515", "#3050E0": "#1A2E8E", "#222": "#000" }[farbe] || "#333"; c.lineWidth = d + 1.2; zieh(); c.strokeStyle = farbe; c.lineWidth = d; zieh(); c.strokeStyle = "rgba(255,255,255,0.35)"; c.lineWidth = d * 0.25; zieh(); c.restore();
+   Dieselbe Zeichnung wie im Blatt (Kasten „Aufbau und Messplan“): Maße in cm wie im TikZ-Bild, y nach oben. Änderungen immer an beiden Stellen.
+   breit: wie auf dem Blatt; schmal (Handy): die Spule steht über den anderen Geräten, sonst gleich. Kabel kreuzen sich nicht. */
+const ANORDNUNG = { breit: { B: 16.35, H: 6.95, dx: 0, dy: 0 }, schmal: { B: 10.4, H: 12.75, dx: -7.1, dy: 5.85 } }, CM = 49;
+function kabelWeg(c, p, farbe, d = 3.4) {   /* Kabel mit runden Ecken, grauer Saum wie \kabel im Blatt */
+	const weg = () => { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], e = p[i + 1], r = Math.min(12, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(e[0] - b[0], e[1] - b[1]) / 2); c.arcTo(b[0], b[1], e[0], e[1], r); } const z = p[p.length - 1]; c.lineTo(z[0], z[1]); c.stroke(); };
+	c.save(); c.lineCap = "butt"; c.lineJoin = "round"; c.strokeStyle = "#BFBFBF"; c.lineWidth = d * 1.4; weg(); c.strokeStyle = farbe; c.lineWidth = d; weg(); c.restore();
 }
-function stecker(c, x, y, farbe, r = 5.5) { kreis(c, x, y, r, farbe, "rgba(0,0,0,0.55)", 1); kreis(c, x, y, r * 0.42, "#D8DADF", "rgba(0,0,0,0.5)", 0.7); }
-function buchse(c, x, y, r = 5) { kreis(c, x, y, r, "#1B1D21", "#8C9098", 1.4); kreis(c, x, y, r * 0.45, "#4A4E57"); }
 function kText(c, t, x, y, g, farbe = "#222", stil = "", ausr = "center") { KI.text(c, t, x, y, g, farbe, ausr, stil); }
 
 function aufbauBild(c, B, H, Z0) {
-	const A = B < 560 ? ANORDNUNG.schmal : ANORDNUNG.breit, eng = A === ANORDNUNG.schmal, s = Math.min(B / A.B, H / A.H), fs = g => Math.max(g, 9.5 / s);
-	c.save(); c.translate((B - A.B * s) / 2, 0); c.scale(s, s);
-	/* Tisch */
-	const gt = c.createLinearGradient(0, A.tisch - 14, 0, A.H); gt.addColorStop(0, "#E4E7EC"); gt.addColorStop(1, "#F5F6F8"); c.fillStyle = gt; c.fillRect(-50, A.tisch - 14, A.B + 100, A.H - A.tisch + 14); linie(c, [[-50, A.tisch - 14], [A.B + 50, A.tisch - 14]], "#C6CAD2", 1.2);
-	const schatten = (x, y, b) => { c.save(); c.fillStyle = "rgba(40,45,60,0.16)"; c.beginPath(); c.ellipse(x + b / 2, y, b / 2 + 6, 6, 0, 0, 7); c.fill(); c.restore(); };
-	/* Netzgerät */
-	{ const [x, y, b, h] = A.netz; schatten(x, y + h, b); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#F2F1EA"); g.addColorStop(1, "#D3D2C8"); rund(c, x, y, b, h, 7, g, "#77786F", 1.4);
-		rund(c, x + 8, y + 8, b - 16, 46, 4, "#2A2D33"); KastMessgeraet.digital(c, x + b / 2 + 2, y + 12, { text: de(Z0.U0, 1), einheit: "V", groesse: eng ? 22 : 24, stellen: 4, ohneGehaeuse: true, anker: "mitte", oben: true });
-		kText(c, "höchstens 0,1 A", x + b / 2, y + 67, fs(eng ? 11 : 12), "#444"); if (!eng) kText(c, "Netzgerät", x + b / 2, y - 10, 13, "#444");
-		kText(c, "−", A.pk[1][0] - 15, A.pk[1][1], 16, F.minus, "bold"); kText(c, "+", A.pk[0][0] + 15, A.pk[0][1], 16, F.plus, "bold"); }
-	/* Steckbrett: feste Plätze für 4, 10 und 96 µF zwischen zwei Schienen, so ist die Parallelschaltung zu sehen */
-	const [cx, cy1, dy] = A.c, cy2 = cy1 + dy, da = Z0.da || steckbild(Z0.C);
-	{ const [x, y, bb] = A.brett, h = A.tisch - y, [d, kb] = A.fach; schatten(x, A.tisch, bb); rund(c, x + 8, A.tisch - 8, 20, 12, 2, "#33363C"); rund(c, x + bb - 28, A.tisch - 8, 20, 12, 2, "#33363C"); const g = c.createLinearGradient(x, 0, x + bb, 0); g.addColorStop(0, "#EDE8D8"); g.addColorStop(1, "#DDD6C0"); rund(c, x, y, bb, h, 4, g, "#A49C82", 1.2);
-		c.fillStyle = "#B4AB90"; const sp = Math.round(bb / 24); for (let i = 0; i < sp; i++) for (let k = 0; k < Math.floor(h / 21); k++) { c.beginPath(); c.arc(x + bb * (i + 0.5) / sp, y + 11 + k * 21, 1.5, 0, 7); c.fill(); }
-		const s1 = cy1 + 16, s2 = cy2 - 16, li = cx - d * da[0], re = cx + d * da[2]; [[cy1, s1], [cy2, s2]].forEach(([p, s]) => { linie(c, [[cx, p], [cx, s]], "#7E828B", 3); linie(c, [[li, s], [re, s]], "#7E828B", 3); });
-		BAUTEILE.forEach((t, i) => { const a = da[i]; if (a <= 0.01) return; const mx = cx + (i - 1) * d, kh = 62 + i * 13, ky = (s1 + s2) / 2 - kh / 2 - (1 - a) * 34;
-			c.save(); c.globalAlpha = Math.min(1, a * 1.6); if (a > 0.97) { linie(c, [[mx, s1], [mx, ky]], "#7E828B", 3); linie(c, [[mx, ky + kh], [mx, s2]], "#7E828B", 3); kreis(c, mx, s1, 3, "#5A5E67"); kreis(c, mx, s2, 3, "#5A5E67"); }
-			c.save(); c.shadowColor = "rgba(0,0,0,0.3)"; c.shadowBlur = 5; c.shadowOffsetY = 2; rund(c, mx - kb / 2, ky, kb, kh, 4, "#FBFBF9"); c.restore(); rund(c, mx - kb / 2, ky, kb, kh, 4, null, "#6D7078", 1.2);
-			const ym = ky + kh / 2 + 9; linie(c, [[mx, ky + 23], [mx, ym - 4]], "#111", 2); linie(c, [[mx, ym + 4], [mx, ky + kh - 5]], "#111", 2); linie(c, [[mx - 12, ym - 4], [mx + 12, ym - 4]], "#111", 3); linie(c, [[mx - 12, ym + 4], [mx + 12, ym + 4]], "#111", 3);
-			kText(c, t + " µF", mx, ky + 12, fs(eng ? 12 : 12.5), "#111", eng ? "" : "bold"); c.restore(); }); }
-	/* Spule wie auf dem Blatt: blaue Rückwand, schwarze Tafel mit drei Buchsen, zwei liegende Wicklungen auf dem Eisenkern; von jeder Buchse führt ein Kupferdraht zur Wicklung */
-	const [sx, sy, sb, sh] = A.spule, bx = [sx + sb * 0.16, sx + sb * 0.5, sx + sb * 0.84], by = sy + 26, halb = Z0.steck;
-	{ schatten(sx, sy + sh, sb); const g = c.createLinearGradient(sx, sy, sx + sb, sy + sh); g.addColorStop(0, "#86AECB"); g.addColorStop(1, "#5F8DB0"); rund(c, sx, sy, sb, sh, 7, g, "#3D617D", 1.6);
-		const tg = fs(13), ph = 64, wy = sy + ph + 34, wh = sh - ph - 34 - 44, an2 = 1 - halb, m = 9; rund(c, sx + 8, sy + 8, sb - 16, ph, 5, "#17181B", "#000", 1);
-		[0, 1].forEach(i => kText(c, "5100", (bx[i] + bx[i + 1]) / 2, by + 24, tg, i === 0 || halb < 0.5 ? "#F2F2F2" : "#8A8D94", "bold"));
-		rund(c, sx + sb * 0.12, sy + sh - 32, sb * 0.76, 23, 3, "#17181B", "#000", 0.8); kText(c, eng ? "630 H  280 Ω" : "630 H   280 Ω", sx + sb / 2, sy + sh - 20, tg, "#F2F2F2");
-		/* Kern */
-		{ const kh = wh * 0.34, ky = wy + wh / 2 - kh / 2, kg = c.createLinearGradient(0, ky, 0, ky + kh); kg.addColorStop(0, "#9AA0AA"); kg.addColorStop(1, "#5B616B"); rund(c, sx + 5, ky, sb - 10, kh, 2, kg, "#33373E", 1.2); for (let i = 1; i < 5; i++) linie(c, [[sx + 7, ky + kh * i / 5], [sx + sb - 7, ky + kh * i / 5]], "rgba(20,24,32,0.35)", 0.6); }
-		const wick = (x1, x2, an) => { c.save(); const g = c.createLinearGradient(0, wy, 0, wy + wh); (an ? ["#8A5226", "#F0C08E", "#8A5226"] : ["#8D8A86", "#DAD8D5", "#8D8A86"]).forEach((f, i) => g.addColorStop(i / 2, f)); rund(c, x1, wy, x2 - x1, wh, 2, g, an ? F.kupferDunkel : "#6E6B68", 1.2); c.globalAlpha = 0.5; const n = Math.round((x2 - x1) / 4.6); for (let i = 1; i < n; i++) linie(c, [[x1 + (x2 - x1) * i / n, wy + 1], [x1 + (x2 - x1) * i / n, wy + wh - 1]], an ? F.kupferDunkel : "#6E6B68", 0.9); c.globalAlpha = 1; [x1 - 3, x2].forEach(x => rund(c, x, wy - 5, 3.5, wh + 10, 1, "#2B2E34")); c.restore(); };
-		wick(bx[0] - 7, bx[1] - m + 4, true); wick(bx[1] + m - 4, bx[2] + 7, an2 >= 0.5);
-		/* Drähte: von der mittleren Buchse führt je einer zum Ende der linken und zum Anfang der rechten Wicklung */
-		const draht = (p, an) => { c.save(); c.lineJoin = c.lineCap = "round"; linie(c, p, "#3A2412", 4.4); linie(c, p, an ? "#E2A262" : "#B9B6B2", 2.6); c.restore(); }, yk = wy - 16, tief = wy + 6;
-		draht([[bx[1], yk], [bx[1] + m, yk], [bx[1] + m, tief]], an2 >= 0.5); draht([[bx[2], by], [bx[2], tief]], an2 >= 0.5); draht([[bx[0], by], [bx[0], tief]], true); draht([[bx[1], by], [bx[1], yk], [bx[1] - m, yk], [bx[1] - m, tief]], true);
-		bx.forEach(x => buchse(c, x, by)); }
-	/* Umschalter: Mitte unten, Kontakte 1 (links) und 2 (rechts) oben */
-	const [ux, uy, ub, uh] = A.um, k1 = [ux + ub * 0.24, uy + 34], k2 = [ux + ub * 0.76, uy + 34], km = [ux + ub * 0.5, uy + uh - 14];
-	{ c.save(); c.shadowColor = "rgba(0,0,0,0.25)"; c.shadowBlur = 5; c.shadowOffsetY = 2; rund(c, ux, uy, ub, uh, 6, "#DDEBE3"); c.restore(); rund(c, ux, uy, ub, uh, 6, null, "#7F998B", 1.3);
-		kText(c, "1", k1[0] - (eng ? 13 : 14), k1[1], fs(14), Z0.hebel < 0.5 ? "#111" : "#6B7A72", "bold"); kText(c, "2", k2[0] + (eng ? 13 : 14), k2[1], fs(14), Z0.hebel >= 0.5 ? "#111" : "#6B7A72", "bold");
-		const w = Z0.hebel, zx = k1[0] + (k2[0] - k1[0]) * w, zy = k1[1] + 8 - Math.sin(Math.PI * w) * 6; linie(c, [[km[0], km[1] - 8], [zx, zy]], "#1B1D21", 6); linie(c, [[km[0], km[1] - 8], [zx, zy]], "#5A5E67", 2); kreis(c, km[0], km[1] - 8, 5, "#1B1D21"); }
+	const eng = B < 560, A = eng ? ANORDNUNG.schmal : ANORDNUNG.breit, s = Math.min(B / (A.B * CM), H / (A.H * CM)), fs = g => Math.max(g, 9.5 / s);
+	const X = x => x * CM, Y = y => (A.H - y) * CM, P = (x, y) => [X(x), Y(y)], D = "#404040", KABEL = "#262626", METALL = "#5F6368";
+	const kasten = (x1, y1, x2, y2, r, f, rand = D, d = 1.2) => rund(c, X(x1), Y(y2), (x2 - x1) * CM, (y2 - y1) * CM, r, f, rand, d);
+	const senk = (y2, y1, ...f) => { const g = c.createLinearGradient(0, Y(y2), 0, Y(y1)); f.forEach((q, i) => g.addColorStop(i / (f.length - 1), q)); return g; }, waag = (x1, x2, ...f) => { const g = c.createLinearGradient(X(x1), 0, X(x2), 0); f.forEach((q, i) => g.addColorStop(i / (f.length - 1), q)); return g; };
+	const strich = (p, f, d) => linie(c, p.map(q => P(...q)), f, d), punkt = (x, y, r, f, rand, d) => kreis(c, X(x), Y(y), r * CM, f, rand, d), wort = (t, x, y, g, f, st, a) => kText(c, t, X(x), Y(y), fs(g), f, st, a);
+	const buchse = (x, y, f) => { punkt(x, y, 0.12, f, D, 1); punkt(x, y, 0.045, "#333"); };
+	const stecker = (x, y, hoch, f) => { const r = (a, b, h, q, rd) => { const y1 = y + hoch * a, y2 = y + hoch * b; kasten(x - h, Math.min(y1, y2), x + h, Math.max(y1, y2), rd, q, "#333", 0.9); }; r(0, 0.22, 0.035, "#DDE0E4", 0); r(0.22, 0.62, 0.08, f, 1.5); };
+	const draht = (f, ...p) => kabelWeg(c, p.map(q => P(...q)), f), schatten = (x, y, r) => { c.save(); c.fillStyle = "rgba(0,0,0,0.1)"; c.beginPath(); c.ellipse(X(x), Y(y), r * CM, 0.1 * CM, 0, 0, 7); c.fill(); c.restore(); };
+	c.save(); c.translate((B - A.B * CM * s) / 2, 0); c.scale(s, s);
+	const { dx, dy } = A, sp = (x, y) => [x + dx, y + dy];
+	schatten(1.5, 2.36, 1.4); schatten(6.7, 1.11, 1.45); schatten(8.98, 1.26, 0.65); schatten(12.95 + dx, 1.38 + dy, 2.95);
+	/* Netzgerät: Minus links, Plus rechts */
+	kasten(0.1, 2.4, 2.9, 4.0, 4, "#E7E8E8", "#333"); kasten(0.3, 3.35, 1.6, 3.8, 1.5, "#C9D6B4", "#555", 1); wort(de(Z0.U0, 1) + " V", 0.95, 3.57, 14, "#222");
+	{ const g = c.createRadialGradient(X(2.17), Y(3.6), 1, X(2.25), Y(3.5), 0.27 * CM); g.addColorStop(0, "#F2F2F2"); g.addColorStop(0.5, "#9EA0A1"); g.addColorStop(1, "#3C4043"); punkt(2.25, 3.5, 0.27, g); const w = (210 - 24 * Z0.U0) * Math.PI / 180; strich([[2.25, 3.5], [2.25 + 0.2 * Math.cos(w), 3.5 + 0.2 * Math.sin(w)]], "#fff", 1.8); }
+	buchse(1.85, 2.8, F.minus); buchse(2.45, 2.8, F.plus);
+	/* Umschalter */
+	{ const w = Z0.hebel; kasten(4.45, 4.7, 8.15, 6.15, 4, senk(6.15, 4.7, "#EAF3EE", "#CFE3D8")); [5.0, 6.3, 7.6].forEach(x => buchse(x, 5.05, "#666"));
+		strich([[5, 5.17], [5, 5.8]], D, 1.5); strich([[7.6, 5.17], [7.6, 5.8]], D, 1.5); strich([[6.3, 5.17], [6.3, 5.42]], D, 1.5);
+		const hx = 5.1 + 2.4 * w, hy = 5.77 + 0.3 * Math.sin(Math.PI * w); c.save(); c.lineCap = "round"; strich([[6.3, 5.42], [hx, hy]], "#262626", 6); strich([[6.3, 5.43], [hx, hy + 0.01]], "#8C8C8C", 1.6); c.restore();
+		punkt(6.3, 5.42, 0.11, "#333"); punkt(5, 5.8, 0.08, "#333"); punkt(7.6, 5.8, 0.08, "#333"); wort("1", 4.7, 5.8, 14, w < 0.5 ? "#111" : "#77857D", "bold"); wort("2", 7.9, 5.8, 14, w >= 0.5 ? "#111" : "#77857D", "bold"); }
+	/* Steckplatte: zwei Leitungsschienen, feste Plätze für 4, 10 und 96 µF, so ist die Parallelschaltung zu sehen */
+	{ const da = Z0.da || steckbild(Z0.C), platz = [5.9, 6.7, 7.5]; kasten(5.3, 1.15, 8.1, 3.35, 4, waag(5.3, 8.1, "#ECE8DB", "#DDD6C0"));
+		platz.forEach(x => [-0.2, 0, 0.2].forEach(q => [1.8, 2.04, 2.28, 2.52, 2.76].forEach(y => punkt(x + q, y, 0.028, "#B4AF9F"))));
+		[3.05, 1.5].forEach(y => { c.save(); c.lineCap = "round"; strich([[5.55, y], [7.85, y]], METALL, 2.6); c.restore(); platz.forEach(x => punkt(x, y, 0.05, "#333")); });
+		BAUTEILE.forEach((t, i) => { const a = da[i], x = platz[i]; if (a <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, a * 1.6); c.translate(0, -(1 - a) * 34); strich([[x, 3.05], [x, 2.93]], METALL, 2.6); strich([[x, 1.63], [x, 1.5]], METALL, 2.6); kasten(x - 0.33, 1.63, x + 0.33, 2.93, 2, "#fff");
+			wort(String(t), x, 2.73, 12.5, "#111"); wort("µF", x, 2.44, 12.5, "#111"); strich([[x, 2.24], [x, 2.03]], "#000", 1.5); strich([[x, 1.91], [x, 1.72]], "#000", 1.5); [2.03, 1.91].forEach(y => strich([[x - 0.22, y], [x + 0.22, y]], "#000", 2.4)); c.restore(); });
+		[6.3, 7.1].forEach(x => buchse(x, 3.05, F.plus)); [5.55, 6.3, 7.1].forEach(x => buchse(x, 1.5, F.minus)); }
 	/* Spannungssensor */
-	const [ex, ey, eb, eh] = A.sensor; { schatten(ex, ey + eh, eb); const g = c.createLinearGradient(0, ey, 0, ey + eh); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#E2E5EA"); rund(c, ex, ey, eb, eh, 7, g, "#8E949E", 1.3); kreis(c, ex + eb * 0.55, ey + eh / 2, 12, "#fff", "#222", 1.6); kText(c, "V", ex + eb * 0.55, ey + eh / 2 + 0.5, 14, "#222", "bold"); kreis(c, ex + eb - 9, ey + 9, 2.6, "#35B24A"); }
-	const sp = [ex + 5, ey + 14], sm = [ex + 5, ey + eh - 13];
-	/* Kabel: rot am Pluspol, blau am Minuspol, Messkabel rot (V) und schwarz (COM) */
-	const ziel = [bx[2] + (bx[1] - bx[2]) * halb, by - Math.sin(Math.PI * halb) * 26], [pp, pm] = A.pk;
-	/* Pluspol links, Minuspol rechts an der Spule wie auf dem Blatt; das blaue Kabel läuft unten um die Spule herum */
-	const o = A.oben, re = sx + sb + (eng ? 9 : 14), yb = sy + sh, w = re - ziel[0], bogen = [[re - w * 0.2, o + 10], [re - w * 0.5, o + 1], [ziel[0] + w * 0.2, o + 10], [ziel[0], sy + 2]];
-	if (eng) {
-		kabel(c, [[cx, cy2], [cx + 8, 280], [214, 330], [250, yb + 22], [330, yb + 28], [re - 12, yb + 18], [re, yb - 20], [re, 200], [re, sy - 4], ...bogen, ziel], F.minus);
-		kabel(c, [pm, [30, 380], [36, A.unten - 8], [80, A.unten + 3], [180, A.unten + 3], [222, A.unten - 10], [230, 400], [204, 320], [190, 270], [cx, cy2]], F.minus);
-		kabel(c, [pp, [86, 366], [k1[0] - 6, k1[1] - 20], k1], F.plus);
-		kabel(c, [km, [172, km[1] + 4], [205, 418], [196, 376], [150, 310], [124, 252], [116, 180], [124, 104], [150, 76], [cx, cy1]], F.plus);
-		kabel(c, [k2, [k2[0] - 6, 374], [130, 318], [108, 236], [100, 160], [108, 70], [150, o + 4], [230, o - 4], [bx[0] - 10, o + 8], [bx[0], by]], F.plus);
-	} else {
-		kabel(c, [[cx, cy2], [404, 290], [450, A.unten + 10], [600, A.unten + 14], [re - 22, A.unten + 6], [re, 270], [re, 160], [re, sy + 2], ...bogen, ziel], F.minus);
-		kabel(c, [pm, [70, A.unten], [150, A.unten + 14], [330, A.unten + 10], [376, A.unten - 10], [cx, cy2]], F.minus);
-		kabel(c, [pp, [132, 286], [172, 262], [178, 210], [k1[0] - 14, k1[1] - 12], k1], F.plus);
-		kabel(c, [km, [km[0] + 30, km[1] + 4], [306, 262], [313, 200], [314, 130], [338, 94], [cx, cy1]], F.plus);
-		kabel(c, [k2, [k2[0] + 2, 180], [k2[0] + 12, 70], [340, o + 6], [470, o - 4], [bx[0] - 26, o], [bx[0], by]], F.plus);
-	}
-	kabel(c, eng ? [[cx, cy1], [226, 74], [252, 100], [256, 180], [240, 226], sp] : [[cx, cy1], [436, 88], [464, 118], [468, 180], sp], F.plus, 2.6);
-	kabel(c, eng ? [[cx, cy2], [cx + 12, cy2 + 20], sm] : [[cx, cy2], [cx + 34, cy2 + 6], sm], "#222", 2.6);
-	stecker(c, pm[0], pm[1], F.minus); stecker(c, pp[0], pp[1], F.plus); stecker(c, k1[0], k1[1], F.plus); stecker(c, k2[0], k2[1], F.plus); stecker(c, km[0], km[1], F.plus); stecker(c, cx, cy1, F.plus, 6.5); stecker(c, cx, cy2, F.minus, 6.5); stecker(c, bx[0], by, F.plus); stecker(c, ziel[0], ziel[1], F.minus); stecker(c, sp[0], sp[1], F.plus, 4); stecker(c, sm[0], sm[1], "#222", 4);
+	kasten(8.35, 1.3, 9.6, 3.1, 6, waag(8.35, 9.6, "#fff", "#E0E0E0")); punkt(9.2, 2.05, 0.22, "#fff", "#333", 1.5); wort("V", 9.2, 2.04, 13, "#111", "bold"); buchse(8.65, 2.8, F.plus); buchse(8.65, 1.6, "#666");
+	[0.12, 0.23, 0.34].forEach(r => { c.save(); c.strokeStyle = "#4040CF"; c.lineWidth = 1.5; c.beginPath(); c.arc(X(9.12), Y(2.58), r * CM, -80 * Math.PI / 180, -20 * Math.PI / 180); c.stroke(); c.restore(); });
+	/* Spule: blaue Rückwand, schwarze Tafel mit drei Buchsen, zwei Wicklungen auf dem Eisenkern; ohne Strom ist die rechte Wicklung grau */
+	c.save(); c.translate(dx * CM, -dy * CM); const halb = Z0.steck, an2 = halb < 0.5;
+	kasten(10.15, 1.4, 15.75, 6.3, 6, senk(6.3, 1.4, "#8CCBF5", "#66A3E8")); kasten(10.4, 4.45, 15.5, 6.15, 2, "#262626", "#000", 1); kasten(10.27, 2.35, 15.63, 3.05, 0, senk(3.05, 2.35, "#BFC3C8", "#8A9099")); [2.49, 2.63, 2.77, 2.91].forEach(y => strich([[10.29, y], [15.61, y]], "rgba(0,0,0,0.35)", 0.7));
+	[[10.75, true], [13.05, an2]].forEach(([x, an]) => { c.save(); c.fillStyle = an ? senk(3.7, 1.65, "#8A5626", "#E8B98C", "#8A5626") : senk(3.7, 1.65, "#8D8A86", "#DAD8D5", "#8D8A86"); c.fillRect(X(x), Y(3.7), 2.1 * CM, 2.05 * CM); c.restore(); for (let i = 1; i <= 17; i++) strich([[x + 0.12 * i - 0.03, 1.65], [x + 0.12 * i, 3.7]], an ? "#6E451F" : "#6E6B68", 0.8); kasten(x - 0.13, 1.55, x, 3.8, 1.5, "#3A3F45", "#000", 0.9); kasten(x + 2.1, 1.55, x + 2.23, 3.8, 1.5, "#3A3F45", "#000", 0.9); });
+	const kupfer = (an, ...p) => { c.save(); c.lineJoin = c.lineCap = "round"; strich(p, "#000", 5.2); strich(p, an ? "#E8B98C" : "#B9B6B2", 3.2); c.restore(); };
+	kupfer(an2, [12.95, 4.12], [13.17, 4.12], [13.17, 3.6]); kupfer(an2, [15, 5.6], [15, 3.6]); kupfer(true, [10.9, 5.6], [10.9, 3.6]); kupfer(true, [12.95, 5.6], [12.95, 4.12], [12.73, 4.12], [12.73, 3.6]);
+	htext(c, "<i>N</i> = 5100", X(11.93), Y(5.0), fs(12.5), "#fff", "center"); htext(c, "<i>N</i> = 5100", X(13.98), Y(5.0), fs(12.5), an2 ? "#fff" : "#9A9A9A", "center");
+	wort("630 H", eng ? 12.22 : 12.38, 5.93, 12, "#fff"); wort("280 Ω", eng ? 13.7 : 13.52, 5.93, 12, "#fff"); [10.9, 12.95, 15].forEach(x => buchse(x, 5.6, "#666")); c.restore();
+	/* Kabel wie auf dem Blatt; das blaue Kabel gleitet zwischen rechter und mittlerer Buchse */
+	const zx = 15 - 2.05 * halb, hub = 0.45 * Math.sin(Math.PI * halb), [l] = sp(10.9, 0), oben = 6.62 + dy, rechts = eng ? 10.2 : 16.1;
+	draht(F.plus, [2.45, 2.18], [2.45, 1.7], [5, 1.7], [5, 4.43]); draht(F.minus, [1.85, 2.18], [1.85, 0.35], [5.55, 0.35], [5.55, 0.88]); draht(F.plus, [6.3, 4.43], [6.3, 3.67]);
+	if (eng) draht(F.plus, [7.6, 4.43], [7.6, 4.15], [9.87, 4.15], [9.87, 6.85], [2.6, 6.85], [2.6, oben], [l, oben], [l, 6.22 + dy]); else draht(F.plus, [7.6, 4.43], [7.6, 4.15], [9.87, 4.15], [9.87, oben], [l, oben], [l, 6.22]);
+	draht(F.minus, [zx + dx, 6.22 + dy + hub], [zx + dx, Math.max(oben, 6.3 + dy + hub)], [rechts, Math.max(oben, 6.3 + dy + hub)], [rechts, 0.35], [6.3, 0.35], [6.3, 0.88]);
+	draht(F.plus, [7.1, 3.67], [7.1, 3.84], [8.65, 3.84], [8.65, 3.42]); draht(KABEL, [7.1, 0.88], [7.1, 0.68], [8.65, 0.68], [8.65, 0.98]);
+	[[2.45, 2.8, -1, F.plus], [1.85, 2.8, -1, F.minus], [5, 5.05, -1, F.plus], [6.3, 5.05, -1, F.plus], [7.6, 5.05, -1, F.plus], [6.3, 3.05, 1, F.plus], [7.1, 3.05, 1, F.plus], [8.65, 2.8, 1, F.plus], [5.55, 1.5, -1, F.minus], [6.3, 1.5, -1, F.minus], [7.1, 1.5, -1, KABEL], [8.65, 1.6, -1, KABEL], [l, 5.6 + dy, 1, F.plus], [zx + dx, 5.6 + dy + hub, 1, F.minus]].forEach(q => stecker(...q));
+	/* Namen der Geräte, Punkt am Bauteil */
+	const gn = 15, hinweis = (a, b, t, ausr) => { strich([a, b], "#808080", 1); punkt(...a, 0.05, "#808080"); wort(t, b[0] + (ausr === "left" ? 0.06 : -0.06), b[1] - 0.05, gn, "#111", "", ausr); };
+	wort("Netzgerät", 1.5, 4.3, gn, "#111"); wort("Umschalter", 6.3, 6.43, gn, "#111"); wort("Spule", ...sp(11.93, 6.6), gn, "#111"); hinweis([5.42, 1.3], [4.72, 0.95], "Steckplatte", "right");
+	if (eng) { strich([[9.2, 1.4], [9.2, 0.98]], "#808080", 1); punkt(9.2, 1.4, 0.05, "#808080"); wort("Sensor", 9.35, 0.76, gn, "#111"); } else hinweis([9.45, 1.45], [9.98, 0.9], "Spannungssensor", "left");
 	c.restore();
-	return { schalter: [(B - A.B * s) / 2 + ux * s, uy * s, ub * s, uh * s] };
+	return { schalter: [(B - A.B * CM * s) / 2 + X(4.45) * s, Y(6.15) * s, 3.7 * CM * s, 1.45 * CM * s] };
 }
 
 /* ---------- Schaltplan wie auf dem Blatt ---------- */
@@ -5099,7 +5148,7 @@ BAU.aufbau = function (b) {
 	modell(b, "<p>Gerechnet wird mit den Angaben auf dem Schild: " + Z.L + " = " + NB("630 H") + " und " + Z.R + " = " + NB("280 Ω") + " für die ganze Spule. Eine Wicklung hat ein Viertel von " + Z.L + " und die Hälfte von " + Z.R + ".</p><p>Die echte Spule weicht davon ab: Wie stark der Eisenkern wirkt, hängt von der Stromstärke ab. Außerdem erwärmt sich der Kern, deshalb klingt die echte Schwingung schneller ab.</p><p>Beispiel " + Z.C + " = " + NB("96 µF") + " mit der ganzen Spule: Das Modell liefert " + NB(Z.T + " = 1,55 s") + ", gemessen sind etwa " + NB("1,24 s") + ". Die Faktoren stimmen trotzdem.</p>");
 
 	/* ---------- Bilder ---------- */
-	function zeichneA() { if (!cv.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? w * 420 / 440 : w * 330 / 800); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); flaeche = aufbauBild(c, B, H, bild); }
+	function zeichneA() { if (!cv.clientWidth) return; const { ctx: c, B, H } = KI.leinwand(cv, w => { const A = w < 560 ? ANORDNUNG.schmal : ANORDNUNG.breit; return w * A.H / A.B; }); c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); flaeche = aufbauBild(c, B, H, bild); }
 	const spannung = () => lauf ? lauf.k.u(lauf.t) : bild.U0;
 	function maleD(c, B, H, heft) {
 		const eng = B < 560, g = eng ? 12 : 14, x = eng ? 32 : 44, tm = S.achse, o = { x, y: 82, b: B - x - (eng ? 10 : 18), h: H - 82 - 28, t0: -0.05 * tm, t1: tm, umax: 10.8, g }, A = achsenTU(c, o);
@@ -5143,17 +5192,17 @@ BAU.aufbau = function (b) {
 	function stelle(neu) {
 		if (S.art !== "frei") return; const war = { U0: S.U0, C: S.C, N: S.N }; if (Object.keys(neu).every(k => S[k] === neu[k])) return;
 		if (lauf && !lauf.laeuft) { S.vorige = war; alt = lauf.k; } halte(); lauf = null; Object.assign(S, neu); merke();
-		gleite({ C: S.C, U0: S.U0, steck: S.N === N_HALB ? 1 : 0, hebel: 0 }, 450); knoepfe(); zeichneD(); werteZeigen();
+		gleite({ C: S.C, U0: S.U0, steck: S.N === N_HALB ? 1 : 0, hebel: 0 }, 450); knoepfe(false); zeichneD(); werteZeigen();
 	}
 	function umschalten() {
 		if (S.art !== "frei") return;
 		if (bild.hebel < 0.5) { if (S.U0 <= 0) return; gleite({ hebel: 1 }, 180, () => { starte(PHY.kreis(S.U0, S.C, S.N)); knoepfe(); werteZeigen(); }); knoepfe(true); }
-		else { if (lauf && !lauf.laeuft) { S.vorige = { U0: S.U0, C: S.C, N: S.N }; alt = lauf.k; merke(); } halte(); lauf = null; gleite({ hebel: 0 }, 180, knoepfe); zeichneD(); werteZeigen(); }
+		else { if (lauf && !lauf.laeuft) { S.vorige = { U0: S.U0, C: S.C, N: S.N }; alt = lauf.k; merke(); } halte(); lauf = null; gleite({ hebel: 0 }, 180); knoepfe(false); zeichneD(); werteZeigen(); }
 	}
 	um.addEventListener("click", umschalten);
 	cv.addEventListener("click", e => { if (S.art !== "frei" || !flaeche) return; const [x, y] = ort(cv, e), f = flaeche.schalter; if (x > f[0] - 6 && x < f[0] + f[2] + 6 && y > f[1] - 6 && y < f[1] + f[3] + 6) umschalten(); });
 	function knoepfe(gleich) {
-		const zwei = gleich === true || bild.hebel > 0.5;
+		const zwei = typeof gleich === "boolean" ? gleich : bild.hebel > 0.5;   /* gleich: Zielstellung, solange der Hebel noch gleitet */
 		um.innerHTML = '<svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true"><path d="M12 17 L' + (zwei ? "5" : "19") + ' 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="5" cy="3.4" r="2.4" fill="currentColor"/><circle cx="19" cy="3.4" r="2.4" fill="currentColor"/><circle cx="12" cy="17" r="2.6" fill="currentColor"/></svg><span>' + (zwei ? "Laden" : "Schwingen") + "</span>";
 		um.title = zwei ? "Umschalter auf 1 (laden)" : "Umschalter auf 2 (schwingen)"; hz.innerHTML = zwei ? "Stellung 2: Kondensator und Spule sind verbunden." : "Stellung 1: Der Kondensator ist geladen.";
 		kC.forEach(k => k.classList.toggle("aktiv", +k.dataset.wert === S.C)); kN.forEach(k => k.classList.toggle("aktiv", +k.dataset.wert === S.N)); ur.value = S.U0; uw.innerHTML = NB(de(S.U0, 1) + " V");
