@@ -425,6 +425,58 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 (() => {
 	document.documentElement.classList.add("kd");
 
+	/* ---------------- Bild kopiert: Bild fliegt in den Knopf, grüner Haken darüber (Kast 2027-01-01: „cool!“) ----------------
+	   Läuft von selbst bei jedem navigator.clipboard.write mit einem Bild, keine Seite muss etwas tun.
+	   KastKopie.flug(bildadresse, rechteck, knopf) für Seiten mit eigenem Kopierweg; die setzen <html data-kopie="selbst">. */
+	const KOPIE = window.KastKopie = {
+		haken(knopf) {
+			const z = knopf.getBoundingClientRect(), d = document.createElement("div"), g = 46, oben = z.top - g - 8;   /* über dem Knopf, sonst verdeckt ihn der Finger */
+			d.className = "kd-kopiert"; d.setAttribute("aria-hidden", "true");
+			d.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;width:${g}px;height:${g}px;border-radius:50%;background:#2E7D32;box-shadow:0 3px 12px rgba(0,0,0,.3);left:${Math.max(6, Math.min(innerWidth - g - 6, z.left + z.width / 2 - g / 2))}px;top:${oben > 6 ? oben : z.bottom + 8}px`;
+			d.innerHTML = '<svg viewBox="0 0 24 24" width="46" height="46" style="display:block"><path d="M6 12.5l4.2 4.2L18 8.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+			document.body.appendChild(d);
+			if (d.animate) d.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .12 }, { transform: "scale(1)", opacity: 1, offset: .2 }, { transform: "scale(1)", opacity: 1, offset: .85 }, { transform: "scale(1)", opacity: 0 }], { duration: 1500 });
+			setTimeout(() => d.remove(), 1480);
+		},
+		async flug(src, r, knopf) {
+			if (!knopf || !knopf.isConnected) return;
+			if (!src || !r || matchMedia("(prefers-reduced-motion: reduce)").matches) return KOPIE.haken(knopf);
+			const b = new Image(); b.src = src; b.alt = "";
+			try { await b.decode(); } catch (e) { return KOPIE.haken(knopf); }
+			const f = Math.min(r.width / b.naturalWidth, Math.max(r.height, 120) / b.naturalHeight), w = b.naturalWidth * f, h = b.naturalHeight * f;
+			const x = r.left + (r.width - w) / 2, y = Math.max(8, Math.min(innerHeight - h - 8, r.top + (r.height - h) / 2)), z = knopf.getBoundingClientRect();
+			b.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,70,.35)`;
+			document.body.appendChild(b);
+			if (b.animate) b.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - x - w / 2}px, ${z.top + z.height / 2 - y - h / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)", fill: "forwards" });
+			setTimeout(() => { b.remove(); KOPIE.haken(knopf); }, 510);
+		},
+		/* das Bild, zu dem der Knopf gehört: nächster Vorfahr mit einem größeren Bild, davon das nächstgelegene */
+		quelle(knopf) {
+			const z = knopf.getBoundingClientRect();
+			for (let e = knopf.parentElement, i = 0; e && i < 9; e = e.parentElement, i++) {
+				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => q.getBoundingClientRect()).filter(q => q.width > 120 && q.height > 60);
+				if (l.length) return l.sort((a, b) => Math.abs(a.bottom - z.top) - Math.abs(b.bottom - z.top))[0];
+			}
+			return null;
+		}
+	};
+	try {
+		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write;
+		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
+		if (alt) zw.write = function (teile) {
+			const k = letzter, p = alt.call(zw, teile);
+			if (k && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
+				let u = "";
+				try {
+					const t = teile[0]; if (!t.types.includes("image/png")) return;
+					u = URL.createObjectURL(await t.getType("image/png"));
+				} catch (e) { }
+				await KOPIE.flug(u, KOPIE.quelle(k), k); if (u) setTimeout(() => URL.revokeObjectURL(u), 3000);
+			}).catch(() => { });
+			return p;
+		};
+	} catch (e) { }
+
 	/* ---------------- Digitalmessgerät für Canvas-Bilder ----------------
 	   KastMessgeraet.digital(ctx, x, y, {text, einheit, titel, groesse, farbe, aus, buchsen, anker})
 	   (x, y) ist die Mitte (anker "mitte"), sonst "links"/"rechts" an der Gehäusekante.
@@ -11583,12 +11635,9 @@ const SAFARI = APFEL || (/Safari/.test(navigator.userAgent) && !/Chrom|Android/.
 let kopierUrl = "";
 function pngAus(u, name) { const z = atob(u.split(",")[1]), b = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) b[i] = z.charCodeAt(i); return new File([b], name, { type: "image/png" }); }
 const pngDatei = () => { bereite(); return pngAus(heftbild.src, titel(M) + "_" + stempel(M) + ".png"); };
-function kopiert() {
- $("bildort").classList.add("blitz");
- const b = $("kopieren"), z = b.getBoundingClientRect(), q = heftbild.getBoundingClientRect(), f = heftbild.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - q.left - q.width / 2}px, ${z.top + z.height / 2 - q.top - q.height / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)" });
- f.onfinish = f.oncancel = () => { $("bildort").classList.remove("blitz"); schild(b, "haken", "", "Bild kopiert"); b.style.color = "#2E7D32"; setTimeout(() => { schild(b, "kopie", "", "Bild kopieren"); b.style.color = ""; }, 1400); };
- toast("Bild kopiert");
-}
+/* Flug und Haken kommen aus dem Kast-Design (KastKopie), gleich wie in allen Simulationen */
+document.documentElement.dataset.kopie = "selbst";
+function kopiert() { const r = heftbild.getBoundingClientRect(); $("bildort").classList.remove("blitz"); KastKopie.flug(heftbild.src, r, $("kopieren")); toast("Bild kopiert"); }
 /* https: echte Zwischenablage. Box (http): Safari kopiert das sichtbare Bild per execCommand; Edge und Chrome legen so nur HTML ab, darum dort über ein Bilddokument im Rahmen, dessen „Kopieren“ das echte Bild liefert */
 $("kopieren").onclick = async () => {
  if (!hatWerte(M)) return; clearTimeout(heftUhr); const datei = pngDatei();
@@ -11648,7 +11697,7 @@ async function packe(m, hoechstens) {
 }
 /* mehrere Reihen: "mb=2~" und die einzelnen Texte, getrennt durch "~" (kommt in den Texten nicht vor) */
 async function packeAlle(hoechstens) { const R = zeigt().filter(hatWerte), l = []; for (const m of R) l.push(await packe(m, Math.max(2, Math.floor(hoechstens / R.length)))); return { text: l.length === 1 ? l[0].text : "mb=2~" + l.map(x => x.text.replace(/~/g, "%7E")).join("~"), n: l.reduce((s, x) => s + x.n, 0), alle: l.reduce((s, x) => s + x.alle, 0), reihen: l.length }; }
-async function entpackeAlle(text) { text = text.replace(/&(senden|sammeln)=1/g, ""); if (!text.startsWith("mb=2~")) { const m = await entpacke(text); return m ? [m] : null; } const l = []; for (const s of text.slice(5).split("~").slice(0, PAL.length)) { const m = await entpacke(s); if (!m) throw Error("Reihe"); l.push(m); } return l; }
+async function entpackeAlle(text) { text = text.replace(/&(senden|sammeln)=1/g, "").replace(/&ziel=[\w.\/-]*/g, ""); if (!text.startsWith("mb=2~")) { const m = await entpacke(text); return m ? [m] : null; } const l = []; for (const s of text.slice(5).split("~").slice(0, PAL.length)) { const m = await entpacke(s); if (!m) throw Error("Reihe"); l.push(m); } return l; }
 async function entpacke(text) {
  const p = new URLSearchParams(text); if (p.get("mb") !== "1") return null; const kopf = l => { const k = Object.keys(KOPF).find(i => KOPF[i].link === l); if (!k) throw Error("Kopf"); return +k; }, z = (n, a = -1e12, b = 1e12) => { const x = Number(p.get(n)); if (p.get(n) === null || !(x >= a && x <= b)) throw Error(n); return x; };
  let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; const m = leer(p.get("art") === "punkte" ? "punkte" : "verlauf"); m.quelle = (h >>> 0).toString(36) + text.length; m.id = /^\w{6,24}$/.test(p.get("i") || "") ? p.get("i") : "g" + m.quelle; if (p.get("name")) m.name = p.get("name").slice(0, 40); m.zeit = z("z", 0) * 1000; if (p.get("von")) m.von = p.get("von").slice(0, 60);
@@ -11700,7 +11749,7 @@ $("teilen").onclick = () => teile();
 $("teilzu").onclick = () => { $("teilzeig").hidden = true; };
 const ganz = async () => zielSeite() + "#" + (await packeAlle(21000)).text;
 $("teillink").onclick = async () => {
- if (!navigator.share) { const f = open("", "_blank"), u = await ganz() + "&senden=1"; if (f) f.location.href = u; else location.href = u; $("teilzeig").hidden = true; return; }
+ if (!navigator.share) { const f = open("", "_blank"), u = ZIEL + "messbox_auswerten.html#" + (await packeAlle(21000)).text + (A.ziel ? "&ziel=" + A.ziel : "") + "&senden=1"; if (f) f.location.href = u; else location.href = u; $("teilzeig").hidden = true; return; }
  try { await navigator.share({ title: "Messung", url: await ganz() }); $("teilzeig").hidden = true; } catch (e) { if (e.name !== "AbortError") toast("Teilen geht hier nicht."); }
 };
 /* aus der Simulation geschickt: Messung an sie zurückgeben, Tab schließt sich */
@@ -11790,7 +11839,7 @@ async function ladeGeteilt() {
   if (alt.length) { M = alt.find(m => m.id === o.id) || null; dabei = alt.filter(m => m !== M); }   // Seite neu geladen: alles wie vorher
   else { const l = await entpackeAlle(h); if (l) { const g = []; for (const m of l) { const a = await dbHol(m.id); g.push(a && (a.quelle === m.quelle || feiner(a, m)) ? a : m); } g.forEach(m => { delete m.farbe; delete m.platz; m.weg = false; schreibe(m); }); M = g[0]; dabei = []; ordne(); g.slice(1).forEach(m => { dabei.push(m); ordne(); }); } }
   if (reihen().length) { marken = null; wahlP = null; ordne(); setArt(reihen()[0].art, true); }
-  if (senden || sammeln) history.replaceState(null, "", location.pathname + location.hash.replace(/[#&](senden|sammeln)=1/g, "")); if (reihen().length) merkeOffen();
+  if (senden || sammeln) history.replaceState(null, "", location.pathname + location.hash.replace(/[#&](senden|sammeln)=1/g, "").replace(/&ziel=[\w.\/-]*/g, "")); if (reihen().length) merkeOffen();
   if (senden && navigator.share) teile(true); if (sammeln) sammle();
  } catch (e) { console.error(e); toast("Der Link ist unvollständig. Bitte noch einmal scannen."); }
  zeigeVerbindung(); bedienung(); neuZeichnen = tabNeu = true;

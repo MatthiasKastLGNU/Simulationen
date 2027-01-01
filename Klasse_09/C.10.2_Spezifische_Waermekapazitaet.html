@@ -532,6 +532,58 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 (() => {
 	document.documentElement.classList.add("kd");
 
+	/* ---------------- Bild kopiert: Bild fliegt in den Knopf, grüner Haken darüber (Kast 2027-01-01: „cool!“) ----------------
+	   Läuft von selbst bei jedem navigator.clipboard.write mit einem Bild, keine Seite muss etwas tun.
+	   KastKopie.flug(bildadresse, rechteck, knopf) für Seiten mit eigenem Kopierweg; die setzen <html data-kopie="selbst">. */
+	const KOPIE = window.KastKopie = {
+		haken(knopf) {
+			const z = knopf.getBoundingClientRect(), d = document.createElement("div"), g = 46, oben = z.top - g - 8;   /* über dem Knopf, sonst verdeckt ihn der Finger */
+			d.className = "kd-kopiert"; d.setAttribute("aria-hidden", "true");
+			d.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;width:${g}px;height:${g}px;border-radius:50%;background:#2E7D32;box-shadow:0 3px 12px rgba(0,0,0,.3);left:${Math.max(6, Math.min(innerWidth - g - 6, z.left + z.width / 2 - g / 2))}px;top:${oben > 6 ? oben : z.bottom + 8}px`;
+			d.innerHTML = '<svg viewBox="0 0 24 24" width="46" height="46" style="display:block"><path d="M6 12.5l4.2 4.2L18 8.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+			document.body.appendChild(d);
+			if (d.animate) d.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .12 }, { transform: "scale(1)", opacity: 1, offset: .2 }, { transform: "scale(1)", opacity: 1, offset: .85 }, { transform: "scale(1)", opacity: 0 }], { duration: 1500 });
+			setTimeout(() => d.remove(), 1480);
+		},
+		async flug(src, r, knopf) {
+			if (!knopf || !knopf.isConnected) return;
+			if (!src || !r || matchMedia("(prefers-reduced-motion: reduce)").matches) return KOPIE.haken(knopf);
+			const b = new Image(); b.src = src; b.alt = "";
+			try { await b.decode(); } catch (e) { return KOPIE.haken(knopf); }
+			const f = Math.min(r.width / b.naturalWidth, Math.max(r.height, 120) / b.naturalHeight), w = b.naturalWidth * f, h = b.naturalHeight * f;
+			const x = r.left + (r.width - w) / 2, y = Math.max(8, Math.min(innerHeight - h - 8, r.top + (r.height - h) / 2)), z = knopf.getBoundingClientRect();
+			b.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;margin:0;max-width:none;max-height:none;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(20,30,70,.35)`;
+			document.body.appendChild(b);
+			if (b.animate) b.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - x - w / 2}px, ${z.top + z.height / 2 - y - h / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)", fill: "forwards" });
+			setTimeout(() => { b.remove(); KOPIE.haken(knopf); }, 510);
+		},
+		/* das Bild, zu dem der Knopf gehört: nächster Vorfahr mit einem größeren Bild, davon das nächstgelegene */
+		quelle(knopf) {
+			const z = knopf.getBoundingClientRect();
+			for (let e = knopf.parentElement, i = 0; e && i < 9; e = e.parentElement, i++) {
+				const l = [...e.querySelectorAll("canvas, svg, img, table")].filter(q => !knopf.contains(q)).map(q => q.getBoundingClientRect()).filter(q => q.width > 120 && q.height > 60);
+				if (l.length) return l.sort((a, b) => Math.abs(a.bottom - z.top) - Math.abs(b.bottom - z.top))[0];
+			}
+			return null;
+		}
+	};
+	try {
+		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write;
+		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
+		if (alt) zw.write = function (teile) {
+			const k = letzter, p = alt.call(zw, teile);
+			if (k && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
+				let u = "";
+				try {
+					const t = teile[0]; if (!t.types.includes("image/png")) return;
+					u = URL.createObjectURL(await t.getType("image/png"));
+				} catch (e) { }
+				await KOPIE.flug(u, KOPIE.quelle(k), k); if (u) setTimeout(() => URL.revokeObjectURL(u), 3000);
+			}).catch(() => { });
+			return p;
+		};
+	} catch (e) { }
+
 	/* ---------------- Digitalmessgerät für Canvas-Bilder ----------------
 	   KastMessgeraet.digital(ctx, x, y, {text, einheit, titel, groesse, farbe, aus, buchsen, anker})
 	   (x, y) ist die Mitte (anker "mitte"), sonst "links"/"rechts" an der Gehäusekante.
