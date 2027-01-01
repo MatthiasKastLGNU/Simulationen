@@ -1018,6 +1018,18 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 			if (b.animate) b.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.96)", opacity: 1, offset: .25 }, { transform: `translate(${z.left + z.width / 2 - x - w / 2}px, ${z.top + z.height / 2 - y - h / 2}px) scale(.05)`, opacity: .3 }], { duration: 520, easing: "cubic-bezier(.5,0,.75,.4)", fill: "forwards" });
 			setTimeout(() => { b.remove(); KOPIE.haken(knopf); }, 510);
 		},
+		/* Ersatzweg, wenn der Browser das Kopieren ablehnt: Bild groß zeigen, lange drücken, kopieren */
+		async gross(blob, fehler) {
+			const u = await new Promise((w, x) => { const l = new FileReader(); l.onload = () => w(l.result); l.onerror = x; l.readAsDataURL(blob); });
+			const d = document.createElement("div"), t = document.createElement("div"), b = new Image(), z = document.createElement("button"), f = document.createElement("div");
+			d.className = "kd-bildgross"; d.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(20,25,50,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box";
+			t.textContent = matchMedia("(pointer: coarse)").matches ? "Bild lange drücken, dann „Bild kopieren“ wählen" : "Rechtsklick auf das Bild, dann „Bild kopieren“ wählen"; t.style.cssText = "color:#fff;font-size:1.1rem;font-weight:600;text-align:center";
+			b.src = u; b.alt = "Bild zum Kopieren"; b.style.cssText = "max-width:100%;max-height:68vh;background:#fff;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto";
+			z.type = "button"; z.textContent = "Schließen"; z.style.cssText = "font-size:1rem;padding:.6rem 1.2rem";
+			f.textContent = fehler && fehler.name ? fehler.name + ": " + String(fehler.message).slice(0, 120) : ""; f.style.cssText = "color:#C9CFE6;font-size:.75rem;text-align:center;overflow-wrap:anywhere";
+			z.onclick = () => d.remove(); d.onclick = e => { if (e.target === d) d.remove(); };
+			d.append(t, b, z, f); document.body.appendChild(d);
+		},
 		/* das Bild, zu dem der Knopf gehört: nächster Vorfahr mit einem größeren Bild, davon das nächstgelegene */
 		quelle(knopf) {
 			const z = knopf.getBoundingClientRect();
@@ -1031,16 +1043,21 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	try {
 		let letzter = null; const zw = navigator.clipboard, alt = zw && zw.write, CI = window.ClipboardItem, inhalt = new WeakMap();
 		document.addEventListener("click", e => { letzter = e.target.closest ? e.target.closest("button, [role=button], a") : null; }, true);
-		/* Bild schon beim Anlegen merken: Safari gibt es über getType() nach dem Kopieren nicht mehr her (am iPad kam nur der Haken) */
-		if (CI) window.ClipboardItem = class ClipboardItem extends CI { constructor(d, o) { super(d, o); inhalt.set(this, d); } };
+		/* Bild schon beim Anlegen merken: Safari gibt es über getType() nach dem Kopieren vermutlich nicht her (am iPad kam nur der Haken) */
+		if (CI) window.ClipboardItem = new Proxy(CI, { construct(T, a) { const i = Reflect.construct(T, a); inhalt.set(i, a[0]); return i; } });
 		if (alt) zw.write = function (teile) {
 			const k = letzter, d = teile && teile[0] && inhalt.get(teile[0]), p = alt.call(zw, teile);
-			if (k && d && d["image/png"] && document.documentElement.dataset.kopie !== "selbst") p.then(async () => {
-				const q = KOPIE.quelle(k); let u = "";
+			if (!d || !d["image/png"] || document.documentElement.dataset.kopie === "selbst") return p;
+			const fliege = async () => {
+				if (!k) return; const q = KOPIE.quelle(k); let u = "";
 				try { u = URL.createObjectURL(await d["image/png"]); } catch (e) { try { u = q.e.toDataURL("image/png"); } catch (f) { } }
 				await KOPIE.flug(u, q && q.r, k); if (u.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(u), 3000);
-			}).catch(() => { });
-			return p;
+			};
+			return p.then(() => { fliege().catch(() => { }); }, async fehler => {   /* Handy lehnt ab: noch einmal mit dem fertigen Bild, sonst Bild groß zum Langdrücken */
+				const b = await d["image/png"];
+				try { await alt.call(zw, [new CI({ "image/png": b })]); fliege().catch(() => { }); return; } catch (e) { fehler = e; }
+				await KOPIE.gross(b, fehler); return new Promise(() => { });   /* die Seite meldet dann weder „kopiert“ noch „geht nicht“ */
+			});
 		};
 	} catch (e) { }
 
