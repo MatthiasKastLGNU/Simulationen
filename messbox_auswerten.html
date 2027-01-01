@@ -823,6 +823,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 .leiste .rechts { margin-left: auto; }
 .teilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .ansicht-beides .teilen { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+.ansicht-tab #wz, .ansicht-tab #werte { display: none !important; }
 .ansicht-dia #tabteil, .ansicht-tab #diateil, .ansicht-gross .teilen, .ansicht-gross #werkzeuge, .ansicht-gross #werte { display: none; }
 #dia { display: block; width: 100%; height: 390px; touch-action: pan-y; cursor: crosshair; }
 #dia.ziehen { touch-action: none; }
@@ -11334,10 +11335,11 @@ $("start").onclick = async () => {
  } catch (e) { toast("Die Box antwortet nicht. Bitte noch einmal antippen."); }
  startet = false;
 };
+const gleichSchritt = p => p.length > 2 && p.every((q, i) => i < 2 || Math.abs(q.x - 2 * p[i - 1].x + p[i - 2].x) < 1e-6 * (1 + Math.abs(q.x)));   // echte Ablesewerte sind krumm, dann nichts vorschlagen
 function naechstesX() {
  const p = M && M.art === "punkte" ? M.punkte : [], w = A.werte; let x = NaN;
  const vor = dabei.length && dabei[dabei.length - 1].art === "punkte" ? dabei[dabei.length - 1].punkte : null;   // gleiche Werte wie bei der Reihe davor vorschlagen
- if (w) x = w[p.length] ?? NaN; else if (vor && vor[p.length]) x = vor[p.length].x; else if (p.length > 1) { const d = p[p.length - 1].x - p[p.length - 2].x; if (d) x = p[p.length - 1].x + d; }
+ if (w) x = w[p.length] ?? NaN; else if (vor && gleichSchritt(vor) && vor[p.length]) x = vor[p.length].x; else if (gleichSchritt(p)) { const d = p[p.length - 1].x - p[p.length - 2].x; if (d) x = p[p.length - 1].x + d; }
  $("xwert").value = isFinite(x) ? String(+x.toPrecision(10)).replace(".", ",").replace("-", "−") : "";
 }
 function notiere() {
