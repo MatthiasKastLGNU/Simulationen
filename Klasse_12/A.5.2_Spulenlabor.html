@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -689,6 +697,47 @@ i.strom { font-family: Georgia, "Times New Roman", "STIX Two Text", serif !impor
 button.nullknopf { display: inline-flex; align-items: center; justify-content: center; min-width: 3.2rem; min-height: 2.3rem; padding: 0.2rem 0.6rem; border: 1px solid #B8BCC4; border-radius: 6px; background: #fff; color: #00838F; cursor: pointer; }
 button.nullknopf:hover { background: #EEF8F9; }
 details.loesungsweg .wegzeile .bruch { margin: 0.1rem 0.15em; }
+
+/* Modus Messung 2027-01-01 */
+.mr-liste { display: flex; flex-direction: column; gap: 0.35rem; align-items: stretch; }
+.mr-liste > .neben { align-self: flex-start; }
+.mr-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.25rem 0.5rem 0.25rem 0.3rem; border: 1px solid #DDE0EA; border-left: 5px solid var(--f); border-radius: 6px; }
+.mr-reihe.aktiv { background: #F6F7FF; border-color: #0000BF; border-left-color: var(--f); }
+.mr-reihe .mr-name { min-width: 12.5rem; justify-content: flex-start; border: none !important; background: none !important; box-shadow: none !important; }
+.mr-reihe > button.symbol { margin-left: auto; }
+.mr-punkt { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--f); flex: none; }
+.mr-zahl { color: #777; font-size: 0.85em; margin-left: 0.3rem; }
+.mr-paar { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+input.mr-feld { font: inherit; width: 4.6em; padding: 0.25rem 0.4rem; border: 1.5px solid #9AA2C0; border-radius: 4px; text-align: right; background: #fff; }
+input.mr-feld:focus { border-color: #0000BF; outline: 2px solid rgba(0,0,191,0.2); }
+.mr-neu, .mr-ein, .mr-hand, .mr-bauzeile, .mr-werte { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.8rem; }
+.mr-neu { margin: 0.45rem 0 0.8rem; gap: 0.4rem; }
+.mr-neu .gtitel, .mr-hand .gtitel, .mr-bau .gtitel { font-size: 0.85rem; color: #666; }
+.mr-ein { padding-bottom: 0.9rem; border-bottom: 1px solid #E4E6EE; }
+.mr-bau { margin: 0.8rem 0 0.7rem; }
+.mr-bauzeile { margin-top: 0.35rem; }
+.mr-gr { display: inline-flex; flex-direction: column; }
+.mr-gr .wahl { min-width: 3.4rem; min-height: 2.2rem; font-size: 1.1rem; }
+.mr-gr .wahl.oben { border-radius: 6px 6px 0 0; border-bottom: none; }
+.mr-gr .wahl.unten { border-radius: 0 0 6px 6px; border-top: 2px solid #333; }
+.mr-formel { font-size: 1.35rem; min-width: 5rem; min-height: 3.4rem; margin-left: 0.8rem; display: inline-flex; align-items: center; }
+.mr-werte { margin: 0.6rem 0; min-height: 3.6rem; }
+.mr-werte .wertkarte { flex: 0 1 auto; }
+.mr-k { margin-top: 0.3rem; }
+.mr-k .rueck:empty { display: none; }
+.mr-hoch { line-height: 0; margin-left: -0.15rem; position: relative; top: -0.5rem; }
+.mr-hoch input.mr-feld { font-size: 0.85rem; padding: 0.1rem 0.25rem; }
+.mr-wrap { overflow-x: auto; }
+table.mr-tab td, table.mr-tab th { text-align: center !important; }
+table.mr-tab tbody tr { cursor: pointer; }
+table.mr-tab tr.aus td { color: #AAA; text-decoration: line-through; }
+i.gB { color: #00838F; font-style: italic; }
+@media (max-width: 560px) { .mr-reihe .mr-name { min-width: 100%; } .mr-reihe { position: relative; } .mr-reihe > button.symbol { position: absolute; right: 0.3rem; top: 0.3rem; } .mr-gr .wahl { min-width: 3.1rem; } .mr-formel { margin-left: 0.3rem; } }
+.mr-mehr > summary { cursor: pointer; color: #0000BF; font-size: 0.95rem; padding: 0.45rem 0; }
+.mr-mehr.frei > summary { display: none; }
+.mr-tab button.zeile-weg { min-width: 0; width: 1.7rem; height: 1.7rem; padding: 0; border: none; border-radius: 50%; background: none; color: #999; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.mr-tab button.zeile-weg:hover { color: #BF0000; }
+.mr-k .rueck { font-weight: normal; }
 </style>
 <style id="kast-design">
 /* ==========================================================================
@@ -2577,12 +2626,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2592,14 +2643,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2619,6 +2670,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2640,11 +2728,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2653,7 +2745,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2665,35 +2758,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2703,9 +2806,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3852,9 +3961,81 @@ window.KI = (function () {
 })();
 </script>
 <script>
+/* KastMessbox: Simulation und Messbox reden miteinander (Kast 2027-01-01). Konzept: Z_ESP_phyphox\Messseite\Konzept_Messseite.md
+   KastMessbox.oeffne({ art: "punkte"|"verlauf", kopf: "hall"|"temperatur", spalte: "I in A", werte: [0.5, 1], von: "A.5.2",
+                        auftrag: ["Schritt 1", …], rate, dauer, takt })
+       öffnet die Messseite fertig eingestellt (aus einem Klick heraus aufrufen). Liefert false, wenn der Browser das Fenster sperrt.
+       Die Messseite zeigt dann „Messung übernehmen“, und ihr QR-Code führt in diese Simulation statt auf die allgemeine Auswerteseite.
+   KastMessbox.empfange(f)   f(messungen) bei Rückgabe aus dem Messfenster und bei einem geöffneten Link (#mb=…, QR-Code, AirDrop).
+                             f(null) bei beschädigten Daten.
+   KastMessbox.imLink()      true, wenn im Link eine Messung steckt (vor dem Aufbau der Seite fragen, um den Modus zu wählen)
+   messung = { id, name, von, zeit (ms), art, kopf, spalte: { name, einheit }, punkte: [{ x, y }] }
+           bzw. bei art "verlauf" { …, kanaele: [{ kopf, t: [], y: [] }] }.   y in mT (hall) oder °C (temperatur)
+   Werte immer als Zahlen verwenden, Texte (name, von, spalte) nur mit textContent einsetzen: Sie kommen aus einem fremden Link. */
+(function () {
+	"use strict";
+	const BOX = "http://192.168.7.1", KOEPFE = ["hall", "temperatur"];
+	let fenster = null, rueckruf = null;
+	/* eigene Datei relativ zu …/Simulationen/, damit QR-Codes der Messseite hierher führen */
+	const ziel = () => { const m = decodeURIComponent(location.pathname).match(/\/Simulationen\/(.+\.html)$/); return m ? m[1] : ""; };
+	function oeffne(o) {
+		const p = new URLSearchParams({ art: o.art || "punkte", rueck: "1" });
+		["kopf", "spalte", "von", "rate", "dauer", "takt"].forEach(k => { if (o[k] !== undefined) p.set(k, String(o[k])); });
+		if (o.werte) p.set("werte", o.werte.map(w => String(w).replace(".", ",")).join(";"));
+		if (o.auftrag) p.set("auftrag", o.auftrag.join("|"));
+		if (ziel()) p.set("ziel", ziel());
+		/* Android: Messung über WebUSB auf der Internetseite, sonst direkt auf der Box */
+		const usb = /Android/.test(navigator.userAgent) && navigator.usb;
+		fenster = window.open((usb ? new URL("../messbox_auswerten.html", location.href).href : BOX + "/") + "#" + p, "_blank");
+		return !!fenster;
+	}
+	const zahl = (p, n, a = -1e12, b = 1e12) => { const x = Number(p.get(n)); if (p.get(n) === null || !(x >= a && x <= b)) throw Error(n); return x; };
+	const kopf = k => { if (!KOEPFE.includes(k)) throw Error("Kopf"); return k; };
+	async function eine(text) {
+		const p = new URLSearchParams(text); if (p.get("mb") !== "1") throw Error("keine Messung");
+		const m = { id: /^\w{6,24}$/.test(p.get("i") || "") ? p.get("i") : "g" + text.length + "_" + zahl(p, "z", 0), name: (p.get("name") || "").slice(0, 40), von: (p.get("von") || "").slice(0, 60), zeit: zahl(p, "z", 0) * 1000, art: p.get("art") === "punkte" ? "punkte" : "verlauf" };
+		if (m.art === "punkte") {
+			const s = (p.get("spalte") || "x").slice(0, 40), e = s.match(/^(.*?)\s+in\s+(\S.*)$/), teile = n => (p.get(n) || "").split(/[;_]/).map(q => q === "" ? NaN : Number(q)), x = teile("x"), y = teile("y");
+			m.kopf = kopf(p.get("kopf")); m.spalte = e ? { name: e[1].trim(), einheit: e[2].trim() } : { name: s.trim(), einheit: "" };
+			if (x.length !== y.length || x.length > 500 || ![...x, ...y].every(isFinite)) throw Error("Punkte");
+			m.punkte = x.map((q, i) => ({ x: q, y: y[i] })); return m;
+		}
+		m.kanaele = [];
+		for (let j = 0; j < 4 && p.get("k" + j); j++) {
+			const n = zahl(p, "n" + j, 1, 40000), t0 = zahl(p, "t" + j), d = zahl(p, "d" + j, 1e-6), a = zahl(p, "a" + j), h = zahl(p, "h" + j), M = zahl(p, "m" + j, 1, 4095), k = { kopf: kopf(p.get("k" + j)), t: [], y: [] };
+			const u = Uint8Array.from(atob((p.get("w" + j) || "").replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+			const o = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+			let v = 0, q = 0, s = 0, i = 0;
+			for (const c of o) { q += (c & 127) * 2 ** s; s += 7; if (c < 128) { v += q % 2 ? -(q + 1) / 2 : q / 2; q = s = 0; if (v) { k.t.push(t0 + i * d); k.y.push(a + (v - 1) / M * (h - a)); } i++; } }
+			if (i !== n) throw Error("unvollständig"); m.kanaele.push(k);
+		}
+		if (!m.kanaele.length) throw Error("leer");
+		return m;
+	}
+	async function lies(text) {
+		text = text.replace(/&(senden|sammeln)=1/g, "");
+		const l = []; for (const t of text.startsWith("mb=2~") ? text.slice(5).split("~").slice(0, 12) : [text]) l.push(await eine(t)); return l;
+	}
+	const melde = text => lies(text).then(l => rueckruf(l), () => rueckruf(null));
+	const imLink = () => /^#mb=[12]/.test(location.hash);
+	function ausLink() {
+		if (!imLink() || !rueckruf) return;
+		const t = location.hash.slice(1); history.replaceState(null, "", location.pathname + location.search);   /* Neuladen holt die Messung nicht noch einmal */
+		melde(t);
+	}
+	window.addEventListener("message", e => {
+		if (!rueckruf || !fenster || e.source !== fenster || (e.origin !== BOX && e.origin !== location.origin)) return;
+		if (e.data && e.data.art === "messbox" && typeof e.data.daten === "string") melde(e.data.daten);
+	});
+	window.addEventListener("hashchange", ausLink);
+	window.KastMessbox = { oeffne, empfange: f => { rueckruf = f; ausLink(); }, imLink, lies };
+})();
+</script>
+<script>
 /* ==========================================================================
    Klasse 12, A.5.2 Magnetfeld einer Spule: Spulenlabor
    Modi: labor (Kasts Versuch wie im Blattbild: Rohr, Hall-Sonde, Teslameter; B(I, N, ℓ) messen, gedachte Spulen für den Durchmesser),
+         messung (echte Messwerte von der Messbox oder eingetippt auswerten, in A.5.2_messung.js),
          duell (Spulen-Duell: welche Spule, welcher Faktor?)
    Farben wie auf dem Blatt: B petrol, I violett, Spulendraht kupfer, Eisenkern grau
    ========================================================================== */
@@ -4522,15 +4703,243 @@ function BAU_DUELL(behaelter) {
 	window.addEventListener("resize", () => { if (!karte.hidden && runden[nr]) zeichneDuell(cv, runden[nr], geloest); });
 	starte(false);
 }
-
 /* ==========================================================================
-   Seite
+   Modus "messung": echte Messwerte auswerten (Kast 2027-01-01).
+   Werte kommen von der Messbox (direkt oder per QR-Code, Baustein messbox.js) oder werden eingetippt.
+   Die Schüler bauen selbst die Größe der Rechtsachse als Bruch aus I, N und ℓ. Erst wenn B proportional dazu ist,
+   liegen alle Messreihen auf EINER Ursprungsgeraden. Aus der Steigung bestimmen sie k (Blatt A.5.2, Aufgabe „Ergebnis“).
+   Gespeichert je Reihe: { id, v: "I"|"N"|"l", I (A), N, l (m), p: [{ x, y (mT), aus }] }
    ========================================================================== */
+const MR_FARBEN = ["#00838F", "#BF0000", "#E07B00", "#2E7D32", "#D81B8C", "#8D5524", "#3F8FE0", "#444B5A"];
+const MR_GR = {
+	I: { html: SI, c: ["I", "I"], e: "A", st: 1, start: { N: 60, l: 0.3 }, werte: [0.5, 1, 1.5, 2, 2.5, 3, 4, 5], wort: "Stromstärke", min: 0.001, max: 50 },
+	N: { html: "<i>N</i>", c: ["N", "k"], e: "", st: 0, start: { I: 2, l: 0.3 }, werte: [60, 120], wort: "Windungszahl", min: 1, max: 100000 },
+	l: { html: "<i>ℓ</i>", c: ["ℓ", "k"], e: "m", st: 2, start: { I: 2, N: 120 }, werte: [0.3, 0.6], wort: "Länge", min: 0.005, max: 10 }
+};
+const MR_ALLE = ["I", "N", "l"];
+function mrZahl(z) { return String(+z.toPrecision(4)).replace(".", ","); }
+function BAU_MESSUNG(b) {
+	const S = Object.assign({ reihen: [], akt: null, bruch: { I: 1, N: 0, l: 0 }, gerade: false, k: null, fehl: 0, gescannt: false }, KI.speicher.lies("messung1", {}));
+	const sichern = () => KI.speicher.schreib("messung1", S);
+	const neueId = () => "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+	const neueReihe = v => Object.assign({ id: neueId(), v, I: 0, N: 0, l: 0, p: [] }, MR_GR[v].start);
+	if (!S.reihen.length) { S.reihen = [neueReihe("I")]; S.akt = S.reihen[0].id; }
+	const akt = () => S.reihen.find(r => r.id === S.akt) || S.reihen[0];
+	const farbe = r => MR_FARBEN[S.reihen.indexOf(r) % MR_FARBEN.length];
+	const wert = (r, p, g) => g === r.v ? p.x : r[g];
+	const xWert = (r, p) => MR_ALLE.reduce((w, g) => w * Math.pow(wert(r, p, g), S.bruch[g]), 1);
+	const leerBruch = () => MR_ALLE.every(g => !S.bruch[g]);
+	const gueltige = () => S.reihen.flatMap(r => r.p.filter(p => !p.aus).map(p => ({ r, p })));
+	/* k aus der eigenen Messung: Ursprungsgerade B über N·I/ℓ, in T·m/A; unabhängig davon, welche Auftragung gerade gewählt ist */
+	function kMess() { const d = gueltige(); let a = 0, c = 0; d.forEach(({ r, p }) => { const x = wert(r, p, "N") * wert(r, p, "I") / wert(r, p, "l"); a += x * p.y; c += x * x; }); return c ? a / c / 1000 : NaN; }
+
+	b.appendChild(KI.el("p", "auftrag", "Bauen Sie die Größe für die Rechtsachse so, dass <b>alle</b> Messpunkte auf einer Ursprungsgeraden liegen. Bestimmen Sie aus der Steigung die Konstante " + "<i>k</i>."));
+
+	/* ---------- 1 Messreihen ---------- */
+	const liste = KI.el("div", "mr-liste"); liste.dataset.nichtMerken = ""; b.appendChild(liste);
+	const mehr = KI.el("details", "mr-mehr"); mehr.appendChild(KI.el("summary", "", "Messwerte ergänzen")); b.appendChild(mehr);   /* offen zum Selbermessen, zu nach dem Scannen */
+	const neu = KI.el("div", "mr-neu"); mehr.appendChild(neu);
+	neu.appendChild(KI.el("span", "gtitel", "Weitere Messreihe, geändert wird"));
+	MR_ALLE.forEach(v => neu.appendChild(wahlKnopf("<span>+ " + MR_GR[v].html + "</span>", "Neue Messreihe: " + MR_GR[v].wort + " ändern", () => {
+		const leer = S.reihen.find(r => !r.p.length); if (leer) S.reihen.splice(S.reihen.indexOf(leer), 1);
+		if (S.reihen.length >= MR_FARBEN.length) { KI.meldung("Mehr als " + MR_FARBEN.length + " Messreihen passen nicht ins Diagramm."); return; }
+		const r = neueReihe(v); S.reihen.push(r); S.akt = r.id; alles();
+	})));
+	const ein = KI.el("div", "mr-ein"); mehr.appendChild(ein);
+	const box = KI.el("button", "haupt", '<svg width="22" height="18" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M5 15l3-5 3 3 3-5M17 12h9M26 9v6"/></svg><span>Messen</span>');
+	box.type = "button"; box.title = "Mit der Messbox messen"; box.setAttribute("aria-label", "Mit der Messbox messen"); ein.appendChild(box);
+	const hand = KI.el("div", "mr-hand"); ein.appendChild(hand);
+	const feld = (name, weite) => { const i = KI.el("input", "mr-feld"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.setAttribute("aria-label", name); if (weite) i.style.width = weite; return i; };
+	const hx = feld("Eingestellter Wert"), hy = feld("Flussdichte in mT"), hxT = KI.el("span", ""), hxE = KI.el("span", "");
+	const plus = KI.symbolKnopf("pruefen", "Messwert eintragen", eintragen);
+	const paar = (...t) => { const s = KI.el("span", "mr-paar"); t.forEach(x => s.appendChild(x)); return s; };
+	hand.appendChild(KI.el("span", "gtitel", "oder eintippen:"));
+	hand.appendChild(paar(hxT, hx, hxE)); hand.appendChild(paar(KI.el("span", "", '<i class="gB">B</i> ='), hy, KI.el("span", "", "mT"), plus));
+	box.addEventListener("click", () => {
+		const r = akt(), g = MR_GR[r.v], fest = MR_ALLE.filter(x => x !== r.v).map(x => (x === "l" ? "ℓ" : x) + " = " + mrZahl(r[x]) + (MR_GR[x].e ? " " + MR_GR[x].e : ""));
+		const ok = KastMessbox.oeffne({ art: "punkte", kopf: "hall", spalte: (r.v === "l" ? "ℓ" : r.v) + (g.e ? " in " + g.e : ""), werte: g.werte, von: "A.5.2, " + fest.join(", "),
+			auftrag: [fest.join(" und ") + " einstellen.", "Hall-Stab in die Spule schieben, möglichst bis zur Mitte.", "Strom aus, dann „Nullen“ antippen.", { I: "Stromstärke", N: "Windungszahl", l: "Länge" }[r.v] + " einstellen, eintippen, „Notieren“."] });
+		if (!ok) KI.meldung("Der Browser hat das Messfenster gesperrt. Bitte Pop-ups für diese Seite erlauben.");
+	});
+	function eintragen() {
+		const r = akt(), g = MR_GR[r.v], x = liesZahl(hx.value), y = liesZahl(hy.value);
+		if (!(x >= g.min && x <= g.max)) { KI.meldung("Bitte einen passenden Wert für " + g.wort + " eintippen."); hx.focus(); return; }
+		if (!isFinite(y) || Math.abs(y) > 20000) { KI.meldung("Bitte B in mT eintippen."); hy.focus(); return; }
+		r.p.push({ x, y: Math.abs(y) }); hx.value = hy.value = ""; hx.focus({ preventScroll: true }); alles();
+	}
+	hx.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); hy.focus(); } });
+	hy.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) eintragen(); } });
+
+	/* ---------- 2 Größe der Rechtsachse als Bruch bauen ---------- */
+	const bau = KI.el("div", "mr-bau"); b.appendChild(bau);
+	bau.appendChild(KI.el("span", "gtitel", "Rechtsachse: Was steht im Zähler, was im Nenner?"));
+	const bz = KI.el("div", "mr-bauzeile"); bau.appendChild(bz);
+	const bruchKn = {};
+	MR_ALLE.forEach(g => {
+		const s = KI.el("div", "mr-gr"); s.dataset.nichtMerken = ""; s.setAttribute("role", "group"); s.setAttribute("aria-label", MR_GR[g].wort);
+		bruchKn[g] = [[1, "oben", "im Zähler"], [-1, "unten", "im Nenner"]].map(([h, kl, t]) => { const k = wahlKnopf("<span>" + MR_GR[g].html + "</span>", MR_GR[g].wort + " " + t, () => { S.bruch[g] = S.bruch[g] === h ? 0 : h; alles(); }); k.classList.add(kl); k.dataset.h = h; s.appendChild(k); return k; });
+		bz.appendChild(s);
+	});
+	const formel = KI.el("div", "mr-formel"); bz.appendChild(formel);
+	const einheitHtml = mitB => { const o = mitB ? ["mT"] : [], u = []; ["l", "I"].forEach(g => { const h = S.bruch[g] * (mitB ? -1 : 1), e = MR_GR[g].e; if (h > 0) o.push(e); if (h < 0) u.push(e); }); return u.length ? KI.bruch(o.join("·") || "1", u.join("·")) : o.join("·"); };
+	function groesseHtml() { const o = ["N", "I", "l"].filter(g => S.bruch[g] > 0).map(g => MR_GR[g].html), u = ["N", "I", "l"].filter(g => S.bruch[g] < 0).map(g => MR_GR[g].html); return u.length ? KI.bruch(o.join(" · ") || "1", u.join(" · ")) : o.join(" · "); }
+
+	/* ---------- 3 Diagramm ---------- */
+	const rahmen = KI.el("div", "bildrahmen mr-bild"); b.appendChild(rahmen);
+	const cv = KI.el("canvas", "sim"); cv.setAttribute("aria-label", "Diagramm der Messwerte"); rahmen.appendChild(cv);
+	bildLeiste(rahmen, () => heftbild(), () => "Spule_Messung");
+	const werteZeile = KI.el("div", "mr-werte knopfleiste"); b.appendChild(werteZeile);
+	const gKnopf = KI.el("button", "mr-gerade", "Ursprungsgerade"); gKnopf.type = "button"; gKnopf.addEventListener("click", () => { S.gerade = !S.gerade; alles(); }); werteZeile.appendChild(gKnopf);
+	const karte = wertkarte("Steigung", true); werteZeile.appendChild(karte.karte);
+
+	/* ---------- 4 k eintragen ---------- */
+	const kk = KI.el("div", "rechenkarte mr-k"); b.appendChild(kk);
+	const kz = KI.el("div", "eingabezeile"); kk.appendChild(kz);
+	const kM = feld("Zahlenwert von k", "4.5em"), kE = feld("Zehnerexponent", "3.2em"); kE.inputMode = "text";
+	const kf = KI.el("span", "feldmiteinheit"); kf.appendChild(KI.el("span", "gesucht", "<i>k</i> =")); kf.appendChild(kM); kf.appendChild(KI.el("span", "", "· 10")); const hoch = KI.el("sup", "mr-hoch"); hoch.appendChild(kE); kf.appendChild(hoch); kf.appendChild(KI.el("span", "", KI.bruch("T · m", "A"))); kz.appendChild(kf);
+	kz.appendChild(Object.assign(KI.hauptKnopf("pruefen", "Prüfen"), { onclick: pruefeK }));
+	const rueck = KI.el("div", "rueck"); rueck.setAttribute("aria-live", "polite"); kk.appendChild(rueck);
+	[kM, kE].forEach((f, i) => f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (e.repeat) return; i ? pruefeK() : kE.focus(); } }));
+	const sagK = (art, html) => { rueck.className = "rueck " + art; rueck.innerHTML = html; };
+	function pruefeK() {
+		const m = liesZahl(kM.value), e = liesZahl(kE.value), k0 = kMess();
+		if (gueltige().length < 2) { sagK("schlecht", "Dafür brauchen Sie mindestens zwei Messwerte."); return; }
+		if (!(m > 0) || !Number.isInteger(e) || Math.abs(e) > 30) { sagK("schlecht", "Bitte eine Zahl und einen ganzzahligen Exponenten eintippen."); return; }
+		const k = m * Math.pow(10, e), q = k / k0;
+		if (Math.abs(q - 1) <= 0.05) { S.k = k; S.fehl = 0; sichern(); zeigeK(); KI.funken(rueck, 8); return; }
+		S.k = null; const genau = Math.abs(q / 1000 - 1) <= 0.05 || Math.abs(Math.log10(q) - Math.round(Math.log10(q))) < 0.022; if (!genau) S.fehl++; sichern();
+		let t = "Das passt noch nicht zu Ihren Messwerten. ";
+		if (Math.abs(q / 1000 - 1) <= 0.05) t += "Der Faktor 1000 stört: <i>B</i> steht in mT, <i>k</i> enthält T.";
+		else if (Math.abs(Math.log10(q) - Math.round(Math.log10(q))) < 0.022) t += "Die Ziffern stimmen, prüfen Sie die Zehnerpotenz.";
+		else if (S.fehl < 2) t += "Welche Größen stecken noch in der Steigung?";
+		else t += "Tipp: " + KI.bruch("<i>B</i> · <i>ℓ</i>", "<i>N</i> · " + SI) + " ist für jeden Messpunkt ungefähr gleich groß. Liegen alle Punkte auf einer Geraden durch den Ursprung, ist genau das die Steigung.";
+		if (S.fehl >= 3 && !genau) { const g = gueltige()[0]; t += "<br>Erster Messpunkt: <i>N</i> = " + mrZahl(wert(g.r, g.p, "N")) + ", " + SI + " = " + mrZahl(wert(g.r, g.p, "I")) + " A, <i>ℓ</i> = " + mrZahl(wert(g.r, g.p, "l")) + " m, <i>B</i> = " + de(g.p.y, 2) + " mT."; }
+		sagK("schlecht", t);
+	}
+	function zeigeK() {
+		const a = (S.k / MU0 - 1) * 100, viel = Math.abs(a) > 20;
+		sagK("gut", "Richtig, das folgt aus Ihren Messwerten. Zum Vergleich die magnetische Feldkonstante: " + MU + "<sub>0</sub> = 1,257 · 10<sup>−6</sup> " + KI.bruch("T · m", "A") + ". Abweichung: <b>" + (Math.abs(a) < 0.5 ? "unter 1" : (a > 0 ? "+" : "−") + Math.round(Math.abs(a))) + "&nbsp;%</b>." + (viel ? " Das ist viel: Stimmen " + "<i>N</i>, <i>ℓ</i> und der Nullabgleich?" : ""));
+	}
+
+	/* ---------- Tabelle ---------- */
+	const tabRahmen = KI.el("div", "tabrahmen"); b.appendChild(tabRahmen);
+	const tab = KI.el("table", "mess mr-tab"); tab.dataset.nichtMerken = "";
+	tabRahmen.appendChild(KI.el("div", "mr-wrap")).appendChild(tab);
+	tabRahmen.appendChild(KI.el("p", "fussnote", "Zeile antippen: Der Messpunkt zählt nicht mit."));
+
+	/* ---------- Anzeige ---------- */
+	let weg = null;   /* zuletzt gelöschte Reihe, für „Rückgängig“ */
+	function zeigeListe() {
+		liste.textContent = "";
+		S.reihen.forEach(r => {
+			const z = KI.el("div", "mr-reihe" + (r.id === S.akt ? " aktiv" : "")); z.style.setProperty("--f", farbe(r));
+			const w = wahlKnopf('<span class="mr-punkt"></span><span>' + MR_GR[r.v].html + (r.p.length ? " geändert" : " ändern") + "</span><span class=\"mr-zahl\">" + (r.p.length === 1 ? "1 Wert" : r.p.length + " Werte") + "</span>", "Messreihe auswählen", () => { S.akt = r.id; alles(); }); w.classList.add("mr-name"); w.setAttribute("aria-pressed", r.id === S.akt); z.appendChild(w);
+			MR_ALLE.filter(g => g !== r.v).forEach(g => {
+				const f = feld(MR_GR[g].wort, "4em"); f.value = mrZahl(r[g]);
+				f.addEventListener("change", () => { const x = liesZahl(f.value); if (!(x >= MR_GR[g].min && x <= MR_GR[g].max) || (g === "N" && !Number.isInteger(x))) { KI.meldung("Dieser Wert passt nicht."); f.value = mrZahl(r[g]); return; } r[g] = x; S.k = null; S.akt = r.id; alles(); });
+				f.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); f.blur(); } });
+				z.appendChild(paar(KI.el("span", "", MR_GR[g].html + " ="), f, KI.el("span", "", MR_GR[g].e)));
+			});
+			if (S.reihen.length > 1 || r.p.length) z.appendChild(KI.symbolKnopf("kreuz", "Messreihe löschen", () => { weg = { r, i: S.reihen.indexOf(r) }; S.reihen.splice(weg.i, 1); if (!S.reihen.length) S.reihen = [neueReihe("I")]; if (!S.reihen.some(q => q.id === S.akt)) S.akt = S.reihen[S.reihen.length - 1].id; S.k = null; alles(); }));
+			liste.appendChild(z);
+		});
+		if (weg) { const k = KI.el("button", "neben", "Löschen rückgängig"); k.type = "button"; k.addEventListener("click", () => { S.reihen = S.reihen.filter(r => r.p.length); S.reihen.splice(Math.min(weg.i, S.reihen.length), 0, weg.r); S.akt = weg.r.id; weg = null; S.k = null; alles(); }); liste.appendChild(k); }
+	}
+	function zeigeTabelle() {
+		const eigen = !leerBruch() && MR_ALLE.filter(g => S.bruch[g]).length + (MR_ALLE.some(g => S.bruch[g] < 0) ? 1 : 0) > 1;
+		const d = S.reihen.flatMap(r => r.p.map((p, i) => ({ r, p, i })));
+		tabRahmen.hidden = !d.length; if (!d.length) return;
+		const eh = einheitHtml(false);
+		tab.innerHTML = "<thead><tr><th></th><th>" + SI + " in A</th><th><i>N</i></th><th><i>ℓ</i> in m</th><th><i class=\"gB\">B</i> in mT</th>" + (eigen ? "<th>" + groesseHtml() + (eh ? " in " + eh : "") + "</th>" : "") + "<th></th></tr></thead>";
+		const k = KI.el("tbody"); tab.appendChild(k);
+		d.forEach(({ r, p, i }) => {
+			const tr = KI.el("tr", p.aus ? "aus" : "", '<td><span class="mr-punkt" style="--f:' + farbe(r) + '"></span></td>' + MR_ALLE.map(g => "<td>" + mrZahl(wert(r, p, g)) + "</td>").join("") + "<td>" + de(p.y, 2) + "</td>" + (eigen ? "<td>" + gueltig(xWert(r, p)) + "</td>" : ""));
+			tr.addEventListener("click", () => { p.aus = !p.aus; S.k = null; alles(); });
+			const td = KI.el("td", "weg"), x = KI.el("button", "zeile-weg", "×"); x.type = "button"; x.title = "Messwert löschen"; x.setAttribute("aria-label", "Messwert löschen"); x.addEventListener("click", e => { e.stopPropagation(); r.p.splice(i, 1); S.k = null; alles(); }); td.appendChild(x); tr.appendChild(td); k.appendChild(tr);
+		});
+	}
+	const schoen = (max, n) => { const roh = max / n, p = Math.pow(10, Math.floor(Math.log10(roh))), m = roh / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+	const stellen = s => { for (let n = 0; n < 7; n++) if (Math.abs(s * Math.pow(10, n) - Math.round(s * Math.pow(10, n))) < 1e-6 * s * Math.pow(10, n)) return n; return 7; };
+	const steigung = () => { let a = 0, c = 0; gueltige().forEach(({ r, p }) => { const x = xWert(r, p); a += x * p.y; c += x * x; }); return c ? a / c : NaN; };
+	/* Größe und Einheit an der Rechtsachse zeichnen, Brüche als echte Brüche; rechtsbündig bei xr, Mitte y */
+	function achsText(c, xr, y, g) {
+		const teil = l => l.flatMap((q, i) => i ? [["·", ""], q] : [q]), br = t => { ftext(c, t, -9999, -9999, g); return t.reduce((s, [q, a]) => { c.font = (a === "I" ? "italic " + Math.round(g * 1.08) + "px " + SERIF : (a === "k" ? "italic " : "") + Math.round(g) + "px " + KI.SCHRIFT); return s + c.measureText(q).width; }, 0); };
+		const stueck = (o, u) => u.length ? { o: teil(o.length ? o : [["1", ""]]), u: teil(u) } : { o: teil(o) };
+		const gz = h => ["N", "I", "l"].filter(q => S.bruch[q] * h > 0).map(q => MR_GR[q].c), ez = h => ["l", "I"].filter(q => S.bruch[q] * h > 0).map(q => [MR_GR[q].e, ""]);
+		const t = [stueck(gz(1), gz(-1))]; if (ez(1).length || ez(-1).length) t.push({ o: [[" in ", ""]] }, stueck(ez(1), ez(-1)));
+		let x = xr; t.reverse().forEach(s => { const w = s.u ? Math.max(br(s.o), br(s.u)) + 6 : br(s.o), m = x - w / 2; if (s.u) { ftext(c, s.o, m, y - g * 0.66, g); ftext(c, s.u, m, y + g * 0.66, g); c.strokeStyle = "#222"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x - w + 1, y); c.lineTo(x - 1, y); c.stroke(); } else ftext(c, s.o, m, y, g); x -= w; });
+	}
+	function zeichne() {
+		if (!cv.offsetParent) return;
+		const { ctx: c, B, H } = KI.leinwand(cv, w => w < 560 ? w * 0.86 : Math.min(430, w * 0.56)), g = B < 560 ? 13 : 15, L = B < 560 ? 44 : 56, R = 16, O = 38, U = 62;
+		c.fillStyle = "#fff"; c.fillRect(0, 0, B, H); c.lineJoin = c.lineCap = "round";
+		const d = S.reihen.flatMap(r => r.p.map(p => ({ r, p, x: xWert(r, p) }))), v = S.reihen[0].v, vor = S.bruch.I === 1 && !S.bruch.N && !S.bruch.l ? 5 : 1;
+		const xm = Math.max(...(d.length ? d.map(q => q.x) : [vor])) * 1.06, ym = Math.max(0.1, ...(d.length ? d.map(q => q.p.y) : [1.2])) * 1.08;
+		const sx = schoen(xm, B < 560 ? 4 : 6), sy = schoen(ym, 5), xE = Math.ceil(xm / sx - 1e-9) * sx, yE = Math.ceil(ym / sy - 1e-9) * sy, X = q => L + q / xE * (B - L - R), Y = q => H - U - q / yE * (H - O - U);
+		c.font = g - 1 + "px " + KI.SCHRIFT; c.lineWidth = 1;
+		for (let i = 0; i * sx <= xE * 1.0001; i++) { c.strokeStyle = "#E3E3E3"; c.beginPath(); c.moveTo(X(i * sx), O); c.lineTo(X(i * sx), H - U); c.stroke(); if (!leerBruch()) KI.text(c, de(i * sx, stellen(sx)), X(i * sx), H - U + 14, g - 1, "#333"); }
+		for (let i = 0; i * sy <= yE * 1.0001; i++) { c.strokeStyle = "#E3E3E3"; c.beginPath(); c.moveTo(L, Y(i * sy)); c.lineTo(B - R, Y(i * sy)); c.stroke(); KI.text(c, de(i * sy, stellen(sy)), L - 7, Y(i * sy), g - 1, "#333", "right"); }
+		c.strokeStyle = "#111"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(L, O - 6); c.lineTo(L, H - U); c.lineTo(B - R + 4, H - U); c.stroke();
+		ftext(c, [["B", "k", F.B], [" in mT", ""]], L - 34, 17, g + 1, F.B, "left");
+		if (leerBruch()) { KI.text(c, "Größe für die Rechtsachse wählen", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0"); return; }
+		achsText(c, B - R, H - 20, g);
+		if (S.gerade && gueltige().length) { const a = steigung(); c.save(); c.beginPath(); c.rect(L, O, B - L - R, H - O - U); c.clip(); c.strokeStyle = "#0000BF"; c.lineWidth = 1.8; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(xE), Y(a * xE)); c.stroke(); c.restore(); }
+		d.forEach(q => { const x = X(q.x), y = Y(q.p.y), k = 5; c.strokeStyle = q.p.aus ? "#BDBDBD" : farbe(q.r); c.lineWidth = 2.4; c.beginPath(); c.moveTo(x - k, y - k); c.lineTo(x + k, y + k); c.moveTo(x - k, y + k); c.lineTo(x + k, y - k); c.stroke(); });
+		if (!d.length) KI.text(c, "Noch keine Messwerte", (L + B - R) / 2, (O + H - U) / 2, g + 1, "#8A90A0");
+	}
+	function alles() {
+		sichern(); mehr.classList.toggle("frei", !S.gescannt); if (!S.gescannt) mehr.open = true; zeigeListe(); zeigeTabelle();
+		const r = akt(), g = MR_GR[r.v]; hxT.innerHTML = g.html + " ="; hxE.textContent = g.e;
+		MR_ALLE.forEach(q => bruchKn[q].forEach(k => { const an = S.bruch[q] === +k.dataset.h; k.classList.toggle("aktiv", an); k.setAttribute("aria-pressed", an); }));
+		formel.innerHTML = leerBruch() ? "" : groesseHtml();
+		gKnopf.setAttribute("aria-pressed", S.gerade); const a = steigung(), zeig = S.gerade && !leerBruch() && isFinite(a);
+		karte.karte.hidden = !zeig; if (zeig) karte.setze(mrSteigung(a) + " " + einheitHtml(true));
+		if (S.k) zeigeK(); else { rueck.className = "rueck"; rueck.textContent = ""; }
+		zeichne();
+	}
+	function mrSteigung(a) { const e = Math.floor(Math.log10(Math.abs(a))); return a && e < -2 ? de(a / Math.pow(10, e), 2) + " · 10<sup>" + String(e).replace("-", "−") + "</sup>" : gueltig(a); }
+	function heftbild() {
+		const t = [{ art: "titel", t: "Magnetfeld einer Spule: eigene Messung" }, { art: "bild", quelle: weissKopie(cv) }], a = steigung();
+		S.reihen.filter(r => r.p.length).forEach(r => {
+			const n = { I: IH, N: "N", l: "ℓ" }, fest = MR_ALLE.filter(q => q !== r.v).map(q => n[q] + " = " + mrZahl(r[q]) + (MR_GR[q].e ? " " + MR_GR[q].e : "")).join(", ");
+			t.push({ art: "text", groesse: 19, teile: [{ t: n[r.v] + " geändert, " + fest + ":  ", fett: true, farbe: farbe(r) }, { t: r.p.filter(p => !p.aus).map(p => mrZahl(p.x) + (MR_GR[r.v].e ? " " + MR_GR[r.v].e : "") + ": " + de(p.y, 2) + " mT").join(";  ") }] });
+		});
+		if (S.k) { const e = Math.floor(Math.log10(S.k)); t.push({ art: "text", groesse: 21, teile: [{ t: "Ergebnis: k = " + de(S.k / Math.pow(10, e), 2) + "·10" + String(e).replace("-", "⁻").replace(/\d/g, q => "⁰¹²³⁴⁵⁶⁷⁸⁹"[q]) + " T·m/A", fett: true, farbe: "#0000BF" }] }); }
+		return KI.blattBild(t);
+	}
+	/* ---------- Messung von der Messbox ---------- */
+	const ausLink = KastMessbox.imLink(); if (ausLink && !S.reihen.some(r => r.p.length)) S.gescannt = true;
+	KastMessbox.empfange(l => {
+		if (!l) { KI.meldung("Die Messung ist unvollständig angekommen. Bitte noch einmal übertragen."); return; }
+		let n = 0, fremd = 0, gegen = false, frei = false;
+		l.forEach(m => {
+			const v = m.art === "punkte" && m.kopf === "hall" ? { I: "I", N: "N", "ℓ": "l", l: "l" }[m.spalte.name] : null, f = { A: 1, mA: 0.001, m: 1, cm: 0.01, "": 1 }[m.spalte.einheit];
+			if (!v || !f) { fremd++; return; }
+			const p = m.punkte.map(q => ({ x: q.x * f, y: q.y })).filter(q => q.x >= MR_GR[v].min && q.x <= MR_GR[v].max); if (!p.length) { fremd++; return; }
+			if (p.reduce((s, q) => s + q.y, 0) < 0) { p.forEach(q => { q.y = -q.y; }); gegen = true; }   /* Strom oder Stab andersherum: Betrag von B */
+			const r = Object.assign({ id: m.id, v, I: 0, N: 0, l: 0, p }, MR_GR[v].start), t = m.von + ", " + m.name + ","; let da = 0;
+			MR_ALLE.filter(q => q !== v).forEach(q => { const z = t.match(new RegExp((q === "l" ? "[ℓl]" : q) + "\\s*=\\s*(\\d+(?:[.,]\\d+)?)\\s*(cm|mA|m|A)?(?=[\\s,])")), w = z ? parseFloat(z[1].replace(",", ".")) * ({ cm: 0.01, mA: 0.001 }[z[2]] || 1) : NaN; if (w >= MR_GR[q].min && w <= MR_GR[q].max) { r[q] = w; da++; } });
+			if (da < 2) frei = true;
+			S.reihen = S.reihen.filter(q => q.p.length || q.id === m.id); const i = S.reihen.findIndex(q => q.id === m.id);
+			if (i >= 0) S.reihen[i] = r; else if (S.reihen.length < MR_FARBEN.length) S.reihen.push(r); else { KI.meldung("Mehr als " + MR_FARBEN.length + " Messreihen passen nicht ins Diagramm."); return; }
+			S.akt = r.id; n++;
+		});
+		if (n) S.k = null; if (!S.reihen.length) S.reihen = [neueReihe("I")]; alles();
+		KI.meldung(!n ? "Diese Messung passt nicht hierher: Gebraucht wird B über I, N oder ℓ." : (n === 1 ? "Messreihe übernommen." : n + " Messreihen übernommen.") + (frei ? " Bitte die festen Werte prüfen." : gegen ? " Das Feld war negativ, hier steht der Betrag." : "") + (fremd ? " " + fremd + " passte nicht." : ""));
+	});
+	window.addEventListener("resize", zeichne);
+	document.querySelector(".modusleiste").addEventListener("click", () => setTimeout(zeichne, 0));
+	setTimeout(alles, 0);
+}
+/* QR-Code mit Messwerten (#mb=…): nur die Auswertung zeigen */
+if (KastMessbox.imLink() && !/[?&]modus=/.test(location.search)) history.replaceState(null, "", location.pathname + "?modus=messung" + location.hash);
 KI.seite({
 	klasse: "12", kapitel: "A.5.2 Magnetfeld einer Spule",
 	modi: [
 		{ id: "labor", name: "Labor", titel: "Simulation: Flussdichte in der Spulenmitte messen", bau: (b) => BAU_LABOR(b),
 			icon: '<g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="6" cy="12" rx="2" ry="7"/><ellipse cx="11" cy="12" rx="2" ry="7"/><ellipse cx="16" cy="12" rx="2" ry="7"/></g><path d="M11 12h12" stroke="currentColor" stroke-width="2.2"/>' },
+		{ id: "messung", name: "Messung", titel: "Eigene Messung auswerten", bau: (b) => BAU_MESSUNG(b),
+			icon: '<path d="M4 3v17h17" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20L20 6" stroke="currentColor" stroke-width="1.6"/><g fill="currentColor"><circle cx="8.500" cy="16" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="17.500" cy="8.300" r="2"/></g>' },
 		{ id: "duell", name: "Duell", titel: "Training: Spulen-Duell", bau: (b) => BAU_DUELL(b),
 			icon: '<g fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="4" cy="12" rx="1.6" ry="6"/><ellipse cx="8" cy="12" rx="1.6" ry="6"/><ellipse cx="16" cy="12" rx="1.6" ry="6"/><ellipse cx="20" cy="12" rx="1.6" ry="6"/></g><path d="M11 9l2 3-2 3M13 9l-2 3 2 3" stroke="currentColor" stroke-width="1.4" fill="none"/>' }
 	]
