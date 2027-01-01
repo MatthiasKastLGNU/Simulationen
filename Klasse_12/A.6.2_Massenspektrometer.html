@@ -2048,13 +2048,8 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<span class="nummer platzhalter">12</span>
 	</div>
 
-	<div class="modusleiste" id="modus-knoepfe">
-		<button data-modus="erkunden" class="aktiv">Erkunden</button>
-		<button data-modus="spiel">Spiel</button>
-	</div>
-
 	<!-- ===================== Spiel: Laborauftrag Massenspektrometer (Kast 2026-11, Umbau 2026-11-12) ===================== -->
-	<div id="spiel" class="verborgen">
+	<div id="spiel">
 	<div class="tcb gruen">
 		<div class="tcb-title">Laborauftrag: Welche Ionen enthält die Probe?</div>
 		<div class="tcb-body">
@@ -2123,169 +2118,9 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	</div>
 	</div>
 
-	<div class="tcb blau" id="box-sim">
-		<div class="tcb-title">Simulation: Wienfilter und Umlenkfeld</div>
-		<div class="tcb-body">
-			<canvas id="ms-canvas" class="sim"></canvas>
-			<div class="bildleiste knopfleiste">
-				<button id="btn-start" class="haupt" data-icon="play" title="Start"></button>
-				<button id="btn-leeren" class="neben" data-icon="muell" title="Detektor leeren"></button>
-				<button id="btn-bild" class="neben" data-icon="download" title="Bild herunterladen"></button>
-			</div>
-			<div class="steuerung">
-				<div class="zeile" id="zeile-probe"><label>Probe</label><span class="knopfleiste" id="probe-knoepfe"><button data-wert="Ne" class="aktiv">Neon</button><button data-wert="Cl">Chlor</button><button data-wert="Cu">Kupfer</button></span></div>
-				<div class="zeile"><label>Feldst&auml;rke im Filter <i class="gr">E</i></label><input type="range" id="regler-e" min="5" max="60" step="0.5" value="20"><span class="wert" id="wert-e"></span></div>
-				<div class="zeile"><label>Filter-Magnetfeld <i class="gr">B</i><sub>1</sub></label><input type="range" id="regler-b1" min="0.05" max="0.5" step="0.005" value="0.2"><span class="wert" id="wert-b1"></span></div>
-				<div class="zeile"><label>Umlenkfeld <i class="gr">B</i><sub>2</sub></label><input type="range" id="regler-b2" min="0.05" max="0.8" step="0.005" value="0.25"><span class="wert" id="wert-b2"></span></div>
-				<div class="zeile"><label>Ionen im Strahl</label><span class="knopfleiste" id="streu-knoepfe"><button data-wert="0.3" class="aktiv" title="Geschwindigkeiten gestreut">gestreut</button><button data-wert="0" title="alle gleich schnell">gleich schnell</button></span></div>
-			</div>
-			<div class="auswertung" id="auswertung"></div>
-			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Schematisch; Filterl&auml;nge und Ablenkungen im Filter sind vergr&ouml;&szlig;ert gezeichnet. Der Detektor ist im Ma&szlig;stab der cm-Skala. Einfach positiv geladene Ionen.</p></div></details>
-		</div>
-	</div>
-
 	<div class="fuss-autor">Kast</div>
 </div>
 
-<script>
-"use strict";
-const K = window.SimKit, P = window.SimPlus;
-const U_KG = 1.6605e-27, Q = 1.602e-19;
-const PROBEN = { Ne: [[19.992, 0.9048], [20.994, 0.0027], [21.991, 0.0925]], Cl: [[34.969, 0.7576], [36.966, 0.2424]], Cu: [[62.930, 0.6915], [64.928, 0.3085]], Li: [[6.015, 0.0759], [7.016, 0.9241]], Mg: [[23.985, 0.7899], [24.986, 0.1000], [25.983, 0.1101]], K: [[38.964, 0.9326], [40.962, 0.0673]] };
-
-/* E in kV/m, B in T, Laengen im Detektor in cm */
-/* Bruch im Fließtext (Kast 2026-11-12: „Brüche und so weiter statt geteilt“, auch bei Einheiten wie m/s) */
-const BR = (z, n) => '<span class="bruch bi"><span class="z">' + z + '</span><span class="n">' + n + "</span></span>";
-const zustand = { probe: "Ne", E: 20, B1: 0.2, B2: 0.25, streu: 0.3, laeuft: false, modus: "erkunden" };
-let treffer = [], ionen = [];
-
-function probe() { return PROBEN[zustand.probe]; }
-function vFilter() { return zustand.E * 1e3 / zustand.B1; }
-function durchmesser(m_u, v) { return 2 * m_u * U_KG * v / (Q * zustand.B2) * 100; }   /* cm */
-
-const cM = document.getElementById("ms-canvas"), gM = cM.getContext("2d");
-let WM = 760, HM = 440;
-
-function zeichne(g, W, H, ohneIonen) {
-	g.clearRect(0, 0, W, H);
-	const detL = 40;                                      /* Detektor 0..40 cm */
-	const s = (W - 60) / detL;
-	const eng = W < 560, ySpalt = H * (eng ? 0.4 : 0.3), xSpalt = 30;   /* am Handy mehr Platz über dem Detektor */
-	/* Quelle und Wienfilter (links oben, senkrecht nach unten) */
-	const fx0 = xSpalt, fy0 = 14, fy1 = ySpalt - 10;
-	g.fillStyle = "#EEF"; g.fillRect(fx0 - 16, fy0, 32, fy1 - fy0);
-	g.strokeStyle = "#339"; g.strokeRect(fx0 - 16, fy0, 32, fy1 - fy0);
-	/* E zeigt sich in der Dicke der Platten (mehr Ladung), B1 in den Feldsymbolen im Filter */
-	const pd = 2 + 6 * zustand.E / 60;
-	g.fillStyle = "#C0392B"; g.fillRect(fx0 - 16 - pd, fy0, pd, fy1 - fy0);
-	g.fillStyle = "#2E4A9B"; g.fillRect(fx0 + 16, fy0, pd, fy1 - fy0);
-	for (let y = fy0 + 12; y < fy1 - 4; y += 20) P.text(g, "⊙", fx0, y + 4, { ausrichtung: "center", groesse: Math.round(7 + 14 * zustand.B1 / 0.5), farbe: "rgba(51,51,153," + (0.25 + 0.6 * zustand.B1 / 0.5) + ")" });
-	P.text(g, "Wienfilter", fx0 + 26, fy0 + 14, { groesse: 12, fett: true, farbe: "#339" });
-	if (eng) P.text(g, "E, B₁", fx0 + 98, fy0 + 14, { groesse: 12, kursiv: true, farbe: "#339" });   /* eine Zeile, damit die Skala frei bleibt */
-	else P.text(g, "E, B₁", fx0 + 26, fy0 + 30, { groesse: 12, kursiv: true, farbe: "#339" });
-	/* Umlenkfeld */
-	g.fillStyle = "rgba(0,0,191,0.05)"; g.fillRect(xSpalt, ySpalt, W - xSpalt - 10, H - ySpalt - 10);
-	for (let x = xSpalt + 20; x < W - 20; x += 40) for (let y = ySpalt + 24; y < H - 20; y += 40) P.text(g, "⊗", x, y, { ausrichtung: "center", groesse: Math.round(7 + 14 * zustand.B2 / 0.8), farbe: "rgba(80,80,170," + (0.2 + 0.6 * zustand.B2 / 0.8) + ")" });
-	P.text(g, "Umlenkfeld B₂", W - 16, H - 16, { ausrichtung: "right", groesse: 12, farbe: "#339" });
-	/* Detektor */
-	g.fillStyle = "#333"; g.fillRect(xSpalt, ySpalt - 4, detL * s, 4);
-	for (let c = 0; c <= detL; c++) {
-		const x = xSpalt + c * s;
-		g.strokeStyle = "#333"; g.beginPath(); g.moveTo(x, ySpalt - 4); g.lineTo(x, ySpalt - (c % 5 === 0 ? 14 : 9)); g.stroke();
-		if (c % 5 === 0) P.text(g, String(c), x, ySpalt - 17, { ausrichtung: "center", groesse: 11 });
-	}
-	P.text(g, "Detektor (cm)", xSpalt + detL * s, ySpalt - 30, { ausrichtung: "right", groesse: 11 });
-	/* Histogramm der Treffer */
-	const bins = new Array(400).fill(0);
-	treffer.forEach(d => { const k = Math.floor(d * 10); if (k >= 0 && k < 400) bins[k]++; });
-	const maxBin = Math.max(1, ...bins);
-	g.fillStyle = P.FARBEN.rot;
-	const hMax = Math.min(60, ySpalt - 36 - 34);                 /* Balken enden unter den Beschriftungen */
-	bins.forEach((n, k) => { if (n) { const h = hMax * n / maxBin; g.fillRect(xSpalt + k / 10 * s, ySpalt - 36 - h, Math.max(1.5, s / 10), h); } });
-	/* Bahnen der aktuellen Sollgeschwindigkeit */
-	if (!ohneIonen) {
-		const v = vFilter();
-		probe().forEach(([m]) => {
-			const d = durchmesser(m, v);
-			if (d > 0 && d < detL) {
-				g.save(); g.strokeStyle = "rgba(191,0,0,0.35)"; g.setLineDash([4, 4]); g.beginPath();
-				g.arc(xSpalt + d / 2 * s, ySpalt, d / 2 * s, Math.PI, 0, true); g.stroke(); g.restore();
-			}
-		});
-		ionen.forEach(io => { g.fillStyle = io.farbe; g.beginPath(); g.arc(io.x, io.y, 2.5, 0, 2 * Math.PI); g.fill(); });
-	}
-	return { xSpalt, ySpalt, s, fx0, fy0, fy1 };
-}
-
-function neuesIon(geo) {
-	const liste = probe();
-	let z = Math.random(), m = liste[0][0];
-	for (const [mm, h] of liste) { if (z < h) { m = mm; break; } z -= h; }
-	const v = vFilter() * (1 + zustand.streu * (Math.random() - 0.5));
-	return { m, v, phase: "filter", x: geo.fx0, y: geo.fy0, t: 0, farbe: "#111" };
-}
-let geoAktuell = null;
-function bewege(dt) {
-	const geo = geoAktuell;
-	const vSoll = vFilter();
-	for (const io of ionen) {
-		if (io.phase === "filter") {
-			io.y += 160 * dt;
-			io.x = geo.fx0 + (io.v / vSoll - 1) * 180 * Math.pow((io.y - geo.fy0) / (geo.fy1 - geo.fy0), 2);
-			if (Math.abs(io.x - geo.fx0) > 14) io.phase = "weg";
-			if (io.y >= geo.ySpalt) {
-				if (Math.abs(io.x - geo.fx0) <= 3) { io.phase = "kreis"; io.t = 0; io.d = durchmesser(io.m, io.v); io.farbe = P.FARBEN.rot; }
-				else io.phase = "weg";
-			}
-		} else if (io.phase === "kreis") {
-			io.t += dt * 2.2;
-			const r = io.d / 2 * geo.s, w = Math.PI - Math.min(Math.PI, io.t);
-			io.x = geo.xSpalt + r + r * Math.cos(w); io.y = geo.ySpalt + r * Math.sin(w);
-			if (io.t >= Math.PI) { io.phase = "weg"; if (io.d < 40) treffer.push(io.d * (1 + 0.002 * P.gauss())); }
-		}
-	}
-	ionen = ionen.filter(io => io.phase !== "weg");
-	if (ionen.length < 60) for (let k = 0; k < 3; k++) ionen.push(neuesIon(geo));
-}
-function aktualisiere() {
-	document.getElementById("wert-e").innerHTML = P.de(zustand.E, 1) + "&nbsp;" + BR("kV", "m");
-	document.getElementById("wert-b1").innerHTML = P.de(zustand.B1 * 1000, 0) + "&nbsp;mT";
-	document.getElementById("wert-b2").innerHTML = P.de(zustand.B2 * 1000, 0) + "&nbsp;mT";
-	geoAktuell = zeichne(gM, WM, HM, false);
-	const v = vFilter();
-	const k = [{ titel: "durchgelassene Geschwindigkeit <i class='gr gv'>v</i> = " + BR("<i class='gr gE'>E</i>", "<i class='gr gB'>B</i><sub>1</sub>"), wert: P.sig(v, 3) + "&nbsp;" + BR("m", "s"), betont: true }];
-	if (zustand.modus === "erkunden") probe().forEach(([m, h]) => k.push({ titel: "Ø bei <i class='gr'>m</i> = " + P.de(m, 3) + "&nbsp;u (" + P.de(h * 100, 1) + "&nbsp;%)", wert: P.de(durchmesser(m, v), 2) + "&nbsp;cm" }));
-	k.push({ titel: "Treffer am Detektor", wert: String(treffer.length), klein: true });
-	KastWerte.karten(document.getElementById("auswertung"), k);
-}
-const btn = document.getElementById("btn-start");
-let stopp = null;
-btn.addEventListener("click", () => {
-	if (zustand.laeuft) { zustand.laeuft = false; if (stopp) stopp(); SimUI.setzeIcon(btn, "play", "Start"); return; }
-	zustand.laeuft = true; SimUI.setzeIcon(btn, "pause", "Pause");
-	stopp = K.starteSchleife(dt => { bewege(Math.min(dt, 0.05)); aktualisiere(); return zustand.laeuft; });
-});
-document.getElementById("btn-leeren").addEventListener("click", () => { treffer = []; ionen = []; aktualisiere(); });
-K.bindeKnopfgruppe("probe-knoepfe", w => { zustand.probe = w; treffer = []; ionen = []; }, aktualisiere);
-K.bindeKnopfgruppe("streu-knoepfe", w => zustand.streu = parseFloat(w), aktualisiere);
-P.regler("regler-e", "wert-e", v => v, v => { zustand.E = v; ionen = []; }, aktualisiere);
-P.regler("regler-b1", "wert-b1", v => v, v => { zustand.B1 = v; ionen = []; }, aktualisiere);
-P.regler("regler-b2", "wert-b2", v => v, v => { zustand.B2 = v; treffer = []; ionen = []; }, aktualisiere);
-P.bindeModus("modus-knoepfe", modus => {
-	zustand.modus = modus;
-	treffer = []; ionen = [];
-	aktualisiere();
-});
-function layout() {
-	({ W: WM, H: HM } = K.skaliereCanvas(cM, gM, b => b < 560 ? 0.8 : 0.58));
-	aktualisiere();
-}
-window.addEventListener("resize", layout);
-SimUI.bildKnopf("btn-bild", cM, () => "Massenspektrometer_" + zustand.probe + "_B2_" + Math.round(zustand.B2 * 1000) + "mT");
-SimUI.modusPerLink("modus-knoepfe");
-layout();
-K.nachFontLaden(aktualisiere);
-</script>
 <script>
 /* ==========================================================================
    Laborauftrag Massenspektrometer (Kast 2026-11, Umbau 2026-11-12 nach Kasts Rückmeldung):
@@ -2301,6 +2136,8 @@ K.nachFontLaden(aktualisiere);
 (() => {
 	"use strict";
 	const K = window.SimKit, P = window.SimPlus;
+	/* Bruch im Fließtext (Kast 2026-11-12: „Brüche und so weiter statt geteilt“) */
+	const BR = (z, n) => '<span class="bruch bi"><span class="z">' + z + '</span><span class="n">' + n + "</span></span>";
 	const QE = 1.602e-19, UKG = 1.6605e-27, D = 0.020, DURCHLASS = 0.005, TOL_V = 0.03, TOL_M = 0.025, DET = 30, N_B = 3;
 	const ELEMENTE = {
 		Li: [["⁶Li⁺", 6.015], ["⁷Li⁺", 7.016]], B: [["¹⁰B⁺", 10.013], ["¹¹B⁺", 11.009]], Ne: [["²⁰Ne⁺", 19.992], ["²²Ne⁺", 21.991]],
@@ -2534,7 +2371,7 @@ K.nachFontLaden(aktualisiere);
 	}
 
 	function schritt(dt) {
-		if (document.getElementById("spiel").classList.contains("verborgen") || !geo) return true;
+		if (!geo) return true;
 		const pr = PR();
 		dt = Math.min(dt, 0.05);
 		if (lauf.strahl && pr) {
@@ -2853,27 +2690,12 @@ K.nachFontLaden(aktualisiere);
 	cv.addEventListener("pointercancel", () => zieht = false);
 
 	function layout() { ({ W, H } = K.skaliereCanvas(cv, g, b => b < 560 ? 1.05 : 0.62)); geo = geometrie(); zeichne(); }
-	window.addEventListener("resize", () => { if (!$("spiel").classList.contains("verborgen")) layout(); });
-	window.spielLayout = layout;
+	window.addEventListener("resize", layout);
 	strahlKnopf();
 	zeige(); sperre();
 	marke(0);
+	layout();
 	K.starteSchleife(schritt);
-})();
-</script>
-<script>
-/* Modus „Spiel“: eigener Kasten, die Simulation darunter ruht (?modus=spiel) */
-(() => {
-	const leiste = document.getElementById("modus-knoepfe");
-	function setze(m) {
-		const spiel = m === "spiel";
-		document.getElementById("spiel").classList.toggle("verborgen", !spiel);
-		document.getElementById("box-sim").classList.toggle("verborgen", spiel);
-		if (spiel) window.spielLayout();
-	}
-	leiste.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) setze(b.dataset.modus); });
-	const aktiv = leiste.querySelector("button.aktiv");
-	if (aktiv) setze(aktiv.dataset.modus);
 })();
 </script>
 <script>
