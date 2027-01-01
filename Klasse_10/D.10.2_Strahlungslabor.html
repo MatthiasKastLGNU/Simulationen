@@ -4130,11 +4130,13 @@ function bauLabor(b) {
 		const x = c.getContext("2d"); x.scale(f, f); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
 		const T = (t, xm, y, stil = "", farbe = "#111", ausr = "center") => KI.text(x, t, xm, y, 19, farbe, ausr, stil), li = (y, d, a = rand, e = W - rand) => linie(x, [[a, y], [e, y]], "#111", d), re = i => rand + sp.slice(0, i).reduce((u, v) => u + v, 0);
 		T("Nulleffekt:", rand + 4, rand + nz / 2 - 4, "", "#111", "left"); let bx = rand + 12 + x.measureText("Nulleffekt:").width; KastFeld(x, bx, rand, 80, nz - 10); if (S.n0) T(String(F.n0), bx + 40, rand + nz / 2 - 4); T("Impulse in 60 s", bx + 90, rand + nz / 2 - 4, "", "#111", "left");
+		// Strahlungsart in ihrer Farbe wie in der Lösung auf dem Blatt
+		const bunt = (l, xm, y) => { const s = l.flatMap((a, i) => i ? [[" und ", "#111"], [NAME[a], FARBE[a]]] : [[NAME[a], FARBE[a]]]); T("", 0, y, "bold"); const b = s.map(u => x.measureText(u[0]).width); let xx = xm - b.reduce((u, v) => u + v, 0) / 2; s.forEach((u, i) => { T(u[0], xx, y, "bold", u[1], "left"); xx += b[i]; }); };
 		const y0 = rand + nz; li(y0, 1.6); T("Präparat", re(0) + sp[0] / 2, y0 + (k1 + k2) / 2, "bold"); T("Impulse in 60 s", (re(1) + re(5)) / 2, y0 + k1 / 2, "bold"); T("Strahlungsart", re(5) + sp[5] / 2, y0 + (k1 + k2) / 2, "bold"); li(y0 + k1, 0.8, re(1) + 6, re(5) - 6);
 		MITTEN.forEach((o, i) => T(SPALTE[o], re(i + 1) + sp[i + 1] / 2, y0 + k1 + k2 / 2, "bold")); li(y0 + k1 + k2, 1);
 		F.p.forEach((q, j) => { const y = y0 + k1 + k2 + j * z, ym = y + z / 2; T(String(j + 1), re(0) + sp[0] / 2, ym);
 			MITTEN.forEach((o, i) => { if (S.mess[j][o]) T(String(q.n[o]), re(i + 1) + sp[i + 1] / 2, ym); else KastFeld(x, re(i + 1) + 4, y + 5, sp[i + 1] - 8, z - 10); });
-			if (S.erg[j]) T(artenText(echt(q)), re(5) + sp[5] / 2, ym, "bold"); else KastFeld(x, re(5) + 4, y + 5, sp[5] - 8, z - 10); });
+			if (S.erg[j]) bunt(echt(q), re(5) + sp[5] / 2, ym); else KastFeld(x, re(5) + 4, y + 5, sp[5] - 8, z - 10); });
 		li(H - rand, 1.6); return KI.canvasKopie(c);
 	}
 	function auswertung() {
