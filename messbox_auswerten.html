@@ -876,12 +876,17 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 .werttab th { white-space: nowrap; padding: .28rem .35rem; }
 @media (min-width: 761px) { .ansicht-beides .teilen.zwei { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
 @media (max-width: 760px) { .live .spur { display: none; } .live .zeichen svg { height: 3.2rem; } .live[data-kopf="5"] .zeichen svg { height: 2.8rem; } .live { gap: .5rem; padding-right: .5rem; } .live button { padding: .5rem; } .live small { white-space: nowrap; } .ansicht-gross .live:not(:only-child) b { font-size: 17vw; } }
+#aufk { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; width: calc(100% - 2rem); min-height: 1.9rem; cursor: pointer; vertical-align: middle; }
+#aufk svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#aufk[aria-expanded="true"] svg { transform: rotate(180deg); }
+#aufk:focus-visible { outline: 2px solid #0000BF; outline-offset: 2px; border-radius: 3px; }
+#auf.zu .tcb-body { display: none; }
 </style>
 </head><body><div class="blatt ansicht-dia" id="blatt">
 <div class="kopf"><span class="nummer"><span class="punkt" id="punkt"></span><span id="boxname">Messbox</span></span><span class="kapitel">Messbox</span><span class="nummer" id="verb"></span></div>
 <div id="hinweis" hidden></div>
 <button type="button" class="haupt" id="verbinden" data-sy="box" data-text="Messbox verbinden" hidden></button>
-<div class="tcb gruen auftrag-kasten" id="auf" hidden><div class="tcb-title" id="auft"></div><div class="tcb-body auftrag-text"><ol id="aufx"></ol></div></div>
+<div class="tcb gruen auftrag-kasten" id="auf" hidden><div class="tcb-title"><button type="button" id="aufk" aria-expanded="true" aria-controls="aufx"><span id="auft"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div><div class="tcb-body auftrag-text"><ol id="aufx"></ol></div></div>
 <div class="leiste">
  <div class="knopfleiste" id="arten"><button type="button" data-wert="verlauf" data-sy="verlauf" data-text="Zeitverlauf"></button><button type="button" data-wert="punkte" data-sy="punkte" data-text="Punkt für Punkt"></button></div>
  <div class="knopfleiste rechts" id="ansichten"><button type="button" data-wert="dia" data-sy="dia" title="Diagramm"></button><button type="button" data-wert="tab" data-sy="tab" title="Tabelle"></button><button type="button" data-wert="beides" data-sy="beides" title="Diagramm und Tabelle"></button><button type="button" data-wert="gross" data-sy="gross" title="Große Zahl"></button></div>
@@ -11234,7 +11239,7 @@ let art = "verlauf", ansicht = "dia", neuZeichnen = true, tabNeu = true, toastUh
 function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastUhr); toastUhr = setTimeout(() => $("toast").hidden = true, 3500); }
 function wahl(id, f) { $(id).addEventListener("click", e => { const b = e.target.closest("button[data-wert]"); if (b) f(b.dataset.wert); }); }
 function zeigeWahl(id, w) { $(id).querySelectorAll("button").forEach(b => { b.classList.toggle("aktiv", b.dataset.wert === w); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", b.dataset.wert === w); }); }
-function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "" : "getrennt"; $("punkt").title = box.da ? "verbunden" : "getrennt"; zeigeHinweis(); }
+function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "" : "getrennt"; $("punkt").title = box.da ? "verbunden" : "getrennt"; zeigeHinweis(); if (!FERN) { lebendig(); bedienung(); neuZeichnen = true; } }
 function zeigeHinweis() {
  if (FERN) { $("hinweis").hidden = !!reihen().length; $("hinweis").textContent = "Messbox anstecken und verbinden, oder QR-Codes von Messungen sammeln."; $("verbinden").hidden = !!reihen().length || !(navigator.usb || APFEL); return; }
  let t = "";
@@ -11285,7 +11290,7 @@ const erste = () => M || dabei[0], spalte = () => { const m = erste(); return m 
 const nameHtml = s => s.length === 1 && /[a-zA-Zℓφϑλ]/.test(s) ? el("i", { className: "gr", textContent: s }) : document.createTextNode(s);
 const rate = () => A.rate || E.rate, taktS = () => A.takt || E.takt, dauer = () => A.dauer || E.dauer;
 function bedienung() {
- const v = art === "verlauf", l = !!(M && M.laeuft), mess = box.kopf.some(k => KOPF[k]);
+ const v = art === "verlauf", l = !!(M && M.laeuft), mess = box.da && box.kopf.some(k => KOPF[k]);
  $("start").hidden = !v; $("notiz").hidden = v; reihenLeiste();
  schild($("start"), l ? "stopp" : "start", l ? "Stopp" : "Start"); $("start").classList.toggle("stopp", l); $("kurz").hidden = l; $("start").disabled = !l && !mess; $("notieren").disabled = !mess;
  const h = box.kopf.includes(5), w = v ? [h ? de(rate(), rate() % 1 ? 2 : 0) + " Werte/s" : taktS() === 1 ? "jede Sekunde" : "alle " + taktS() + " s", ...(h && box.kopf.includes(1) && taktS() !== 1 ? ["Temperatur alle " + taktS() + " s"] : []), dauerText(dauer())].join(", ") : "";
@@ -11457,7 +11462,7 @@ function zeichne(g, W, H, F, bild) {
    l.push({ a, teile });
   });
  }
- if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen, dann Notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
+ if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length && box.da && box.kopf.some(k => KOPF[k])) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen, dann Notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
  return l;
 }
 function male() {
@@ -11695,6 +11700,7 @@ $("teillink").onclick = async () => {
  try { await navigator.share({ title: "Messung", url: await ganz() }); $("teilzeig").hidden = true; } catch (e) { if (e.name !== "AbortError") toast("Teilen geht hier nicht."); }
 };
 /* aus der Simulation geschickt: Messung an sie zurückgeben, Tab schließt sich */
+$("aufk").onclick = () => { const zu = $("aufk").getAttribute("aria-expanded") === "true"; $("aufk").setAttribute("aria-expanded", !zu); $("auf").classList.toggle("zu", zu); };
 $("zurueck").onclick = async () => { if (!hatWerte(M) || !window.opener) return; opener.postMessage({ art: "messbox", daten: (await packeAlle(20000)).text }, HEIM); await sichere(); setTimeout(() => { close(); toast("Übergeben. Zurück zur Simulation."); }, 150); };
 
 /* ---------- Sammeln: QR-Codes anderer Gruppen mit der Kamera, jede Reihe kommt ins selbe Diagramm ---------- */
