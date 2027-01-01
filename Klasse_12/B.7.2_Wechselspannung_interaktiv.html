@@ -378,6 +378,14 @@ button.tippknopf[hidden] { display: none; }
 }
 .wort.gewaehlt { background: var(--blue-frame); color: #fff; }
 .wort.benutzt { visibility: hidden; }
+/* Kette mit Lücken (Kombi 2026-12-24): alle Lücken gleich breit, Wortbank klebt unten, damit sie bei jedem Satz erreichbar ist */
+.tcb:has(.kettenbank:not([hidden])) { overflow: clip; }   /* overflow: hidden am Kasten verhindert sonst das Kleben */
+.kettenbank { position: sticky; bottom: 0; z-index: 6; box-shadow: 0 -3px 10px rgba(0,0,0,0.12); border: 1px solid #D5D5DD; }
+@media (max-width: 560px) { .kettenbank { gap: 0.25rem; padding: 0.35rem; } .kettenbank .wort { font-size: 0.86rem; padding: 0.16rem 0.45rem; } }
+.kettenbank[hidden] { display: none; }
+.kettenbank .wort.benutzt { display: none; }
+.karte.satz .luecke { min-width: 6.6em; }
+.karte.satz:has(.luecke) { line-height: 1.75; }
 
 /* Wischen */
 .wischbuehne { position: relative; height: 270px; max-width: 420px; margin: 0.5rem auto; }
@@ -2533,12 +2541,14 @@ window.KI = (function () {
 	/* ==========================================================================
 	   Baustein: Kausalkette ordnen. Falsche Glieder kommen in den Korb.
 	   cfg: { id, ketten:[{ name, titel, auftrag, schritte:[String], falsche:[String] }], fertig?, ohneNeu? }
+	   Kombi (2026-12-24): schritte mit "… [Wort] …" und extra:[Ablenkwörter] statt falsche: Sätze ordnen UND Lücken füllen
 	   fertig({ fehlversuche, tipp, sterne }) wird nach der richtigen Kette aufgerufen (2026-11-11, für Lernpfade); ohneNeu: kein Neustart-Knopf
 	   ========================================================================== */
 	KI.kette = function (behaelter, cfg) {
 		const kopf = kopfzeile(behaelter, cfg.ketten, cfg.id, starte);
 		const auftrag = el("div", "auftrag"); behaelter.appendChild(auftrag);
 		const feld = el("div", "kettenfeld"); behaelter.appendChild(feld);
+		const bank = el("div", "wortbank kettenbank"); bank.hidden = true; behaelter.appendChild(bank);
 		const steuer = el("div", "leiste");
 		const pruefKnopf = KI.hauptKnopf("pruefen", "Prüfen");
 		steuer.appendChild(pruefKnopf);
@@ -2548,14 +2558,14 @@ window.KI = (function () {
 		steuer.appendChild(neuKnopf);
 		behaelter.appendChild(steuer);
 		const rueck = el("p", "rueck"); behaelter.appendChild(rueck);
-		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null;
-		const grp = "kette_" + cfg.id, wach = KI.waechter();
+		let nr = 0, runde, vorrat, plaetze, korb, kette, karten = [], fertig = false, bilanz = null, luecken = [], woerter = [];
+		const grp = "kette_" + cfg.id, grpW = "kettenwort_" + cfg.id, wach = KI.waechter();
 		const heft = KI.heftleiste(behaelter, () => {
 			const b = [{ art: "titel", t: kette.titel + KI.durchgangTitel(runde) }].concat(bilanz ? [bilanz] : []);
 			plaetze.forEach((p, i) => {
 				const k = p.querySelector(".karte");
 				if (i) b.push({ art: "pfeil" });
-				b.push({ art: "kasten", teile: [{ t: k ? k.innerHTML : "…" }], groesse: 24 });
+				b.push({ art: "kasten", teile: [{ t: !k ? "…" : mitLuecken() ? kette.schritte[i].replace(/\[([^\]]+)\]/g, '<b style="color:#0000BF">$1</b>') : k.innerHTML }], groesse: 24 });
 			});
 			return KI.blattBild(b);
 		}, cfg.id);
@@ -2575,6 +2585,43 @@ window.KI = (function () {
 			if (herkunft.classList.contains("platz") && !herkunft.querySelector(".karte")) herkunft.querySelector(".nr").hidden = false;
 			if (!fertig) rueck.textContent = "";
 		});
+		/* Kombi Ordnen + Lücken (Kast 2026-12-24: „dass man beim Sortieren auch Lücken füllen muss … Kombisimulation“): Steht in
+		   schritte ein [Wort], wird es zur Lücke, dazu eine Wortbank mit Ablenkwörtern (kette.extra). Keine falsche anbieten:
+		   Sätze ohne Lücke wären sofort als falsch erkennbar. */
+		function mitLuecken() { return kette.schritte.some(t => /\[[^\]]+\]/.test(t)); }
+		function leere(z) {
+			if (z._wort) { z._wort.classList.remove("benutzt"); z._wort._luecke = null; }
+			z._wort = null; z.textContent = ""; z.classList.remove("voll");
+		}
+		function fuelle(z, w) {
+			if (z.dataset.gesperrt || w.dataset.gesperrt) return;
+			if (w._luecke && w._luecke !== z) leere(w._luecke);
+			if (z._wort && z._wort !== w) leere(z);
+			z._wort = w; w._luecke = z; w.classList.add("benutzt"); z.textContent = w.textContent; z.classList.add("voll");
+			if (!fertig) rueck.textContent = "";
+		}
+		KI.ziehGruppe(grpW, ".kettenfeld .luecke, .kettenbank", (w, z) => { if (z.classList.contains("luecke")) fuelle(z, w); });
+		function woerterZurueck() {
+			KI.auswahlWeg(grpW);
+			luecken.forEach(z => { if (!z.dataset.gesperrt) leere(z); });
+			for (const w of mischen(woerter)) if (!w.dataset.gesperrt) bank.appendChild(w);
+		}
+		function satzMitLuecken(k, text) {
+			k.innerHTML = "";
+			text.split(/(\[[^\]]+\])/).forEach(t => {
+				if (!t.startsWith("[")) { if (t) k.appendChild(document.createTextNode(t)); return; }
+				const z = el("span", "luecke"); z._loesung = t.slice(1, -1); let frei = false;
+				/* Wort gewählt: Antippen füllt die Lücke. Nichts gewählt: Antippen nimmt das Wort wieder heraus. Ziehen bewegt den Satz. */
+				z.addEventListener("pointerdown", e => { frei = !gruppen[grpW].auswahl && !gruppen[grp].auswahl; if (gruppen[grpW].auswahl) e.stopPropagation(); });
+				z.addEventListener("click", e => {
+					const w = gruppen[grpW].auswahl;
+					if (w) { KI.auswahlWeg(grpW); fuelle(z, w); e.stopPropagation(); }
+					else if (frei && z._wort && !z.dataset.gesperrt) { leere(z); KI.auswahlWeg(grp); e.stopPropagation(); }
+				});
+				luecken.push(z); k.appendChild(z);
+			});
+			k.addEventListener("pointerdown", () => KI.auswahlWeg(grpW));
+		}
 		/* Schummelschutz (Kast 2026-10-27): Prüfen färbt keine Karte und sagt nur, wie viele Glieder falsch stehen; danach liegen
 		   ALLE Bausteine gemischt im Vorrat. Die Lösung wird nie aufgedeckt (Kast: „Dann bekommt man die Lösung ja erst recht ganz
 		   einfach“). Beliebig viele Versuche, Sterne 3 / 2 / 1 / 0. Fehlversuche überstehen Neuladen und Stufenwechsel (KI.runde). */
@@ -2596,11 +2643,15 @@ window.KI = (function () {
 			p.appendChild(k); p.querySelector(".nr").hidden = true;
 			if (herkunft.classList.contains("platz") && herkunft !== p) herkunft.querySelector(".nr").hidden = false;
 			k.dataset.gesperrt = "1"; k.classList.add("tipp");
+			k.querySelectorAll(".luecke").forEach(z => {
+				const w = woerter.find(x => x.textContent === z._loesung && !x.dataset.gesperrt);
+				if (w) { fuelle(z, w); z.dataset.gesperrt = w.dataset.gesperrt = "1"; }
+			});
 		}
 		function tipp() {
 			if (fertig || !KI.ordnenTippErlaubt(runde)) return;
 			KI.auswahlWeg(grp);
-			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j; });
+			const offen = plaetze.map((p, j) => j).filter(j => { const k = plaetze[j].querySelector(".karte"); return !k || k._j !== j || [...k.querySelectorAll(".luecke")].some(z => z.textContent !== z._loesung); });
 			if (!offen.length) return;
 			const j = offen[Math.floor(Math.random() * offen.length)];
 			runde.setzeTipp(j); festsetzen(j); rueck.textContent = ""; versuchsStatus();
@@ -2609,7 +2660,8 @@ window.KI = (function () {
 			nr = i; kette = cfg.ketten[i]; runde = KI.runde(cfg.id, i); fertig = false; bilanz = null;
 			kopf.markiere(i);
 			const v = runde.fehlversuche;
-			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + KI.ordnenHinweis(runde, "Glieder");
+			auftrag.innerHTML = '<p style="margin:0 0 0.6rem">' + kette.auftrag + "</p>" + (mitLuecken() && !runde.fehlversuche ? KI.rundenHinweis(runde, KI.du("Beim Prüfen erfährst du nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.", "Beim Prüfen erfahren Sie nur, wie viele Sätze und Wörter falsch sind. Falsches liegt dann wieder gemischt da.")) : KI.ordnenHinweis(runde, "Glieder"));
+			luecken = []; woerter = []; bank.innerHTML = ""; bank.hidden = !mitLuecken();
 			feld.innerHTML = ""; rueck.textContent = ""; rueck.className = "rueck"; heft.hidden = true; pruefKnopf.disabled = false; neuKnopf.hidden = true;
 			vorrat = el("div", "vorrat", '<div class="titel">Bausteine (ziehen oder antippen)</div>');
 			const rechts = el("div", "kette", '<div class="titel">Kette</div>');
@@ -2621,35 +2673,45 @@ window.KI = (function () {
 			});
 			korb = el("div", "korb muell", '<div class="kopf2">' + KI.icon("kreuz", 16) + " Gehört nicht in die Kette</div>");
 			korb.style.borderColor = "#999"; korb.style.minHeight = "60px";
-			rechts.appendChild(korb);
+			if (!mitLuecken()) rechts.appendChild(korb);
 			const alle = kette.schritte.map((t, j) => ({ t, j })).concat((kette.falsche || []).map(t => ({ t, j: -1 })));
 			karten = mischen(alle).map(a => {
 				const k = el("div", "karte satz", a.t);
+				if (mitLuecken()) satzMitLuecken(k, a.t);
 				k._j = a.j;   /* Lösung nicht im Seitenquelltext (kein data-…) */
 				KI.ziehbar(k, grp);
 				vorrat.appendChild(k);
 				return k;
 			});
 			feld.appendChild(vorrat); feld.appendChild(rechts);
+			if (mitLuecken()) woerter = mischen(luecken.map(z => z._loesung).concat(kette.extra || [])).map(t => {
+				const w = el("button", "wort", t);
+				w.addEventListener("pointerdown", () => KI.auswahlWeg(grp));
+				KI.ziehbar(w, grpW); bank.appendChild(w); return w;
+			});
 			if (runde.tipp !== null) festsetzen(runde.tipp);
 			versuchsStatus();
 		}
 		pruefKnopf.addEventListener("click", () => {
 			if (fertig) return;
 			const leer = plaetze.filter(p => !p.querySelector(".karte")).length;
-			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = "Es sind noch " + leer + " Plätze frei."; return; }
+			if (leer) { rueck.className = "rueck schlecht"; rueck.textContent = leer === 1 ? "Es ist noch 1 Platz frei." : "Es sind noch " + leer + " Plätze frei."; return; }
+			const lfrei = luecken.filter(z => !z._wort).length;
+			if (lfrei) { rueck.className = "rueck schlecht"; rueck.textContent = lfrei === 1 ? "Es ist noch 1 Lücke frei." : "Es sind noch " + lfrei + " Lücken frei."; return; }
 			let falsch = 0;
+			const wfalsch = luecken.filter(z => z.textContent !== z._loesung).length;
 			plaetze.forEach((p, j) => { if (p.querySelector(".karte")._j !== j) falsch++; });
-			if (falsch === 0) {
+			if (falsch === 0 && !wfalsch) {
 				const v = runde.fehlversuche;
 				bilanz = KI.ordnenBilanz(v, runde.tipp !== null);
 				const s = runde.sterne(KI.sterneNachFehlversuchen(v));
 				fertig = true;
 				rueck.className = "rueck gut";
-				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
+				rueck.innerHTML = "Die Kette stimmt! " + KI.sterneHtml(s) + KI.durchgangHtml(runde) + (!mitLuecken() && vorrat.querySelector(".karte") ? " Die übrigen Bausteine gehören nicht dazu." : "");
 				plaetze.forEach(p => p.querySelector(".karte").classList.add("richtig"));
 				vorrat.querySelectorAll(".karte").forEach(k => korb.appendChild(k));
 				behaelter.querySelectorAll(".karte").forEach(k => k.dataset.gesperrt = "1");
+				luecken.forEach(z => { z.classList.add("richtig"); z.dataset.gesperrt = "1"; }); bank.hidden = true;
 				pruefKnopf.disabled = true; neuKnopf.hidden = !!cfg.ohneNeu;
 				KI.speicher.schreib("sterne_" + cfg.id + "_" + nr, Math.max(s, KI.speicher.lies("sterne_" + cfg.id + "_" + nr, 0)));
 				KI.bestwert(cfg.id, s); kopf.markiere(nr);
@@ -2659,9 +2721,15 @@ window.KI = (function () {
 				return;
 			}
 			const v = runde.fehlversuch();
-			if (!KI.ordnenLiegenLassen(v)) zurueckInDenVorrat(); else KI.auswahlWeg(grp);
+			const alles = () => { zurueckInDenVorrat(); woerterZurueck(); };
+			/* Bei der Kombi kommt nur zurück, was falsch ist: alle Sätze, alle Wörter oder beides */
+			if (!KI.ordnenLiegenLassen(v)) { if (falsch) zurueckInDenVorrat(); if (wfalsch) woerterZurueck(); } else { KI.auswahlWeg(grp); KI.auswahlWeg(grpW); }
+			const saetze = falsch === 1 ? "Ein Satz steht" : falsch + " Sätze stehen", wort = wfalsch === 1 ? "ein Wort passt" : wfalsch + " Wörter passen";
+			const meldung = falsch && wfalsch ? saetze + " an der falschen Stelle und " + wort + " nicht. Alles liegt wieder gemischt da."
+				: falsch ? "Die Wörter passen, aber " + (falsch === 1 ? "ein Satz steht" : saetze) + " an der falschen Stelle. Die Sätze liegen wieder gemischt da."
+				: "Die Reihenfolge stimmt, aber " + wort + " nicht. Die Wörter liegen wieder gemischt da.";
 			rueck.className = "rueck schlecht";
-			rueck.innerHTML = KI.ordnenRaten(wach, zurueckInDenVorrat) ? KI.GERATEN_ORDNEN : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
+			rueck.innerHTML = KI.ordnenRaten(wach, alles) ? KI.GERATEN_ORDNEN : mitLuecken() && !KI.ordnenLiegenLassen(v) ? meldung : KI.ordnenFehler(v, (falsch === 1 ? "Ein Glied steht" : falsch + " Glieder stehen") + " an der falschen Stelle.");
 			auftrag.querySelector(".rundenhinweis") && auftrag.querySelector(".rundenhinweis").remove();
 			versuchsStatus();
 		});
@@ -3812,7 +3880,7 @@ window.KI = (function () {
    Klasse 12, B.7.2 Erzeugung sinusförmiger Wechselspannung: interaktive Übungen (Anrede Sie)
    fachsprache   drei Texte als Stufen: Fluss und Spannung, Flussdichte und Frequenz, Spannung und Strom
    rechenfehler  zwei Stufen: Herleitung von U_max, Rechnung mit Zahlen
-   Vereinbarung mit dem Blatt: α zwischen B und n, Φ = B·A·cos(ω·t), U_Ind = −N·dΦ/dt = N·B·A·ω·sin(ω·t)
+   Vereinbarung mit dem Blatt: α zwischen B und n, Φ = B·A·cos(ω·t), U_Ind = −N·Φ̇ = N·B·A·ω·sin(ω·t)
    Quellen nie auf GitHub, nur die gebaute HTML.
    ========================================================================== */
 "use strict";
@@ -3820,7 +3888,7 @@ const BAU = {};
 /* Erklärungen: Formelzeichen kursiv, Brüche als Brüche (Einheiten nach einer Zahl bleiben gerade) */
 function formel(e) {
 	const i = z => "<i>" + z + "</i>", b = (z, n) => KI.bruch(z, n);
-	return e.replace(/dΦ\/dt/g, b("d<i>Φ</i>", "d<i>t</i>")).replace("T = 1/f", i("T") + " = " + b("1", i("f"))).replace("T = 2π/ω", i("T") + " = " + b("2π", i("ω"))).replace("Vs/m²", b("Vs", "m²")).replace("V/s", b("V", "s"))
+	return e.replace(/Φ̇/g, KI.punkt(i("Φ"))).replace("T = 1/f", i("T") + " = " + b("1", i("f"))).replace("T = 2π/ω", i("T") + " = " + b("2π", i("ω"))).replace("Vs/m²", b("Vs", "m²")).replace("V/s", b("V", "s"))
 		.replace("2π geteilt durch T", b("2π", i("T"))).replace("mal T.", "mal " + i("T") + ".").replace("2π · T", "2π · " + i("T")).replace(/U_max/g, i("U") + "<sub>max</sub>").replace("A_eff = A·cos", i("A") + "<sub>eff</sub> = " + i("A") + " · cos")
 		.replace(/(^|[^>\wäöüß])([αωΦft])(?![\wäöüß<])/g, (m, v, z) => v + i(z)).replace(/(parallel zu|Flussdichte|Feld|Zeit) ([BT])(?![\wäöü])/g, (m, v, z) => v + " " + i(z));
 }
@@ -3833,7 +3901,7 @@ const FS_TEXTE = [
 		name: "Fluss und Spannung", titel: "Lucias Erklärung: Wann ist die Spannung am größten?", wer: "Lucias Erklärung", falsch: 5,
 		teile: [
 			"Eine Spule dreht sich mit konstanter Winkelgeschwindigkeit in einem homogenen Magnetfeld. Steht die Spulenfläche ",
-			{ f: "parallel", r: "senkrecht", w: ["schräg", "verkehrt"], e: "Steht die Fläche senkrecht zu den Feldlinien, gehen am meisten Feldlinien hindurch. Der Normalenvektor ist dann parallel zu B." },
+			{ f: "parallel", r: "senkrecht", w: ["schräg", "verkehrt"], e: "Steht die Fläche senkrecht zu den Feldlinien, gehen am meisten Feldlinien hindurch. Die Flächennormale ist dann parallel zu B." },
 			" zu den Feldlinien, ist der magnetische Fluss durch die Spule ",
 			{ t: "maximal", e: "Mehr Feldlinien als in dieser Stellung können nicht durch die Spule gehen: Der Fluss ist maximal." },
 			". In diesem Moment ist die ",
@@ -3847,9 +3915,9 @@ const FS_TEXTE = [
 			". Deshalb ist der Betrag der Spannung jetzt ",
 			{ f: "minimal", r: "maximal", w: ["null", "konstant"], e: "Größte Änderungsrate des Flusses heißt größter Betrag der Spannung." },
 			". Die Spannung folgt also nicht dem Wert des Flusses, sondern der ",
-			{ f: "Größe", r: "Steigung", w: ["Fläche", "Länge"], e: "Die Spannung hängt von dΦ/dt ab, also von der Steigung der Kurve." },
+			{ f: "Größe", r: "Steigung", w: ["Fläche", "Länge"], e: "Die Spannung hängt von Φ̇ ab, also von der Steigung der Kurve." },
 			" seiner Kurve im Diagramm. Wegen des Minuszeichens im Induktionsgesetz ist sie positiv, solange der Fluss ",
-			{ f: "steigt", r: "fällt", w: ["ruht", "maximal bleibt"], e: "Fällt der Fluss, ist dΦ/dt negativ. Mit dem Minuszeichen im Induktionsgesetz wird die Spannung positiv." },
+			{ f: "steigt", r: "fällt", w: ["ruht", "maximal bleibt"], e: "Fällt der Fluss, ist Φ̇ negativ. Mit dem Minuszeichen im Induktionsgesetz wird die Spannung positiv." },
 			". Nach einer ganzen ",
 			{ t: "Periode", e: "Eine Periode ist die Zeit T für eine ganze Umdrehung." },
 			" wiederholt sich alles."
@@ -3866,8 +3934,8 @@ const FS_TEXTE = [
 			{ t: "konstant", e: "Der Magnet bleibt gleich, also auch die Flussdichte B. Es ändert sich der Fluss Φ durch die Spule." },
 			". Der magnetische ",
 			{ f: "Südpol", r: "Fluss", w: ["Strom", "Kreislauf"], e: "Der Fluss Φ beschreibt, wie viel Feld durch die Spulenfläche geht. Er ändert sich beim Drehen." },
-			" durch die Spule ändert sich dagegen, weil sich die wirksame ",
-			{ f: "Flussdichte", r: "Fläche", w: ["Windungszahl", "Drahtlänge"], e: "Beim Drehen ändert sich die wirksame Fläche A_eff = A·cos α, nicht das Feld." },
+			" durch die Spule ändert sich dagegen, weil sich die effektive ",
+			{ f: "Flussdichte", r: "Fläche", w: ["Windungszahl", "Drahtlänge"], e: "Beim Drehen ändert sich die effektive Fläche A_eff = A·cos(α), nicht das Feld." },
 			" der Spule ändert. Die ",
 			{ f: "Winkelgeschwindigkeit", r: "Frequenz", w: ["Periodendauer", "Amplitude"], e: "Umdrehungen pro Sekunde: Das ist die Frequenz f." },
 			" gibt an, wie viele Umdrehungen die Spule in einer Sekunde macht. Ihre Einheit ist ",
@@ -3916,21 +3984,21 @@ BAU.fachsprache = b => KI.fachsprache(b, { id: "fachsprache", texte: FS_TEXTE, m
    ========================================================================== */
 const gr = (z, i, k) => "<span class='nw'><i class='gr" + (k ? " " + k : "") + "'>" + z + "</i>" + (i ? "<sub>" + i + "</sub>" : "") + "</span>";
 const U = gr("U", "Ind"), UM = gr("U", "max"), PH = gr("Φ"), N = gr("N"), B = gr("B", "", "gB"), A = gr("A"), OM = gr("ω"), AL = gr("α"), T = gr("T"), f = gr("f"), t = gr("t"), BR = KI.bruch;
-const z10 = h => "10<sup>" + h + "</sup>", nw = s => "<span class='nw'>" + s + "</span>", dPhi = BR("d<i>Φ</i>", "d<i>t</i>"), wt = nw("(" + OM + " · " + t + ")"), PRO_S = BR("1", "s");
+const z10 = h => "10<sup>" + h + "</sup>", nw = s => "<span class='nw'>" + s + "</span>", dPhi = nw(KI.punkt(gr("Φ"))), wt = nw("(" + OM + " · " + t + ")"), PRO_S = BR("1", "s");
 const setze = teile => UM + " = " + teile.map(nw).join(" · ");
 const RF_AUFGABEN = [
 	{
 		name: "Herleitung", titel: "Herleitung der Maximalspannung", wer: "Cyprians Herleitung", merksatz: "Fluss maximal: Spannung null. Fluss null: Spannung maximal.",
-		angabe: "Eine Spule (" + N + " Windungen, Fläche " + A + ") dreht sich mit konstanter Winkelgeschwindigkeit " + OM + " im homogenen Feld " + B + ". " + AL + " ist der Winkel zwischen Feld und Normalenvektor, bei " + nw(t + " = 0") + " ist " + nw(AL + " = 0") + ".",
+		angabe: "Eine Spule (" + N + " Windungen, Fläche " + A + ") dreht sich mit konstanter Winkelgeschwindigkeit " + OM + " im homogenen Feld " + B + ". " + AL + " ist der Winkel zwischen Feld und Flächennormale, bei " + nw(t + " = 0") + " ist " + nw(AL + " = 0") + ".",
 		zeilen: [
-			{ k: "Wirksame Fläche", r: nw(gr("A", "eff") + " = " + A + " · cos " + AL), e: "Bei α = 0 steht die Spule senkrecht zum Feld, die ganze Fläche ist wirksam: cos 0 = 1.",
-				f: [{ t: nw(gr("A", "eff") + " = " + A + " · sin " + AL), w: [nw(gr("A", "eff") + " = " + A + " · tan " + AL), gr("A", "eff") + " = " + BR(A, "cos " + AL)], e: "α liegt zwischen Feld und <b>Normalenvektor</b>. Bei α = 0 ist die ganze Fläche wirksam, also passt cos α (cos 0 = 1), nicht sin α (sin 0 = 0)." }] },
+			{ k: "Effektive Fläche", r: nw(gr("A", "eff") + " = " + A + " · cos(" + AL + ")"), e: "Bei α = 0 steht die Spule senkrecht zum Feld, die ganze Fläche ist wirksam: cos(0) = 1.",
+				f: [{ t: nw(gr("A", "eff") + " = " + A + " · sin(" + AL + ")"), w: [nw(gr("A", "eff") + " = " + A + " · tan(" + AL + ")"), gr("A", "eff") + " = " + BR(A, "cos(" + AL + ")")], e: "α liegt zwischen Feld und <b>Flächennormale</b>. Bei α = 0 ist die ganze Fläche wirksam, also passt cos(α) mit cos(0) = 1, nicht sin(α) mit sin(0) = 0." }] },
 			{ k: "Gleichmäßige Drehung", r: nw(AL + " = " + OM + " · " + t), e: "Winkel = Winkelgeschwindigkeit mal Zeit.",
 				f: [{ t: AL + " = " + BR(OM, t), w: [AL + " = " + BR(t, OM), nw(AL + " = 2π · " + OM + " · " + t)], e: "ω ist der Winkel pro Zeit. Der Winkel wächst mit der Zeit: α = ω · t. Der Faktor 2π steckt schon in ω." }] },
-			{ k: "Magnetischer Fluss", r: PH + " = " + nw(B + " · " + A + " · cos" + wt), e: "Fluss = Flussdichte mal wirksame Fläche. Die Windungszahl kommt erst im Induktionsgesetz dazu.",
-				f: [{ t: PH + " = " + nw(B + " · " + A + " · cos " + OM), w: [PH + " = " + nw(B + " · " + A + " · " + OM + " · " + t), PH + " = " + nw(B + " · " + OM + " · cos" + wt)], e: "Im Kosinus steht der Winkel α = ω · t. Ohne t wäre der Fluss immer gleich groß." }] },
-			{ k: "Induktionsgesetz", r: U + " = " + nw("−" + N + " · " + dPhi), e: "Entscheidend ist die Änderungsrate dΦ/dt; jede Windung trägt gleich viel bei.",
-				f: [{ t: U + " = " + nw("−" + N + " · " + PH), w: [U + " = " + nw("−" + N + " · " + BR("d<i>t</i>", "d<i>Φ</i>")), U + " = " + nw("−" + BR("1", N) + " · " + dPhi)], e: "Nicht der Fluss selbst, sondern seine Änderungsrate dΦ/dt erzeugt die Spannung." }] },
+			{ k: "Magnetischer Fluss", r: PH + " = " + nw(B + " · " + A + " · cos" + wt), e: "Fluss = Flussdichte mal effektive Fläche. Die Windungszahl kommt erst im Induktionsgesetz dazu.",
+				f: [{ t: PH + " = " + nw(B + " · " + A + " · cos(" + OM + ")"), w: [PH + " = " + nw(B + " · " + A + " · " + OM + " · " + t), PH + " = " + nw(B + " · " + OM + " · cos" + wt)], e: "Im Kosinus steht der Winkel α = ω · t. Ohne t wäre der Fluss immer gleich groß." }] },
+			{ k: "Induktionsgesetz", r: U + " = " + nw("−" + N + " · " + dPhi), e: "Entscheidend ist die Änderungsrate Φ̇; jede Windung trägt gleich viel bei.",
+				f: [{ t: U + " = " + nw("−" + N + " · " + PH), w: [U + " = " + nw("−" + N + " · " + PH + " · " + t), U + " = " + nw("−" + BR("1", N) + " · " + dPhi)], e: "Nicht der Fluss selbst, sondern seine Änderungsrate Φ̇ erzeugt die Spannung." }] },
 			{ k: "Ableiten (Kettenregel)", r: dPhi + " = " + nw("−" + B + " · " + A + " · " + OM + " · sin" + wt), e: "Die Ableitung von cos(ω · t) ist −sin(ω · t) mal innere Ableitung ω.",
 				f: [{ t: dPhi + " = " + nw("−" + B + " · " + A + " · sin" + wt), w: [dPhi + " = " + nw(B + " · " + A + " · " + OM + " · sin" + wt), dPhi + " = " + nw("−" + B + " · " + A + " · " + OM + " · cos" + wt)], e: "Kettenregel: Die innere Ableitung von ω · t ist ω. Der Faktor ω fehlte." },
 					{ t: dPhi + " = " + nw(B + " · " + A + " · " + OM + " · sin" + wt), w: [dPhi + " = " + nw("−" + B + " · " + A + " · sin" + wt), dPhi + " = " + nw("−" + B + " · " + A + " · " + OM + " · cos" + wt)], e: "Die Ableitung des Kosinus ist <b>minus</b> Sinus: Kurz nach t = 0 nimmt der Fluss ab." }] },
