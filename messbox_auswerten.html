@@ -810,7 +810,7 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 .live button:disabled, .leise:disabled { opacity: .4; }
 #start, #notieren { min-height: 3rem; font-size: 1.15rem; border-radius: 10px; } #start { min-width: 8rem; }
 #start.stopp { background: #C62828 !important; border-color: #C62828 !important; }
-#kurz { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; min-height: 3rem; } #kurz span { white-space: nowrap; }
+#kurz { min-height: 3rem; }
 #lauf { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.3rem; } #laufzeit { font-variant-numeric: tabular-nums; }
 .blink { width: .9rem; height: .9rem; border-radius: 50%; background: #C62828; animation: blink 1.2s infinite; } @keyframes blink { 50% { opacity: .25; } }
 #balken { width: 12rem; max-width: 40vw; height: .6rem; border-radius: 1rem; background: #E4E7F0; overflow: hidden; } #balken i { display: block; height: 100%; width: 0; background: #C62828; border-radius: 1rem; }
@@ -847,7 +847,7 @@ input.textfeld, .einst select { font: inherit; padding: .35rem .5rem; border: 1p
 .chip .nur { color: #555; min-width: 2.3rem; justify-content: center; } .chip.weg .nam { color: #8A90A0; text-decoration: line-through; } .chip.weg .nam::before { background: #fff; box-shadow: inset 0 0 0 2px var(--f); }
 .chip input, #teilname { font: inherit; font-size: 1.05rem; border: 1px solid #C3C8D4; border-radius: 8px; padding: .3rem .6rem; margin: 0 .5rem; width: 12rem; max-width: 60vw; }
 .vergl { border-collapse: collapse; } .vergl th, .vergl td { padding: .3rem .8rem; border-bottom: 1px solid #DDE1EA; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .vergl th { font-weight: 600; color: #555; font-size: .95rem; } .vergl td:first-child, .vergl th:first-child { text-align: left; } .vergl td:first-child::before { content: ""; display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; background: var(--f); margin-right: .5rem; } .vergl tr.an td { font-weight: 600; } .verglwrap { overflow-x: auto; max-width: 100%; } @media (max-width: 760px) { .vergl { font-size: .92rem; } .vergl th, .vergl td { padding: .3rem .25rem; } .vergl th { white-space: normal; hyphens: manual; vertical-align: bottom; } .vergl td:first-child::before { margin-right: .3rem; } }
-html.nix .teilen, html.nix #ansichten, html.nix #csvbox { display: none !important; } html.nix #sammeln { background: #0000BF; border-color: #0000BF; color: #fff; font-size: 1.1rem; font-weight: 600; padding: .6rem 1.2rem; }
+html.nix .teilen, html.nix #ansichten, html.nix #mehrbox { display: none !important; } html.nix #sammeln { background: #0000BF; border-color: #0000BF; color: #fff; font-size: 1.1rem; font-weight: 600; padding: .6rem 1.2rem; }
 .werttab thead th { position: static !important; } .werttab thead { position: sticky; top: 0; z-index: 2; }
 #sammler { position: fixed; right: 1rem; bottom: 1rem; width: min(21rem, calc(100vw - 2rem)); background: #fff; border: 1px solid #C3C8D4; border-radius: 14px; box-shadow: 0 8px 30px rgba(20,30,70,.3); padding: .6rem; z-index: 40; text-align: center; } #sammler .sucher { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #222; } #sammler video { width: 100%; height: 100%; object-fit: cover; display: block; } #sammler .sucher::after { content: ""; position: absolute; inset: 8%; border: 3px solid rgba(255,255,255,.75); border-radius: 12px; } #sammler.treffer .sucher::after { border-color: #2ECC5A; border-width: 8px; } #sammler p { margin: .5rem .2rem; min-height: 2.6em; }
 .teilen { position: relative; } #kopierrahmen { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 0; opacity: 0; pointer-events: none; } #bildort { position: absolute; left: 0; top: 0; width: 100%; z-index: 5; visibility: hidden; pointer-events: none; } .ansicht-beides #bildort { width: 62%; } #bildort img { display: block; width: 100%; background: #fff; border-radius: 10px; -webkit-user-select: auto; user-select: auto; } #bildort.blitz { visibility: visible; } #bildort img { box-shadow: 0 6px 24px rgba(20,30,70,.35); }
@@ -858,10 +858,14 @@ html[data-fern] #arten, html[data-fern] #karten, html[data-fern] #bedien, html[d
 /* Start und Messreihen in einer Zeile: So springt das Diagramm beim Start nicht */
 .zeile { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin: .6rem 0; min-height: 3rem; } .zeile > .leiste { margin: 0; } .zeile > #reihen { margin-left: auto; }
 html.nix .zeile > #reihen { margin-left: 0; } html[data-fern] .zeile > #reihen { margin-left: 0; }
+.live { transition: opacity .2s; } .live.fremd { opacity: .42; cursor: pointer; }
+#einstbox { border: 1px solid #C3C8D4; border-radius: 10px; background: #F8F9FE; padding: .7rem .9rem; margin: .6rem 0; } #kurz[aria-expanded=true] { border-color: #0000BF; color: #0000BF; }
+#kurz:not(.nur) .sy { margin-right: .1rem; } .ansicht-beides.ohne .teilen { grid-template-columns: minmax(0, 1fr) !important; } .ansicht-beides.ohne #tabteil { display: none; }
+.groessen td:first-child { font-weight: 600; } #wz button { white-space: nowrap; } #mehrbox .leiste { margin: .2rem 0 .6rem; }
 .unten { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin-top: .9rem; padding-top: .3rem; border-top: 1px solid #DDE1EC; } .unten details.mehr { margin: 0; } .unten details[open] { order: 1; flex: 1 0 100%; } .unten summary { min-height: 2.75rem; display: flex; align-items: center; }
 #teilen { border: 1px solid #0000BF !important; color: #0000BF !important; border-radius: 9px; font-size: 1rem !important; font-weight: 600; padding: .3rem .9rem !important; background: #fff !important; }
 .ansicht-gross .live .spur { top: auto !important; bottom: 0; height: 26% !important; }
-.zeile > #reihen.mehrere { margin-left: 0; } @media (max-width: 760px) { .zeile > #reihen { margin-left: 0; gap: .4rem; } #reihen .leise:not(.nur) { font-size: .9rem; padding: .4rem .5rem; } #bedien { gap: .5rem; } #start { min-width: 6.6rem; padding-left: .6rem; padding-right: .6rem; } #kurz { gap: .2rem .55rem; padding: .4rem .55rem; font-size: .95rem; } .unten { gap: 0 1rem; } }
+.zeile > #reihen.mehrere { margin-left: 0; } @media (max-width: 760px) { .zeile > #reihen { margin-left: 0; gap: .4rem; } #reihen .leise:not(.nur) { font-size: .9rem; padding: .4rem .5rem; } #bedien { gap: .5rem; } #start { min-width: 6.6rem; padding-left: .6rem; padding-right: .6rem; } #kurz { padding: .4rem .55rem; font-size: .9rem; } #wz button:not(.aktiv) { font-size: 0; } #ansichten [data-wert="beides"] { display: none; } input.xfeld { width: 4.4rem; } #notieren { padding-left: .7rem; padding-right: .7rem; } .unten { gap: 0 1rem; } }
 .sy { width: auto; height: 1.45em; vertical-align: -.35em; flex: none; }
 button.nur { min-width: 2.9rem; min-height: 2.6rem; padding: .3rem .6rem; display: inline-flex; align-items: center; justify-content: center; } button.nur .sy { height: 1.6rem; vertical-align: 0; }
 #werkzeuge .bildleiste { margin: 0 0 0 auto !important; } #werkzeuge .bildleiste button { min-width: 2.9rem; min-height: 2.6rem; } #werkzeuge .bildleiste .sy { width: auto !important; height: 1.5rem !important; }
@@ -879,26 +883,26 @@ details.mehr > summary::before { display: none !important; } details.mehr > summ
 <button type="button" class="haupt" id="verbinden" data-sy="box" data-text="Messbox verbinden" hidden></button>
 <div class="tcb gruen auftrag-kasten" id="auf" hidden><div class="tcb-title" id="auft"></div><div class="tcb-body auftrag-text"><ol id="aufx"></ol></div></div>
 <div class="leiste">
- <div class="knopfleiste" id="arten"><button type="button" data-wert="verlauf" data-sy="verlauf" data-text="Verlauf"></button><button type="button" data-wert="punkte" data-sy="punkte" data-text="Punkt für Punkt"></button></div>
+ <div class="knopfleiste" id="arten"><button type="button" data-wert="verlauf" data-sy="verlauf" data-text="Zeitverlauf"></button><button type="button" data-wert="punkte" data-sy="punkte" data-text="Punkt für Punkt"></button></div>
  <div class="knopfleiste rechts" id="ansichten"><button type="button" data-wert="dia" data-sy="dia" title="Diagramm"></button><button type="button" data-wert="tab" data-sy="tab" title="Tabelle"></button><button type="button" data-wert="beides" data-sy="beides" title="Diagramm und Tabelle"></button><button type="button" data-wert="gross" data-sy="gross" title="Große Zahl"></button></div>
 </div>
 <div class="karten" id="karten"></div>
 <div class="zeile"><div class="leiste" id="bedien">
- <button type="button" class="haupt" id="start">▶ Start</button><span id="lauf" hidden><span class="blink"></span><b id="laufzeit"></b><span id="balken"><i></i></span></span><button type="button" class="leise" id="kurz"></button>
- <button type="button" class="haupt" id="zurueck" data-sy="haken" data-text="Messung übernehmen" hidden></button><span id="notiz"><label><span id="xname"></span> = <input class="xfeld" id="xwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label> <span id="xeinheit"></span>&ensp;<button type="button" class="haupt" id="notieren" data-sy="stift" data-text="Notieren"></button></span>
+ <button type="button" class="haupt" id="start">▶ Start</button><span id="lauf" hidden><span class="blink"></span><b id="laufzeit"></b><span id="balken"><i></i></span></span>
+ <button type="button" class="haupt" id="zurueck" data-sy="haken" data-text="Messung übernehmen" hidden></button><span id="notiz"><label><span id="xname"></span> = <input class="xfeld" id="xwert" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label> <span id="xeinheit"></span>&ensp;<button type="button" class="haupt" id="notieren" data-sy="stift" data-text="Notieren"></button></span><button type="button" class="leise" id="kurz" title="Einstellungen" aria-expanded="false" aria-controls="einstbox"></button>
 </div>
-<div class="leiste" id="reihen" hidden><div id="chips"></div><button type="button" class="leise" id="weitere" data-sy="neu" data-text="Weitere Messreihe"></button><button type="button" class="leise" id="sammeln" data-sy="kamera" title="Messreihen anderer Gruppen sammeln"></button><button type="button" class="leise" id="neu" data-sy="blatt" title="Neu beginnen"></button></div></div>
+<div class="leiste" id="reihen" hidden><div id="chips"></div><button type="button" class="leise" id="weitere" data-sy="neu" data-text="Weitere Messreihe"></button><button type="button" class="leise" id="sammeln" data-sy="kamera" title="Messreihen anderer Gruppen sammeln"></button><button type="button" class="leise" id="neu" data-sy="blatt" data-text="Neu" title="Neu beginnen"></button></div></div>
+<div id="einstbox" hidden><div class="einst" id="einst"></div></div>
 <div class="teilen"><div id="diateil"><canvas id="dia" role="img" aria-label="Messdiagramm"></canvas></div><div id="tabteil"><div class="tabs" id="tabs"></div></div><div id="bildort"></div><iframe id="kopierrahmen" title="Bild zum Kopieren" tabindex="-1" aria-hidden="true"></iframe></div>
 <div class="leiste" id="werkzeuge">
- <div class="knopfleiste" id="wz"><button type="button" data-wert="lesen" data-sy="lesen" title="Messpunkt ablesen"></button><button type="button" data-wert="marken" data-sy="marken" title="Zwei Marken"></button><button type="button" data-wert="gerade" data-sy="gerade" title="Ausgleichsgerade"></button></div>
- <button type="button" class="leise" id="anpassen"></button><button type="button" class="leise" id="schieben" data-sy="schieb" title="Kurve verschieben"></button>
+ <div class="knopfleiste" id="wz"><button type="button" data-wert="lesen" data-sy="lesen" data-text="Ablesen" title="Messpunkt ablesen"></button><button type="button" data-wert="marken" data-sy="marken" data-text="Bereich" title="Bereich mit zwei Marken"></button><button type="button" data-wert="gerade" data-sy="gerade" data-text="Gerade" title="Ausgleichsgerade"></button></div>
+ <button type="button" class="leise" id="anpassen"></button><button type="button" class="leise" id="schieben" data-sy="schieb" data-text="Schieben" title="Kurve verschieben"></button>
  <span class="rechts bildleiste"><button type="button" class="leise" id="teilen" data-sy="qr" data-text="Teilen"></button> <button type="button" class="neben" id="kopieren" data-sy="kopie" title="Bild kopieren"></button> <button type="button" class="neben" id="bilddatei" data-sy="laden" title="Bild speichern"></button></span>
 </div>
 <div id="werte"></div>
-<div class="unten"><details class="mehr" id="einstbox"><summary data-sy="zahnrad" data-text="Einstellungen"></summary><div class="mehr-inhalt einst" id="einst"></div></details>
-<details class="mehr" id="altbox"><summary data-sy="uhr" data-text="Frühere Messungen"></summary><div class="mehr-inhalt" id="altliste"></div></details>
-<details class="mehr" id="csvbox"><summary data-sy="tab" data-text="Messwerte für Excel"></summary><div class="mehr-inhalt"><button type="button" class="leise" id="csv" data-sy="laden" data-text="Tabelle speichern"></button></div></details>
-<details class="mehr" id="boxbox"><summary data-sy="box" data-text="Box"></summary><div class="mehr-inhalt"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></details></div>
+<div class="unten"><details class="mehr" id="altbox"><summary data-sy="uhr" data-text="Frühere Messungen"></summary><div class="mehr-inhalt" id="altliste"></div></details>
+<details class="mehr" id="mehrbox"><summary data-sy="punktpunkt" data-text="Mehr"></summary><div class="mehr-inhalt"><div class="leiste"><button type="button" class="leise" id="csv" data-sy="tab" data-text="Messwerte für Excel"></button><span id="sammelplatz"></span></div>
+<div id="boxbox"><div id="boxinfo"></div><p id="neuzeile"><input type="file" id="neudatei" accept=".messbox" hidden><button type="button" class="leise" id="neuknopf" data-sy="laden" data-text="Neues Programm aufspielen"></button> <span id="neutext"></span></p></div></div></details></div>
 <div class="fuss-autor">Kast</div></div>
 <div id="toast" hidden></div>
 <div id="teilzeig" hidden><button type="button" class="neben" id="teilzu" data-sy="kreuz" title="Schließen"></button>
@@ -11031,6 +11035,7 @@ const SYM = {
  neu: '<path d="M2 5h13M2 11h8M2 17h7M17 11v10M12 16h10"/>',
  kopie: '<rect x="8" y="7" width="13" height="14" rx="1.500"/><path d="M5 16H4.500A1.500 1.500 0 0 1 3 14.500v-11A1.500 1.500 0 0 1 4.500 2h10A1.500 1.500 0 0 1 16 3.500V4"/>',
  laden: '<path d="M12 3v12M7 10.500l5 5 5-5M4 20.500h16"/>',
+ punktpunkt: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/></g>',
  zahnrad: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.500"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22M5 5l2.400 2.400M16.600 16.600L19 19M19 5l-2.400 2.400M7.400 16.600L5 19"/>',
  uhr: '<circle cx="12" cy="12" r="9.500"/><path d="M12 6v6l4 2.500"/>',
  box: '<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="8" height="8"/><circle cx="17.500" cy="9.500" r="1.200"/><circle cx="17.500" cy="14.500" r="1.200"/>',
@@ -11229,7 +11234,7 @@ let art = "verlauf", ansicht = "dia", neuZeichnen = true, tabNeu = true, toastUh
 function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(toastUhr); toastUhr = setTimeout(() => $("toast").hidden = true, 3500); }
 function wahl(id, f) { $(id).addEventListener("click", e => { const b = e.target.closest("button[data-wert]"); if (b) f(b.dataset.wert); }); }
 function zeigeWahl(id, w) { $(id).querySelectorAll("button").forEach(b => { b.classList.toggle("aktiv", b.dataset.wert === w); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", b.dataset.wert === w); }); }
-function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "verbunden" : "getrennt"; zeigeHinweis(); }
+function zeigeVerbindung() { $("punkt").classList.toggle("da", box.da); $("verb").textContent = FERN ? M ? new Date(M.zeit).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "" : box.da ? "" : "getrennt"; $("punkt").title = box.da ? "verbunden" : "getrennt"; zeigeHinweis(); }
 function zeigeHinweis() {
  if (FERN) { $("hinweis").hidden = !!reihen().length; $("hinweis").textContent = "Messbox anstecken und verbinden, oder QR-Codes von Messungen sammeln."; $("verbinden").hidden = !!reihen().length || !(navigator.usb || APFEL); return; }
  let t = "";
@@ -11243,7 +11248,7 @@ function zeigeHinweis() {
 }
 /* SS495A: linear bis mindestens ±60 mT, darüber geht er in die Sättigung. Der Nullpunkt zählt mit */
 const zuStark = () => !!box.d && box.kopf.some((k, i) => k === 5 && Math.abs(box.d.wert[i] + box.d.null[i]) > 60);
-let punktB = 0;   // Buchse für „Punkt für Punkt“
+let punktB = -1;   // Buchse für „Punkt für Punkt“
 /* Zeichen in den Karten: Säule steigt mit der Temperatur, Pfeil zeigt Richtung und Stärke des Felds längs des Stabs */
 const THERMO = '<svg viewBox="0 0 30 64"><path d="M9 40V10a6 6 0 0 1 12 0v30a11 11 0 1 1-12 0z" fill="#fff" stroke="#555" stroke-width="2"/><circle cx="15" cy="49" r="7.500" fill="#BF0000"/><rect class="saeule" x="12.500" y="10" width="5" height="40" fill="#BF0000"/><path d="M22 14h4M22 21h3M22 28h4M22 35h3" stroke="#555" stroke-width="1.500"/></svg>';
 const STAB = '<svg viewBox="0 0 84 64"><rect x="2" y="25" width="38" height="14" rx="3" fill="#E9ECF2" stroke="#555" stroke-width="2"/><rect x="33" y="28" width="5" height="8" fill="#222"/><path d="M8 32h16" stroke="#9AA" stroke-width="2"/><g class="pfeil" fill="none" stroke="#00838F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path/></g></svg>';
@@ -11260,9 +11265,10 @@ function koepfe() {
  const da = [0, 1].filter(i => KOPF[box.kopf[i]]);
  if (!da.includes(punktB) || (A.kopf && box.kopf[punktB] !== A.kopf)) { const i = da.find(i => box.kopf[i] === A.kopf); punktB = i !== undefined ? i : da.find(i => box.kopf[i] === 5) ?? da[0] ?? 0; }
  $("karten").replaceChildren(...da.map(i => {
-  const k = KOPF[box.kopf[i]], w = el("b"), s = el("small", { textContent: `Buchse ${i + 2} · ${k.name}` });
+  const k = KOPF[box.kopf[i]], w = el("b"), s = el("small", { textContent: (da.length > 1 && box.kopf[0] === box.kopf[1] ? `Buchse ${i + 2} · ` : "") + k.name, title: `Buchse ${i + 2}` });
   const p = el("span", { className: "zeichen" }); p.innerHTML = box.kopf[i] === 1 ? THERMO : STAB;
   const c = el("div", { className: "live" }, el("canvas", { className: "spur" }), p, el("span", { className: "zahl" }, s, w)); c.dataset.b = i; c.dataset.kopf = box.kopf[i]; c.style.setProperty("--f", k.farbe); c.style.setProperty("--h", k.farbe + "12");
+  c.onclick = e => { if (e.target.closest("button") || art !== "punkte" || i === punktB) return; if (reihen().length) return toast("Für eine andere Messgröße erst „Neu“ antippen."); punktB = i; bedienung(); einstellungen(); neuZeichnen = tabNeu = true; };
   if (box.kopf[i] === 5) { const n = schild(el("button", { type: "button" }), "null", "Nullen", "Auf null setzen"); n.onclick = () => { verlaufY[i].length = 0; befehl("/null", { b: i }).then(() => toast("Auf null gesetzt."), () => toast("Nicht angekommen, bitte noch einmal.")); }; c.append(n); }
   return c;
  }));
@@ -11274,18 +11280,19 @@ function lebendig() {
  const l = M && M.laeuft, t = l ? (M.ms || 0) / 1000 : 0; $("lauf").hidden = !l; if (l) { $("laufzeit").textContent = Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") + (M.dauer ? " von " + dauerText(M.dauer) : ""); $("balken").hidden = !M.dauer; $("balken").firstChild.style.width = Math.min(100, 100 * t / (M.dauer || 1)) + "%"; }
 }
 function setArt(a, still) { if (M && M.laeuft && a !== "verlauf") { toast("Erst die Messung stoppen."); return; } art = a; if (!still) { E.art = a; sichereE(); if (reihen().some(m => m.art !== a)) { merkeM(); M = null; dabei = []; marken = wahlP = null; } } zeigeWahl("arten", a); bedienung(); einstellungen(); neuZeichnen = tabNeu = true; }
-function setAnsicht(a, still) { ansicht = a; if (!still) { E.ansicht = a; sichereE(); } $("blatt").className = "blatt ansicht-" + a; zeigeWahl("ansichten", a); neuZeichnen = tabNeu = true; }
+function setAnsicht(a, still) { ansicht = a; if (!still) { E.ansicht = a; sichereE(); } $("blatt").className = "blatt ansicht-" + a + (reihen().length ? "" : " ohne"); zeigeWahl("ansichten", a); neuZeichnen = tabNeu = true; }
 const erste = () => M || dabei[0], spalte = () => { const m = erste(); return m && m.art === "punkte" && m.spalte || teileSpalte(A.spalte || E.spalte); }, kopfP = () => { const m = erste(); return m && m.kopf || box.kopf[punktB]; };
 const nameHtml = s => s.length === 1 && /[a-zA-Zℓφϑλ]/.test(s) ? el("i", { className: "gr", textContent: s }) : document.createTextNode(s);
 const rate = () => A.rate || E.rate, taktS = () => A.takt || E.takt, dauer = () => A.dauer || E.dauer;
 function bedienung() {
  const v = art === "verlauf", l = !!(M && M.laeuft), mess = box.kopf.some(k => KOPF[k]);
- $("start").hidden = $("kurz").hidden = !v; $("notiz").hidden = v; reihenLeiste();
- schild($("start"), l ? "stopp" : "start", l ? "Stopp" : "Start"); $("start").classList.toggle("stopp", l); $("kurz").hidden = !v || l; $("start").disabled = !l && !mess; $("notieren").disabled = !mess;
- const r = []; if (box.kopf.includes(5)) r.push(["feld", de(rate(), rate() % 1 ? 2 : 0) + "/s"]); if (box.kopf.includes(1)) r.push(["thermo", taktS() === 1 ? "1/s" : "alle " + taktS() + " s"]); r.push(["sand", dauer() ? dauerText(dauer()) : "∞"]);
- $("kurz").innerHTML = r.map(([n, w]) => `<span>${sym(n)}&#8202;${w}</span>`).join("") + sym("zahnrad"); $("kurz").title = "Einstellungen"; $("kurz").setAttribute("aria-label", "Einstellungen"); $("kurz").disabled = l;
+ $("start").hidden = !v; $("notiz").hidden = v; reihenLeiste();
+ schild($("start"), l ? "stopp" : "start", l ? "Stopp" : "Start"); $("start").classList.toggle("stopp", l); $("kurz").hidden = l; $("start").disabled = !l && !mess; $("notieren").disabled = !mess;
+ const h = box.kopf.includes(5), w = v ? [h ? de(rate(), rate() % 1 ? 2 : 0) + " Werte/s" : taktS() === 1 ? "jede Sekunde" : "alle " + taktS() + " s", ...(h && box.kopf.includes(1) && taktS() !== 1 ? ["Temperatur alle " + taktS() + " s"] : []), dauerText(dauer())].join(", ") : "";
+ schild($("kurz"), "zahnrad", w, "Einstellungen" + (w ? ": " + w : "")); $("kurz").classList.toggle("nur", !w); if (l) einstZu(); $("kurz").setAttribute("aria-expanded", !$("einstbox").hidden);
+ const kt = [...document.querySelectorAll(".live")]; kt.forEach(c => { const i = +c.dataset.b, fremd = !v && kt.length > 1 && i !== punktB, q = c.querySelector("small"), n = (kt.length > 1 && box.kopf[0] === box.kopf[1] ? `Buchse ${i + 2} · ` : "") + (KOPF[box.kopf[i]] || { name: "" }).name + (fremd && !reihen().length ? " · antippen" : ""); c.classList.toggle("fremd", fremd); if (q.textContent !== n) q.textContent = n; });
  const s = spalte(); $("xname").replaceChildren(nameHtml(s.name)); $("xeinheit").textContent = s.einheit;
- $("zurueck").hidden = !A.rueck || l || !hatWerte(M); $("arten").hidden = !!(A.auftrag && A.art); $("werkzeuge").hidden = !hatWerte(M); $("schieben").hidden = !(v && gruppe() && !l);
+ $("zurueck").hidden = !A.rueck || l || !hatWerte(M); $("arten").hidden = !!(A.auftrag && A.art); $("werkzeuge").hidden = !hatWerte(M); $("csv").hidden = !hatWerte(M); const ohne = !reihen().length; if ($("blatt").classList.contains("ohne") !== ohne) { $("blatt").classList.toggle("ohne", ohne); neuZeichnen = true; } $("schieben").hidden = !(v && gruppe() && !l);
  if (!v && !$("xwert").value && document.activeElement !== $("xwert")) naechstesX();
 }
 function einstellungen() {
@@ -11298,12 +11305,11 @@ function einstellungen() {
   const f = el("input", { className: "textfeld", value: (s => s.name + (s.einheit ? " in " + s.einheit : ""))(spalte()), maxLength: 40, size: 14 });
   f.onchange = () => { const s = teileSpalte(f.value); E.spalte = f.value.trim() || "x"; delete A.spalte; reihen().forEach(m => { if (m.art === "punkte") { m.spalte = s; m === M ? geaendert() : schreibe(m); } }); sichereE(); bedienung(); neuZeichnen = tabNeu = true; };
   z.push(el("label", {}, "Eingetippte Größe: ", f));
-  const da = [0, 1].filter(i => KOPF[box.kopf[i]]);
-  if (da.length > 1) sel("Gemessen wird:", da, punktB, i => KOPF[box.kopf[i]].name + " (Buchse " + (i + 2) + ")", i => { if (reihen().length) neuBeginnen(); punktB = i; neuZeichnen = tabNeu = true; });
  }
  $("einst").replaceChildren(...z);
 }
-$("kurz").onclick = () => { $("einstbox").open = true; $("einstbox").scrollIntoView({ block: "center", behavior: "smooth" }); };
+const einstZu = () => { $("einstbox").hidden = true; $("kurz").setAttribute("aria-expanded", false); };
+$("kurz").onclick = () => { const zu = !$("einstbox").hidden; $("einstbox").hidden = zu; $("kurz").setAttribute("aria-expanded", !zu); };
 
 /* ---------- Messen ---------- */
 let startet = false;
@@ -11318,7 +11324,7 @@ $("start").onclick = async () => {
    if (gruppe() && M && voll()) { startet = false; return; } merkeM();
    const lauf = Number(await befehl("/start", { rate: rate(), takt: taktS(), dauer: Math.round(dauer() * 1000) }));
    const vorher = !gruppe() && hatWerte(M); if (gruppe() && M) dabei.push(M); if (gruppe() && dabei[0].art !== "verlauf") dabei = [];
-   M = leer("verlauf"); Object.assign(M, { boot: box.boot, lauf, rate: rate(), takt: taktS(), dauer: dauer(), laeuft: true, von: A.von }); ordne(); schiebt = false; marken = null; wahlP = null; bedienung(); neuZeichnen = tabNeu = true; frage(); wachBleiben(); if (vorher) toast("Die vorige Messung steht unter „Frühere Messungen“.");
+   M = leer("verlauf"); Object.assign(M, { boot: box.boot, lauf, rate: rate(), takt: taktS(), dauer: dauer(), laeuft: true, von: A.von }); ordne(); schiebt = false; marken = null; wahlP = null; bedienung(); neuZeichnen = tabNeu = true; frage(); wachBleiben(); if (vorher && !E.kenntAlt) { E.kenntAlt = 1; sichereE(); toast("Die vorige Messung steht unter „Frühere Messungen“."); }
   }
  } catch (e) { toast("Die Box antwortet nicht. Bitte noch einmal antippen."); }
  startet = false;
@@ -11356,14 +11362,13 @@ function lege(m) { if (M || dabei.length) dabei.push(m); else M = m; ordne(); }
 function benenne(m, name) { m.name = name.trim().slice(0, 40); m === M ? geaendert() : schreibe(m); neuZeichnen = tabNeu = true; }
 function reihenLeiste() {
  const l = !!(M && M.laeuft), R = reihen(), gr = gruppe(), kann = hatWerte(M) && !l;
- document.documentElement.classList.toggle("nix", FERN && !R.length); $("reihen").hidden = !R.length && !FERN; $("reihen").classList.toggle("mehrere", gr); $("weitere").hidden = !kann || FERN; $("neu").hidden = l || !(gr || FERN && M || M && M.art === "punkte"); $("sammeln").hidden = l; if ($("sammeln").dataset.fern !== String(FERN)) { $("sammeln").dataset.fern = FERN; $("sammeln").classList.remove("nur"); schild($("sammeln"), "kamera", FERN ? "Sammeln" : "", "Messreihen anderer Gruppen sammeln"); }
+ document.documentElement.classList.toggle("nix", FERN && !R.length); $("reihen").hidden = !R.length && !FERN; $("reihen").classList.toggle("mehrere", gr); $("weitere").hidden = !kann || FERN; $("neu").hidden = l || !(gr || FERN && M || M && M.art === "punkte"); $("sammeln").hidden = l; if ($("sammeln").dataset.fern !== String(FERN)) { $("sammeln").dataset.fern = FERN; $("sammeln").classList.remove("nur"); schild($("sammeln"), "kamera", FERN ? "Sammeln" : "Von Gruppen sammeln", "Messreihen anderer Gruppen sammeln"); if (FERN) $("neu").before($("sammeln")); else $("sammelplatz").append($("sammeln")); }
  if (benennt && !R.includes(benennt)) benennt = null; if (benennt && $("chips").querySelector("input")) return;
  const kn = (s, x, f) => { const b = schild(el("button", { type: "button" }), s, "", x); b.onclick = f; return b; };
- $("chips").replaceChildren(...R.filter(m => gr || m === benennt || m.name || hatWerte(m) && !l).map(m => {
+ $("chips").replaceChildren(...R.filter(m => gr || m === benennt || m.name).map(m => {
   const c = el("span", { className: "chip" + (gr && m === M ? " an" : "") + (m.weg ? " weg" : "") }); c.style.setProperty("--f", farbeVon(m, KOPF[m.art === "punkte" ? m.kopf : (m.kan[0] || { kopf: 5 }).kopf]));
   if (m === benennt) { const e = el("input", { value: m.name || "", maxLength: 40, placeholder: "z. B. ohne Eisenkern", autocomplete: "off", enterKeyHint: "done" }); e.setAttribute("aria-label", "Name der Messreihe"); const fertig = () => { if (benennt !== m) return; benennt = null; benenne(m, e.value); e.remove(); reihenLeiste(); }; e.onblur = fertig; e.onkeydown = x => { if (x.key === "Enter") { x.preventDefault(); e.blur(); } }; c.append(e); return c; }
   const stift = () => { benennt = m; reihenLeiste(); };
-  if (!gr && !m.name) { const b = schild(el("button", { type: "button", className: "leise" }), "stift", "Benennen", "Messreihe benennen"); b.onclick = stift; return b; }
   const n = el("button", { type: "button", className: "nam", textContent: nameVon(m) }); n.onclick = () => m.weg || m !== M ? wechsle(m) : stift(); n.setAttribute("aria-pressed", m === M); c.append(n);
   if (!l && (m === M || !gr)) { c.append(kn("stift", "Umbenennen", stift)); if (gr) c.append(kn("auge", "Ausblenden", () => verbirg(m)), kn("kreuz", "Aus dem Diagramm nehmen", () => entferne(m))); }
   return c;
@@ -11452,7 +11457,7 @@ function zeichne(g, W, H, F, bild) {
    l.push({ a, teile });
   });
  }
- if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen und Messwert notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
+ if (!bild && !FERN && !S.some(hatWerte) && !(M && M.laeuft) && l.length) { const a = l[0].a, z = l[l.length - 1].a; g.fillStyle = "#8A90A0"; g.textAlign = "center"; g.font = F * 1.25 + "px 'Libertinus Sans','Segoe UI',sans-serif"; g.fillText(art === "punkte" ? spalte().name + " eintippen, dann Notieren" : "Start antippen", (a.L + a.R) / 2, (a.O + a.U) / 2); }
  return l;
 }
 function male() {
@@ -11508,15 +11513,16 @@ $("dia").addEventListener("pointermove", e => {
 });
 ["pointerup", "pointercancel"].forEach(n => $("dia").addEventListener(n, () => { if (zug) { zug = null; $("dia").classList.remove("ziehen"); schiebe(M, M.schub || 0); } if (zieht >= 0) { zieht = -1; $("dia").classList.remove("ziehen"); marken.sort((a, b) => a - b); neuZeichnen = true; } }));
 $("dia").addEventListener("touchmove", e => { if (zieht >= 0 || zug) e.preventDefault(); }, { passive: false });
+const WORT = { schere: "Zuschneiden", ganz: "Ganze Messung", ursprung: "durch (0|0)", aus: "Ausreißer", mit: "Zählt wieder", punkte: "alle gemeinsam", null: "Zurück" };
 function werteZeigen() {
- const w = [], karte = (t, x) => w.push(el("div", { className: "wk" }, el("small", {}, ...[].concat(t)), el("b", { textContent: x }))), knopf = (s, t, f, an) => { const b = schild(el("button", { type: "button", className: "leise" }), s, "", t); if (an !== undefined) b.setAttribute("aria-pressed", an); b.onclick = f; w.push(b); };
- $("anpassen").hidden = art !== "verlauf"; schild($("anpassen"), "anpassen", "", "Skala an Messwerte anpassen"); $("anpassen").setAttribute("aria-pressed", eng); zeigeWahl("wz", schiebt ? "" : E.wz); $("schieben").setAttribute("aria-pressed", schiebt);
- const gr = gruppe(), S = zeigt();
+ const w = [], karte = (t, x) => w.push(el("div", { className: "wk" }, el("small", {}, ...[].concat(t)), el("b", { textContent: x }))), knopf = (s, t, f, an) => { const b = schild(el("button", { type: "button", className: "leise" }), s, WORT[s], t); if (an !== undefined) b.setAttribute("aria-pressed", an); b.onclick = f; w.push(b); };
+ $("anpassen").hidden = art !== "verlauf"; schild($("anpassen"), "anpassen", "Skala", "Skala an Messwerte anpassen"); $("anpassen").setAttribute("aria-pressed", eng); zeigeWahl("wz", schiebt ? "" : E.wz); $("schieben").setAttribute("aria-pressed", schiebt);
+ const gr = gruppe(), S = zeigt(), i = s => el("i", { className: "gr", textContent: s }), zwei = !gr && art === "verlauf" && !!M && M.kan.filter(k => k.n > 1).length > 1;
  /* mehrere Reihen: eine Zeile je Reihe */
+ const groessen = (kopf, zeilen) => w.push(el("div", { className: "verglwrap" }, el("table", { className: "vergl groessen" }, el("thead", {}, el("tr", {}, ...["", ...kopf].map(t => el("th", { textContent: t })))), el("tbody", {}, ...zeilen.map(([kf, ...x]) => { const q = el("tr", {}, el("td", {}, kf.kursiv ? i(kf.achse) : kf.achse), ...x.map(t => el("td", { textContent: t }))); q.style.setProperty("--f", kf.farbe); return q; })))));
  const vergleich = (kopf, zeilen) => { const b = el("tbody"); zeilen.forEach(([m, ...x]) => { const z = el("tr", { className: m === M ? "an" : "" }, el("td", { textContent: nameVon(m) }), ...x.map(t => el("td", { textContent: t }))); z.style.setProperty("--f", PAL[m.farbe]); z.onclick = () => wechsle(m); b.append(z); }); w.push(el("div", { className: "verglwrap" }, el("table", { className: "vergl" }, el("thead", {}, el("tr", {}, ...["Messreihe", ...kopf].map(t => { const h = el("th"), q = t.match(/^(.* )(.)$/); if (q) h.append(q[1], el("i", { className: "gr", textContent: q[2] })); else h.textContent = t; return h; }))), b))); };
  $("wz").querySelector('[data-wert="marken"]').hidden = art === "punkte";
  if (hatWerte(M)) {
-  const i = s => el("i", { className: "gr", textContent: s });
   if (schiebt) {
    const s = (M.versatz || 0) + (M.schub || 0); w.push(el("span", { textContent: `„${nameVon(M)}“ mit dem Finger nach links oder rechts schieben.`, style: "color:#555" })); karte("verschoben um", (s > 0 ? "+" : "") + de(s, 2) + " s"); if (Math.abs(s) > 1e-9 && !zug) knopf("null", "Zurück auf die gemessene Zeit", () => schiebe(M, -(M.versatz || 0)));
   } else if (E.wz === "lesen" || (art === "punkte" && E.wz !== "gerade")) {
@@ -11529,9 +11535,11 @@ function werteZeigen() {
    if (E.wz === "marken") {
     karte(["Δ", i("t")], de(b - a, b - a < 100 ? 2 : 0) + " s");
     if (gr) tafeln().forEach(f => { const kf = KOPF[f.kopf]; vergleich(["Δ " + kf.achse, "Steigung", "Mittelwert"], f.teile.map(({ m, k }) => { const p = bereichP(k, m); if (p.length < 2) return [m, "", "", ""]; const d = p[p.length - 1][1] - p[0][1]; return [m, de(d, kf.st) + " " + kf.einheit, ziff(d / (p[p.length - 1][0] - p[0][0])) + " " + kf.einheit + "/s", de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit]; })); });
+    else if (zwei) groessen(["Änderung", "Steigung", "Mittelwert"], M.kan.map(k => { const kf = KOPF[k.kopf], p = bereichP(k, M); if (p.length < 2) return [kf, "zu wenig Punkte", "", ""]; const d = p[p.length - 1][1] - p[0][1]; return [kf, de(d, kf.st) + " " + kf.einheit, ziff(d / (p[p.length - 1][0] - p[0][0])) + " " + kf.einheit + "/s", de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit]; }));
     else M.kan.forEach(k => { if (!k.n) return; const kf = KOPF[k.kopf], p = bereichP(k, M); if (p.length < 2) return; const d = p[p.length - 1][1] - p[0][1], dt = p[p.length - 1][0] - p[0][0], z = kf.kursiv ? i(kf.achse) : kf.achse; karte(["Δ ", z], de(d, kf.st) + " " + kf.einheit); karte(["Steigung ", z.cloneNode ? z.cloneNode(true) : z], ziff(d / dt) + " " + kf.einheit + "/s"); karte(["Mittelwert ", z.cloneNode ? z.cloneNode(true) : z], de(p.reduce((s, q) => s + q[1], 0) / p.length, kf.st) + " " + kf.einheit); });
     knopf("schere", "Auf diesen Bereich zuschneiden", () => { S.forEach(m => { m.schnitt = [a, b]; if (m !== M) schreibe(m); }); marken = [a + (b - a) * .25, a + (b - a) * .75]; geaendert(); neuZeichnen = tabNeu = true; });
    } else if (gr) tafeln().forEach(f => { const kf = KOPF[f.kopf]; vergleich(["Steigung " + kf.achse, ...(E.ursprung ? [] : ["Achsen\u00adabschnitt"]), "R²"], f.teile.map(({ m, k }) => { const r = regression(bereichP(k, m), E.ursprung); return [m, ...(r ? [ziff(r.a) + " " + kf.einheit + "/s", ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; })); });
+   else if (zwei) groessen(["Steigung", ...(E.ursprung ? [] : ["Achsen\u00adabschnitt"]), "R²"], M.kan.map(k => { const kf = KOPF[k.kopf], r = regression(bereichP(k, M), E.ursprung); return [kf, ...(r ? [ziff(r.a) + " " + kf.einheit + "/s", ...(E.ursprung ? [] : [de(r.b, kf.st + 1) + " " + kf.einheit]), de(r.r2, 4)] : ["zu wenig Punkte", ...(E.ursprung ? [] : [""]), ""])]; }));
    else M.kan.forEach(k => { const kf = KOPF[k.kopf], r = regression(bereichP(k, M), E.ursprung); if (r) { karte(["Steigung ", kf.kursiv ? i(kf.achse) : kf.achse], ziff(r.a) + " " + kf.einheit + "/s"); if (!E.ursprung) karte("Achsenabschnitt", de(r.b, kf.st + 1) + " " + kf.einheit); karte("R²", de(r.r2, 4)); } });
   } else if (art === "punkte") {
    const s = spalte(), kf = KOPF[M.kopf], r = regression(gr && E.gemeinsam ? S.flatMap(zaehlt) : zaehlt(M), E.ursprung);
@@ -11750,7 +11758,7 @@ $("verbinden").onclick = async () => {
  try { await usbStart(await navigator.usb.requestDevice({ filters: [USB_BOX] })); } catch (e) { if (e.name !== "NotFoundError") { console.warn(e); toast("Verbinden ging nicht. Kabel ab, wieder anstecken, noch einmal."); } }
 };
 $("altbox").addEventListener("toggle", () => { if ($("altbox").open) altListe(); });
-function boxInfo() { const d = box.d; if (d && $("boxbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Verbindung: ${usb ? "direkt über USB" : location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
+function boxInfo() { const d = box.d; if (d && $("mehrbox").open) $("boxinfo").textContent = `Box ${d.nr} · 5 V: ${de(d.u5 / 1000, 2)} V · Nullpunkt: ${d.null.map((x, i) => box.kopf[i] === 5 ? "Buchse " + (i + 2) + " " + de(x, 3) + " mT" : "").filter(Boolean).join(", ") || "keiner"} · Verbindung: ${usb ? "direkt über USB" : location.host}`; if (d) $("boxname").textContent = "Box " + d.nr; }
 
 /* neues Programm: Box prüft Freigabe (beide Taster 5 s) und Unterschrift, siehe Messbox/aufspielen.h */
 $("neuknopf").onclick = () => { $("neutext").textContent = "An der Box erst beide Taster 5 s halten."; $("neudatei").value = ""; $("neudatei").click(); };
