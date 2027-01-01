@@ -2029,25 +2029,24 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 	<div class="tcb blau" id="kasten-kraft">
 		<div class="tcb-title">Simulation: Elektronen im Fadenstrahlrohr</div>
 		<div class="tcb-body">
-			<p class="auftrag">1. Starten Sie die Elektronen und lassen Sie an mehreren Stellen der Bahn die Pfeile für <i class="gr gv">v</i> und <i class="gr gF">F</i><sub>L</sub> stehen. Was fällt Ihnen auf?<br>2. Verändern Sie <i class="gr">U</i><sub>B</sub> und <i class="gr gI">I</i>. Wie ändert sich der Bahnradius <i class="gr">r</i>?</p>
+			<p class="auftrag">1. Starten Sie die Elektronen und lassen Sie an den Punkten P<sub>1</sub> bis P<sub>4</sub> die Pfeile für <i class="gr gv">v</i> und <i class="gr gF">F</i><sub>L</sub> stehen. Was fällt Ihnen auf?<br>2. Verändern Sie <i class="gr">U</i><sub>B</sub> und <i class="gr gI">I</i>. Wie ändert sich der Bahnradius <i class="gr">r</i>?</p>
 			<canvas id="c-kraft" class="sim"></canvas>
-			<div class="bildleiste knopfleiste">
-				<button id="btn-k-neu" class="neben" data-icon="reset" title="Bahn und Pfeile löschen"></button>
-				<button id="btn-k-bild" class="neben" data-icon="download" title="Bild herunterladen"></button>
+			<div class="zeile" style="margin-top:0.5rem;gap:0.4rem 0.6rem;flex-wrap:wrap">
+				<span class="knopfleiste"><button id="k-start" class="haupt" style="min-width:7.2rem" title="Start" aria-label="Start"></button><button id="k-pin" title="Pfeile an dieser Stelle stehen lassen"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg> stehen lassen</button></span>
+				<div class="bildleiste knopfleiste" style="margin:0 0 0 auto">
+					<button id="btn-k-neu" class="neben" data-icon="reset" title="Bahn und Pfeile löschen"></button>
+					<button id="btn-k-bild" class="neben" data-icon="download" title="Bild herunterladen"></button>
+				</div>
 			</div>
 			<div id="werte-kraft"></div>
 			<div class="bedienleiste">
-				<div class="bgruppe"><span class="btitel">Magnetfeld</span><span class="knopfleiste" id="k-feld"><button data-wert="ein" class="aktiv" title="Feldsymbol Kreuz" aria-label="Kreuze">&#x2297;</button><button data-wert="aus" title="Feldsymbol Punkt" aria-label="Punkte">&#x2299;</button></span></div>
-				<div class="bgruppe"><span class="btitel">Anzeigen</span><span class="knopfleiste"><button id="k-pfeile" aria-pressed="true" title="Pfeile am Elektron">Pfeile</button><button id="k-auto" aria-pressed="false" title="Alle 45° Pfeile stehen lassen">alle 45°</button></span></div>
+				<div class="bgruppe"><span class="btitel">Magnetfeld</span><span class="knopfleiste" id="k-feld"><button data-wert="ein" class="aktiv" title="Feldsymbol Kreuz" aria-label="Kreuze"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button data-wert="aus" title="Feldsymbol Punkt" aria-label="Punkte"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg></button></span></div>
+				<div class="bgruppe"><span class="btitel">Anzeigen</span><span class="knopfleiste"><button id="k-pfeile" aria-pressed="true" title="Pfeile am Elektron">Pfeile</button><button id="k-auto" aria-pressed="false" title="Pfeile an den Punkten P1 bis P4 von selbst stehen lassen"><span>an P<sub>1</sub> bis P<sub>4</sub></span></button></span></div>
 			</div>
 			<div class="steuerung">
 				<div class="zeile"><label>Beschleunigungsspannung <i class="gr">U</i><sub>B</sub></label><input type="range" id="k-u" min="150" max="300" step="5" value="200"><span class="wert" id="k-u-w"></span></div>
 				<div class="zeile"><label>Spulenstrom <i class="gr gI">I</i></label><input type="range" id="k-i" min="0.6" max="2.5" step="0.01" value="1.5" data-groesse="I"><span class="wert" id="k-i-w"></span></div>
 			</div>
-			<div class="zeile" style="margin-top:0.6rem;gap:0.6rem"><span class="knopfleiste">
-				<button id="k-start" class="haupt" title="Start / Pause" data-icon="play"></button>
-				<button id="k-pin" class="haupt" title="Pfeile an dieser Stelle stehen lassen"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-3px"><path fill="currentColor" d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg> stehen lassen</button>
-			</span></div>
 			<p class="fussnote">Die Elektronen laufen im Bild stark verlangsamt. Gerätedaten: Helmholtz-Spulenpaar mit 130 Windungen je Spule, Radius 15 cm.</p>
 			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Homogenes Feld <i class="gr gB">B</i> = (<span class="bruch"><span class="z">4</span><span class="n">5</span></span>)<sup>1,5</sup>&middot;<span class="bruch"><span class="z">&mu;<sub>0</sub>&middot;<i class="gr">N</i>&middot;<i class="gr">I</i></span><span class="n"><i class="gr">R</i></span></span>, Geschwindigkeit aus <i class="gr">e</i>&middot;<i class="gr">U</i><sub>B</sub> = <span class="bruch"><span class="z">1</span><span class="n">2</span></span>&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sup>2</sup>, keine Stöße mit dem Gas. Pfeillängen nicht maßstäblich zueinander. Der Kolben hat 16 cm Durchmesser; größere Bahnen treffen das Glas.</p></div></details>
 		</div>
@@ -2058,9 +2057,12 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 		<div class="tcb-body">
 			<p class="auftrag">Stellen Sie den Winkel zwischen <i class="gr gv">v</i> und <i class="gr gB">B</i> ein. Zerlegen Sie <i class="gr gv">v</i> in die Anteile senkrecht und parallel zum Feld und beschreiben Sie die Bahn.</p>
 			<canvas id="c-schraube" class="sim"></canvas>
-			<div class="bildleiste knopfleiste">
-				<button id="btn-s-neu" class="neben" data-icon="reset" title="Neu starten"></button>
-				<button id="btn-s-bild" class="neben" data-icon="download" title="Bild herunterladen"></button>
+			<div class="zeile" style="margin-top:0.5rem;gap:0.4rem 0.6rem;flex-wrap:wrap">
+				<span class="knopfleiste"><button id="s-start" class="haupt" style="min-width:7.2rem" title="Start" aria-label="Start"></button></span>
+				<div class="bildleiste knopfleiste" style="margin:0 0 0 auto">
+					<button id="btn-s-neu" class="neben" data-icon="reset" title="Neu starten"></button>
+					<button id="btn-s-bild" class="neben" data-icon="download" title="Bild herunterladen"></button>
+				</div>
 			</div>
 			<div id="werte-schraube"></div>
 			<div class="bedienleiste">
@@ -2070,7 +2072,6 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 				<div class="zeile"><label>Winkel <i class="gr">&alpha;</i> zwischen <i class="gr gv">v</i> und <i class="gr gB">B</i></label><input type="range" id="s-a" min="0" max="90" step="1" value="60" data-groesse="-"><span class="wert" id="s-a-w"></span></div>
 				<div class="zeile"><label>Flussdichte <i class="gr gB">B</i></label><input type="range" id="s-b" min="0.8" max="3.0" step="0.01" value="1.5"><span class="wert" id="s-b-w"></span></div>
 			</div>
-			<div class="zeile" style="margin-top:0.6rem;gap:0.6rem"><span class="knopfleiste"><button id="s-start" class="haupt" title="Start / Pause" data-icon="play"></button></span></div>
 			<p class="fussnote">Elektronen mit <i class="gr">U</i><sub>B</sub> = 250&nbsp;V beschleunigt. Hinten liegende Teile der Bahn sind blasser gezeichnet.</p>
 			<details class="mehr"><summary>Modell</summary><div class="mehr-inhalt"><p>Nur der Anteil <i class="gr gv">v</i><sub>&perp;</sub> = <i class="gr">v</i>&middot;sin&thinsp;&alpha; erfährt eine Lorentzkraft: Kreisbewegung mit <i class="gr">r</i> = <span class="bruch"><span class="z"><i class="gr">m</i>&middot;<i class="gr">v</i><sub>&perp;</sub></span><span class="n"><i class="gr">e</i>&middot;<i class="gr">B</i></span></span>. Der Anteil <i class="gr gv">v</i><sub>&#x2225;</sub> = <i class="gr">v</i>&middot;cos&thinsp;&alpha; bleibt unverändert. Ganghöhe <i class="gr">h</i> = <span class="bruch"><span class="z">2&pi;&middot;<i class="gr">m</i>&middot;<i class="gr">v</i><sub>&#x2225;</sub></span><span class="n"><i class="gr">e</i>&middot;<i class="gr">B</i></span></span>. Schrägbild, Maßstab im Bild unten.</p></div></details>
 		</div>
@@ -2084,9 +2085,13 @@ html.kd .wertkarte.betont { max-width: 24rem; }
 const K = window.SimKit, P = window.SimPlus;
 const E_LAD = 1.602e-19, M_E = 9.109e-31, MU0 = 4 * Math.PI * 1e-7;
 const R_SP = 0.150, N_SP = 130, K_B = Math.pow(0.8, 1.5) * MU0 * N_SP / R_SP;   /* T pro A */
-const FARBE = { B: "#00838F", Bh: "rgba(0,131,143,0.55)", v: "#2E8B3A", vk: "#16471D", F: "#BF0000", Fk: "#5C0000", minus: "#3050E0", leucht: "rgba(47,203,110,", glas: "#EEF6FA", kupfer: "#B87333" };
+const FARBE = { B: "#00838F", Bh: "rgba(0,131,143,0.55)", v: "#2E8B3A", vk: "#16471D", F: "#BF0000", Fk: "#5C0000", minus: "#3050E0", leucht: "rgba(47,203,110," };
 const R_KOLBEN = 8.0;                       /* cm */
-const KANONE = { x: -5.6, y: -1.2 };         /* Strahlaustritt in cm (Kolbenmitte = 0), Strahl nach oben */
+const KANONE = { x: -5.6, y: -0.67, u: 3.0, buegel: -5.2 };   /* wie \bkFadenstrahlrohrGross im Blatt: Strahlaustritt (Strahl nach oben), Maßstab der Kanone, Höhe des Haltebügels, in cm (Kolbenmitte = 0) */
+/* Punkte wie im Blattbild, Winkel seit dem Austritt; dx, dy: Platz der Beschriftung in cm */
+const PUNKTE = [{ nr: 4, w: Math.PI / 4, dx: -0.8, dy: 0.8 }, { nr: 1, w: Math.PI / 2, dx: 0, dy: 1.1 }, { nr: 2, w: Math.PI, dx: 1.1, dy: 0 }, { nr: 3, w: 1.5 * Math.PI, dx: 1.15, dy: 0.95 }];
+/* Weg bis zum Ende der Bahn: Der Strahl trifft den Anodenkegel von hinten */
+const wegEnde = r => r * (2 * Math.PI - Math.asin(Math.min(1, 0.45 * KANONE.u / r)));
 
 /* ---------- Modus ---------- */
 let zustandModus = "kraft", bereit = false;
@@ -2247,35 +2252,55 @@ function zeichneKraft() {
 	if (W < 80) return;
 	const eng = W < 560;
 	g.fillStyle = "#FAFAF7"; g.fillRect(0, 0, W, H);
-	const s = Math.min((H - 24) / (2 * R_KOLBEN + 1.6), (W - 20) / (2 * R_KOLBEN + 1.6));   /* px pro cm */
-	const mx = W / 2, my = H / 2;
+	const s = Math.min((H - 36) / (2 * R_KOLBEN + 3.1), (W - 20) / (2 * R_KOLBEN + 1.6));   /* px pro cm */
+	const mx = W / 2, my = 30 + R_KOLBEN * s;
 	const px = x => mx + x * s, py = y => my - y * s;
 	const ph = physikK();
-	/* Spulenring im Hintergrund (Ausschnitt), Kolben aus Glas */
+	/* Hals und Sockel, Kolben aus Glas (wie im Blatt) */
 	g.save();
+	const quer = (x, b, farben) => { const gr = g.createLinearGradient(px(x - b), 0, px(x + b), 0); farben.forEach((f, i) => gr.addColorStop(i / (farben.length - 1), f)); return gr; };
+	const yS = -R_KOLBEN - 1.5;                         /* Oberkante des Sockels */
+	g.fillStyle = quer(0, 1.2, ["#D5DCE0", "#F4F9FB", "#D5DCE0"]); g.fillRect(px(-1.2), py(-7.8), 2.4 * s, (-7.8 - yS) * s);
+	g.strokeStyle = "#A9B1B6"; g.lineWidth = 1; g.beginPath(); for (const x of [-1.2, 1.2]) { g.moveTo(px(x), py(-7.8)); g.lineTo(px(x), py(yS)); } g.stroke();
+	g.fillStyle = quer(0, 1.73, ["#4A4E53", "#9A9DA0", "#4A4E53"]); g.fillRect(px(-1.73), py(yS), 3.46 * s, 1.5 * s);
+	g.strokeStyle = "#2B2F33"; g.strokeRect(px(-1.73), py(yS), 3.46 * s, 1.5 * s);
 	const rs = (R_KOLBEN + 0.55) * s;
 	const grad = g.createRadialGradient(mx - rs * 0.3, my - rs * 0.35, rs * 0.1, mx, my, rs);
 	grad.addColorStop(0, "#FFFFFF"); grad.addColorStop(0.7, "#EEF6FA"); grad.addColorStop(1, "#D3E3EA");
 	g.fillStyle = grad; g.beginPath(); g.arc(mx, my, R_KOLBEN * s, 0, 2 * Math.PI); g.fill();
 	g.strokeStyle = "#9AA6AD"; g.lineWidth = 2; g.stroke();
 	g.strokeStyle = "rgba(150,165,175,0.45)"; g.lineWidth = 1; g.beginPath(); g.arc(mx, my, R_KOLBEN * s - 4, 0, 2 * Math.PI); g.stroke();
+	/* Glasfuß und Haltebügel zur Kanone */
+	const yB = KANONE.buegel, yG = -Math.sqrt(R_KOLBEN ** 2 - 0.64) + 0.1;
+	g.fillStyle = "#D9E2E6"; g.strokeStyle = "#A9B1B6"; g.lineWidth = 0.8;
+	g.beginPath(); g.moveTo(px(-0.8), py(yG)); g.lineTo(px(-0.37), py(yB)); g.lineTo(px(0.37), py(yB)); g.lineTo(px(0.8), py(yG)); g.fill(); g.stroke();
+	const bx0 = px(KANONE.x - 0.2), bb = px(0.43) - bx0, bh = Math.max(4, 0.28 * s), gB = g.createLinearGradient(0, py(yB) - bh / 2, 0, py(yB) + bh / 2);
+	gB.addColorStop(0, "#C4C8CB"); gB.addColorStop(0.5, "#FFFFFF"); gB.addColorStop(1, "#C4C8CB");
+	g.fillStyle = gB; g.fillRect(bx0, py(yB) - bh / 2, bb, bh); g.strokeStyle = "#5F6468"; g.strokeRect(bx0, py(yB) - bh / 2, bb, bh);
 	/* Alle Pfeile sammeln: daraus ergeben sich die freien Plätze für die Formelzeichen */
-	const LV = Math.max(34, 1.25 * s), LF = Math.max(30, 1.05 * s), grS = eng ? 14 : 15;
+	const LV = Math.max(36, 2.3 * s), LF = Math.max(30, 1.9 * s), grS = eng ? 14 : 15;
 	const paar = w => { const b = bahnpunkt(w, ph.r), nl = Math.hypot(b.nx, b.ny) || 1, X = px(b.x), Y = py(b.y); return { X, Y, vx: X + b.tx * LV, vy: Y - b.ty * LV, fx: X + b.nx / nl * LF, fy: Y - b.ny / nl * LF }; };
 	const stifte = kz.pins.map(paar), jetzt = (kz.weg > 0 || kz.laeuft) && !kz.getroffen ? paar(kz.weg) : null;
 	/* B steht wie im Blatt rechts oben; läuft die Bahn dort vorbei, links neben dem Strahl */
 	const dB = Math.hypot(4.0 - (KANONE.x + ph.r), 5.6 - KANONE.y) - ph.r;
 	const Bort = kz.feld === "ein" && dB > -2.2 && dB < 1.5 ? { x: -6.75, y: 0.9 } : { x: 4.0, y: 5.6 };
 	const grB = eng ? 15 : 17, mB = symMass(g, "B", "", grB), BX = px(Bort.x), BY = py(Bort.y);
+	/* P1 bis P4 erscheinen, sobald die Elektronen dort waren. Kein Platz am Glas: Beschriftung innen */
+	const grP = eng ? 13 : 15, punkte = kz.feld !== "ein" ? [] : PUNKTE.filter(p => kz.weg >= p.w * ph.r).map(p => {
+		const b = bahnpunkt(p.w * ph.r, ph.r), eng3 = ph.r < 3.2, innen = Math.hypot(b.x + p.dx, b.y + p.dy) > R_KOLBEN - 0.8;
+		if (eng3 && p.nr === 1) p = { nr: 1, dx: 0.85, dy: 0.95 };      /* kleine Bahn: P1 und P3 weichen den Pfeilen der Nachbarpunkte aus */
+		if (eng3 && p.nr === 3) p = { nr: 3, dx: 0.9, dy: -0.75 };
+		return { nr: p.nr, x: px(b.x), y: py(b.y), tx: px(b.x + (innen ? -1.1 : p.dx)), ty: py(b.y + (innen ? 0.95 : p.dy)) };
+	});
 	let zeichen = [];
 	if (jetzt && kz.pfeile) {
-		const hart = [[jetzt.X, jetzt.Y, 7]], weich = [], e0 = s * 0.62;
+		const hart = [[jetzt.X, jetzt.Y, 7]], weich = [], u0 = KANONE.u * s;
 		for (const q of stifte.concat([jetzt])) hart.push(...pfeilPunkte(q.X, q.Y, q.vx, q.vy), ...pfeilPunkte(q.X, q.Y, q.fx, q.fy));
 		for (let w = 0; w < kz.weg; w += 0.25) { const b = bahnpunkt(w, ph.r); weich.push([px(b.x), py(b.y), Math.max(4, 0.14 * s)]); }
 		zeichen = symPlaetze(g, W, H, [
 			{ id: "kv", z: "v", idx: "", farbe: FARBE.v, gr: grS, x1: jetzt.X, y1: jetzt.Y, x2: jetzt.vx, y2: jetzt.vy },
 			{ id: "kF", z: "F", idx: "L", farbe: FARBE.F, gr: grS, x1: jetzt.X, y1: jetzt.Y, x2: jetzt.fx, y2: jetzt.fy }
-		], hart, weich, [[BX, BY, mB.w, mB.h], [px(KANONE.x), py(KANONE.y) + 1.35 * e0, 1.5 * e0, 2.7 * e0]]);
+		], hart, weich, [[BX, BY, mB.w, mB.h], [px(KANONE.x), py(KANONE.y) + 0.6 * u0, 0.6 * u0, 1.2 * u0], ...punkte.map(p => [p.tx, p.ty, grP * 1.3, grP * 1.1])]);
 	}
 	/* Feldsymbole */
 	g.beginPath(); g.arc(mx, my, R_KOLBEN * s - 6, 0, 2 * Math.PI); g.clip();
@@ -2284,11 +2309,13 @@ function zeichneKraft() {
 	for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
 		const x = i * ab + 0.8, y = j * ab + 0.8;
 		if (x * x + y * y > (R_KOLBEN - 0.6) ** 2) continue;
-		if (Math.abs(x - KANONE.x) < 0.9 && y < KANONE.y + 0.5) continue;   /* nicht über die Kanone */
+		if (Math.abs(x - KANONE.x) < 1.15 && y < KANONE.y + 0.3) continue;   /* nicht über die Kanone */
 		if (Math.abs(px(x) - BX) < mB.w / 2 + 0.3 * s && Math.abs(py(y) - BY) < mB.h / 2 + 0.3 * s) continue;   /* Platz für die Beschriftung B */
+		if (y < yB + 0.5 && Math.abs(x) < 1.1 || Math.abs(y - yB) < 0.5 && x < 0.8) continue;   /* nicht auf Glasfuß und Haltebügel */
+		if (punkte.some(p => Math.abs(px(x) - p.tx) < grP * 0.65 + 0.3 * s && Math.abs(py(y) - p.ty) < grP * 0.55 + 0.3 * s)) continue;
 		const X = px(x), Y = py(y), d = Math.max(3.5, 0.18 * s);
 		if (kz.feld === "ein") { g.beginPath(); g.moveTo(X - d, Y - d); g.lineTo(X + d, Y + d); g.moveTo(X - d, Y + d); g.lineTo(X + d, Y - d); g.stroke(); }
-		else { g.beginPath(); g.arc(X, Y, Math.max(2, 0.09 * s), 0, 2 * Math.PI); g.fill(); g.beginPath(); g.arc(X, Y, d * 1.25, 0, 2 * Math.PI); g.lineWidth = 1; g.stroke(); g.lineWidth = eng ? 1.4 : 1.6; }
+		else { g.beginPath(); g.arc(X, Y, Math.max(2.4, 0.13 * s), 0, 2 * Math.PI); g.fill(); }
 	}
 	zeichen.forEach(q => { g.globalAlpha = q.deck; symGrund(g, q.m, q.x, q.y); g.globalAlpha = 1; });
 	/* Leuchtspur bis zur aktuellen Stelle */
@@ -2303,17 +2330,23 @@ function zeichneKraft() {
 	g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = Math.max(3, 0.25 * s); g.lineCap = "round";
 	g.beginPath(); g.arc(mx, my, R_KOLBEN * s * 0.88, Math.PI * 1.18, Math.PI * 1.36); g.stroke();
 	/* Elektronenkanone: Wehnelt-Zylinder, Anodenkegel, Lochblende */
-	const kx = px(KANONE.x), ky = py(KANONE.y), e = s * 0.62;
-	const met = (x0, y0, w, h) => { const gr = g.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, "#80868B"); gr.addColorStop(0.45, "#FFFFFF"); gr.addColorStop(1, "#80868B"); g.fillStyle = gr; g.fillRect(x0, y0, w, h); g.strokeStyle = "#3C4043"; g.lineWidth = 0.8; g.strokeRect(x0, y0, w, h); };
-	met(kx - 0.32 * e, ky + 1.6 * e, 0.64 * e, 1.0 * e);                     /* Wehnelt */
-	g.fillStyle = "rgba(255,150,40,0.55)"; g.beginPath(); g.arc(kx, ky + 2.3 * e, 0.18 * e, 0, 2 * Math.PI); g.fill();
-	g.fillStyle = "#A9AEB3"; g.beginPath(); g.moveTo(kx - 0.12 * e, ky + 1.5 * e); g.lineTo(kx - 0.42 * e, ky + 0.25 * e); g.lineTo(kx - 0.1 * e, ky + 0.25 * e); g.closePath(); g.fill(); g.stroke();
-	g.beginPath(); g.moveTo(kx + 0.12 * e, ky + 1.5 * e); g.lineTo(kx + 0.42 * e, ky + 0.25 * e); g.lineTo(kx + 0.1 * e, ky + 0.25 * e); g.closePath(); g.fill(); g.stroke();
-	met(kx - 0.75 * e, ky + 0.02 * e, 0.62 * e, 0.2 * e); met(kx + 0.13 * e, ky + 0.02 * e, 0.62 * e, 0.2 * e);  /* Lochblende */
-	g.strokeStyle = "#7E8A90"; g.lineWidth = 2; g.beginPath(); g.moveTo(kx, ky + 2.65 * e); g.lineTo(kx, py(-R_KOLBEN + 0.4)); g.stroke();
+	const kx = px(KANONE.x), ky = py(KANONE.y), u = KANONE.u * s, KANTE = "#3C4043";
+	const metall = (...p) => { const xs = p.map(q => q[0]), gr = g.createLinearGradient(kx + Math.min(...xs) * u, 0, kx + Math.max(...xs) * u, 0); gr.addColorStop(0, "#A4A9AD"); gr.addColorStop(0.45, "#FFFFFF"); gr.addColorStop(1, "#A4A9AD");
+		g.beginPath(); p.forEach((q, i) => g[i ? "lineTo" : "moveTo"](kx + q[0] * u, ky + q[1] * u)); g.closePath(); g.fillStyle = gr; g.fill(); g.strokeStyle = KANTE; g.lineWidth = 0.8; g.stroke(); };
+	const rechteck = (a, b, c, d) => metall([a, b], [c, b], [c, d], [a, d]);
+	g.strokeStyle = "#7E8A90"; g.lineWidth = 1.2; g.beginPath(); for (const x of [-0.04, 0.04]) { g.moveTo(kx + x * u, ky + 1.1 * u); g.lineTo(kx + x * u, py(yB) - bh / 2); } g.stroke();   /* Zuleitungen */
+	rechteck(-0.13, 0.72, 0.13, 1.1);                                       /* Wehnelt-Zylinder */
+	g.fillStyle = "rgba(255,150,40,0.45)"; g.beginPath(); g.arc(kx, ky + 0.98 * u, 0.08 * u, 0, 2 * Math.PI); g.fill();   /* Glühen */
+	for (const v of [-1, 1]) metall([0.06 * v, 0.66], [0.17 * v, 0.13], [0.05 * v, 0.13], [0.02 * v, 0.66]);
+	rechteck(-0.3, 0.04, -0.04, 0.12); rechteck(0.04, 0.04, 0.3, 0.12);     /* Lochblende */
 	/* Pfeile: festgehaltene und aktuelle */
 	const pfeilPaar = (q, deck) => { pfeilForm(g, q.X, q.Y, q.vx, q.vy, FARBE.v, FARBE.vk, deck); pfeilForm(g, q.X, q.Y, q.fx, q.fy, FARBE.F, FARBE.Fk, deck); };
-	stifte.forEach(q => pfeilPaar(q, 0.75));
+	stifte.forEach(q => pfeilPaar(q, 1));
+	punkte.forEach(p => {
+		g.fillStyle = "#000"; g.beginPath(); g.arc(p.x, p.y, eng ? 2.6 : 3.4, 0, 2 * Math.PI); g.fill();
+		g.save(); g.font = grP + "px " + SYM_SCHRIFT; const b = g.measureText("P").width, x = p.tx - b * 0.75, y = p.ty + grP * 0.3; g.fillText("P", x, y);
+		g.font = Math.round(grP * 0.72) + "px " + SYM_SCHRIFT; g.fillText(p.nr, x + b, y + grP * 0.22); g.restore();
+	});
 	if (kz.weg > 0 || kz.laeuft) {
 		const b = bahnpunkt(kz.weg, ph.r);
 		if (kz.pfeile && jetzt) pfeilPaar(jetzt, 1);
@@ -2327,10 +2360,10 @@ function zeichneKraft() {
 	/* Beschriftungen */
 	const fs = eng ? 12 : 13;
 	const lx = 6, ly = H - 8 - fs - 2;
-	g.strokeStyle = "#777"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(kx - 0.36 * e, ky + 2.1 * e); g.lineTo(lx + 34, ly - fs - 2); g.stroke();
+	g.strokeStyle = "#777"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(kx - 0.15 * u, ky + 0.95 * u); g.lineTo(lx + 34, ly - fs - 2); g.stroke();
 	P.text(g, "Elektronen-", lx, ly, { groesse: fs, farbe: "#555" }); P.text(g, "kanone", lx, ly + fs + 2, { groesse: fs, farbe: "#555" });
 	sym(g, "B", "", BX, BY, FARBE.B, grB);
-	if (kz.getroffen) P.text(g, "Die Bahn trifft das Glas: Radius zu groß.", W / 2, 20, { groesse: fs, farbe: "#BF0000", ausrichtung: "center" });
+	if (kz.getroffen) P.text(g, kz.feld === "ein" ? "Die Bahn trifft das Glas: Radius zu groß." : "Die Elektronen treffen das Glas.", W / 2, 20, { groesse: fs, farbe: "#BF0000", ausrichtung: "center" });
 	else if (!kz.laeuft && kz.weg === 0) P.text(g, "▶ startet die Elektronen", W / 2, 20, { groesse: fs, farbe: "#555", ausrichtung: "center" });
 	if (zeichen.length) symNachlauf(kz.laeuft, zeichneKraft);
 }
@@ -2338,12 +2371,12 @@ function zeichneKraft() {
 function pfeilForm(g, x1, y1, x2, y2, farbe, kontur, deck) {
 	const l = Math.hypot(x2 - x1, y2 - y1); if (l < 2) return;
 	const ux = (x2 - x1) / l, uy = (y2 - y1) / l, nx = -uy, ny = ux;
-	const b = 2.2, k = Math.min(13, l * 0.45), kb = 6.5;
+	const b = 1.7, k = Math.min(14, l * 0.5), kb = k * 0.43, kk = k * 0.72;   /* Spitze wie Stealth im Blatt: hinten eingezogen */
 	g.save(); g.globalAlpha = deck;
 	g.beginPath();
-	g.moveTo(x1 + nx * b, y1 + ny * b); g.lineTo(x2 - ux * k + nx * b, y2 - uy * k + ny * b);
+	g.moveTo(x1 + nx * b, y1 + ny * b); g.lineTo(x2 - ux * kk + nx * b, y2 - uy * kk + ny * b);
 	g.lineTo(x2 - ux * k + nx * kb, y2 - uy * k + ny * kb); g.lineTo(x2, y2);
-	g.lineTo(x2 - ux * k - nx * kb, y2 - uy * k - ny * kb); g.lineTo(x2 - ux * k - nx * b, y2 - uy * k - ny * b);
+	g.lineTo(x2 - ux * k - nx * kb, y2 - uy * k - ny * kb); g.lineTo(x2 - ux * kk - nx * b, y2 - uy * kk - ny * b);
 	g.lineTo(x1 - nx * b, y1 - ny * b); g.closePath();
 	g.fillStyle = farbe; g.fill(); g.strokeStyle = kontur; g.lineWidth = 0.8; g.stroke();
 	g.restore();
@@ -2351,7 +2384,7 @@ function pfeilForm(g, x1, y1, x2, y2, farbe, kontur, deck) {
 function werteKraft() {
 	const ph = physikK();
 	KastWerte.karten(document.getElementById("werte-kraft"), [
-		{ titel: "Bahnradius <i class='gr'>r</i>", wert: kz.getroffen || ph.r > 7.6 ? "&gt; " + P.de(7.6, 1) + "&nbsp;cm (Glas)" : P.de(ph.r, 1) + "&nbsp;cm", betont: true },
+		{ titel: "Bahnradius <i class='gr'>r</i>", wert: P.de(ph.r, 1) + "&nbsp;cm", betont: true },
 		{ titel: "Geschwindigkeit <i class='gr gv'>v</i>", wert: P.de(ph.v / 1e6, 2) + "&middot;10<sup>6</sup>&nbsp;<span class='bruch'><span class='z'>m</span><span class='n'>s</span></span>" },
 		{ titel: "Flussdichte <i class='gr gB'>B</i>", wert: P.de(ph.B * 1e3, 2) + "&nbsp;mT" },
 		{ titel: "Lorentzkraft <i class='gr gF'>F</i><sub>L</sub>", wert: P.de(ph.F * 1e15, 2) + "&middot;10<sup>&minus;15</sup>&nbsp;N", klein: true }
@@ -2368,24 +2401,27 @@ function schrittKraft(t) {
 	if (!kz.laeuft) { letzteZeit = null; return; }
 	const dt = letzteZeit === null ? 0 : Math.min(0.05, (t - letzteZeit) / 1000); letzteZeit = t;
 	const ph = physikK();
-	const umfang = 2 * Math.PI * ph.r;
+	const ende = wegEnde(ph.r);
 	kz.weg += dt * 4.5;                              /* cm pro Sekunde im Bild */
 	const b = bahnpunkt(kz.weg, ph.r);
 	const stop = Math.hypot(b.x, b.y) > R_KOLBEN - 0.35;
-	const zurueck = kz.weg > umfang * 0.93;          /* trifft die Kanone von hinten */
-	if (kz.auto) { const nr = Math.floor(kz.weg / (umfang / 8)); if (nr > kz.letzterAuto && nr < 8) { kz.letzterAuto = nr; kz.pins.push(nr * umfang / 8); } }
+	const zurueck = kz.weg >= ende;         /* trifft die Kanone von hinten */
+	if (kz.auto) PUNKTE.forEach((p, i) => { if (i > kz.letzterAuto && kz.weg >= p.w * ph.r) { kz.letzterAuto = i; kz.pins.push(p.w * ph.r); } });
 	if (stop) { kz.getroffen = true; kz.laeuft = false; }
-	if (zurueck) { kz.weg = umfang * 0.93; kz.laeuft = false; }
+	if (zurueck) { kz.weg = ende; kz.laeuft = false; }
 	startKnopf();
 	aktualisiereKraft();
 	if (kz.laeuft) requestAnimationFrame(schrittKraft);
 }
 function startKnopf() {
-	SimUI.setzeIcon(document.getElementById("k-start"), kz.laeuft ? "pause" : "play", kz.laeuft ? "Pause" : "Start");
-	SimUI.setzeIcon(document.getElementById("s-start"), sz.laeuft ? "pause" : "play", sz.laeuft ? "Pause" : "Start");
+	for (const [id, an] of [["k-start", kz.laeuft], ["s-start", sz.laeuft]]) {
+		const b = document.getElementById(id), wort = an ? "Pause" : "Start";
+		if (b.textContent.trim() === wort) continue;     /* nur bei Wechsel neu zeichnen, sonst gehen Klicks verloren */
+		b.innerHTML = SimUI.svg(an ? "pause" : "play") + "<span>" + wort + "</span>"; b.title = wort; b.setAttribute("aria-label", wort);
+	}
 }
 document.getElementById("k-start").addEventListener("click", () => {
-	if (kz.getroffen || kz.weg >= 2 * Math.PI * physikK().r * 0.93) { kz.weg = 0; kz.getroffen = false; kz.pins = []; kz.letzterAuto = -1; }
+	if (kz.getroffen || kz.weg >= wegEnde(physikK().r)) { kz.weg = 0; kz.getroffen = false; kz.pins = []; kz.letzterAuto = -1; }
 	kz.laeuft = !kz.laeuft; startKnopf(); if (kz.laeuft) requestAnimationFrame(schrittKraft);
 });
 document.getElementById("k-pin").addEventListener("click", () => { if (kz.weg > 0 && !kz.getroffen) { kz.pins.push(kz.weg); aktualisiereKraft(); } });
@@ -2543,7 +2579,7 @@ P.regler("s-b", "s-b-w", v => v, v => { sz.B = v; sz.t = 0; sz.laeuft = false; s
 
 /* ---------- Layout ---------- */
 function layout() {
-	if (!document.getElementById("kasten-kraft").hidden) ({ W: WK, H: HK } = K.skaliereCanvas(cK, gK, b => b < 560 ? 0.95 : 0.66));
+	if (!document.getElementById("kasten-kraft").hidden) ({ W: WK, H: HK } = K.skaliereCanvas(cK, gK, b => b < 560 ? 1.1 : 0.72));
 	if (!document.getElementById("kasten-schraube").hidden) ({ W: WS, H: HS } = K.skaliereCanvas(cS, gS, b => b < 560 ? 0.8 : 0.48));
 	aktualisiereKraft(); aktualisiereSchraube();
 }
