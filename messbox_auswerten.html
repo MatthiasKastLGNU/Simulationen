@@ -11301,7 +11301,7 @@ async function verarbeite(d) {
   M.ms = d.ms;
   if (M.laeuft && !d.laeuft && M.empf >= d.gesamt) { M.laeuft = false; geaendert(); if (d.zeichen & 1) toast("Der Speicher der Box ist voll."); bedienung(); tabNeu = true; }
  }
- lebendig(); zeigeHinweis(); zeigeAlarm(d.zeichen & 4 ? 1 : d.zeichen & 8 ? 2 : 0);
+ lebendig(); zeigeHinweis(); zeigeAlarm(d.zeichen & 16 ? 3 : d.zeichen & 4 ? 1 : d.zeichen & 8 ? 2 : 0);
 }
 /* nach dem Laden: laufende oder noch nicht gesicherte Messung der Box holen, sonst die zuletzt offene */
 async function uebernimm(d) {
@@ -11329,6 +11329,7 @@ function zeigeHinweis() {
  let t = "";
  const messend = box.kopf.filter(k => KOPF[k]);
  if (!box.da) t = "Keine Verbindung zur Box. " + (usb || usbWeg ? "Kabel fest?" : APFEL ? "iPad entsperrt? Kabel fest?" : "Gerät entsperrt? Kabel fest?") + (M && M.laeuft ? " Die Box misst weiter, solange sie Strom hat. Fehlende Werte kommen nach." : "");
+ else if (box.d && box.d.zeichen & 32) t = "Wechselspannung: Der U-I-Kopf zeigt nur den Mittelwert, also etwa 0. Hier mit Gleichspannung messen.";
  else if (box.d && box.d.zeichen & 2) t = "Zu viel Strom an einer Buchse. Kopf abziehen, die Box versucht es von selbst wieder.";
  else if (A.kopf && !box.kopf.includes(A.kopf)) t = "Für diesen Versuch fehlt: " + NAMEN[A.kopf] + ".";
  else if (!messend.length) t = box.kopf.some(Boolean) ? NAMEN[box.kopf.find(Boolean)] + " erkannt. Messen kann die Box damit noch nicht." : "Kopf anstecken.";
@@ -11338,7 +11339,7 @@ function zeigeHinweis() {
 /* U-I-Kopf über 3 A oder 30 V: ganzer Bildschirm rot, wechselt einmal je Sekunde (nicht schneller: Blitzen kann Anfälle auslösen). Die Box hält die Meldung 6 s */
 let alarm = 0, alarmZu = false;
 function zeigeAlarm(a) {
- if (a !== alarm) { alarm = a; alarmZu = false; if (a) { $("alarmtitel").textContent = a === 1 ? "ZU VIEL STROM!" : "ZU VIEL SPANNUNG!"; $("alarmtext").textContent = a === 1 ? "Strom: in Reihe schalten!\nSpannung: parallel, an U." : "Höchstens 30 V."; $("alarmbild").toggleAttribute("hidden", a !== 1); } }
+ if (a !== alarm) { alarm = a; alarmZu = false; if (a) { $("alarmtitel").textContent = ["", "ZU VIEL STROM!", "ZU VIEL SPANNUNG!", "KURZSCHLUSS!"][a]; $("alarmtext").textContent = ["", "Strom: in Reihe schalten!\nSpannung: parallel, an U.", "Höchstens 30 V.", "Der Strom fließt am Bauteil vorbei.\nKabel prüfen!"][a]; $("alarmbild").toggleAttribute("hidden", a !== 1); } }
  $("alarm").hidden = !a || alarmZu;
 }
 $("alarmzu").onclick = () => { alarmZu = true; $("alarm").hidden = true; };
